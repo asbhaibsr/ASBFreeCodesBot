@@ -13,17 +13,24 @@ Routes
   POST /api/invite          -> invite code lagao (referrer ki Telegram ID); preview=true to pehle sirf naam dikhao
   POST /api/withdraw        -> withdraw request (UPI / bank / mobile)
   POST /api/settings        -> user settings (streak reminder)
+  POST /api/spin            -> lucky spin (result server decide karta hai)
+  POST /api/ad/open         -> sponsor ad ka link khola (bina-code ad ka timer)
+  POST /api/ad/done         -> sponsor ad task complete (code check)
+  POST /api/wdcheck         -> withdraw dabate hi eligibility check
+  GET  /spin/<file>.webp    -> spin wheel ke images (lamba cache)
 
 Har POST me Telegram ka signed `initData` chahiye — bina Telegram ke koi data nahi dekh sakta.
 Free tier ke liye: shared data cache, per-user cache, concurrency cap, rate limits.
 """
 
 import asyncio
+import gzip
 import hashlib
 import hmac
 import json
 import logging
 import math
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -193,6 +200,40 @@ def client_ip(request: web.Request) -> str:
     return (fwd.split(",")[0].strip() if fwd else request.remote) or "unknown"
 
 
+_COUNTS: dict = {}
+
+
+async def cached_count(coll, key, flt: dict, ttl: float = 60.0) -> int:
+    """count_documents poori collection scan karta hai — isliye thodi der cache."""
+    now = time.time()
+    hit = _COUNTS.get(key)
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    n = await coll.count_documents(flt)
+    if len(_COUNTS) > 4000:
+        _COUNTS.clear()
+    _COUNTS[key] = (now, n)
+    return n
+
+
+async def lst(cur) -> list:
+    return [d async for d in cur]
+
+
+async def nothing():
+    return None
+
+
+def ad_public(a: dict) -> dict:
+    lim, done = int(a.get("limit") or 0), int(a.get("done_count") or 0)
+    return {
+        "id": a["_id"], "title": a.get("title", ""), "desc": a.get("desc", ""),
+        "buttons": [{"label": link_text(l), "url": l["url"]} for l in (a.get("buttons") or []) if l.get("url")],
+        "spins": int(a.get("spins") or 0), "money_p": int(a.get("money_p") or 0),
+        "has_code": bool(a.get("code")), "left": (max(0, lim - done) if lim else None),
+    }
+
+
 def jerr(msg: str, status: int) -> web.Response:
     return web.json_response({"ok": False, "error": msg}, status=status, headers={"Cache-Control": "no-store"})
 
@@ -235,9 +276,30 @@ async def drop_shared(db: dict, ctx: dict, d: dict, wall_limit: int) -> dict:
 async def build_shared(db: dict, ctx: dict) -> dict:
     users, entries, winners = db["users"], db["entries"], db["winners"]
     sponsors, config, drops = db["sponsors"], db["config"], db["drops"]
+    wk = week_key()
+    spin_log, ads = db.get("spin_log"), db.get("ads")
 
-    gw = await config.find_one({"_id": "giveaway"})
+    # sab queries ek saath (pehle line se chalti thi = 14+ round trip)
+    (gw, n_users, n_winners, n_entries, ent_rows, win_rows, wk_rows, ref_rows, st_rows,
+     sp_rows, active, hist_rows, ad_rows, spin_rows) = await asyncio.gather(
+        config.find_one({"_id": "giveaway"}),
+        cached_count(users, "users_total", {"junk": {"$ne": True}}, 120),
+        cached_count(winners, "winners_total", {}, 60),
+        entries.count_documents({}),
+        lst(entries.find({}).sort("entered_at", -1).limit(100)),
+        lst(winners.find({}).sort("declared_at", -1).limit(20)),
+        lst(users.find({f"wkc.{wk}": {"$gt": 0}, "banned": {"$ne": True}}).sort(
+            [(f"wkc.{wk}", -1), (f"wkt.{wk}", 1)]).limit(20)),
+        lst(users.find({"ref_count": {"$gt": 0}}).sort("ref_count", -1).limit(20)),
+        lst(users.find({"best_streak": {"$gt": 0}}).sort("best_streak", -1).limit(20)),
+        lst(sponsors.find({"active": True})),
+        drops.find_one({"status": {"$in": ["scheduled", "live"]}}),
+        lst(drops.find({"status": "ended"}).sort("_id", -1).limit(5)),
+        lst(ads.find({"active": True}).sort("created_at", -1).limit(12)) if ads is not None else nothing(),
+        lst(spin_log.find({"p": {"$gte": 500}}).sort("at", -1).limit(8)) if spin_log is not None else nothing(),
+    )
     gl = gw_links(gw)
+    scfg = (ctx.get("hooks") or {}).get("spin_cfg") or {}
     shared = {
         "giveaway": {
             "active": bool(gw and not gw.get("closing")),
@@ -246,33 +308,34 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             "video_label": link_text(gl[0]) if gl else "",
             "links": [{"label": link_text(l), "url": l["url"]} for l in gl],
             "winner_text": fmt_when((gw or {}).get("winner_at")),
+            "entries": n_entries,
         },
-        "totals": {
-            "users": await users.count_documents({"junk": {"$ne": True}}),
-            "winners": await winners.count_documents({}),
-        },
-        "entries_total": await entries.count_documents({}),
-        "entries": [],
+        "totals": {"users": n_users, "winners": n_winners},
+        "entries_total": n_entries,
+        "entries": [
+            {"uid": e["_id"], "name": short_name(e.get("name")), "uname": e.get("username"),
+             "tickets": int(e.get("tickets", 1)), "at": iso(e.get("entered_at"))}
+            for e in ent_rows
+        ],
         "winners": [],
         "board": {"refs": [], "streaks": [], "weekly": []},
         "week": {
-            "key": week_key(),
+            "key": wk,
             "ends_at": iso(week_end_dt()),
             "prizes": list(ctx["public"].get("lb_prizes", [])),
             "min_refs": int(ctx["public"].get("lb_min_refs", 10)),
         },
         "results": [],
-        "sponsors": [],
+        "sponsors": [{"title": x.get("title", "Sponsor"), "link": x.get("link", "")} for x in sp_rows],
         "drops": {"current": None, "history": []},
+        "ads": [ad_public(x) for x in (ad_rows or [])],
+        "spin": {
+            "on": bool(scfg.get("on", True)),
+            "wins": [{"name": mask_name(x.get("name")), "label": x.get("label", ""), "at": iso(x.get("at"))}
+                     for x in (spin_rows or [])],
+        },
     }
-    shared["giveaway"]["entries"] = shared["entries_total"]
-
-    async for e in entries.find({}).sort("entered_at", -1).limit(100):
-        shared["entries"].append(
-            {"uid": e["_id"], "name": short_name(e.get("name")), "uname": e.get("username"),
-             "tickets": int(e.get("tickets", 1)), "at": iso(e.get("entered_at"))}
-        )
-    async for w in winners.find({}).sort("declared_at", -1).limit(20):
+    for w in win_rows:
         allw = w.get("winners_all") or []
         names = ", ".join(short_name(x.get("name")) for x in allw) if allw else short_name(w.get("name"))
         uids = [x.get("id") for x in allw] if allw else [w.get("winner_id")]
@@ -280,25 +343,21 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             {"uid": w.get("winner_id"), "uids": uids, "name": names, "uname": w.get("username"),
              "at": iso(w.get("declared_at")), "no": w.get("giveaway_no"), "entries": w.get("entries_count", 0)}
         )
-    wk = shared["week"]["key"]
-    async for u in users.find({f"wkc.{wk}": {"$gt": 0}, "banned": {"$ne": True}}).sort(
-        [(f"wkc.{wk}", -1), (f"wkt.{wk}", 1)]
-    ).limit(20):
+    for u in wk_rows:
         shared["board"]["weekly"].append(
             {"uid": u["_id"], "name": disp_name(u.get("name"), 22), "uname": u.get("username"),
              "count": int((u.get("wkc") or {}).get(wk, 0))}
         )
-    async for u in users.find({"ref_count": {"$gt": 0}}).sort("ref_count", -1).limit(20):
+    for u in ref_rows:
         shared["board"]["refs"].append(
             {"uid": u["_id"], "name": short_name(u.get("name")), "uname": u.get("username"), "count": u.get("ref_count", 0)}
         )
-    async for u in users.find({"best_streak": {"$gt": 0}}).sort("best_streak", -1).limit(20):
+    for u in st_rows:
         shared["board"]["streaks"].append(
             {"uid": u["_id"], "name": short_name(u.get("name")), "uname": u.get("username"), "count": u.get("best_streak", 0)}
         )
     names_cap = int(ctx["public"].get("result_names", 200))
-    ridx = 0
-    async for w in winners.find({}).sort("declared_at", -1).limit(3):
+    for ridx, w in enumerate(win_rows[:3]):
         allw = w.get("winners_all") or []
         losers = w.get("losers") or []
         shared["results"].append(
@@ -314,15 +373,10 @@ async def build_shared(db: dict, ctx: dict) -> dict:
                 "losers_total": int(w.get("losers_total", max(0, int(w.get("entries_count", 0)) - len(allw)))),
             }
         )
-        ridx += 1
-    async for s in sponsors.find({"active": True}):
-        shared["sponsors"].append({"title": s.get("title", "Sponsor"), "link": s.get("link", "")})
-
-    active = await drops.find_one({"status": {"$in": ["scheduled", "live"]}})
     if active:
         shared["drops"]["current"] = await drop_shared(db, ctx, active, 60)
-    async for d in drops.find({"status": "ended"}).sort("_id", -1).limit(5):
-        shared["drops"]["history"].append(await drop_shared(db, ctx, d, 12))
+    if hist_rows:
+        shared["drops"]["history"] = list(await asyncio.gather(*[drop_shared(db, ctx, d, 12) for d in hist_rows]))
     return shared
 
 
@@ -353,6 +407,8 @@ def personalize(sh: dict, uid: int) -> dict:
             for k in ("refs", "streaks", "weekly")
         },
         "week": sh["week"],
+        "ads": sh.get("ads", []),
+        "spin": sh.get("spin", {"on": True, "wins": []}),
         "results": [
             {
                 "no": r["no"], "at": r["at"], "total": r["total"], "losers_total": r["losers_total"],
@@ -424,45 +480,60 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
     if not u:
         return {"registered": False, "name": tg_user.get("first_name", ""), "ref_link": ref_link,
                 "invite_code": str(uid), "my_claims": [], "rewards": [], "withdrawals": [],
-                "ledger": [], "friends": [], "pending_n": 0, "pending_p": 0}
+                "ledger": [], "friends": [], "pending_n": 0, "pending_p": 0, "spins": 0, "ads_done": []}
 
-    entry = await entries.find_one({"_id": uid})
+    welcome = (ctx.get("hooks") or {}).get("welcome")   # verified user ko 3 welcome spin (ek hi baar)
+    if welcome and u.get("verified") and not u.get("spin_welcome") and not u.get("banned"):
+        try:
+            if await welcome(uid):
+                u = await users.find_one({"_id": uid}) or u
+        except Exception:
+            logger.exception("welcome spin")
+
     refs = int(u.get("ref_count", 0))
     best = int(u.get("best_streak", 0))
     today = datetime.now(IST).date().isoformat()
-    my_claims = []
-    async for c in drop_claims.find({"uid": uid, "rank": {"$ne": None}}).sort("at", -1).limit(10):
-        my_claims.append({"drop": c.get("drop"), "code": c.get("code"), "rank": c.get("rank"), "ms": c.get("ms", 0),
-                          "at": iso(c.get("at"))})
-    my_drop = None
-    if current_no is not None:
-        c = await drop_claims.find_one({"_id": f"{current_no}:{uid}"})
-        if c:
-            my_drop = {"drop": current_no, "queued": bool(c.get("lucky") and c.get("rank") is None and not c.get("lost")),
-                       "lost": bool(c.get("lost")), "rank": c.get("rank")}
-    rw = []
-    async for r in rewards.find({"uid": uid}).sort("earned_at", -1).limit(40):
-        rw.append({
-            "id": r["_id"], "track": r.get("track"), "cycle": r.get("cycle"), "target": r.get("target"),
-            "amount": r.get("amount"), "status": r.get("status"), "earned_at": iso(r.get("earned_at")),
-            "requested_at": iso(r.get("requested_at")), "deadline": iso(r.get("deadline")),
-            "sent_at": iso(r.get("sent_at")), "claimed_at": iso(r.get("claimed_at")),
-        })
     wk = week_key()
     week_refs = int((u.get("wkc") or {}).get(wk, 0))
-    wds = []
-    if db.get("withdrawals") is not None:
-        async for w in db["withdrawals"].find({"uid": uid}).sort("created_at", -1).limit(6):
-            wds.append({"id": w["_id"], "amount_p": int(w.get("amount_p", 0)), "method": w.get("method"),
-                        "status": w.get("status"), "user_confirm": w.get("user_confirm"),
-                        "at": iso(w.get("created_at"))})
-    led = []
-    if db.get("ledger") is not None:
-        async for e in db["ledger"].find({"uid": uid}).sort("at", -1).limit(20):
-            led.append({"amount_p": int(e.get("amount_p", 0)), "type": e.get("type"), "note": e.get("note") or "",
-                        "balance_after": e.get("balance_after"), "at": iso(e.get("at"))})
-    friends = await friend_rows(db, uid)
-    pend_n, pend_p = await ref_pending(db, uid, int(ctx["public"].get("ref_reward_p", 20)))
+    wdc, ledc, adc = db.get("withdrawals"), db.get("ledger"), db.get("ad_done")
+
+    # sab queries ek saath
+    (entry, claim_rows, my_drop_doc, rw_rows, wd_rows, led_rows, friends, pend,
+     ad_rows, rank_refs, rank_week, rank_streak) = await asyncio.gather(
+        entries.find_one({"_id": uid}),
+        lst(drop_claims.find({"uid": uid, "rank": {"$ne": None}}).sort("at", -1).limit(10)),
+        drop_claims.find_one({"_id": f"{current_no}:{uid}"}) if current_no is not None else nothing(),
+        lst(rewards.find({"uid": uid}).sort("earned_at", -1).limit(40)),
+        lst(wdc.find({"uid": uid}).sort("created_at", -1).limit(6)) if wdc is not None else nothing(),
+        lst(ledc.find({"uid": uid}).sort("at", -1).limit(20)) if ledc is not None else nothing(),
+        friend_rows(db, uid),
+        ref_pending(db, uid, int(ctx["public"].get("ref_reward_p", 20))),
+        lst(adc.find({"uid": uid}, {"ad": 1})) if adc is not None else nothing(),
+        cached_count(users, ("rr", refs), {"ref_count": {"$gt": refs}}) if refs > 0 else nothing(),
+        cached_count(users, ("rw", wk, week_refs), {f"wkc.{wk}": {"$gt": week_refs}}) if week_refs > 0 else nothing(),
+        cached_count(users, ("rs", best), {"best_streak": {"$gt": best}}) if best > 0 else nothing(),
+    )
+    my_claims = [
+        {"drop": c.get("drop"), "code": c.get("code"), "rank": c.get("rank"), "ms": c.get("ms", 0), "at": iso(c.get("at"))}
+        for c in claim_rows
+    ]
+    my_drop = None
+    if my_drop_doc:
+        c = my_drop_doc
+        my_drop = {"drop": current_no, "queued": bool(c.get("lucky") and c.get("rank") is None and not c.get("lost")),
+                   "lost": bool(c.get("lost")), "rank": c.get("rank")}
+    rw = [{
+        "id": r["_id"], "track": r.get("track"), "cycle": r.get("cycle"), "target": r.get("target"),
+        "amount": r.get("amount"), "status": r.get("status"), "earned_at": iso(r.get("earned_at")),
+        "requested_at": iso(r.get("requested_at")), "deadline": iso(r.get("deadline")),
+        "sent_at": iso(r.get("sent_at")), "claimed_at": iso(r.get("claimed_at")),
+    } for r in rw_rows]
+    wds = [{"id": w["_id"], "amount_p": int(w.get("amount_p", 0)), "method": w.get("method"),
+            "status": w.get("status"), "user_confirm": w.get("user_confirm"), "at": iso(w.get("created_at"))}
+           for w in (wd_rows or [])]
+    led = [{"amount_p": int(e.get("amount_p", 0)), "type": e.get("type"), "note": e.get("note") or "",
+            "balance_after": e.get("balance_after"), "at": iso(e.get("at"))} for e in (led_rows or [])]
+    pend_n, pend_p = pend
     return {
         "registered": True,
         "ledger": led,
@@ -477,16 +548,16 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "refs": refs,
         "ref_cycle": int(u.get("ref_cycle", 1)),
         "ref_cycle_count": int(u.get("ref_cycle_count", 0)),
-        "rank_refs": (await users.count_documents({"ref_count": {"$gt": refs}}) + 1) if refs > 0 else None,
+        "rank_refs": (rank_refs + 1) if refs > 0 else None,
         "week_refs": week_refs,
-        "rank_week": (await users.count_documents({f"wkc.{wk}": {"$gt": week_refs}}) + 1) if week_refs > 0 else None,
+        "rank_week": (rank_week + 1) if week_refs > 0 else None,
         "balance_p": int(u.get("balance_p", 0)),
         "earned_p": int(u.get("earned_p", 0)),
         "withdrawn_p": int(u.get("withdrawn_p", 0)),
         "invite_code": str(uid),
         "has_referrer": bool(u.get("ref_by")),
         "withdrawals": wds,
-        "rank_streak": (await users.count_documents({"best_streak": {"$gt": best}}) + 1) if best > 0 else None,
+        "rank_streak": (rank_streak + 1) if best > 0 else None,
         "streak": int(u.get("streak", 0)),
         "streak_cycle": int(u.get("streak_cycle", 1)),
         "best_streak": best,
@@ -496,6 +567,10 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "my_claims": my_claims,
         "my_drop": my_drop,
         "rewards": rw,
+        "spins": int(u.get("spins", 0)),
+        "spin_n": int(u.get("spin_n", 0)),
+        "spin_won_p": int(u.get("spin_won_p", 0)),
+        "ads_done": [d.get("ad") for d in (ad_rows or [])],
     }
 
 
@@ -516,6 +591,7 @@ def create_app(ctx: dict) -> web.Application:
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
+    app["refreshing"] = False
     app["me_cache"] = {}
     app["sem"] = asyncio.Semaphore(20)
     app["waiting"] = 0
@@ -528,9 +604,26 @@ def create_app(ctx: dict) -> web.Application:
     html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
     cfg_json = json.dumps(ctx["public"], ensure_ascii=False).replace("</", "<\\/")
     page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
+    page_bytes = page.encode("utf-8")
+    page_gz = gzip.compress(page_bytes, 9)           # 85KB -> ~20KB (ek baar bana kar rakha)
+    page_etag = '"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"'
+    spin_dir = BASE_DIR / "static" / "spin"
 
-    async def index(_request):
-        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+    async def index(request):
+        h = {"Cache-Control": "no-cache", "ETag": page_etag, "Vary": "Accept-Encoding"}
+        if request.headers.get("If-None-Match") == page_etag:
+            return web.Response(status=304, headers=h)
+        h["Content-Type"] = "text/html; charset=utf-8"
+        if "gzip" in request.headers.get("Accept-Encoding", ""):
+            h["Content-Encoding"] = "gzip"
+            return web.Response(body=page_gz, headers=h)
+        return web.Response(body=page_bytes, headers=h)
+
+    async def spin_asset(request):
+        name = request.match_info.get("name", "")
+        if not re.fullmatch(r"[a-z0-9_]+\.webp", name) or not (spin_dir / name).is_file():
+            return web.Response(status=404)
+        return web.FileResponse(spin_dir / name, headers={"Cache-Control": "public, max-age=2592000, immutable"})
 
     async def health(_request):
         return web.Response(text="OK ✅ ASB FreeCodes Bot is running")
@@ -574,17 +667,41 @@ def create_app(ctx: dict) -> web.Application:
             return None, None, None, jerr("slow down", 429)
         return uid, tg_user, body, None
 
+    async def refresh_shared():
+        cache = app["shared"]
+        live_v = (ctx.get("live") or {}).get("v", 0)
+        data = await build_shared(ctx["db"], ctx)
+        cache["data"], cache["t"], cache["v"] = data, time.time(), live_v
+
+    async def refresh_bg():
+        try:
+            async with app["shared_lock"]:
+                if time.time() - app["shared"]["t"] > 1.0:
+                    await refresh_shared()
+        except Exception:
+            logger.exception("shared refresh")
+        finally:
+            app["refreshing"] = False
+
     async def get_shared():
-        async with app["shared_lock"]:
-            cache = app["shared"]
-            live_v = (ctx.get("live") or {}).get("v", 0)
+        cache = app["shared"]
+        live_v = (ctx.get("live") or {}).get("v", 0)
+        age = time.time() - cache["t"]
+        has_drop = bool((cache["data"] or {}).get("drops", {}).get("current"))
+        ttl = 2.0 if has_drop else 8.0
+        fresh = cache["data"] is not None and age <= ttl and not (cache["v"] != live_v and age > 0.8)
+        if fresh:
+            return cache["data"]
+        # stale-while-revalidate: live drop na ho to purana data turant do, refresh peeche chalao (koi wait nahi)
+        if cache["data"] is not None and not has_drop and age < 120 and cache["v"] == live_v:
+            if not app["refreshing"]:
+                app["refreshing"] = True
+                asyncio.create_task(refresh_bg())
+            return cache["data"]
+        async with app["shared_lock"]:   # pehli baar / drop live / kuch badla: ek hi build, baaki us ka wait
             age = time.time() - cache["t"]
-            has_drop = bool((cache["data"] or {}).get("drops", {}).get("current"))
-            ttl = 2.0 if has_drop else 8.0
-            if cache["data"] is None or age > ttl or (cache["v"] != live_v and age > 0.8):
-                cache["data"] = await build_shared(ctx["db"], ctx)
-                cache["t"] = time.time()
-                cache["v"] = live_v
+            if cache["data"] is None or age > 0.8:
+                await refresh_shared()
             return cache["data"]
 
     async def get_me(uid, tg_user, shared):
@@ -636,7 +753,9 @@ def create_app(ctx: dict) -> web.Application:
             status=dict(ctx.get("status") or {}),
             reward_cfg=ctx.get("reward_cfg") or {},
         )
-        return web.json_response(payload, headers={"Cache-Control": "no-store"})
+        resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
+        resp.enable_compression()   # JSON gzip — mobile data kam, load tez
+        return resp
 
     def drop_no(body):
         try:
@@ -656,7 +775,8 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("bad request", 400)
         res = await fn(*args)
         app["me_cache"].pop(uid, None)
-        app["shared"]["t"] = 0.0
+        if name in ("claim", "addone"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai
+            app["shared"]["t"] = 0.0
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
 
     async def api_claim(request):
@@ -689,6 +809,21 @@ def create_app(ctx: dict) -> web.Application:
     async def api_settings(request):
         return await action(request, "settings", lambda uid, b: (uid, bool(b.get("streak_remind"))))
 
+    async def api_spin(request):
+        return await action(request, "spin", lambda uid, b: (uid,))
+
+    async def api_ad_open(request):
+        return await action(request, "adopen", lambda uid, b: (uid, str(b.get("ad", ""))[:24]) if b.get("ad") else None)
+
+    async def api_ad_done(request):
+        return await action(
+            request, "addone",
+            lambda uid, b: (uid, str(b.get("ad", ""))[:24], str(b.get("code", ""))[:60]) if b.get("ad") else None,
+        )
+
+    async def api_wdcheck(request):
+        return await action(request, "wdcheck", lambda uid, b: (uid,))
+
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -705,6 +840,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/invite", api_invite)
     app.router.add_post("/api/withdraw", api_withdraw)
     app.router.add_post("/api/settings", api_settings)
+    app.router.add_post("/api/spin", api_spin)
+    app.router.add_post("/api/ad/open", api_ad_open)
+    app.router.add_post("/api/ad/done", api_ad_done)
+    app.router.add_post("/api/wdcheck", api_wdcheck)
+    app.router.add_get("/spin/{name}", spin_asset)
     return app
 
 
