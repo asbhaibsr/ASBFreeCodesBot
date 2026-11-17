@@ -25,6 +25,7 @@ import logging
 import os
 import random
 import re
+import sys
 import time
 from collections import deque
 from datetime import date, datetime, timedelta, timezone
@@ -191,6 +192,54 @@ STATUS = {"degraded": False, "msg": ""}
 NOTICE = {"text": ""}
 live_state = {"v": 0, "drop": None}
 
+# ======================================================================
+#  v5: SPIN + SPONSOR ADS + WITHDRAW GATE  (constants)
+# ======================================================================
+# Wheel ke 7 slice — image me upar se clockwise: yellow, green, blue, purple, magenta, cyan, orange
+SPIN_SLICES = [
+    {"p": 5, "label": "₹0.05"},
+    {"p": 500, "label": "₹5"},
+    {"p": 0, "label": "Next Chance"},
+    {"p": 10, "label": "₹0.10"},
+    {"p": 4200, "label": "₹42"},
+    {"p": 50, "label": "₹0.50"},
+    {"p": 1000, "label": "₹10"},
+]
+SPIN_IDX = {s["p"]: i for i, s in enumerate(SPIN_SLICES)}
+SPIN_ENABLED_DEFAULT = os.getenv("SPIN_ENABLED", "1") != "0"
+SPIN_HIGH_CHANCE = int(os.getenv("SPIN_HIGH_CHANCE", "20"))       # itne chance ho tabhi ₹5 / ₹10 aa sakte hain
+SPIN_DAILY_CAP_P = int(round(float(os.getenv("SPIN_DAILY_CAP_RS", "300")) * 100))  # roz ka max spin payout (0 = no cap)
+SPIN_WELCOME_SPINS = int(os.getenv("SPIN_WELCOME_SPINS", "3"))    # har user ko shuru me free spin
+SPIN_PER_REFER = int(os.getenv("SPIN_PER_REFER", "1"))            # har pakke (active) refer par
+SPIN_PER_REDEEM = int(os.getenv("SPIN_PER_REDEEM", "1"))          # reward card redeem par
+SPIN_PER_WIN = int(os.getenv("SPIN_PER_WIN", "1"))                # giveaway winner ko
+SPIN_STREAK_DAYS = {7: 1, 14: 1, 30: 2}                           # daily streak milestone par bonus spin
+# random spin ke weights (paise -> weight). 4200 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
+SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "500": 1.5, "1000": 0.5}
+
+
+def _parse_welcome_seq(raw: str) -> list:
+    default = [50, 4200, 10]
+    out = []
+    for part in (raw or "").split(","):
+        try:
+            p = int(round(float(part.strip()) * 100))
+        except ValueError:
+            return default
+        if p not in SPIN_IDX:
+            return default
+        out.append(p)
+    return out or default
+
+
+SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", "0.50,42,0.10"))  # 1st, 2nd, 3rd spin ka fixed inaam (₹)
+
+# withdraw rule (chhupa hua): itne pakke (3 din channel me ruke) dost chahiye — sirf withdraw dabane par dikhta hai
+WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "3"))
+AD_OPEN_WAIT_SEC = int(os.getenv("AD_OPEN_WAIT_SEC", "10"))       # bina-code wale ad me link kholne ke baad itna wait
+AD_MAX_ACTIVE = int(os.getenv("AD_MAX_ACTIVE", "12"))
+
+
 # website ke liye shared context (db collections bot start hone par bharte hain)
 site_ctx = {
     "live": live_state,
@@ -217,6 +266,7 @@ site_ctx = {
         "ref_mature_days": REF_MATURE_DAYS,
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
+        "spin_slices": [x["label"] for x in SPIN_SLICES],
     },
 }
 
@@ -228,6 +278,7 @@ mongo: AsyncMongoClient = None  # type: ignore
 users = entries = states = config = winners = sponsors = sponsor_joins = None
 drops = drop_codes = drop_claims = rewards = withdrawals = None
 ledger = referrals = None
+spin_log = spin_grants = ads = ad_done = None
 drop_tasks: dict = {}
 
 router = Router()
@@ -400,6 +451,7 @@ def main_menu_kb(verified: bool = True) -> InlineKeyboardMarkup:
         [btn("🔑 " + sc("code daalo"), "enter_code")],
         *entry_video_row(),
         [btn("💰 " + sc("paise kamao"), "refer"), btn("📱 " + sc("app kholo"), web_app=WEBSITE_URL)],
+        spin_btn_row(),
         [btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK), btn("❓ " + sc("madad"), "help")],
         [btn("ℹ️ " + sc("about"), "about")],
     ]
@@ -436,6 +488,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🏆 Select Winner", "adm:winner")],
         [btn("📢 Broadcast", "adm:bc")],
         [btn("⚡ Free Code Drop", "adm:drop"), btn("🤝 Sponsors", "adm:sponsors")],
+        [btn("🎡 Spin Settings", "adm:spin"), btn("📢 Sponsor Ads", "adm:ads")],
         [btn("📥 Reward Requests", "adm:rw"), btn("🎯 Reward Cards", "adm:rwcfg")],
         [btn("💸 Withdrawals", "wa:list")],
         [btn("📣 Notice", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
@@ -575,6 +628,7 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
+    global spin_log, spin_grants, ads, ad_done
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -588,23 +642,33 @@ async def init_db() -> None:
     rewards = db["rewards"]
     withdrawals = db["withdrawals"]
     ledger, referrals = db["ledger"], db["referrals"]
-    await states.create_index("expires_at", expireAfterSeconds=0)  # TTL auto-clean
-    await users.create_index("junk")
-    await users.create_index([("ref_count", -1)])
-    await sponsor_joins.create_index("sid")
-    await drop_codes.create_index([("drop", 1), ("claimed_by", 1)])
-    await drop_claims.create_index([("drop", 1), ("rank", 1)])
-    await drop_claims.create_index("uid")
-    await rewards.create_index([("uid", 1), ("earned_at", -1)])
-    await rewards.create_index([("status", 1), ("remind_at", 1)])
-    await users.create_index("streak")
-    await withdrawals.create_index([("status", 1), ("created_at", 1)])
-    await withdrawals.create_index([("uid", 1), ("created_at", -1)])
-    await ledger.create_index([("uid", 1), ("at", -1)])
-    await referrals.create_index([("ref", 1), ("qualified_at", -1)])
-    await referrals.create_index([("status", 1), ("mature_at", 1)])
-    await users.create_index("ref_by")
-    await ensure_week_index(week_key())
+    spin_log, spin_grants = db["spin_log"], db["spin_grants"]
+    ads, ad_done = db["ads"], db["ad_done"]
+    await asyncio.gather(
+        states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
+        users.create_index("junk"),
+        users.create_index([("ref_count", -1)]),
+        sponsor_joins.create_index("sid"),
+        drop_codes.create_index([("drop", 1), ("claimed_by", 1)]),
+        drop_claims.create_index([("drop", 1), ("rank", 1)]),
+        drop_claims.create_index("uid"),
+        rewards.create_index([("uid", 1), ("earned_at", -1)]),
+        rewards.create_index([("status", 1), ("remind_at", 1)]),
+        users.create_index("streak"),
+        withdrawals.create_index([("status", 1), ("created_at", 1)]),
+        withdrawals.create_index([("uid", 1), ("created_at", -1)]),
+        ledger.create_index([("uid", 1), ("at", -1)]),
+        referrals.create_index([("ref", 1), ("qualified_at", -1)]),
+        referrals.create_index([("status", 1), ("mature_at", 1)]),
+        users.create_index("ref_by"),
+        spin_log.create_index([("at", -1)]),
+        spin_log.create_index([("p", 1), ("at", -1)]),
+        ad_done.create_index("uid"),
+        ad_done.create_index("ad"),
+        ads.create_index([("active", 1), ("created_at", -1)]),
+        ensure_week_index(week_key()),
+    )
+    await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
     for k in ("streak", "refer"):
         if cfg and cfg.get(k):
@@ -614,7 +678,7 @@ async def init_db() -> None:
     site_ctx["db"].update(
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
-        ledger=ledger, referrals=referrals,
+        ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1139,6 +1203,8 @@ LEDGER_LABEL = {
     "admin_adjust": "Admin ne badla",
     "clawback": "Refer cancel",
     "opening": "Purana balance",
+    "spin": "Lucky Spin",
+    "ad": "Sponsor Ad",
 }
 _TXN = {"ok": True}
 
@@ -1429,6 +1495,7 @@ async def settle_referral(friend: int, force: bool = False) -> str:
     if cnt >= max(t for t, _ in REWARD_CFG["refer"]):  # cycle poora -> fresh start
         await users.update_one({"_id": ref}, {"$set": {"ref_cycle_count": 0, "ref_cycle": cycle + 1}})
     await add_tickets(ref, REFERRAL_TICKETS)
+    got_spin = await grant_spins(ref, SPIN_PER_REFER, f"refer:{friend}", "refer")
     site_invalidate(ref)
     await deliver(
         ref,
@@ -1437,8 +1504,9 @@ async def settle_referral(friend: int, force: bool = False) -> str:
             f"✅ <b>{esc(disp_name(r.get('name'), 28))}</b> ka refer <b>pakka</b> ho gaya!\n\n"
             f"💰 <b>+{rs(REF_REWARD_PAISE)}</b> balance me add\n"
             f"🎟 <b>+{REFERRAL_TICKETS} chance</b> bhi mila\n"
-            f"💼 Balance: <b>{rs(res.get('balance_p', 0))}</b>",
-            reply_markup=kb([btn("💰 " + sc("paise kamao"), "refer")]),
+            + (f"🎡 <b>+{SPIN_PER_REFER} spin</b> bhi mili!\n" if got_spin else "")
+            + f"💼 Balance: <b>{rs(res.get('balance_p', 0))}</b>",
+            reply_markup=kb([btn("💰 " + sc("paise kamao"), "refer")], *([spin_btn_row()] if got_spin else [])),
         ),
     )
     return "credited"
@@ -1675,9 +1743,11 @@ async def cb_captcha(cb: CallbackQuery):
     await users.update_one({"_id": uid}, {"$set": {"verified": True, "verified_at": now_utc()}})
     invalidate_user(uid)
     res = await maybe_credit_referral(uid)
+    got = await ensure_welcome(uid)
     await safe_edit(
         cb,
-        "✅ <b>Verification complete!</b>\n\nAb aap Enter Code, Daily Bonus aur Refer & Earn use kar sakte hain 🎉",
+        "✅ <b>Verification complete!</b>\n\nAb aap Enter Code, Daily Bonus aur Refer & Earn use kar sakte hain 🎉"
+        + (f"\n\n🎁 <b>Welcome bonus: {got} free spin!</b> 🎡 Neeche “spin karo” dabao aur inaam jeeto." if got else ""),
         await user_menu(uid),
     )
     if res == "need_join":
@@ -1842,6 +1912,10 @@ async def accept_entry(m: Message, gw: dict) -> None:
         await entries.update_one({"_id": u.id}, {"$inc": {"tickets": bonus}})
     tickets = 1 + bonus
     total = await entries.count_documents({})
+    gw_spins, got_spin = int(gw.get("spins") or 0), False
+    if gw_spins > 0:  # admin ne entry par spin set ki hai
+        ca = gw.get("created_at")
+        got_spin = await grant_spins(u.id, gw_spins, f"gw:{int(ca.timestamp()) if hasattr(ca, 'timestamp') else 0}:{u.id}", "giveaway")
 
     # bot ka fixed message + admin ka custom message  -> user ke DM me
     text = entry_confirmed_text(gw.get("admin_message"), tickets, total, gw.get("winner_at"))
@@ -1852,6 +1926,11 @@ async def accept_entry(m: Message, gw: dict) -> None:
             entry_confirmed_text(None, tickets, total, gw.get("winner_at")), reply_markup=await user_menu(u.id)
         )
         await m.answer(gw["admin_message"])
+    if got_spin:
+        await m.answer(
+            f"🎁 <b>Bonus: +{gw_spins} spin!</b> 🎡\nEntry karne par mili. App kholkar spin karo 👇",
+            reply_markup=kb(spin_btn_row()),
+        )
 
     # entry details -> private log channel
     await safe_log(
@@ -1942,10 +2021,14 @@ async def daily_core(uid: int) -> dict:
     reward = STREAK_REWARDS.get(streak, 0)
     if reward:
         await add_tickets(uid, reward)
+    bonus_spin = 0
+    if SPIN_STREAK_DAYS.get(streak):
+        if await grant_spins(uid, SPIN_STREAK_DAYS[streak], f"streak:{uid}:{cycle}:{streak}", "streak"):
+            bonus_spin = SPIN_STREAK_DAYS[streak]
     nxt = next((d for d in sorted(STREAK_REWARDS) if d > streak), None)
     site_invalidate(uid)
     return {
-        "status": "ok", "streak": streak, "best": best, "reward": reward, "card": card, "cycle_reset": reset,
+        "status": "ok", "streak": streak, "best": best, "reward": reward, "card": card, "cycle_reset": reset, "spin": bonus_spin,
         "next_day": nxt, "next_reward": STREAK_REWARDS.get(nxt) if nxt else None,
     }
 
@@ -1983,6 +2066,8 @@ async def cb_daily(cb: CallbackQuery):
         else "🏆 Aapne sabhi milestones paar kar liye!"
     )
     card_line = f"\n🎁 <b>Reward Card unlock: ₹{r['card']['amount']}!</b> App → Rewards me Redeem karein." if r.get("card") else ""
+    if r.get("spin"):
+        card_line += f"\n🎡 <b>Streak bonus: +{r['spin']} spin!</b>"
     await bot.send_message(
         uid,
         "🎁 <b>Daily Bonus Claimed!</b>\n\n"
@@ -2069,6 +2154,8 @@ async def cb_admin(cb: CallbackQuery):
         return
     await cb.answer()
     action = cb.data.split(":", 1)[1]
+    if await adm_v5(cb, action):
+        return
 
     # ---------------------------------------------------------- home
     if action == "home":
@@ -2597,7 +2684,7 @@ async def cb_admin(cb: CallbackQuery):
             await safe_edit(cb, "⚠️ Ek drop pehle se active hai.", admin_back_kb())
             return
         await clear_state(ADMIN_ID)
-        no = await create_drop(list(data["codes"]), go_live_at, data["label"], data.get("mode", "fast"))
+        no = await create_drop(list(data["codes"]), go_live_at, data["label"], data.get("mode", "fast"), int(data.get("spins") or 0))
         if no is None:
             await safe_edit(
                 cb,
@@ -2844,6 +2931,7 @@ def draft_gw(data: dict) -> dict:
         "winner_at": wa,
         "close_entries": bool(data.get("close_entries")),
         "admin_message": data.get("admin_message"),
+        "spins": int(data.get("spins") or 0),
     }
 
 
@@ -2858,6 +2946,7 @@ def giveaway_summary(gw: dict) -> str:
         f"⏰ Winner time: <b>{esc(fmt_when(wa))}</b>" if wa else "⏰ Winner time: —",
         f"🔒 Winner time par entries band: {'✅ ON' if gw.get('close_entries') else 'OFF'}",
         f"📩 Admin message: {'✅ set' if gw.get('admin_message') else '—'}",
+        f"🎡 Spin (entry karne wale sabko): <b>{int(gw.get('spins') or 0)}</b>",
     ]
     return "\n".join(lines)
 
@@ -2885,7 +2974,7 @@ def add_confirm_card(data: dict) -> tuple:
         text += "\n\n⚠️ Purana giveaway aur sabhi purani entries delete hongi."
     if gw["links"] or gw["note"]:
         text += "\n\n📣 Channel par post bhi jayegi."
-    rows = [[btn("✅ Publish Giveaway", "adm:add_publish")]]
+    rows = [[btn("✅ Publish Giveaway", "adm:add_publish")], [btn(f"🎡 Spin dena: {gw['spins']} (tap = badlo)", "adm:gws_cyc")]]
     if gw["winner_at"]:
         rows.append([btn("🔒 Entries band at winner time: " + ("ON ✅" if gw["close_entries"] else "OFF"), "adm:add_tgl")])
     rows.append([btn("❌ Cancel", "adm:home")])
@@ -2916,6 +3005,7 @@ async def edit_card(gw: dict, note: str = "") -> tuple:
         [btn("🔑 Code", "adm:ed:code"), btn("📍 Links", "adm:ed:links")],
         [btn("📝 Note", "adm:ed:note"), btn("⏰ Winner Time", "adm:ed:time")],
         [btn("📩 Message", "adm:ed:msg"), btn(ent, "adm:ed_tgl")],
+        [btn(f"🎡 Spin (entry par): {int(gw.get('spins') or 0)} — tap = badlo", "adm:gwsp_cyc")],
         [btn("📣 Repost Post", "adm:repost")],
         [btn("⬅️ Admin Panel", "adm:home")],
     )
@@ -3036,6 +3126,7 @@ async def publish_giveaway(data: dict) -> str:
         "note": d["note"],
         "winner_at": d["winner_at"],
         "close_entries": d["close_entries"],
+        "spins": int(d.get("spins") or 0),
         "created_at": now_utc(),
         "closing": False,
         "post_msg_id": None,
@@ -3058,6 +3149,9 @@ async def publish_giveaway(data: dict) -> str:
 # ======================================================================
 async def handle_admin_state(m: Message, st: dict) -> None:
     name, data = st["name"], st.get("data", {})
+    if name.startswith(("admin_ad_", "admin_spin_")):
+        await handle_admin_v5(m, st)
+        return
 
     # ---- Add Giveaway: step 1 (code)
     if name == "admin_add_code":
@@ -4231,6 +4325,14 @@ async def _declare_winner(wl: list) -> None:
         }
     )
     live_state["v"] += 1
+    for x in all_w:  # winner ko bonus spin
+        if await grant_spins(x["id"], SPIN_PER_WIN, f"win:{giveaway_no}:{x['id']}", "winner"):
+            spawn(deliver(
+                x["id"],
+                lambda cid: bot.send_message(
+                    cid, f"🏆 Winner bonus: <b>+{SPIN_PER_WIN} spin</b> 🎡 mili!", reply_markup=kb(spin_btn_row())
+                ),
+            ))
     await close_channel_post(gw)  # purani giveaway post "khatam" ho jati hai
 
     # 4) winner proof -> task channel par (winner + participants, quote style, tappable naam)
@@ -4476,16 +4578,18 @@ async def redeem_reward_core(uid: int, rid: str) -> dict:
         bal = int(res["balance_p"])
     else:
         bal = int(((await users.find_one({"_id": uid}, {"balance_p": 1})) or {}).get("balance_p", paise))
+    got_spin = await grant_spins(uid, SPIN_PER_REDEEM, f"redeem:{r['_id']}", "redeem")
     spawn(deliver(
         uid,
         lambda cid: bot.send_message(
             cid,
             f"✅ <b>Card claim ho gaya!</b>\n\n💰 <b>+₹{r['amount']}</b> aapke balance me add ho gaye\n"
-            f"💼 Total balance: <b>{rs(bal)}</b>",
-            reply_markup=kb([btn("💸 " + sc("withdraw"), "w:start")]),
+            + (f"🎡 <b>+{SPIN_PER_REDEEM} spin</b> bhi mili!\n" if got_spin else "")
+            + f"💼 Total balance: <b>{rs(bal)}</b>",
+            reply_markup=kb([btn("💸 " + sc("withdraw"), "w:start")], *([spin_btn_row()] if got_spin else [])),
         ),
     ))
-    return {"status": "ok", "amount": r["amount"], "balance_p": bal}
+    return {"status": "ok", "amount": r["amount"], "balance_p": bal, "spins": SPIN_PER_REDEEM if got_spin else 0}
 
 
 async def send_reward_card(r: dict, reminder: bool = False) -> None:
@@ -5227,6 +5331,9 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "unregistered"}
     if u.get("banned"):
         return {"status": "banned"}
+    gate = await wd_gate(uid)   # chhupa rule: pakke dost
+    if gate:
+        return gate
     clean, err = clean_payout(method, detail, holder)
     if not clean:
         return {"status": "invalid", "field": err}
@@ -5415,6 +5522,10 @@ async def cb_wd_start(cb: CallbackQuery):
             back,
         )
         return
+    gate = await wd_gate(uid)   # sirf ₹50+ par, withdraw dabate hi pata chalta hai
+    if gate:
+        await safe_edit(cb, need_refs_text(gate), kb([btn("👥 " + sc("dost bulao"), "refer")], [btn("⬅️ " + sc("back"), "refer")]))
+        return
     await safe_edit(
         cb,
         f"💸 <b>{sc('withdraw')}</b>\n\n💼 Balance: <b>{rs(bal)}</b>\n"
@@ -5508,6 +5619,8 @@ async def cb_wd_confirm(cb: CallbackQuery):
         await safe_edit(cb, f"💼 Balance kam hai ({rs(res.get('balance_p', 0))}). Min {rs(MIN_WITHDRAW_PAISE)} chahiye.", back)
     elif s == "banned":
         await safe_edit(cb, f"🚫 Account restricted hai. Support: {esc(SUPPORT_USERNAME)}", back)
+    elif s == "need_refs":
+        await safe_edit(cb, need_refs_text(res), kb([btn("👥 " + sc("dost bulao"), "refer")], [btn("⬅️ " + sc("back"), "refer")]))
     else:
         await safe_edit(cb, "⚠️ Abhi thodi dikkat hai. Aapka paisa safe hai — thodi der baad dobara try karo 🙏", back)
 
@@ -5773,7 +5886,7 @@ def mem_set(d: dict) -> None:
         "no": d["_id"], "status": d["status"], "mode": d.get("mode", "fast"), "label": d.get("label"),
         "total": d["total"], "claimed": d.get("claimed_count", 0), "queued": 0,
         "go_live_at": d["go_live_at"], "live_at": d.get("live_at"), "window_ends": None,
-        "lucky_closed": bool(d.get("lucky_closed")), "users": keep,
+        "lucky_closed": bool(d.get("lucky_closed")), "users": keep, "spins": int(d.get("spins") or 0),
     }
     live_state["v"] += 1
 
@@ -5938,7 +6051,7 @@ async def active_drop() -> Optional[dict]:
 
 
 # ---------------------------------------------------------------- create / run / finish
-async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str = "fast") -> Optional[int]:
+async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str = "fast", spins: int = 0) -> Optional[int]:
     ctr = await config.find_one_and_update(
         {"_id": "drop_counter"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER
     )
@@ -5946,7 +6059,7 @@ async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str =
     drop = {
         "_id": no, "status": "scheduled", "mode": mode, "label": label, "total": len(codes), "claimed_count": 0,
         "go_live_at": go_live_at, "created_at": now_utc(), "reminders": [], "reminded": False,
-        "teaser_msg_id": None, "live_msg_id": None,
+        "teaser_msg_id": None, "live_msg_id": None, "spins": int(spins),
     }
     await drops.insert_one(drop)
     for c in codes:
@@ -6208,6 +6321,7 @@ async def cancel_drop(no: int) -> str:
 async def claim_drop_core(uid: int, no: int) -> dict:
     ls = live_state["drop"]
     mode = "fast"
+    dsp = 0
     if ls and ls["no"] == no:  # fast path: DB ke bina reject
         st = ls["status"]
         if st == "scheduled":
@@ -6220,6 +6334,7 @@ async def claim_drop_core(uid: int, no: int) -> dict:
         if mode != "lucky" and ls["claimed"] >= ls["total"]:
             return {"status": "sold_out"}
         live_at = ls.get("live_at") or now_utc()
+        dsp = int(ls.get("spins") or 0)
     else:
         drop = await drops.find_one({"_id": no})
         if not drop:
@@ -6230,6 +6345,7 @@ async def claim_drop_core(uid: int, no: int) -> dict:
             return {"status": "ended"}
         mode = drop.get("mode", "fast")
         live_at = drop.get("live_at") or now_utc()
+        dsp = int(drop.get("spins") or 0)
         if mode == "lucky" and drop.get("lucky_closed"):
             return {"status": "late"}
 
@@ -6254,12 +6370,14 @@ async def claim_drop_core(uid: int, no: int) -> dict:
             return {"status": "queued", "dup": True}
         return {"status": "duplicate", "rank": prev.get("rank"), "ms": prev.get("ms", 0), "code": prev.get("code")}
 
+    if dsp > 0:  # admin ne drop par spin set ki hai (participant ko)
+        spawn(grant_spins(uid, dsp, f"drop:{no}:{uid}", "drop"))
     if mode == "lucky":
         if ls and ls["no"] == no:
             ls["queued"] += 1
             live_state["v"] += 1
         site_invalidate(uid)
-        return {"status": "queued"}
+        return {"status": "queued", "spins": dsp}
 
     # atomic: ek code ek hi user ko
     code_doc = await drop_codes.find_one_and_update(
@@ -6280,7 +6398,7 @@ async def claim_drop_core(uid: int, no: int) -> dict:
         live_state["v"] += 1
     site_invalidate(uid)
     spawn(after_claim(uid, u.get("name"), no, rank, ms, code))
-    return {"status": "ok", "rank": rank, "ms": ms, "code": code}
+    return {"status": "ok", "rank": rank, "ms": ms, "code": code, "spins": dsp}
 
 
 async def after_claim(uid: int, name: Optional[str], no: int, rank: int, ms: int, code: str, lucky: bool = False) -> None:
@@ -6418,7 +6536,8 @@ async def drop_confirm_card(data: dict, label: str) -> tuple:
     mode = data.get("mode", "fast")
     await set_state(
         ADMIN_ID, "admin_drop_confirm",
-        {"codes": data["codes"], "go_live_at": data["go_live_at"], "label": label, "mode": mode}, ttl_min=30,
+        {"codes": data["codes"], "go_live_at": data["go_live_at"], "label": label, "mode": mode,
+         "spins": int(data.get("spins") or 0)}, ttl_min=30,
     )
     text = (
         "⚡ <b>Confirm Drop</b>\n\n"
@@ -6426,14 +6545,784 @@ async def drop_confirm_card(data: dict, label: str) -> tuple:
         f"🎮 Mode: <b>{'🎲 Lucky' if mode == 'lucky' else '⚡ Fast'}</b>\n"
         f"📦 Codes (= winners): <b>{len(data['codes'])}</b>\n"
         f"🕘 Live time: <b>{fmt_ist(go_live_at)}</b>\n"
-        f"⏳ Live hone me: <b>{fmt_countdown((go_live_at - now_utc()).total_seconds())}</b>\n\n"
+        f"⏳ Live hone me: <b>{fmt_countdown((go_live_at - now_utc()).total_seconds())}</b>\n"
+        f"🎡 Spin (har participant ko): <b>{int(data.get('spins') or 0)}</b>\n\n"
         "Confirm karte hi:\n"
         "1️⃣ Channel par <b>teaser post</b> (pin) — notification jayega\n"
         "2️⃣ Time par <b>LIVE post</b> + button aayega\n"
         "3️⃣ Winner ko code (popup + DM)\n"
         "4️⃣ End par ek <b>final post</b> (claim wall). Beech me koi post edit nahi hogi."
     )
-    return text, kb([btn("✅ Schedule Drop", "adm:drop_go")], [btn("❌ Cancel", "adm:home")])
+    return text, kb(
+        [btn("✅ Schedule Drop", "adm:drop_go")],
+        [btn(f"🎡 Spin dena: {int(data.get('spins') or 0)} (tap = badlo)", "adm:drop_sp")],
+        [btn("❌ Cancel", "adm:home")],
+    )
+
+
+# ======================================================================
+#  v5: 🎡 LUCKY SPIN  ·  📢 SPONSOR ADS  ·  🔒 WITHDRAW GATE
+# ======================================================================
+SPIN_CFG = {"on": SPIN_ENABLED_DEFAULT, "w": dict(SPIN_W_DEFAULT), "cap_p": SPIN_DAILY_CAP_P}
+_spin_day = {"day": "", "paid": 0}
+ad_open_at: dict = {}    # (uid, adid) -> monotonic: user ne ad ka link kab kholi
+ad_wrong: dict = {}      # (uid, adid) -> [galat_ginti, cooldown_tak]
+
+
+def spin_label(p: int) -> str:
+    return SPIN_SLICES[SPIN_IDX[p]]["label"]
+
+
+async def spin_cfg_save() -> None:
+    await config.replace_one(
+        {"_id": "spin_cfg"},
+        {"_id": "spin_cfg", "on": SPIN_CFG["on"], "w": SPIN_CFG["w"], "cap_p": SPIN_CFG["cap_p"]},
+        upsert=True,
+    )
+
+
+async def spin_cfg_load() -> None:
+    doc = await config.find_one({"_id": "spin_cfg"})
+    if doc:
+        SPIN_CFG["on"] = bool(doc.get("on", True))
+        if isinstance(doc.get("w"), dict) and doc["w"]:
+            SPIN_CFG["w"] = {str(k): float(v) for k, v in doc["w"].items()}
+        SPIN_CFG["cap_p"] = int(doc.get("cap_p", SPIN_DAILY_CAP_P))
+
+
+def spin_pick(chance: int, cap_left: Optional[int]) -> int:
+    """Random spin ka inaam (paise). 4200 yahan kabhi nahi; 500/1000 sirf zyada chance par; roz ka cap poora ho to sirf Next Chance."""
+    items = []
+    for k, v in SPIN_CFG["w"].items():
+        try:
+            p, wgt = int(k), float(v)
+        except ValueError:
+            continue
+        if wgt <= 0 or p == 4200 or p not in SPIN_IDX:
+            continue
+        if p >= 500 and chance < SPIN_HIGH_CHANCE:
+            continue
+        if cap_left is not None and p > cap_left:
+            continue
+        items.append((p, wgt))
+    if not items:
+        return 0
+    x = random.uniform(0, sum(w for _, w in items))
+    for p, w in items:
+        x -= w
+        if x <= 0:
+            return p
+    return items[-1][0]
+
+
+async def spin_day_paid() -> int:
+    today = today_ist()
+    if _spin_day["day"] != today:
+        doc = await config.find_one({"_id": f"spin_day:{today}"})
+        _spin_day.update(day=today, paid=int((doc or {}).get("paid_p", 0)))
+    return _spin_day["paid"]
+
+
+async def spin_day_add(p: int) -> None:
+    today = today_ist()
+    if _spin_day["day"] != today:
+        await spin_day_paid()
+    _spin_day["paid"] += p
+    await config.update_one({"_id": f"spin_day:{today}"}, {"$inc": {"paid_p": p}}, upsert=True)
+
+
+async def user_chances(uid: int) -> int:
+    e = await entries.find_one({"_id": uid}, {"tickets": 1})
+    if e:
+        return int(e.get("tickets", 1))
+    u = await users.find_one({"_id": uid}, {"bonus_tickets": 1})
+    return int((u or {}).get("bonus_tickets", 0))
+
+
+async def grant_spins(uid: int, n: int, key: str, why: str = "") -> bool:
+    """n spin do. `key` pehle use ho chuka ho to dobara nahi milti (idempotent). True = nayi spin lagi."""
+    if n <= 0:
+        return False
+    try:
+        await spin_grants.insert_one({"_id": key, "uid": uid, "n": n, "why": why, "at": now_utc()})
+    except DuplicateKeyError:
+        return False
+    await users.update_one({"_id": uid}, {"$inc": {"spins": n}})
+    site_invalidate(uid)
+    return True
+
+
+async def ensure_welcome(uid: int) -> int:
+    """Verified user ko ek hi baar SPIN_WELCOME_SPINS spin (atomic flag)."""
+    if SPIN_WELCOME_SPINS <= 0:
+        return 0
+    r = await users.find_one_and_update(
+        {"_id": uid, "verified": True, "banned": {"$ne": True}, "spin_welcome": {"$ne": True}},
+        {"$set": {"spin_welcome": True}, "$inc": {"spins": SPIN_WELCOME_SPINS}},
+    )
+    if not r:
+        return 0
+    try:
+        await spin_grants.insert_one({"_id": f"welcome:{uid}", "uid": uid, "n": SPIN_WELCOME_SPINS, "why": "welcome", "at": now_utc()})
+    except DuplicateKeyError:
+        pass
+    site_invalidate(uid)
+    return SPIN_WELCOME_SPINS
+
+
+async def spin_core(uid: int) -> dict:
+    """Ek spin chalao. Result sirf yahan decide hota hai (client sirf animation dikhata hai)."""
+    if not SPIN_CFG["on"]:
+        return {"status": "off"}
+    u0 = await get_user_cached(uid)
+    if not u0:
+        return {"status": "unregistered"}
+    if u0.get("banned"):
+        return {"status": "banned"}
+    if not u0.get("verified"):
+        return {"status": "unverified"}
+    await ensure_welcome(uid)
+    before = await users.find_one_and_update(
+        {"_id": uid, "spins": {"$gt": 0}}, {"$inc": {"spins": -1, "spin_n": 1}}
+    )
+    if not before:
+        return {"status": "no_spins"}
+    n = int(before.get("spin_n", 0))
+    left = int(before.get("spins", 1)) - 1
+    scripted = n < len(SPIN_WELCOME_SEQ)
+    try:
+        if scripted:
+            prize = SPIN_WELCOME_SEQ[n]
+        else:
+            chance = await user_chances(uid)
+            cap_left = None
+            if SPIN_CFG["cap_p"] > 0:
+                cap_left = max(0, SPIN_CFG["cap_p"] - await spin_day_paid())
+            prize = spin_pick(chance, cap_left)
+        label = spin_label(prize)
+        if prize > 0:
+            res = await wallet_apply(
+                uid, prize, "spin", ref=f"{uid}:{n}", note=label, earned_delta=prize, extra_inc={"spin_won_p": prize}
+            )
+            if not res["ok"] and res["reason"] != "dup":
+                raise RuntimeError(f"spin wallet fail: {res['reason']}")
+            if res["ok"]:
+                bal = int(res["balance_p"])
+            else:
+                bal = int(((await users.find_one({"_id": uid}, {"balance_p": 1})) or {}).get("balance_p", 0))
+            if not scripted:
+                await spin_day_add(prize)
+        else:
+            bal = int(((await users.find_one({"_id": uid}, {"balance_p": 1})) or {}).get("balance_p", 0))
+    except Exception:
+        logger.exception("spin fail uid=%s", uid)
+        await users.update_one({"_id": uid}, {"$inc": {"spins": 1, "spin_n": -1}})  # spin wapas
+        return {"status": "error"}
+    spawn(spin_after(uid, u0.get("name"), n, prize, label))
+    site_invalidate(uid)
+    return {
+        "status": "ok", "idx": SPIN_IDX[prize], "prize_p": prize, "label": label,
+        "jit": round(random.uniform(-0.34, 0.34), 3), "left": left, "balance_p": bal, "n": n + 1,
+    }
+
+
+async def spin_after(uid: int, name, n: int, prize: int, label: str) -> None:
+    try:
+        await spin_log.insert_one({"_id": f"{uid}:{n}", "uid": uid, "name": name, "p": prize, "label": label, "n": n + 1, "at": now_utc()})
+    except DuplicateKeyError:
+        pass
+    except Exception:
+        logger.exception("spin_log")
+    if prize >= 500:
+        await safe_log(f"🎡 <b>Spin Win</b>\n\n{mention(uid, name)} (<code>{uid}</code>)\n🏆 <b>{esc(label)}</b> · spin #{n + 1}")
+
+
+def spin_open_url() -> str:
+    return WEBSITE_URL + ("&" if "?" in WEBSITE_URL else "?") + "spin=1"
+
+
+def spin_btn_row() -> list:
+    return [btn("🎡 " + sc("spin karo"), web_app=spin_open_url())]
+
+
+# ---------------------------------------------------------------- withdraw gate (chhupa rule)
+async def wd_gate(uid: int) -> Optional[dict]:
+    if WD_MIN_ACTIVE_REFS <= 0:
+        return None
+    have = await referrals.count_documents({"ref": uid, "status": "credited"})
+    if have >= WD_MIN_ACTIVE_REFS:
+        return None
+    pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}})
+    return {"status": "need_refs", "have": have, "need": WD_MIN_ACTIVE_REFS, "pending": pend}
+
+
+async def wdcheck_core(uid: int) -> dict:
+    """Withdraw dabate hi check (form bharne se pehle). Balance kam ho to refer ka zikr hi nahi."""
+    u = await users.find_one({"_id": uid}, {"balance_p": 1, "banned": 1})
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    bal = int(u.get("balance_p", 0))
+    if bal < MIN_WITHDRAW_PAISE:
+        return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
+    return (await wd_gate(uid)) or {"status": "ok"}
+
+
+def need_refs_text(g: dict) -> str:
+    left = max(1, g["need"] - g["have"])
+    txt = (
+        "🔒 <b>Withdraw abhi nahi ho sakta</b>\n\n"
+        f"Withdraw ke liye kam se kam <b>{g['need']} active dost</b> chahiye "
+        f"(jo {REF_MATURE_DAYS} din se channel me hain).\n\n"
+        f"✅ Abhi active: <b>{g['have']}</b>\n"
+    )
+    if g.get("pending"):
+        txt += f"⏳ Pending: <b>{g['pending']}</b> ({REF_MATURE_DAYS} din baad pakke)\n"
+    txt += f"\n👥 <b>{left}</b> aur dost bulao — phir turant withdraw kar paoge. Aapka paisa surakshit hai 💼"
+    return txt
+
+
+# ---------------------------------------------------------------- sponsor ads (user side)
+def _norm_code(s) -> str:
+    return re.sub(r"\s+", " ", str(s or "").strip()).casefold()
+
+
+async def ad_open_core(uid: int, adid: str) -> dict:
+    if len(ad_open_at) > 20000:
+        ad_open_at.clear()
+    ad_open_at[(uid, adid)] = time.monotonic()
+    return {"status": "ok", "wait": AD_OPEN_WAIT_SEC}
+
+
+async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
+    u = await get_user_cached(uid)
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    if not u.get("verified"):
+        return {"status": "unverified"}
+    ad = await ads.find_one({"_id": adid})
+    if not ad:
+        return {"status": "closed"}
+    done_id = f"{adid}:{uid}"
+    if await ad_done.find_one({"_id": done_id}, {"_id": 1}):
+        return {"status": "already"}
+    if not ad.get("active"):
+        return {"status": "closed"}
+    key = (uid, adid)
+    mono = time.monotonic()
+    if ad.get("code"):
+        w = ad_wrong.get(key)
+        if w and w[1] > mono:
+            return {"status": "cooldown", "secs": int(w[1] - mono) + 1}
+        if _norm_code(code) != _norm_code(ad["code"]):
+            w = ad_wrong.setdefault(key, [0, 0.0])
+            w[0] += 1
+            if w[0] >= 5:
+                w[0], w[1] = 0, mono + 600
+                return {"status": "cooldown", "secs": 600}
+            return {"status": "wrong", "left": 5 - w[0]}
+        ad_wrong.pop(key, None)
+    else:
+        t0 = ad_open_at.get(key)
+        if t0 is None:
+            return {"status": "open_first"}
+        if mono - t0 < AD_OPEN_WAIT_SEC:
+            return {"status": "wait", "secs": int(AD_OPEN_WAIT_SEC - (mono - t0)) + 1}
+    try:
+        await ad_done.insert_one({"_id": done_id, "ad": adid, "uid": uid, "at": now_utc()})
+    except DuplicateKeyError:
+        return {"status": "already"}
+    lim = int(ad.get("limit") or 0)
+    flt: dict = {"_id": adid, "active": True}
+    if lim > 0:
+        flt["done_count"] = {"$lt": lim}
+    cur = await ads.find_one_and_update(flt, {"$inc": {"done_count": 1}}, return_document=ReturnDocument.AFTER)
+    if not cur:
+        await ad_done.delete_one({"_id": done_id})
+        return {"status": "full"}
+    paise, spins = int(cur.get("money_p") or 0), int(cur.get("spins") or 0)
+    bal = None
+    if paise > 0:
+        try:
+            res = await wallet_apply(uid, paise, "ad", ref=done_id, note=str(cur.get("title", ""))[:40], earned_delta=paise)
+            if not res["ok"] and res["reason"] != "dup":
+                raise RuntimeError(f"ad wallet fail: {res['reason']}")
+            bal = int(res["balance_p"]) if res["ok"] else None
+        except Exception:
+            logger.exception("ad reward fail")
+            await ad_done.delete_one({"_id": done_id})
+            await ads.update_one({"_id": adid}, {"$inc": {"done_count": -1}})
+            return {"status": "error"}
+    if spins > 0:
+        await grant_spins(uid, spins, f"ad:{done_id}", "ad")
+    if lim > 0 and int(cur.get("done_count", 0)) >= lim:
+        await ads.update_one({"_id": adid}, {"$set": {"active": False, "ended": "limit"}})
+        live_state["v"] += 1
+        spawn(notify_admin(f"📢 Ad <b>{esc(cur.get('title'))}</b> ka limit ({lim}) poora ho gaya — ad apne aap band ho gaya ✅"))
+    site_invalidate(uid)
+    live_state["v"] += 1
+    return {"status": "ok", "money_p": paise, "spins": spins, "balance_p": bal}
+
+
+# ---------------------------------------------------------------- sponsor ads (admin side)
+AD_FIELDS = ["title", "desc", "code", "btns", "spins", "money", "limit"]
+AD_DOCKEY = {"title": "title", "desc": "desc", "code": "code", "btns": "buttons", "spins": "spins", "money": "money_p", "limit": "limit"}
+AD_PROMPT = {
+    "title": "Step 1/7 — Ad ka <b>Title</b> bhejein (Mini App me bada bold dikhega, max 60 akshar):",
+    "desc": "Step 2/7 — <b>Description</b> bhejein: user ko kya karna hai (task / steps / kuch bhi). Max 800 akshar.",
+    "code": (
+        "Step 3/7 — <b>Code / word</b> bhejein. User ko ye daalna hoga, tabhi task complete hoga.\n\n"
+        f"Skip dabayein to bina-code ka ad banega (link kholne ke {AD_OPEN_WAIT_SEC} sec baad “Maine kar liya” button aayega)."
+    ),
+    "btns": (
+        "Step 4/7 — <b>Buttons</b> bhejein, har line me ek (max 4):\n\n"
+        "<code>Channel Join - https://t.me/xyz</code>\n<code>Video Dekho - https://youtu.be/abc</code>\n\nSkip = koi button nahi."
+    ),
+    "spins": "Step 5/7 — Task poora karne par kitni <b>spin</b> milengi? Button dabayein ya number bhejein:",
+    "money": "Step 6/7 — Task poora karne par kitna <b>paisa</b> milega? ₹ me bhejein (jaise <code>0.50</code>) ya button dabayein:",
+    "limit": "Step 7/7 — Kitne <b>users tak</b> chalega? Number bhejein ya button dabayein. Limit poori hote hi ad apne aap band ho jayega:",
+}
+
+
+def ad_parse(field: str, text: str) -> tuple:
+    t = (text or "").strip()
+    if field == "title":
+        if not t or len(t) > 60:
+            return False, "⚠️ Title 1 se 60 akshar ka hona chahiye."
+        return True, t
+    if field == "desc":
+        if not t or len(t) > 800:
+            return False, "⚠️ Description 1 se 800 akshar ka hona chahiye."
+        return True, t
+    if field == "code":
+        if t in ("", "-"):
+            return True, None
+        if len(t) > 40:
+            return False, "⚠️ Code max 40 akshar ka ho sakta hai."
+        return True, t
+    if field == "btns":
+        if t in ("", "-"):
+            return True, []
+        links, _bad = parse_links(t)
+        if not links:
+            return False, "⚠️ Koi valid link nahi mila. Aise bhejein:\n<code>Naam - https://link</code>"
+        return True, links[:4]
+    if field in ("spins", "limit"):
+        t = "0" if t == "-" else t
+        try:
+            n = int(t)
+        except ValueError:
+            return False, "⚠️ Sirf number bhejein (jaise 1)."
+        hi = 20 if field == "spins" else 100000
+        if not 0 <= n <= hi:
+            return False, f"⚠️ Number 0 se {hi} ke beech me ho."
+        return True, n
+    if field == "money":
+        t = t.replace("₹", "").replace("rs", "").replace("Rs", "").strip()
+        if t in ("", "-"):
+            return True, 0
+        try:
+            v = float(t)
+        except ValueError:
+            return False, "⚠️ ₹ amount number me bhejein (jaise 0.50)."
+        if not 0 <= v <= 500:
+            return False, "⚠️ Amount 0 se ₹500 ke beech me ho."
+        return True, int(round(v * 100))
+    return False, "⚠️ Galat field."
+
+
+def ad_step_kb(field: str, back: str = "adm:ads") -> InlineKeyboardMarkup:
+    rows = []
+    if field in ("code", "btns"):
+        rows.append([btn("⏭ Skip", "adm:adq:-")])
+    elif field == "spins":
+        rows.append([btn(str(n), f"adm:adq:{n}") for n in (0, 1, 2, 3, 5)])
+    elif field == "money":
+        rows.append([btn("Skip (₹0)", "adm:adq:-")] + [btn(f"₹{x}", f"adm:adq:{x}") for x in ("0.10", "0.50", "1", "2")])
+    elif field == "limit":
+        rows.append([btn("♾ Unlimited", "adm:adq:0")] + [btn(str(n), f"adm:adq:{n}") for n in (50, 100, 500)])
+    rows.append([btn("❌ Cancel", back)])
+    return kb(*rows)
+
+
+def ad_admin_text(ad: dict) -> str:
+    code = ad.get("code")
+    bl = ", ".join(esc(link_label(l.get("label"), l["url"])) for l in (ad.get("buttons") or [])) or "—"
+    lim, mp, done = int(ad.get("limit") or 0), int(ad.get("money_p") or 0), int(ad.get("done_count") or 0)
+    cost = ""
+    if mp:
+        cost = f"\n💸 Paisa ab tak: <b>{rs(done * mp)}</b>" + (f" · max <b>{rs(lim * mp)}</b>" if lim else "")
+    status = ""
+    if "active" in ad:
+        status = "\n📌 Status: " + ("🟢 Live" if ad.get("active") else ("⏸ Band (limit poora)" if ad.get("ended") == "limit" else "⏸ Band"))
+    return (
+        f"📢 <b>{esc(ad.get('title'))}</b>\n\n{esc(ad.get('desc'))}\n\n"
+        f"🔑 Code: {('<code>' + esc(code) + '</code>') if code else '— (bina code)'}\n"
+        f"🔗 Buttons: {bl}\n"
+        f"🎁 Reward: 🎡 <b>{int(ad.get('spins') or 0)}</b> spin · 💰 <b>{rs(mp)}</b>\n"
+        f"👥 Limit: <b>{lim or 'unlimited'}</b> · ✅ Complete: <b>{done}</b>{cost}{status}"
+    )
+
+
+def ad_from_draft(d: dict) -> dict:
+    return {
+        "title": d.get("title"), "desc": d.get("desc"), "code": d.get("code"), "buttons": d.get("btns") or [],
+        "spins": int(d.get("spins") or 0), "money_p": int(d.get("money") or 0), "limit": int(d.get("limit") or 0),
+    }
+
+
+async def ads_list_card() -> tuple:
+    rows = [a async for a in ads.find({}).sort("created_at", -1).limit(30)]
+    lines, buttons = [], []
+    for a in rows:
+        icon = "🟢" if a.get("active") else "⏸"
+        lim = int(a.get("limit") or 0)
+        lines.append(f"{icon} <b>{esc(a['title'][:32])}</b> — ✅ {int(a.get('done_count') or 0)}" + (f"/{lim}" if lim else ""))
+        buttons.append([btn(f"{icon} {a['title'][:30]}", f"adm:ad_v:{a['_id']}")])
+    text = (
+        "📢 <b>Sponsor Ads</b>\n\n" + ("\n".join(lines) if lines else "Abhi koi ad nahi hai.") +
+        "\n\nAd Mini App ke Home me spin ke neeche dikhte hain. Ad par tap karke edit / delete karein 👇"
+    )
+    buttons.append([btn("➕ Naya Ad", "adm:ad_new")])
+    buttons.append([btn("⬅️ Admin Panel", "adm:home")])
+    return text, kb(*buttons)
+
+
+def ad_view_kb(ad: dict) -> InlineKeyboardMarkup:
+    i = ad["_id"]
+    return kb(
+        [btn("✏️ Title", f"adm:ad_e:{i}:title"), btn("✏️ Description", f"adm:ad_e:{i}:desc")],
+        [btn("✏️ Code", f"adm:ad_e:{i}:code"), btn("✏️ Buttons", f"adm:ad_e:{i}:btns")],
+        [btn("✏️ Spin", f"adm:ad_e:{i}:spins"), btn("✏️ Paisa", f"adm:ad_e:{i}:money"), btn("✏️ Limit", f"adm:ad_e:{i}:limit")],
+        [btn("⏸ Pause" if ad.get("active") else "▶️ Resume", f"adm:ad_t:{i}")],
+        [btn("🗑 Delete", f"adm:ad_del:{i}")],
+        [btn("⬅️ Ads", "adm:ads")],
+    )
+
+
+async def ad_view(send, adid: str) -> None:
+    ad = await ads.find_one({"_id": adid})
+    if not ad:
+        text, markup = await ads_list_card()
+        await send("⚠️ Ye ad ab nahi mila.\n\n" + text, markup)
+        return
+    await send(ad_admin_text(ad), ad_view_kb(ad))
+
+
+def ads_changed() -> None:
+    live_state["v"] += 1
+
+
+async def ad_new_next(send, data: dict, i: int, val) -> None:
+    ad = dict(data.get("ad") or {})
+    ad[AD_FIELDS[i]] = val
+    i += 1
+    if i < len(AD_FIELDS):
+        await set_state(ADMIN_ID, "admin_ad_new", {"i": i, "ad": ad}, ttl_min=60)
+        await send(AD_PROMPT[AD_FIELDS[i]], ad_step_kb(AD_FIELDS[i]))
+        return
+    await set_state(ADMIN_ID, "admin_ad_confirm", {"ad": ad}, ttl_min=60)
+    prev = ad_from_draft(ad)
+    await send(
+        "👀 <b>Preview — Ad publish karein?</b>\n\n" + ad_admin_text(prev) +
+        "\n\nPublish karte hi ye sabko Mini App me dikhega.",
+        kb([btn("✅ Publish Ad", "adm:ad_pub")], [btn("❌ Cancel", "adm:ads")]),
+    )
+
+
+async def ad_edit_apply(send, st: dict, val) -> None:
+    d = st["data"]
+    adid, field = d["id"], d["f"]
+    await clear_state(ADMIN_ID)
+    await ads.update_one({"_id": adid}, {"$set": {AD_DOCKEY[field]: val}})
+    ads_changed()
+    await ad_view(send, adid)
+
+
+# ---------------------------------------------------------------- spin admin
+async def spin_admin_card() -> tuple:
+    cur = await spin_log.aggregate([{"$group": {"_id": None, "t": {"$sum": "$p"}, "n": {"$sum": 1}}}])
+    rows = [d async for d in cur]
+    n, paid = (int(rows[0]["n"]), int(rows[0]["t"])) if rows else (0, 0)
+    today = await spin_day_paid()
+    w = SPIN_CFG["w"]
+    base_keys = [k for k in ("5", "0", "10", "50") if float(w.get(k, 0)) > 0]
+    tot = sum(float(w.get(k, 0)) for k in base_keys) or 1
+    lines = [f"• {spin_label(int(k))}: <b>{float(w.get(k, 0)):g}</b> ({float(w.get(k, 0)) / tot * 100:.0f}%)" for k in base_keys]
+    for k in ("500", "1000"):
+        lines.append(f"• {spin_label(int(k))}: <b>{float(w.get(k, 0)):g}</b> (sirf {SPIN_HIGH_CHANCE}+ chance par)")
+    cap = SPIN_CFG["cap_p"]
+    text = (
+        "🎡 <b>Spin Settings</b>\n\n"
+        f"Status: <b>{'🟢 ON' if SPIN_CFG['on'] else '🔴 OFF'}</b>\n"
+        f"📊 Total spin: <b>{n}</b> · 💸 Total payout: <b>{rs(paid)}</b>\n"
+        f"📅 Aaj ka payout (welcome ko chhodkar): <b>{rs(today)}</b>" + (f" / cap {rs(cap)}" if cap > 0 else " (cap off)") + "\n\n"
+        "<b>Random odds</b> (welcome ke 3 fixed spin ke baad):\n" + "\n".join(lines) +
+        "\n\n<i>Welcome spin: " + " → ".join(spin_label(p) for p in SPIN_WELCOME_SEQ) + " (sirf pehli baar)</i>"
+    )
+    markup = kb(
+        [btn("🔴 Band karo" if SPIN_CFG["on"] else "🟢 Chalu karo", "adm:spin_tgl")],
+        [btn("🎚 Odds badlo", "adm:spin_odds"), btn("💰 Daily cap", "adm:spin_cap")],
+        [btn("🔄 Refresh", "adm:spin"), btn("⬅️ Admin Panel", "adm:home")],
+    )
+    return text, markup
+
+
+SPIN_ODDS_HELP = (
+    "🎚 <b>Odds badlo</b>\n\nHar line me <code>inaam=weight</code> bhejein (weight jitna bada, chance utna zyada). Jo line nahi bhejoge wo 0 ho jayegi.\n\n"
+    "<code>0.05=55\nnext=35\n0.10=10\n0.50=0\n5=1.5\n10=0.5</code>\n\n"
+    f"ℹ️ ₹5 aur ₹10 sirf {SPIN_HIGH_CHANCE}+ chance wale users ko aate hain. ₹42 sirf pehli baar ke welcome spin me hota hai, yahan nahi."
+)
+
+
+def parse_spin_odds(text: str) -> Optional[dict]:
+    out = {}
+    for line in (text or "").splitlines():
+        line = line.strip().replace("₹", "")
+        if not line:
+            continue
+        m = re.fullmatch(r"([A-Za-z0-9.]+)\s*[=:]\s*([0-9]+(?:\.[0-9]+)?)", line)
+        if not m:
+            return None
+        k, wgt = m.group(1).lower(), float(m.group(2))
+        if k in ("next", "nc", "nextchance", "0"):
+            p = 0
+        else:
+            try:
+                p = int(round(float(k) * 100))
+            except ValueError:
+                return None
+        if p not in SPIN_IDX or p == 4200:
+            return None
+        out[str(p)] = wgt
+    if not out or sum(out.values()) <= 0:
+        return None
+    for p in (5, 0, 10, 50, 500, 1000):
+        out.setdefault(str(p), 0.0)
+    return out
+
+
+def cycle_spins(cur: int) -> int:
+    seq = [0, 1, 2, 3, 5, 10]
+    return seq[(seq.index(cur) + 1) % len(seq)] if cur in seq else 1
+
+
+async def adm_v5(cb: CallbackQuery, action: str) -> bool:
+    """v5 admin callbacks. True = handle ho gaya."""
+    async def send(text, markup=None):
+        await safe_edit(cb, text, markup)
+
+    # ---- ads
+    if action == "ads":
+        await clear_state(ADMIN_ID)
+        text, markup = await ads_list_card()
+        await send(text, markup)
+    elif action == "ad_new":
+        if await ads.count_documents({"active": True}) >= AD_MAX_ACTIVE:
+            await send(f"⚠️ Max {AD_MAX_ACTIVE} live ads allowed hain. Pehle koi ad pause / delete karein.", admin_back_kb())
+            return True
+        await set_state(ADMIN_ID, "admin_ad_new", {"i": 0, "ad": {}}, ttl_min=60)
+        await send("➕ <b>Naya Sponsor Ad</b>\n\n" + AD_PROMPT["title"], ad_step_kb("title"))
+    elif action.startswith("adq:"):
+        val = action.split(":", 1)[1]
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] not in ("admin_ad_new", "admin_ad_edit"):
+            await send("⌛ Session expire ho gaya. Dobara try karein.", admin_back_kb())
+            return True
+        field = AD_FIELDS[int(st["data"].get("i", 0))] if st["name"] == "admin_ad_new" else st["data"]["f"]
+        ok, v = ad_parse(field, val)
+        if not ok:
+            await send(v, ad_step_kb(field))
+            return True
+        if st["name"] == "admin_ad_new":
+            await ad_new_next(send, st["data"], int(st["data"].get("i", 0)), v)
+        else:
+            await ad_edit_apply(send, st, v)
+    elif action == "ad_pub":
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] != "admin_ad_confirm":
+            await send("⌛ Session expire ho gaya. Dobara Naya Ad banayein.", admin_back_kb())
+            return True
+        await clear_state(ADMIN_ID)
+        doc = ad_from_draft(st["data"]["ad"])
+        adid = "a" + format(int(time.time() * 1000), "x")
+        doc.update(_id=adid, active=True, done_count=0, created_at=now_utc())
+        await ads.insert_one(doc)
+        ads_changed()
+        await send("✅ <b>Ad live ho gaya!</b>\n\n" + ad_admin_text(doc), ad_view_kb(doc))
+    elif action.startswith("ad_v:"):
+        await clear_state(ADMIN_ID)
+        await ad_view(send, action.split(":", 1)[1])
+    elif action.startswith("ad_e:"):
+        try:
+            _, adid, field = action.split(":", 2)
+        except ValueError:
+            return True
+        if field not in AD_DOCKEY:
+            return True
+        ad = await ads.find_one({"_id": adid})
+        if not ad:
+            await ad_view(send, adid)
+            return True
+        await set_state(ADMIN_ID, "admin_ad_edit", {"id": adid, "f": field}, ttl_min=30)
+        cur = ad.get(AD_DOCKEY[field])
+        if field == "money":
+            cur = rs(int(cur or 0))
+        elif field == "btns":
+            cur = ", ".join(link_label(l.get("label"), l["url"]) for l in (cur or [])) or "—"
+        prompt = AD_PROMPT[field].split("— ", 1)[1]
+        await send(f"✏️ <b>Edit</b> — {prompt}\n\n<i>Abhi:</i> {esc(cur if cur not in (None, '') else '—')}", ad_step_kb(field, f"adm:ad_v:{adid}"))
+    elif action.startswith("ad_t:"):
+        adid = action.split(":", 1)[1]
+        ad = await ads.find_one({"_id": adid})
+        if ad:
+            lim = int(ad.get("limit") or 0)
+            if not ad.get("active") and lim and int(ad.get("done_count") or 0) >= lim:
+                await send("⚠️ Limit poora ho chuka hai. Pehle ✏️ Limit badhayein, phir Resume karein.", kb([btn("⬅️ Ad", f"adm:ad_v:{adid}")]))
+                return True
+            await ads.update_one({"_id": adid}, {"$set": {"active": not ad.get("active")}, "$unset": {"ended": ""}})
+            ads_changed()
+        await ad_view(send, adid)
+    elif action.startswith("ad_del:"):
+        adid = action.split(":", 1)[1]
+        await send("🗑 <b>Ye ad delete karein?</b>\nUser ke complete record bhi hat jayenge (jo paisa mil chuka wo wapas nahi hoga).",
+                   kb([btn("✅ Haan, delete", f"adm:ad_dely:{adid}")], [btn("❌ Nahi", f"adm:ad_v:{adid}")]))
+    elif action.startswith("ad_dely:"):
+        adid = action.split(":", 1)[1]
+        await ads.delete_one({"_id": adid})
+        await ad_done.delete_many({"ad": adid})
+        ads_changed()
+        text, markup = await ads_list_card()
+        await send("✅ Ad delete ho gaya.\n\n" + text, markup)
+    # ---- spin settings
+    elif action == "spin":
+        await clear_state(ADMIN_ID)
+        text, markup = await spin_admin_card()
+        await send(text, markup)
+    elif action == "spin_tgl":
+        SPIN_CFG["on"] = not SPIN_CFG["on"]
+        await spin_cfg_save()
+        live_state["v"] += 1
+        text, markup = await spin_admin_card()
+        await send(text, markup)
+    elif action == "spin_odds":
+        await set_state(ADMIN_ID, "admin_spin_odds", {}, ttl_min=30)
+        await send(SPIN_ODDS_HELP, kb([btn("❌ Cancel", "adm:spin")]))
+    elif action == "spin_cap":
+        await set_state(ADMIN_ID, "admin_spin_cap", {}, ttl_min=30)
+        await send(
+            f"💰 <b>Daily cap</b>\n\nRoz ka max spin payout (₹) bhejein. Abhi: <b>{rs(SPIN_CFG['cap_p']) if SPIN_CFG['cap_p'] else 'off'}</b>\n"
+            "Cap poora hone par us din sirf Next Chance aayega (welcome ke 3 fixed spin cap me nahi gine jaate). <code>0</code> = cap band.",
+            kb([btn("❌ Cancel", "adm:spin")]),
+        )
+    # ---- giveaway / drop: spin dene ka count
+    elif action == "gws_cyc":
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] != "admin_add_confirm":
+            await send("⌛ Session expire ho gaya. Dobara Add Giveaway Code karein.", admin_back_kb())
+            return True
+        nd = dict(st["data"])
+        nd["spins"] = cycle_spins(int(nd.get("spins") or 0))
+        await set_state(ADMIN_ID, "admin_add_confirm", nd)
+        text, markup = add_confirm_card(nd)
+        await send(text, markup)
+    elif action == "gwsp_cyc":
+        gw = await get_giveaway()
+        if not gw or gw.get("closing"):
+            await send("⚠️ Abhi koi active giveaway nahi hai.", admin_back_kb())
+            return True
+        await config.update_one({"_id": "giveaway"}, {"$set": {"spins": cycle_spins(int(gw.get("spins") or 0))}})
+        text, markup = await edit_card(await get_giveaway())
+        await send(text, markup)
+    elif action == "drop_sp":
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] != "admin_drop_confirm":
+            await send("⌛ Session expire ho gaya. Dobara New Drop try karein.", admin_back_kb())
+            return True
+        d = dict(st["data"])
+        d["spins"] = cycle_spins(int(d.get("spins") or 0))
+        text, markup = await drop_confirm_card(d, d["label"])
+        await send(text, markup)
+    else:
+        return False
+    return True
+
+
+async def handle_admin_v5(m: Message, st: dict) -> None:
+    name, data = st["name"], st.get("data", {})
+    txt = m.text or ""
+
+    async def send(text, markup=None):
+        await m.answer(text, reply_markup=markup)
+
+    if name == "admin_ad_new":
+        i = int(data.get("i", 0))
+        ok, v = ad_parse(AD_FIELDS[i], txt)
+        if not ok:
+            await send(v, ad_step_kb(AD_FIELDS[i]))
+            return
+        await ad_new_next(send, data, i, v)
+    elif name == "admin_ad_edit":
+        ok, v = ad_parse(data["f"], txt)
+        if not ok:
+            await send(v, ad_step_kb(data["f"], f"adm:ad_v:{data['id']}"))
+            return
+        await ad_edit_apply(send, st, v)
+    elif name == "admin_ad_confirm":
+        await send("👆 Upar ke buttons se <b>Publish</b> ya <b>Cancel</b> dabayein.")
+    elif name == "admin_spin_odds":
+        w = parse_spin_odds(txt)
+        if not w:
+            await send("⚠️ Format galat hai.\n\n" + SPIN_ODDS_HELP, kb([btn("❌ Cancel", "adm:spin")]))
+            return
+        SPIN_CFG["w"] = w
+        await spin_cfg_save()
+        await clear_state(ADMIN_ID)
+        text, markup = await spin_admin_card()
+        await send("✅ Odds save ho gaye.\n\n" + text, markup)
+    elif name == "admin_spin_cap":
+        try:
+            v = float(txt.replace("₹", "").strip())
+        except ValueError:
+            await send("⚠️ Number me bhejein (jaise 300).", kb([btn("❌ Cancel", "adm:spin")]))
+            return
+        if not 0 <= v <= 100000:
+            await send("⚠️ 0 se 100000 ke beech me bhejein.", kb([btn("❌ Cancel", "adm:spin")]))
+            return
+        SPIN_CFG["cap_p"] = int(round(v * 100))
+        await spin_cfg_save()
+        await clear_state(ADMIN_ID)
+        text, markup = await spin_admin_card()
+        await send("✅ Cap save ho gaya.\n\n" + text, markup)
+
+
+@router.message(Command("givespin"))
+async def cmd_givespin(m: Message, command: CommandObject):
+    if not is_admin(m.from_user.id):
+        return
+    parts = (command.args or "").split()
+    try:
+        uid, n = int(parts[0]), int(parts[1])
+        assert 1 <= n <= 100
+    except (IndexError, ValueError, AssertionError):
+        await m.answer("Use: <code>/givespin 123456789 3</code>  (1 se 100 spin)")
+        return
+    u = await users.find_one({"_id": uid}, {"name": 1})
+    if not u:
+        await m.answer("⚠️ Ye user database me nahi mila.")
+        return
+    await grant_spins(uid, n, f"admin:{uid}:{int(time.time() * 1000)}", "admin")
+    spawn(deliver(
+        uid,
+        lambda cid: bot.send_message(
+            cid, f"🎁 Admin ne aapko <b>{n} spin</b> diye! 🎡\nApp kholkar spin karo 👇",
+            reply_markup=kb(spin_btn_row()),
+        ),
+    ))
+    await m.answer(f"✅ {mention(uid, u.get('name'))} (<code>{uid}</code>) ko <b>{n}</b> spin de di.")
 
 
 # ======================================================================
@@ -6448,13 +7337,14 @@ async def main() -> None:
         "claim": claim_drop_core, "daily": daily_core, "remind": remind_core,
         "redeem": redeem_reward_core, "settings": settings_core,
         "invite": invite_core, "withdraw": withdraw_core,
+        "spin": spin_core, "adopen": ad_open_core, "addone": ad_done_core, "wdcheck": wdcheck_core,
     }
     site_ctx["hooks"]["paid_stats"] = paid_stats
+    site_ctx["hooks"]["welcome"] = ensure_welcome
+    site_ctx["hooks"]["spin_cfg"] = SPIN_CFG
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
-    await init_db()
-    await ledger_opening_once()
 
     bot = Bot(
         BOT_TOKEN,
@@ -6465,10 +7355,10 @@ async def main() -> None:
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry
     dp.update.outer_middleware(LoadGuard())   # concurrency cap + spam throttle + load shedding
 
-    me = await bot.get_me()
-    await bot.delete_webhook(drop_pending_updates=False)
+    # DB init aur Telegram calls ek saath (pehle line se chalte the = der se start)
+    me, _, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False), init_db())
     logger.info("Bot started: @%s", me.username)
-    await resume_drops()
+    await asyncio.gather(ledger_opening_once(), resume_drops())
     spawn(monitor_loop())
     spawn(rewards_watch_loop())
     spawn(streak_remind_loop())
@@ -6480,17 +7370,19 @@ async def main() -> None:
     spawn(newuser_log_loop())
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))
 
-    try:  # chat ke menu button se website (Mini App) khulegi
-        await bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text="📱 App", web_app=WebAppInfo(url=WEBSITE_URL))
-        )
-    except TelegramAPIError as e:
-        logger.warning("Menu button set nahi hua: %s", e)
+    async def _startup_extras() -> None:   # polling ko rokte nahi — background me
+        try:  # chat ke menu button se website (Mini App) khulegi
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="📱 App", web_app=WebAppInfo(url=WEBSITE_URL))
+            )
+        except TelegramAPIError as e:
+            logger.warning("Menu button set nahi hua: %s", e)
+        try:  # log channel access check
+            await bot.get_chat(LOG_CHANNEL_ID)
+        except TelegramAPIError as e:
+            logger.warning("Log channel access nahi hai — bot ko channel me admin banayein: %s", e)
 
-    try:  # log channel access check
-        await bot.get_chat(LOG_CHANNEL_ID)
-    except TelegramAPIError as e:
-        logger.warning("Log channel access nahi hai — bot ko channel me admin banayein: %s", e)
+    spawn(_startup_extras())
 
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
@@ -6500,5 +7392,22 @@ async def main() -> None:
         await mongo.close()
 
 
-if __name__ == "__main__":
+def _run() -> None:
+    """uvloop (Linux) ho to use — event loop ~2x tez. Na mile to normal asyncio."""
+    if os.getenv("USE_UVLOOP", "1") != "0":
+        try:
+            import uvloop  # type: ignore
+        except ImportError:
+            uvloop = None
+        if uvloop is not None:
+            if sys.version_info >= (3, 12):
+                asyncio.run(main(), loop_factory=uvloop.new_event_loop)
+            else:
+                uvloop.install()
+                asyncio.run(main())
+            return
     asyncio.run(main())
+
+
+if __name__ == "__main__":
+    _run()
