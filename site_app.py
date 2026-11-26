@@ -249,7 +249,7 @@ def drop_window(ctx: dict, live_at):
 async def drop_shared(db: dict, ctx: dict, d: dict, wall_limit: int) -> dict:
     cur = db["drop_claims"].find({"drop": d["_id"], "rank": {"$ne": None}}).sort("rank", 1).limit(wall_limit)
     wall = [
-        {"uid": w.get("uid"), "rank": w.get("rank"), "name": short_name(w.get("name")), "uname": w.get("username"),
+        {"uid": w.get("uid"), "rank": w.get("rank"), "name": disp_name(w.get("name")), "uname": w.get("username"),
          "ms": w.get("ms", 0)}
         async for w in cur
     ]
@@ -314,7 +314,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         "totals": {"users": n_users, "winners": n_winners},
         "entries_total": n_entries,
         "entries": [
-            {"uid": e["_id"], "name": short_name(e.get("name")), "uname": e.get("username"),
+            {"uid": e["_id"], "name": disp_name(e.get("name")), "uname": e.get("username"),
              "tickets": int(e.get("tickets", 1)), "at": iso(e.get("entered_at"))}
             for e in ent_rows
         ],
@@ -332,13 +332,13 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         "ads": [ad_public(x) for x in (ad_rows or [])],
         "spin": {
             "on": bool(scfg.get("on", True)),
-            "wins": [{"name": mask_name(x.get("name")), "label": x.get("label", ""), "at": iso(x.get("at"))}
+            "wins": [{"name": disp_name(x.get("name")), "label": x.get("label", ""), "at": iso(x.get("at"))}
                      for x in (spin_rows or [])],
         },
     }
     for w in win_rows:
         allw = w.get("winners_all") or []
-        names = ", ".join(short_name(x.get("name")) for x in allw) if allw else short_name(w.get("name"))
+        names = ", ".join(disp_name(x.get("name")) for x in allw) if allw else disp_name(w.get("name"))
         uids = [x.get("id") for x in allw] if allw else [w.get("winner_id")]
         shared["winners"].append(
             {"uid": w.get("winner_id"), "uids": uids, "name": names, "uname": w.get("username"),
@@ -351,11 +351,11 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         )
     for u in ref_rows:
         shared["board"]["refs"].append(
-            {"uid": u["_id"], "name": short_name(u.get("name")), "uname": u.get("username"), "count": u.get("ref_count", 0)}
+            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": u.get("ref_count", 0)}
         )
     for u in st_rows:
         shared["board"]["streaks"].append(
-            {"uid": u["_id"], "name": short_name(u.get("name")), "uname": u.get("username"), "count": u.get("best_streak", 0)}
+            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": u.get("best_streak", 0)}
         )
     names_cap = int(ctx["public"].get("result_names", 200))
     for ridx, w in enumerate(win_rows[:3]):
@@ -572,6 +572,14 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "spin_n": int(u.get("spin_n", 0)),
         "spin_won_p": int(u.get("spin_won_p", 0)),
         "ads_done": [d.get("ad") for d in (ad_rows or [])],
+        "today": today,
+        "lv_done": list(u.get("lv_done") or []),
+        "freezes": int(u.get("freezes", 0)),
+        "wk": ({"n": int((u.get("wk") or {}).get("n", 0)), "c": bool((u.get("wk") or {}).get("c"))}
+               if (u.get("wk") or {}).get("k") == week_key() else {"n": 0, "c": False}),
+        "shop_n": int((u.get("shop") or {}).get("n", 0)) if (u.get("shop") or {}).get("d") == today else 0,
+        "mis": {"d": (u.get("mis") or {}).get("d"), "k": list((u.get("mis") or {}).get("k") or []),
+                "c": bool((u.get("mis") or {}).get("c"))},
     }
 
 
@@ -746,6 +754,12 @@ def create_app(ctx: dict) -> web.Application:
         finally:
             app["waiting"] -= 1
         payload = personalize(shared, uid)
+        seen = (ctx.get("hooks") or {}).get("seen")
+        if seen:
+            try:
+                await seen(uid)
+            except Exception:
+                logger.exception("seen hook")
         paid_p, paid_n = 0, 0
         hook = (ctx.get("hooks") or {}).get("paid_stats")
         if hook:
@@ -761,7 +775,19 @@ def create_app(ctx: dict) -> web.Application:
             notice=(ctx.get("notice") or {}).get("text", ""),
             status=dict(ctx.get("status") or {}),
             reward_cfg=ctx.get("reward_cfg") or {},
+            notices=list(ctx.get("notices") or [])[:20],
+            mis_cfg=ctx.get("mis_cfg") or {},
+            levels=ctx.get("levels") or [],
         )
+        for key, name in (("boost", "boost"), ("recent_paid", "recent_paid")):
+            h = (ctx.get("hooks") or {}).get(name)
+            if h:
+                try:
+                    payload[key] = h()
+                    if asyncio.iscoroutine(payload[key]):
+                        payload[key] = await payload[key]
+                except Exception:
+                    logger.exception("hook %s", name)
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -784,7 +810,7 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("bad request", 400)
         res = await fn(*args)
         app["me_cache"].pop(uid, None)
-        if name in ("claim", "addone"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai
+        if name in ("claim", "addone", "entercode"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai
             app["shared"]["t"] = 0.0
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
 
@@ -830,6 +856,42 @@ def create_app(ctx: dict) -> web.Application:
             lambda uid, b: (uid, str(b.get("ad", ""))[:24], str(b.get("code", ""))[:60]) if b.get("ad") else None,
         )
 
+    async def api_entercode(request):
+        def build(uid, b):
+            return (uid, str(b.get("code") or "")[:100])
+        return await action(request, "entercode", build)
+
+    async def api_weekly(request):
+        return await action(request, "weekly", lambda uid, b: (uid,))
+
+    async def api_buyticket(request):
+        return await action(request, "buyticket", lambda uid, b: (uid,))
+
+    async def api_lvclaim(request):
+        def build(uid, b):
+            try:
+                return (uid, int(b.get("idx")))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "lvclaim", build)
+
+    async def api_mis_share(request):
+        return await action(request, "mis_share", lambda uid, b: (uid,))
+
+    async def api_mis_claim(request):
+        return await action(request, "mis_claim", lambda uid, b: (uid,))
+
+    async def icon_asset(request):
+        # Saare icons static/icons.json me base64 (ek hi text file) — alag image upload ki zaroorat nahi
+        name = request.match_info.get("name", "")
+        if not re.fullmatch(r"[a-z0-9_]+\.webp", name):
+            return web.Response(status=404)
+        data = ICONS.get(name[:-5])
+        if data is None:
+            return web.Response(status=404)
+        return web.Response(body=data, content_type="image/webp",
+                            headers={"Cache-Control": "public, max-age=2592000, immutable"})
+
     async def api_wdcheck(request):
         return await action(request, "wdcheck", lambda uid, b: (uid,))
 
@@ -854,6 +916,13 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/ad/done", api_ad_done)
     app.router.add_post("/api/wdcheck", api_wdcheck)
     app.router.add_get("/spin/{name}", spin_asset)
+    app.router.add_get("/icons/{name}", icon_asset)
+    app.router.add_post("/api/entercode", api_entercode)
+    app.router.add_post("/api/buyticket", api_buyticket)
+    app.router.add_post("/api/weekly", api_weekly)
+    app.router.add_post("/api/lvclaim", api_lvclaim)
+    app.router.add_post("/api/mis/share", api_mis_share)
+    app.router.add_post("/api/mis/claim", api_mis_claim)
     return app
 
 
@@ -3113,3 +3182,16 @@ SPIN_IMAGES_B64 = {
     ),
 }
 SPIN_IMAGES = {k: base64.b64decode(v) for k, v in SPIN_IMAGES_B64.items()}
+
+
+def _load_icons() -> dict:
+    """static/icons.json = {"l_gift": "<base64 webp>", ...}. File na mile to icons khali (app emoji se chalega)."""
+    try:
+        raw = json.loads((BASE_DIR / "static" / "icons.json").read_text(encoding="utf-8"))
+        return {k: base64.b64decode(v) for k, v in raw.items()}
+    except Exception:
+        logger.warning("static/icons.json load nahi hui — icons nahi dikhenge")
+        return {}
+
+
+ICONS = _load_icons()
