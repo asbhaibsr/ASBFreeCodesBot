@@ -1,30 +1,51 @@
-# 🎁 ASB FreeCodes Bot (v4)
+# 🎁 ASB FreeCodes Bot (v6.1)
 
 Telegram Giveaway Bot + Website + Mini App — **Python · aiogram 3 · MongoDB Atlas · aiohttp**, Koyeb par deploy hone ke liye ready.
 Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
+## 🆕 Latest update — v6.1 (samajhne me aasan + wapas aane wale users)
+
+**Badli files:** `bot.py`, `site_app.py`, `static/index.html`, `static/icons.json`.
+
+**Users ke liye**
+- Bot start: ek bada **▶️ Shuru karo** (app), 🔑 Code daalo, ❓ Madad, ➕ Aur options. Messages chhote (button font waisa hi).
+- **Code dono jagah:** bot me bhi aur Mini App → Giveaway me bhi (same lock, same channel-join check, same entry).
+- **Withdraw rule saaf:** ₹ balance + pakke dost ka progress (Home, Kamai, Madad). Galat code lock `LOCK_HOURS` (default 6) — pehle se dikhta hai.
+- Home: 3-step starter guide, Happy Hour banner, live payouts, 12 icon tiles; har tab ke upar 1 line "yahan kya karna hai".
+- Aaj ke 4 kaam · Hafte ka mission (`WEEKLY_DAYS` din Daily Bonus = `WEEKLY_SPINS` spin) · Streak freeze (har 7 din 1) · Levels (Silver/Gold/Diamond bonus) · Ticket shop (`SHOP_SPINS_PER_TICKET` spin = 1 chance).
+- "Wapas aao" DM: Day 1 / 3 / 7 (3 aur 7 par +1 free spin), raat me nahi, band karne ka button.
+
+**Admin**
+- Panel: 📈 Funnel · 🔎 User Dekho · ⚡ Happy Hour · 🗑 User Data Delete.
+- `/funnel` · `/user <id>` · `/deleteuser <id>` · `/boost 2 3` (2x, 3 ghante) · `/boost off` · **`/updatemsg`** (users ko "bot update ho gaya" message — audience chuno, abhi ya schedule).
+- **User data delete:** ID → card → delete (welcome spin dobara milegi ya nahi, dono option). Pending withdraw ho to rukta hai. Paid withdrawals / winners ka record bacha rehta hai; hisaab ki copy `deleted_users` me.
+- Broadcast: audience (sab / naye / inactive / verified / verify baaki) + schedule (1 ghante baad / kal subah 9).
+- "Problem batao" me pehle FAQ jawab, phir admin tak. Refer fraud alert (`FRAUD_REFS_PER_HOUR`).
+
+**Naye env (sab optional):** `LOCK_HOURS`(6) · `WEEKEND_BOOST_MULT`(1=band, 2=Sat/Sun double) · `SHOP_SPINS_PER_TICKET`(3) · `SHOP_MAX_PER_DAY`(3) · `LEVELS_CFG`(Silver:20:2,Gold:100:3,Diamond:500:5) · `WEEKLY_DAYS`(5) · `WEEKLY_SPINS`(3) · `NUDGE_PER_RUN`(40) · `FRAUD_REFS_PER_HOUR`(8) · `MIS_BONUS_SPINS`(1)
+
 ## 📁 Files (GitHub repo me ye sab hone chahiye)
 
 ```
-bot.py            ← main bot
-site_app.py       ← website + API server
-static/index.html ← website / Mini App page
+bot.py              ← main bot
+site_app.py         ← website + Mini App API server
+static/index.html   ← Mini App page
+static/icons.json   ← saare 53 icons (ek text file)
+static/Spin/        ← spin wheel images
 requirements.txt  Dockerfile  .gitignore  .dockerignore  .env.example  README.md
-requirements-dev.txt   pytest.ini                ← tests ke liye (bot chalane ke liye zaroori nahi)
-tests/                 ← nakli DB wale tests
-scripts/backup.py      ← DB backup / restore
-.github/workflows/backup.yml  ← roz apne aap backup (GitHub Actions)
 ```
 GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam `static/index.html` likhein — folder khud ban jayega.
+
+**Update karna ho:** upar ki 4 file (`bot.py`, `site_app.py`, `static/index.html`, `static/icons.json`) replace karo, `.env.example` / `README.md` bhi. Naye env sab optional hain. Phir Koyeb redeploy.
 
 ## ✨ Features
 
 ### 🎁 Giveaway
 | Feature | Kya karta hai |
 |---|---|
-| 🔑 Code entry | User code bhejta hai, ek giveaway me ek hi entry; galat code par lock (default 3 galat = 24 ghante) |
+| 🔑 Code entry | User code bhejta hai, ek giveaway me ek hi entry; galat code par lock (default 3 galat ke baad 6 ghante, `LOCK_HOURS`) |
 | 📍 Multi-platform links | Ek hi video YouTube + Instagram par ho to **2-4 links** do (`Instagram - link`, `YouTube - link`). User kisi bhi platform par ja sakta hai; har platform ka alag button |
 | 📝 Note | Link ke alawa bhi bata sakte ho ki code kahan milega (jaise "Channel ke pinned post me"). Link skip kar sakte ho |
 | ⏰ Winner date/time | Optional. `12 nov 9pm`, `kal 8:30pm`, `15/11 21:00` likho ya quick button dabao. Post, entry-confirm aur website par dikhta hai |
@@ -37,7 +58,7 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 | 🏆 Multi-winner | Ek giveaway me 1 se 5 winners, har ek ka alag redeem code |
 | 🎲 Random Pick | Tickets ke hisaab se weighted random winner |
 | 📣 Winner Proof | Winner declare hote hi channel par proof post; purani giveaway post "khatam ho gaya" ho jati hai |
-| 🏆 Pichhle Winners | User ke menu me button: pichhle 5 winners (naam masked) + proof link |
+| 🏆 Pichhle Winners | User ke menu me button: pichhle 5 winners (poora naam) + proof link |
 
 ### 🚀 Growth features
 | Feature | Kya karta hai |
@@ -47,13 +68,13 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 | 🎁 Daily Bonus | Roz claim, streak 3/7/14/30 din par +1/+2/+3/+5 tickets |
 | 🎯 Reward Cards | Streak / refer poore karo, redeem code pao |
 | ⚡ Free Code Drops | Time par live drop; Fast (sabse pehle tap) ya Lucky (random) mode |
-| 🏅 Leaderboard | Top referrers / streaks (naam masked) |
+| 🏅 Leaderboard | Top referrers / streaks (poora naam) |
 | 🤝 Sponsors | Admin sponsor channels add karta hai; code dene se pehle join karna padta hai |
 | 📢 Promo Broadcast | Koi bhi message + optional link button |
 | 📣 Mini App Notice | Maintenance / offer ka notice Mini App ke upar sabko dikhta hai |
 | 🌐 Website + Mini App | Live giveaway (saare platform links + winner time), winners proof wall, leaderboard, sponsors, FAQ; Telegram ke andar personal dashboard |
 
-## 💰 v3 — Wallet, Invite Code, Withdraw, Weekly Leaderboard
+## 💰 (purana) v3 — Wallet, Invite Code, Withdraw, Weekly Leaderboard
 
 | Feature | Kaise kaam karta hai |
 |---|---|
@@ -62,7 +83,7 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 | **Weekly Leaderboard** | Sunday 00:00 IST → agla Sunday. Top 3 ko **₹15 / ₹10 / ₹5** automatically balance me (sirf jinke us hafte **10+ refers** ho). Result channel par bhi post hota hai. Fraud-flag wale ka prize ruk jata hai (admin ko alert). |
 | **Reward Cards** | Card complete hone par user **Claim Now** dabata hai → paisa seedha profile balance me. |
 | **Withdraw** | Balance ≥ ₹50 par UPI / Bank (A/C + IFSC) / Mobile + **sahi naam**. Request DB me pending save hoti hai, admin ko card jata hai (**Paid / Reject**). Aap paisa khud bhejte ho → *Paid* dabate hi user ko "paise mil gaye?" **Haan / Nahi** buttons jate hain, jawab aapko milta hai. *Reject* par paisa balance me wapas. Admin Panel → **💸 Withdrawals** me saari pending requests. |
-| **Start menu** | Chhote small-caps buttons: *Enter Code* (bada) · *Help* + *Channel Join* · *Refer & Earn* + *About* · *Mini App*. About me @asbhaibsr, channel aur group link. |
+| **Start menu** | Small-caps buttons: **▶️ Shuru karo (Mini App)** · *Code daalo* + *Madad* · *Video* · *Aur options* (Paise kamao, Spin, Channel, About). About me @asbhaibsr, channel aur group link. |
 | **New-user log** | Har naye user ka message log channel me (spike me batch ho jata hai, flood nahi). |
 | **Winner result post** | Channel par winner (pura naam, tappable) + participants (jo nahi jeete) side-by-side, quote style. Mini App → Top → Winners me bhi dikhta hai. |
 | **Blocked winner** | Agar winner ne bot block/delete kiya hai to wahi code apne aap kisi aur entrant ko chala jata hai. |
@@ -71,7 +92,7 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 
 **Update kaise karein:** purani files (`bot.py`, `site_app.py`, `static/index.html`, `.env.example`, `README.md`) replace karo, naye env variables (upar `.env.example` me) optional hain — default already set hain. Redeploy karo.
 
-## 🛡 v4 — Ledger, Anti-fraud, Bharosa, Auto Post
+## 🛡 (purana) v4 — Ledger, Anti-fraud, Bharosa, Auto Post
 
 | Feature | Kaise kaam karta hai |
 |---|---|
@@ -87,7 +108,7 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 | **Mini App 5 tab** | Entry · Drops · Kamai (wallet, refer, dost, cards) · Top · Profile (sirf profile + settings + FAQ). Drops me "Drop kaise lein?" guide. |
 | **Channel auto post** | Har 12 ghante me **ek** post, aur har baar **nayi cheez** (12 topics ghoomte hain): giveaway (kitne log, kitne ne entry ki), bot kaise use karein, weekly leaderboard, drop (kitne codes bache), kamai ke tarike, streak, winners, refer, free Google Play code kaise milta hai, chance (ticket) kya hai, sabse zyada kamai, about. Har post me asli ginti + "kaise karein" steps + buttons (Bot / Mini App / video). Jis topic ka data na ho (jaise drop nahi chal raha) wo skip. Naya post aate hi purana hat jata hai. |
 
-### Admin commands (v4)
+### Admin commands
 | Command | Kaun | Kya |
 |---|---|---|
 | `/balance <uid>` | sab admins | balance, kamaya/nikala, pending refers, ledger ke last 5, ledger-mismatch warning |
@@ -95,24 +116,29 @@ GitHub app/web par `static/index.html` banane ke liye "Create new file" me naam 
 | `/refs <uid>` | sab admins | user ke refers (kaun, kab, status) + **Ban / Clawback / Held chhodo** buttons |
 | `/dash` | sab admins | aaj ke naye users, refers, withdraws, total paid, liability |
 | `/autopost` · `on` · `off` · `hours 12` · `now` | owner | channel auto post control |
+| `/funnel` | admins | Start → Verify → Pehla kaam → Day-2 wapas → Withdraw (aaj / 7 din / sab) |
+| `/user <uid>` | admins | user ka poora card (balance, dost, entry, lock, level, pending withdraw) |
+| `/deleteuser <uid>` | admins | poora data delete (welcome spin dobara milegi ya nahi — chuno). Pending withdraw ho to rukta hai |
+| `/boost 2 3` · `/boost off` | admins | Happy Hour: task inaam + 4-kaam bonus ×2, 3 ghante; channel par auto announce |
+| `/updatemsg` | owner | "Bot update ho gaya" message users ko bhejo (audience + schedule) |
 
 Admin Panel → **Stats** me ab sabke balance ka total (liability), total paid aur pending refers dikhte hain. **📅 Aaj ka Dashboard** button bhi hai.
 
-### v4 update kaise karein
+### (purana) v4 update kaise karein
 1. Ye files replace karo: `bot.py`, `site_app.py`, `static/index.html`, `.env.example`, `README.md`. Naye folders/files (`tests/`, `scripts/`, `.github/`, `requirements-dev.txt`, `pytest.ini`) optional hain.
 2. **Pehle deploy ke baad** ek baar check karo: bot ko task channel me **admin** banana (auto post, proof post, channel-leave detect ke liye) — post karne ki permission ke saath.
 3. Deploy ke waqt purane pending referral wale users: jo pehle hi credit ho chuke wo "pakka" ginte hain; jinke verify/join baaki the wo naye rule (3 din pending) se chalenge.
 4. Purane users ke balance ke liye ek baar `opening` ledger entry banti hai. Deploy ke dauran 1-2 minute jab dono purana aur naya instance chalein, us beech koi balance change ho to `/balance <uid>` me "Ledger mismatch" aa sakta hai — `/adjust` se theek kar do.
 5. Koyeb rolling deploy me kuch seconds purana bot bhi chalta hai — us dauran koi refer purane tareeke se credit ho sakta hai.
 
-### Tests chalana
+### (optional) Tests chalana — ye folder abhi repo me nahi hain
 ```
 pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 Tests **nakli database (mongomock) + nakli Telegram bot** se chalte hain: ledger, double-credit/double-spend, invite rules, refer pending/leave/burst/clawback, multi-admin withdraw, proof masking, routing, Mini App API, auto post, backup. ⚠️ Ye asli MongoDB Atlas ya asli Telegram nahi hai — transaction aur sach-much ki parallel race yahan test nahi hoti.
 
-### DB backup
+### (optional) DB backup — `scripts/` aur `.github/` abhi repo me nahi hain
 - **Phone se (recommended):** repo **PRIVATE** rakho → Settings → Secrets and variables → Actions → secret `MONGO_URI`. `.github/workflows/backup.yml` roz 2:30 IST par backup banata hai; file *Actions → run → Artifacts* me (14 din). Turant chalana ho to *Actions → DB Backup → Run workflow*.
 - **Kahin bhi chalana ho:** `MONGO_URI=... python scripts/backup.py` → `backups/backup-<date>.json.gz`. Restore: `python scripts/backup.py restore <file> --yes` (jo `_id` pehle se hai use overwrite nahi karta).
 - ⚠️ Backup me users ka data hota hai — repo public na ho.
@@ -129,7 +155,7 @@ Aapki Koyeb public URL ek proper website hai. Bot ke menu me **🎁 DAILY BONUS 
 6. **Bot ko jagaye rakhna:** Koyeb free instance 1 ghante bina traffic ke sleep ho jata hai. UptimeRobot me HTTP monitor banayein: `https://<aapka-app-url>/health`, interval 5 min.
    ⚠️ Winner-time ping aur 1-ghante wala reminder tabhi chalte hain jab bot jaag raha ho, isliye UptimeRobot zaroor lagayein.
 
-### Update karna (v2 → v2.1)
+### (purana) Update karna (v2 → v2.1)
 Naye `bot.py`, `site_app.py`, `static/index.html`, `README.md` repo me daalein — Koyeb auto-redeploy karega. Database purana hi rahega.
 - Chal raha purana giveaway (sirf ek video link wala) waise hi kaam karta rahega.
 - Edit me ek baar naye links daalte hi wo naye format me aa jayega.
@@ -162,11 +188,11 @@ Platform ka naam na likho to link se apne aap pehchan leta hai. Link nahi hai to
 `12 nov 9pm` · `12 nov 9:30 pm` · `kal 8:30pm` · `aaj 9pm` · `3 din 9pm` · `15/11 21:00` (time hamesha IST). Ya quick buttons: Aaj / Kal / 3 din / 7 din, raat 9 baje.
 
 ### Giveaway ka data kab delete hota hai
-Winner declare hote hi giveaway ka code, links, note aur sab entries delete ho jaati hain (aur galat-attempt locks reset). Sirf winner ka proof record (masked naam, date, proof link) bachta hai taaki "Pichhle Winners" me dikhe. Isliye khatam hue giveaway ko edit/repost nahi kar sakte — sirf jo abhi chal raha hai (winner declare nahi hua) wahi.
+Winner declare hote hi giveaway ka code, links, note aur sab entries delete ho jaati hain (aur galat-attempt locks reset). Sirf winner ka proof record (naam, date, proof link) bachta hai taaki "Pichhle Winners" me dikhe. Isliye khatam hue giveaway ko edit/repost nahi kar sakte — sirf jo abhi chal raha hai (winner declare nahi hua) wahi.
 
 ## ⚙️ Environment variables
 `.env.example` me poori list hai. Ye hamesha apne Koyeb me set karke rakhein: `BOT_TOKEN`, `MONGO_URI`, `TASK_CHANNEL_ID`, `TASK_CHANNEL_LINK`, `LOG_CHANNEL_ID`, `WEBSITE_URL`.
-v4 ke naye variables `.env.example` ke neeche wale block me hain. Doosre: `REFERRAL_TICKETS` (1), `MAX_BONUS_TICKETS` (20), `MAX_SPONSORS` (5), `POST_WINNER_TO_CHANNEL` (true), `MAX_WRONG_ATTEMPTS` (3), `LOCK_HOURS` (24), `WINNER_NOTIFY` (`entries` ya `all`).
+Naye variables (v4 se v6.1 tak) `.env.example` ke neeche wale block me hain. Doosre: `REFERRAL_TICKETS` (1), `MAX_BONUS_TICKETS` (20), `MAX_SPONSORS` (5), `POST_WINNER_TO_CHANNEL` (true), `MAX_WRONG_ATTEMPTS` (3), `LOCK_HOURS` (6), `WINNER_NOTIFY` (`entries` ya `all`).
 
 ## 📝 Notes
 - Tickets (users ko "chance" dikhte hain): entry = 1 chance. Entry se pehle mile bonus tickets entry par lag jaate hain; entry ke baad mile (referral/streak) seedha entry me jodte hain. Random pick me cap = 1 + `MAX_BONUS_TICKETS`.
