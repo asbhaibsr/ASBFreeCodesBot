@@ -1,5 +1,5 @@
 """
-ASB FreeCodes Bot  —  Telegram Giveaway Bot  (v2)
+ASB FreeCodes Bot  —  Telegram Giveaway Bot  (v6.1)
 Stack : Python 3.12 + aiogram 3 + MongoDB Atlas (PyMongo Async) + aiohttp website
 Deploy: Koyeb (free web service)  ->  website + health server on $PORT
 Bot   : http://t.me/ASBFreeCodesBot
@@ -16,6 +16,10 @@ v4  : paise ka ledger (har credit/debit ka record), invite-code anti-fraud (48h,
       confirm), refer 3 din baad pakka (pending), refer tracker, multi-admin withdraw, proof post,
       FAQ + problem report, simple Hinglish messages, welcome image + video links (admin se set),
       Mini App 5 tab me, admin: /balance /adjust /refs /dash.
+v5  : Lucky Spin, sponsor tasks (ads), withdraw gate (3 pakke dost).
+v6.1: naya Mini App (icon grid, alag tabs, notification), code bot + app dono me, aaj ke 4 kaam, hafte ka
+      mission, levels, streak freeze, ticket shop, Happy Hour, 'wapas aao' DM, live payouts,
+      admin: /funnel /user /deleteuser /boost /updatemsg, segment + schedule broadcast, FAQ, fraud alert.
 """
 
 import asyncio
@@ -534,6 +538,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("📣 Notice", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Happy Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
+        [btn("📣 Update Message Bhejo", "adx:upd")],
     )
 
 
@@ -4337,6 +4342,36 @@ def _parse_uid(text: str) -> Optional[int]:
     return int(m_.group(0)) if m_ else None
 
 
+def update_msg_text() -> str:
+    """Users ko bhejne wala 'bot update ho gaya' message (chhota, samajhne me aasan)."""
+    return (
+        "🚀 <b>BOT UPDATE HO GAYA!</b>\n━━━━━━━━━━━━━━━\n"
+        "Ab sab kuch <b>aasan</b> hai aur kamai ke <b>naye tarike</b> aaye hain 👇\n\n"
+        "▶️ <b>Shuru karo</b> — ek button, baaki sab app me\n"
+        "🔑 <b>Code</b> ab bot me bhi, app me bhi daal sakte ho\n"
+        f"💸 <b>Withdraw rule saaf:</b> {rs(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakke dost — progress app me dikhta hai\n"
+        "🎁 <b>Roz ke 4 kaam</b> + <b>hafte ka mission</b> = bonus spin\n"
+        "🏅 Levels · 🧊 Streak freeze · 🎟 Spin se giveaway chance\n"
+        "🔔 Admin ke notice ab app ki bell me\n"
+        "⚡ Kabhi kabhi <b>Happy Hour</b> — inaam double!\n\n"
+        "👇 <b>App kholo aur dekho</b>"
+    )
+
+
+async def start_update_broadcast(chat_id: int) -> None:
+    """Preview bhejo, phir audience chuno -> abhi bhejo / schedule (wahi broadcast flow)."""
+    prev = await bot.send_message(chat_id, update_msg_text())
+    data = {"chat_id": chat_id, "message_id": prev.message_id, "btn_text": "🎁 App kholo", "btn_url": BOT_LINK}
+    await set_state(ADMIN_ID, "admin_bc_seg", data)
+    await bot.send_message(chat_id, "👆 <b>Ye update message hai.</b>\n\n🎯 Kis ko bhejna hai?", reply_markup=bc_seg_kb())
+
+
+@router.message(Command("updatemsg"))
+async def cmd_updatemsg(m: Message):
+    if m.from_user.id == ADMIN_ID:
+        await start_update_broadcast(m.chat.id)
+
+
 @router.message(Command("funnel"))
 async def cmd_funnel(m: Message):
     if is_admin(m.from_user.id):
@@ -4395,7 +4430,9 @@ async def cb_adx(cb: CallbackQuery):
     await cb.answer()
     parts = cb.data.split(":")
     act = parts[1]
-    if act == "funnel":
+    if act == "upd":
+        await start_update_broadcast(cb.message.chat.id)
+    elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":
         await set_state(ADMIN_ID, "admin_usr_id")
