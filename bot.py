@@ -65,7 +65,7 @@ from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailu
 
 import site_app
 from site_app import (
-    disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
+    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
 
@@ -288,6 +288,7 @@ site_ctx = {
     "db": {},
     "actions": {},
     "bot_token": BOT_TOKEN,
+    "admin_emails": {e.strip().lower() for e in os.getenv("APP_ADMIN_EMAILS", "").split(",") if e.strip()},
     "public": {
         "bot_username": BOT_USERNAME,
         "bot_link": f"https://t.me/{BOT_USERNAME}",
@@ -694,6 +695,8 @@ async def init_db() -> None:
         ad_done.create_index("ad"),
         ads.create_index([("active", 1), ("created_at", -1)]),
         ensure_week_index(week_key()),
+        db["app_accounts"].create_index("email", unique=True),
+        db["app_accounts"].create_index("device"),
     )
     await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
@@ -715,6 +718,7 @@ async def init_db() -> None:
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
+        app_accounts=db["app_accounts"],
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1171,6 +1175,8 @@ async def on_error(event: ErrorEvent):
 # ======================================================================
 async def is_member(chat_id: int, uid: int) -> Optional[bool]:
     """True/False, ya None agar verify nahi ho paya (bot channel me admin nahi)."""
+    if uid >= APP_UID_BASE:      # app-only user: uska Telegram account hai hi nahi, isliye channel check skip
+        return True
     try:
         member = await bot.get_chat_member(chat_id, uid)
     except TelegramAPIError as e:
