@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB FreeCodes</title>
 <meta name="theme-color" content="#0b0f1f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,6 +164,9 @@ canvas#fx{position:fixed;inset:0;z-index:90;pointer-events:none}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
 .gate .card{max-width:380px}
 .gate .big{font-size:3.2rem}
+.inp{width:100%;padding:13px 14px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:.95rem;user-select:text;-webkit-user-select:text;outline:none}
+.inp:focus{border-color:var(--gold)}
+.authErr{color:#ff6b6b;font-size:.85rem;min-height:1.3em;margin-top:2px;text-align:left}
 details.faq{padding:14px 16px;margin-bottom:8px}
 details.faq summary{font-weight:600;font-size:.9rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 details.faq summary::-webkit-details-marker{display:none}
@@ -375,6 +380,20 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
   </div>
 </div>
 
+<div id="auth" class="gate" hidden>
+  <div class="card">
+    <div class="big">🎁</div>
+    <h3 style="font-size:1.3rem;margin:6px 0">ASB FreeCodes</h3>
+    <p class="mut" style="margin-bottom:12px">Login karo ya naya account banao</p>
+    <input id="auName" class="inp" type="text" placeholder="Aapka naam" maxlength="30" autocomplete="name" hidden>
+    <input id="auEmail" class="inp" type="email" placeholder="Email" autocomplete="email" inputmode="email">
+    <input id="auPass" class="inp" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password" maxlength="128">
+    <div id="authErr" class="authErr" role="alert"></div>
+    <button id="auGo" class="btn gold mt" type="button">Login</button>
+    <button id="auSwitch" class="btn mt" type="button">Naya account banao</button>
+  </div>
+</div>
+
 <div id="app" hidden>
   <header class="top">
     <button class="hbtn pf" id="hdrProf" aria-label="Profile"><div class="av" id="hdrAv" style="width:100%;height:100%"></div></button>
@@ -421,6 +440,18 @@ window.APP_CONFIG = /*__CONFIG__*/{};
 var cfg = window.APP_CONFIG || {};
 var tg = window.Telegram && window.Telegram.WebApp;
 var inTG = !!(tg && tg.initData);
+/* ---- app mode: email+password session (Telegram ke bina) ---- */
+var SESSION=null; try{ SESSION=JSON.parse(localStorage.getItem("asb_session")||"null"); }catch(e){}
+if(!SESSION||!SESSION.token) SESSION=null;
+if(!inTG && SESSION){
+  var _noop=function(){};
+  tg={initData:"",initDataUnsafe:{user:{id:SESSION.uid,first_name:SESSION.name}},colorScheme:"dark",
+      ready:_noop,expand:_noop,disableVerticalSwipes:_noop,setHeaderColor:_noop,setBackgroundColor:_noop,setBottomBarColor:_noop,on:_noop,
+      openLink:function(u){window.open(u,"_blank","noopener");},openTelegramLink:function(u){window.open(u,"_blank","noopener");},
+      HapticFeedback:{selectionChanged:_noop,notificationOccurred:_noop,impactOccurred:_noop},
+      BackButton:{show:_noop,hide:_noop,onClick:_noop}};
+}
+function logout(){ try{localStorage.removeItem("asb_session");}catch(e){} location.reload(); }
 var $ = function(s,r){return (r||document).querySelector(s)};
 var MILES = [3,7,14,30];
 var S = {dirty:{}, data:null, tab:"home", offset:0, top:"winners", search:"", loading:false, lastLoad:0, fired:{}, v:-1, dropKey:"", queued:{}, lang:"hi", hist:[]};
@@ -589,7 +620,7 @@ function nameNode(name,uname,me){
 
 /* ------------------------------------------------ api */
 function api(path,extra){
-  var body=Object.assign({initData:tg.initData},extra||{});
+  var body=Object.assign({initData:tg.initData||"",token:(SESSION&&SESSION.token)||""},extra||{});
   return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
     .then(function(r){return r.json().catch(function(){return {ok:false,error:"bad response"}});});
 }
@@ -602,7 +633,7 @@ function load(){
   return api("/api/app").then(function(d){
     S.loading=false;
     if(!d||!d.ok){
-      if(d&&d.error==="unauthorized") toast(t("Session expire — app dobara kholein"));
+      if(d&&d.error==="unauthorized"){ if(SESSION) logout(); else toast(t("Session expire — app dobara kholein")); }
       else if(d&&d.error==="busy") toast(t("Server busy hai, thodi der me try karein"));
       return;
     }
@@ -1571,6 +1602,7 @@ function renderSettings(d){
   var lg=B(S.lang==="en"?t("🌐 Language: English"):t("🌐 Language: Hinglish"),"",function(){S.lang=S.lang==="en"?"hi":"en";saveLang();render();}); lg.style.marginTop="10px"; st.appendChild(lg);
   var fv=B(t("🖥 Full view (menu bar chhupao)"),"",function(){setFull(true);}); fv.style.marginTop="10px"; st.appendChild(fv);
   var sp=B(lsGet("asb_spmin")==="1"?t("🎡 Home par spin card: chhota"):t("🎡 Home par spin card: bada"),"",function(){lsSet("asb_spmin",lsGet("asb_spmin")==="1"?"0":"1");S.dirty.home=1;S.dirty.settings=1;renderTab("settings");}); sp.style.marginTop="10px"; st.appendChild(sp);
+  if(SESSION){ var lo=B(t("🚪 Logout"),"",function(){ if(confirm("Logout karna hai?")) logout(); }); lo.style.marginTop="10px"; st.appendChild(lo); }
   b.appendChild(st);
 }
 function renderHelp(d){
@@ -1915,12 +1947,37 @@ function wdFlow(btn){
 }
 
 
+/* ------------------------------------------------ login / signup screen */
+function devId(){
+  var k="asb_dev",v=null; try{v=localStorage.getItem(k);}catch(e){}
+  if(!v){ v=""; var a=new Uint8Array(12); (window.crypto||window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) v+=("0"+a[i].toString(16)).slice(-2); try{localStorage.setItem(k,v);}catch(e){} }
+  return v;
+}
+function showAuth(){
+  $("#app").hidden=true; $("#auth").hidden=false;
+  var mode="login", go=$("#auGo"), sw=$("#auSwitch"), err=$("#authErr");
+  function paint(){ var su=mode==="signup"; $("#auName").hidden=!su; go.textContent=su?"Account banao":"Login"; sw.textContent=su?"Pehle se account hai? Login":"Naya account banao"; $("#auPass").setAttribute("autocomplete",su?"new-password":"current-password"); err.textContent=""; }
+  sw.addEventListener("click",function(){ mode=mode==="login"?"signup":"login"; paint(); });
+  $("#auPass").addEventListener("keydown",function(e){ if(e.key==="Enter") go.click(); });
+  go.addEventListener("click",function(){
+    err.textContent=""; var body={email:$("#auEmail").value,password:$("#auPass").value,device:devId()};
+    if(mode==="signup") body.name=$("#auName").value;
+    go.disabled=true;
+    fetch("/api/auth/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){return r.json().catch(function(){return {ok:false,error:"Server se jawab nahi aaya"};});})
+      .then(function(d){
+        if(d&&d.ok){ try{ localStorage.setItem("asb_session",JSON.stringify({token:d.token,uid:d.uid,name:d.name,admin:!!d.admin})); }catch(e){ err.textContent="Browser storage band hai, usse chalu karein"; go.disabled=false; return; } location.reload(); }
+        else { err.textContent=(d&&d.error)||"Kuch gadbad hui, dobara try karein"; go.disabled=false; }
+      }).catch(function(){ err.textContent="Internet check karein"; go.disabled=false; });
+  });
+  paint();
+}
+
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
-  if(!inTG){
-    $("#gate").hidden=false; var g=$("#gateBtn"); g.href=safeUrl(cfg.bot_link||("https://t.me/"+cfg.bot_username)); g.target="_blank"; g.rel="noopener"; return;
-  }
+  if(!inTG && "serviceWorker" in navigator){ try{ navigator.serviceWorker.register("/sw.js"); }catch(e){} }
+  if(!inTG && !SESSION){ showAuth(); return; }
   try{
     tg.ready(); tg.expand(); if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     var light=tg.colorScheme==="light"; document.documentElement.setAttribute("data-theme",light?"light":"dark");
