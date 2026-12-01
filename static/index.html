@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB FreeCodes</title>
 <meta name="theme-color" content="#0b0f1f">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -164,9 +162,6 @@ canvas#fx{position:fixed;inset:0;z-index:90;pointer-events:none}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
 .gate .card{max-width:380px}
 .gate .big{font-size:3.2rem}
-.inp{width:100%;padding:13px 14px;margin-bottom:10px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:.95rem;user-select:text;-webkit-user-select:text;outline:none}
-.inp:focus{border-color:var(--gold)}
-.authErr{color:#ff6b6b;font-size:.85rem;min-height:1.3em;margin-top:2px;text-align:left}
 details.faq{padding:14px 16px;margin-bottom:8px}
 details.faq summary{font-weight:600;font-size:.9rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 details.faq summary::-webkit-details-marker{display:none}
@@ -380,20 +375,6 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
   </div>
 </div>
 
-<div id="auth" class="gate" hidden>
-  <div class="card">
-    <div class="big">🎁</div>
-    <h3 style="font-size:1.3rem;margin:6px 0">ASB FreeCodes</h3>
-    <p class="mut" style="margin-bottom:12px">Login karo ya naya account banao</p>
-    <input id="auName" class="inp" type="text" placeholder="Aapka naam" maxlength="30" autocomplete="name" hidden>
-    <input id="auEmail" class="inp" type="email" placeholder="Email" autocomplete="email" inputmode="email">
-    <input id="auPass" class="inp" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password" maxlength="128">
-    <div id="authErr" class="authErr" role="alert"></div>
-    <button id="auGo" class="btn gold mt" type="button">Login</button>
-    <button id="auSwitch" class="btn mt" type="button">Naya account banao</button>
-  </div>
-</div>
-
 <div id="app" hidden>
   <header class="top">
     <button class="hbtn pf" id="hdrProf" aria-label="Profile"><div class="av" id="hdrAv" style="width:100%;height:100%"></div></button>
@@ -438,20 +419,21 @@ window.APP_CONFIG = /*__CONFIG__*/{};
 (function(){
 "use strict";
 var cfg = window.APP_CONFIG || {};
+var APPM = /ASBApp/.test(navigator.userAgent) || /[?&]app=1/.test(location.search);
+var SES = "", SU = {u:0,n:""}, LITE = false, APPLINK = "", ROLE = "user";
+try{ SES = localStorage.getItem("asb_ses") || ""; SU = JSON.parse(atob(SES.split(".")[0].replace(/-/g,"+").replace(/_/g,"/"))); }catch(e){ SU = {u:0,n:""}; }
 var tg = window.Telegram && window.Telegram.WebApp;
 var inTG = !!(tg && tg.initData);
-/* ---- app mode: email+password session (Telegram ke bina) ---- */
-var SESSION=null; try{ SESSION=JSON.parse(localStorage.getItem("asb_session")||"null"); }catch(e){}
-if(!SESSION||!SESSION.token) SESSION=null;
-if(!inTG && SESSION){
-  var _noop=function(){};
-  tg={initData:"",initDataUnsafe:{user:{id:SESSION.uid,first_name:SESSION.name}},colorScheme:"dark",
-      ready:_noop,expand:_noop,disableVerticalSwipes:_noop,setHeaderColor:_noop,setBackgroundColor:_noop,setBottomBarColor:_noop,on:_noop,
-      openLink:function(u){window.open(u,"_blank","noopener");},openTelegramLink:function(u){window.open(u,"_blank","noopener");},
-      HapticFeedback:{selectionChanged:_noop,notificationOccurred:_noop,impactOccurred:_noop},
-      BackButton:{show:_noop,hide:_noop,onClick:_noop}};
+if(APPM){
+  var NOP = function(){ var f = function(){ return NOP(); }; return new Proxy(f,{get:function(t,k){ return k==="then"?undefined:NOP(); }}); };
+  var EXT = function(u){ try{ var B = window.Capacitor.Plugins.Browser; if(B){ B.open({url:u}); return; } }catch(e){} window.open(u,"_blank"); };
+  tg = new Proxy({initData:"",initDataUnsafe:{user:{id:SU.u,first_name:SU.n}},colorScheme:"dark",openLink:EXT,openTelegramLink:EXT,
+    showAlert:function(m,cb){ alert(m); if(cb)cb(); },showConfirm:function(m,cb){ if(cb)cb(confirm(m)); }},
+    {get:function(t,k){ return k in t?t[k]:NOP(); }});
+  inTG = !!SES;
 }
-function logout(){ try{localStorage.removeItem("asb_session");}catch(e){} location.reload(); }
+LITE = inTG && !APPM;
+var LITE_OK = {home:1,giveaway:1,entries:1,drops:1,refer:1,notif:1,getapp:1};
 var $ = function(s,r){return (r||document).querySelector(s)};
 var MILES = [3,7,14,30];
 var S = {dirty:{}, data:null, tab:"home", offset:0, top:"winners", search:"", loading:false, lastLoad:0, fired:{}, v:-1, dropKey:"", queued:{}, lang:"hi", hist:[]};
@@ -620,9 +602,10 @@ function nameNode(name,uname,me){
 
 /* ------------------------------------------------ api */
 function api(path,extra){
-  var body=Object.assign({initData:tg.initData||"",token:(SESSION&&SESSION.token)||""},extra||{});
+  var body=Object.assign({initData:tg.initData,session:APPM?SES:""},extra||{});
   return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-    .then(function(r){return r.json().catch(function(){return {ok:false,error:"bad response"}});});
+    .then(function(r){return r.json().catch(function(){return {ok:false,error:"bad response"}});})
+    .then(function(j){ if(APPM&&j&&j.error==="unauthorized"){ appLogout(); } return j; });
 }
 function snapKey(){ var u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user; return u?"asb_snap_"+u.id:null; }
 function saveSnap(d){ var k=snapKey(); if(!k||Date.now()-(saveSnap.t||0)<8000) return; saveSnap.t=Date.now(); try{ d._ts=Date.now(); localStorage.setItem(k,JSON.stringify(d)); }catch(e){} }
@@ -633,7 +616,7 @@ function load(){
   return api("/api/app").then(function(d){
     S.loading=false;
     if(!d||!d.ok){
-      if(d&&d.error==="unauthorized"){ if(SESSION) logout(); else toast(t("Session expire — app dobara kholein")); }
+      if(d&&d.error==="unauthorized") toast(t("Session expire — app dobara kholein"));
       else if(d&&d.error==="busy") toast(t("Server busy hai, thodi der me try karein"));
       return;
     }
@@ -665,8 +648,9 @@ function burst(){var n=0;(function b(){pollState().then(function(){var k=S.data?
 
 /* ------------------------------------------------ tabs */
 var NAVIDS={home:1,drops:1,rewards:1,top:1,me:1};
-var SUBMAP={giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"rewards",cards:"rewards",settings:"me",help:"me"};
+var SUBMAP={getapp:"home",giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"rewards",cards:"rewards",settings:"me",help:"me"};
 function go(x,noPush){
+  if(LITE && !LITE_OK[x]) x="getapp";
   if(S.tab!==x&&!noPush){ S.hist.push(S.tab); if(S.hist.length>25) S.hist.shift(); }
   S.tab=x; haptic("light");
   document.querySelectorAll(".tab").forEach(function(n){n.classList.toggle("active",n.id==="t-"+x);});
@@ -715,7 +699,7 @@ function render(){
 }
 function renderTab(x){
   var d=S.data; if(!d||!S.dirty[x]) return; S.dirty[x]=0;
-  var fn={home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp}[x]; if(fn){ fn(d); addHint(x); }
+  var fn={getapp:renderGetApp,home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp}[x]; if(fn){ fn(d); addHint(x); }
   tick();
 }
 
@@ -1602,7 +1586,6 @@ function renderSettings(d){
   var lg=B(S.lang==="en"?t("🌐 Language: English"):t("🌐 Language: Hinglish"),"",function(){S.lang=S.lang==="en"?"hi":"en";saveLang();render();}); lg.style.marginTop="10px"; st.appendChild(lg);
   var fv=B(t("🖥 Full view (menu bar chhupao)"),"",function(){setFull(true);}); fv.style.marginTop="10px"; st.appendChild(fv);
   var sp=B(lsGet("asb_spmin")==="1"?t("🎡 Home par spin card: chhota"):t("🎡 Home par spin card: bada"),"",function(){lsSet("asb_spmin",lsGet("asb_spmin")==="1"?"0":"1");S.dirty.home=1;S.dirty.settings=1;renderTab("settings");}); sp.style.marginTop="10px"; st.appendChild(sp);
-  if(SESSION){ var lo=B(t("🚪 Logout"),"",function(){ if(confirm("Logout karna hai?")) logout(); }); lo.style.marginTop="10px"; st.appendChild(lo); }
   b.appendChild(st);
 }
 function renderHelp(d){
@@ -1947,37 +1930,14 @@ function wdFlow(btn){
 }
 
 
-/* ------------------------------------------------ login / signup screen */
-function devId(){
-  var k="asb_dev",v=null; try{v=localStorage.getItem(k);}catch(e){}
-  if(!v){ v=""; var a=new Uint8Array(12); (window.crypto||window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) v+=("0"+a[i].toString(16)).slice(-2); try{localStorage.setItem(k,v);}catch(e){} }
-  return v;
-}
-function showAuth(){
-  $("#app").hidden=true; $("#auth").hidden=false;
-  var mode="login", go=$("#auGo"), sw=$("#auSwitch"), err=$("#authErr");
-  function paint(){ var su=mode==="signup"; $("#auName").hidden=!su; go.textContent=su?"Account banao":"Login"; sw.textContent=su?"Pehle se account hai? Login":"Naya account banao"; $("#auPass").setAttribute("autocomplete",su?"new-password":"current-password"); err.textContent=""; }
-  sw.addEventListener("click",function(){ mode=mode==="login"?"signup":"login"; paint(); });
-  $("#auPass").addEventListener("keydown",function(e){ if(e.key==="Enter") go.click(); });
-  go.addEventListener("click",function(){
-    err.textContent=""; var body={email:$("#auEmail").value,password:$("#auPass").value,device:devId()};
-    if(mode==="signup") body.name=$("#auName").value;
-    go.disabled=true;
-    fetch("/api/auth/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-      .then(function(r){return r.json().catch(function(){return {ok:false,error:"Server se jawab nahi aaya"};});})
-      .then(function(d){
-        if(d&&d.ok){ try{ localStorage.setItem("asb_session",JSON.stringify({token:d.token,uid:d.uid,name:d.name,admin:!!d.admin})); }catch(e){ err.textContent="Browser storage band hai, usse chalu karein"; go.disabled=false; return; } location.reload(); }
-        else { err.textContent=(d&&d.error)||"Kuch gadbad hui, dobara try karein"; go.disabled=false; }
-      }).catch(function(){ err.textContent="Internet check karein"; go.disabled=false; });
-  });
-  paint();
-}
-
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
-  if(!inTG && "serviceWorker" in navigator){ try{ navigator.serviceWorker.register("/sw.js"); }catch(e){} }
-  if(!inTG && !SESSION){ showAuth(); return; }
+  if(APPM && !SES){ showLogin(); return; }
+  appInit();
+  if(!inTG){
+    $("#gate").hidden=false; var g=$("#gateBtn"); g.href=safeUrl(cfg.bot_link||("https://t.me/"+cfg.bot_username)); g.target="_blank"; g.rel="noopener"; return;
+  }
   try{
     tg.ready(); tg.expand(); if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     var light=tg.colorScheme==="light"; document.documentElement.setAttribute("data-theme",light?"light":"dark");
@@ -1989,6 +1949,123 @@ function boot(){
   load().then(function(){stateLoop();fullLoop(); if(S.openSpin){S.openSpin=false; openWheel();}});
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-S.lastLoad>5000)load();});
 }
+
+/* ------------------------------------------------ App mode: login, panels, Telegram "lite" */
+function mk(t,css,tx){ var n=document.createElement(t); if(css)n.style.cssText=css; if(tx!=null)n.textContent=tx; return n; }
+var FONT="font-family:Poppins,system-ui,sans-serif;";
+var BTN="width:100%;padding:14px;border:0;border-radius:12px;font:600 16px Poppins,system-ui,sans-serif;background:#7c3aed;color:#fff;margin:6px 0;";
+var INP="width:100%;padding:13px;border-radius:12px;border:1px solid #3a3f5c;background:#141a33;color:#fff;font:16px Poppins,system-ui,sans-serif;margin:5px 0;box-sizing:border-box;";
+function v2(path,b){
+  return fetch("/api/v2/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({session:SES},b||{}))})
+    .then(function(r){return r.json().catch(function(){return {ok:false,error:"bad response"}});});
+}
+function appLogout(){ try{ localStorage.removeItem("asb_ses"); }catch(e){} location.reload(); }
+function saveSes(j){ try{ localStorage.setItem("asb_ses",j.session); }catch(e){} }
+function appInit(){
+  var sec=mk("section"); sec.className="tab"; sec.id="t-getapp"; var h=$("#t-home"); if(h&&h.parentNode) h.parentNode.appendChild(sec);
+  if(LITE){ document.querySelectorAll("#nav button").forEach(function(b){ if(!LITE_OK[b.getAttribute("data-t")]) b.setAttribute("data-t","getapp"); }); }
+}
+function renderGetApp(){
+  var b=$("#t-getapp"); if(!b) return; b.textContent="";
+  var c=mk("div","padding:20px;margin:12px;border-radius:18px;background:linear-gradient(135deg,#4c1d95,#1e3a8a);color:#fff;text-align:center;"+FONT);
+  c.appendChild(mk("div","font-size:46px","📱")); c.appendChild(mk("h2","margin:6px 0","ASB Free Codes App"));
+  c.appendChild(mk("p","opacity:.92;line-height:1.5","Tasks, Wallet, Leaderboard, Refer & Earn aur baaki sab features ab sirf App me. Telegram par sirf Entry Code aur Drop rahenge."));
+  var bt=mk("button",BTN+"background:#16a34a",APPLINK?"⬇️ Download karo":"⏳ Coming soon");
+  bt.onclick=function(){ if(APPLINK) tg.openLink(APPLINK); else alert("App Play Store par jaldi aa rahi hai — link milte hi yahan dikhega!"); };
+  c.appendChild(bt); b.appendChild(c);
+  if(!renderGetApp.f){ renderGetApp.f=1; fetch("/api/appcfg").then(function(r){return r.json();}).then(function(j){ if(j&&j.app_link){ APPLINK=j.app_link; renderGetApp(); } }).catch(function(){}); }
+}
+function showLogin(){
+  var o=mk("div","position:fixed;inset:0;z-index:9999;background:#0b0f1f;color:#fff;overflow:auto;padding:22px;box-sizing:border-box;"+FONT); o.id="lg";
+  var mode="login", msg=mk("div","min-height:22px;color:#fca5a5;font-size:14px;margin:6px 0");
+  o.appendChild(mk("div","font-size:52px;text-align:center;margin-top:18px","🎁")); o.appendChild(mk("h1","text-align:center;margin:4px 0;font-size:26px","ASB Free Codes"));
+  o.appendChild(mk("p","text-align:center;opacity:.8;font-size:14px","100% free. OTP ya card detail kabhi nahi maangte."));
+  var tgb=mk("button",BTN+"background:#229ed9","✈️ Telegram se login"); o.appendChild(tgb);
+  o.appendChild(mk("div","text-align:center;opacity:.6;margin:8px 0","— ya —"));
+  var row=mk("div","display:flex;gap:8px"); var tl=mk("button",BTN+"background:#7c3aed","Login"), tn=mk("button",BTN+"background:#26304f","Naya account"); row.appendChild(tl); row.appendChild(tn); o.appendChild(row);
+  var un=mk("input",INP), pw=mk("input",INP), nm=mk("input",INP), iv=mk("input",INP);
+  un.placeholder="Username"; un.autocapitalize="none"; pw.placeholder="Password"; pw.type="password"; nm.placeholder="Aapka naam"; iv.placeholder="Invite code (agar hai)";
+  [nm,un,pw,iv].forEach(function(x){o.appendChild(x);}); o.appendChild(msg);
+  var go1=mk("button",BTN,"Login karo"); o.appendChild(go1);
+  o.appendChild(mk("p","font-size:13px;opacity:.75;line-height:1.5","Ye fake nahi hai: sirf apna username-password banao, koi OTP nahi. Shak ho to Telegram login use karo."));
+  var lk=mk("p","text-align:center;font-size:13px"); [["Privacy","/privacy"],["Terms","/terms"]].forEach(function(a){ var x=mk("a","color:#93c5fd;margin:0 10px",a[0]); x.href=a[1]; x.target="_blank"; lk.appendChild(x); }); o.appendChild(lk);
+  function setMode(m){ mode=m; nm.style.display=iv.style.display=(m==="reg")?"":"none"; go1.textContent=m==="reg"?"Account banao":"Login karo"; tl.style.background=m==="login"?"#7c3aed":"#26304f"; tn.style.background=m==="reg"?"#7c3aed":"#26304f"; msg.textContent=""; }
+  tl.onclick=function(){setMode("login");}; tn.onclick=function(){setMode("reg");}; setMode("login");
+  go1.onclick=function(){
+    go1.disabled=true; msg.style.color="#fde68a"; msg.textContent="Ruko...";
+    var b={username:un.value,password:pw.value}; if(mode==="reg") b.name=nm.value;
+    v2(mode==="reg"?"register":"login",b).then(function(j){
+      go1.disabled=false;
+      if(!j.ok){ msg.style.color="#fca5a5"; msg.textContent=j.error||"Error"; return; }
+      saveSes(j); SES=j.session;
+      var fin=function(){ location.reload(); };
+      if(mode==="reg"&&iv.value.trim()){ fetch("/api/invite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session:j.session,code:iv.value.trim()})}).then(fin,fin); } else fin();
+    }).catch(function(){ go1.disabled=false; msg.textContent="Internet check karo"; });
+  };
+  tgb.onclick=function(){
+    msg.style.color="#fde68a"; msg.textContent="Telegram khul raha hai...";
+    v2("tg/start").then(function(j){
+      if(!j.ok){ msg.style.color="#fca5a5"; msg.textContent=j.error||"Error"; return; }
+      tg.openLink(j.link); msg.textContent="Telegram me START dabao, phir yahan wapas aao...";
+      var n=0, iv2=setInterval(function(){
+        if(++n>150){ clearInterval(iv2); msg.textContent="Time khatam, dobara try karo"; return; }
+        v2("tg/poll",{tok:j.tok}).then(function(r){ if(r.ok&&r.session){ clearInterval(iv2); saveSes(r); location.reload(); } else if(!r.ok){ clearInterval(iv2); msg.style.color="#fca5a5"; msg.textContent=r.error||"Error"; } });
+      },2000);
+    });
+  };
+  document.body.appendChild(o);
+}
+function panel(title,build){
+  var o=$("#pnl"); if(o) o.remove();
+  o=mk("div","position:fixed;inset:0;z-index:9998;background:#0b0f1f;color:#fff;overflow:auto;padding:16px;box-sizing:border-box;"+FONT); o.id="pnl";
+  var h=mk("div","display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"); h.appendChild(mk("b","font-size:18px",title));
+  var x=mk("button","background:none;border:0;color:#fff;font-size:26px","✕"); x.onclick=function(){o.remove();}; h.appendChild(x); o.appendChild(h); build(o); document.body.appendChild(o);
+}
+function rowsView(o,j){
+  (j.rows||[]).forEach(function(r){
+    var c=mk("div","background:#141a33;border-radius:12px;padding:12px;margin:8px 0;font-size:14px");
+    c.appendChild(mk("b",null,"["+r.kind+"] "+r.title+" — "+r.status)); c.appendChild(mk("div","opacity:.8;margin:4px 0",r.details)); if(r.contact) c.appendChild(mk("div","opacity:.7","Contact: "+r.contact));
+    if(j.admin&&r.status==="pending"&&r.by!==undefined&&o.getAttribute("data-adm")){
+      [["✅ Approve",1],["❌ Reject",0]].forEach(function(a){ var b=mk("button","margin:6px 6px 0 0;padding:8px 12px;border:0;border-radius:8px;color:#fff;background:"+(a[1]?"#16a34a":"#dc2626"),a[0]); b.onclick=function(){ v2("pub/decide",{id:r.id,ok:a[1]}).then(function(){ adminPanel(); }); }; c.appendChild(b); });
+    }
+    o.appendChild(c);
+  });
+}
+function pubPanel(){
+  panel("📢 Publisher panel",function(o){
+    o.appendChild(mk("p","font-size:13px;opacity:.8;line-height:1.5","Apna sponsor, task ya ad bhejo. Admin check karke approve karega. Install / rating / review / subscribe, gambling, loan, adult — allowed nahi."));
+    var k=mk("select",INP); [["sponsor","Sponsor"],["task","Task"],["ad","Ad"]].forEach(function(a){ var op=mk("option",null,a[1]); op.value=a[0]; k.appendChild(op); });
+    var t=mk("input",INP), d=mk("textarea",INP+"height:100px"), c=mk("input",INP), m=mk("div","min-height:20px;font-size:14px;color:#fde68a");
+    t.placeholder="Title"; d.placeholder="Details (link, kya chahiye, budget)"; c.placeholder="Contact (Telegram/email)";
+    var b=mk("button",BTN,"Bhejo"); b.onclick=function(){ v2("pub/new",{kind:k.value,title:t.value,details:d.value,contact:c.value}).then(function(j){ m.textContent=j.ok?"✅ Bhej diya! Admin ko mil gaya.":(j.error||"Error"); if(j.ok){ pubPanel(); } }); };
+    [k,t,d,c,b,m].forEach(function(x){o.appendChild(x);});
+    o.appendChild(mk("h3","margin-top:16px","Meri requests")); v2("pub/list").then(function(j){ rowsView(o,j); });
+  });
+}
+function adminPanel(){
+  panel("🛠 Admin panel",function(o){ o.setAttribute("data-adm","1"); o.appendChild(mk("p","font-size:13px;opacity:.8","Pending publisher requests. Ads/codes/drops abhi bhi bot ke admin panel se.")); v2("pub/list",{all:1}).then(function(j){ rowsView(o,j); }); });
+}
+function doDelete(pw,fo){
+  v2("delete",{password:pw||"",forfeit:fo||false}).then(function(j){
+    if(j.ok){ alert("Account delete ho gaya. Baaki data 7 din me hat jayega."); appLogout(); }
+    else if(/Password/.test(j.error||"")){ var p=prompt("Password daalo"); if(p) doDelete(p,fo); }
+    else if(/balance/.test(j.error||"")){ if(confirm(j.error)) doDelete(pw,true); }
+    else alert(j.error||"Error");
+  });
+}
+function acctCard(){
+  var h=$("#t-me"); if(!h) return; var old=$("#acctCard"); if(old) old.remove();
+  var c=mk("div","margin:14px 12px 90px;padding:14px;border-radius:16px;background:#141a33;color:#fff;"+FONT); c.id="acctCard";
+  c.appendChild(mk("b",null,"Account"));
+  var items=[["📢 Publisher panel",pubPanel],["📄 Privacy Policy",function(){tg.openLink(location.origin+"/privacy");}],["📜 Terms & Rules",function(){tg.openLink(location.origin+"/terms");}],
+    ["🚪 Logout",function(){ if(confirm("Logout karein?")) appLogout(); }],["🗑 Delete account",function(){ if(confirm("Account delete karna hai?")) doDelete(); }]];
+  if(ROLE==="admin") items.splice(1,0,["🛠 Admin panel",adminPanel]);
+  items.forEach(function(a){ var b=mk("button",BTN+"background:#26304f;font-weight:500",a[0]); b.onclick=a[1]; c.appendChild(b); });
+  h.appendChild(c);
+  if(!acctCard.r){ acctCard.r=1; v2("me").then(function(j){ if(j.ok&&j.role==="admin"){ ROLE="admin"; acctCard(); } }); }
+}
+var _renderMe=renderMe; renderMe=function(d){ _renderMe(d); if(APPM) acctCard(); };
+
 boot();
 })();
 </script>
