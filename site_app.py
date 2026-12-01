@@ -1327,10 +1327,24 @@ def create_app(ctx: dict) -> web.Application:
 
     async def assetlinks(_request):
         # PWABuilder jo assetlinks.json deta hai uska content env ASSETLINKS_JSON me daalo (ya static/assetlinks.json)
-        raw = os.getenv("ASSETLINKS_JSON", "").strip()
-        if not raw and (static_dir / "assetlinks.json").exists():
-            raw = (static_dir / "assetlinks.json").read_text(encoding="utf-8")
-        return web.Response(text=raw or "[]", content_type="application/json",
+        # dono jagah ki entries jodo (env me purana app ho to bhi naya app verify ho)
+        items, seen = [], set()
+        sources = [os.getenv("ASSETLINKS_JSON", "").strip()]
+        if (static_dir / "assetlinks.json").exists():
+            sources.append((static_dir / "assetlinks.json").read_text(encoding="utf-8"))
+        for raw in sources:
+            try:
+                data = json.loads(raw) if raw else []
+            except ValueError:
+                continue
+            for e in data if isinstance(data, list) else [data]:
+                try:
+                    key = (e["target"]["package_name"], tuple(e["target"]["sha256_cert_fingerprints"]))
+                except (KeyError, TypeError):
+                    continue
+                if key not in seen:
+                    seen.add(key); items.append(e)
+        return web.Response(text=json.dumps(items, indent=2), content_type="application/json",
                             headers={"Cache-Control": "public, max-age=300"})
 
 

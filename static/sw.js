@@ -1,5 +1,5 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v4";
+const CACHE = "asb-shell-v5";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -9,6 +9,18 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  // App ka main page: cache se TURANT kholo (server so raha ho to bhi safed screen nahi), peeche se naya le aao
+  if (req.mode === "navigate" && url.pathname === "/") {
+    const fresh = fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)).catch(() => {}); }
+      return res;
+    });
+    e.respondWith(caches.open(CACHE).then((c) => c.match("/")).then((hit) => {
+      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
+      return fresh.catch(() => caches.match("/"));
+    }));
+    return;
+  }
   e.respondWith(
     fetch(req).then((res) => {
       if (res && res.ok && (req.mode === "navigate" || /\.(png|webp|json|webmanifest)$/.test(url.pathname))) {

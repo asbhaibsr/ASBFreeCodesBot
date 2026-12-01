@@ -404,7 +404,9 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 .adtop .nm{flex:1;min-width:0;line-height:1.3}
 .adtop .nm b{display:block;font-size:.96rem}
 .adtop .nm small{color:var(--muted);font-size:.74rem}
-.adtop .btn{width:auto;padding:10px 14px;font-size:.86rem;white-space:nowrap}
+.adtop .btn{width:auto;padding:10px 14px;font-size:.86rem;white-space:nowrap;flex:none}
+.adtop{flex-wrap:wrap}.adtop .nm{flex:1 1 140px}
+.hero2 .bal{flex-wrap:wrap;white-space:nowrap;font-size:clamp(1.3rem,7vw,1.9rem)}
 .w-l span small{display:block;font-size:.48em;letter-spacing:.1em;margin-top:.15em}
 .mycode{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface2);margin-top:8px}
 .mycode code{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;word-break:break-all;user-select:text;-webkit-user-select:text;color:var(--gold)}
@@ -769,7 +771,7 @@ function renderBanners(d){
   var b=$("#banners"); b.textContent="";
   if(d.me.banned){var x=el("div","banner bad",t("🚫 Aapka account restricted hai. Support se contact karein.")); b.appendChild(x);}
   if(d.status&&d.status.degraded){b.appendChild(el("div","banner bad","⚠️ "+(d.status.msg||"Technical dikkat — thodi der baad try karein")));}
-  if(d.notice){var nb=el("div","banner info","📣 "+d.notice); nb.style.cursor="pointer"; nb.addEventListener("click",function(){go("notif");}); b.appendChild(nb);}
+  if(d.notice){var nb=el("div","banner info",(/^[\u2190-\u2BFF\uD83C-\uDBFF]/.test(d.notice)?"":"📣 ")+d.notice); nb.style.cursor="pointer"; nb.addEventListener("click",function(){go("notif");}); b.appendChild(nb);}
   var rt=refTaskBanner(d.me); if(rt) b.appendChild(rt);
 }
 function render(){
@@ -2152,7 +2154,13 @@ function devId(){
   if(!v){ v=""; var a=new Uint8Array(12); (window.crypto||window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) v+=("0"+a[i].toString(16)).slice(-2); try{localStorage.setItem(k,v);}catch(e){} }
   return v;
 }
-function saveSession(d){ try{ localStorage.setItem("asb_session",JSON.stringify({token:d.token,uid:d.uid,name:d.name,admin:!!d.admin,role:d.role||"user"})); return true; }catch(e){ return false; } }
+function saveSession(d,mode){ try{ localStorage.setItem("asb_session",JSON.stringify({token:d.token,uid:d.uid,name:d.name,admin:!!d.admin,role:d.role||"user",mode:mode||d.role||"user"})); return true; }catch(e){ return false; } }
+function keepRef(){ var v=($("#auRef").value||"").replace(/\D/g,""); try{ if(v) localStorage.setItem("asb_ref_pending",v); }catch(e){} }
+function applyPendingRef(me){
+  var v=null; try{ v=localStorage.getItem("asb_ref_pending"); localStorage.removeItem("asb_ref_pending"); }catch(e){}
+  if(!v||!me||me.has_referrer||String(v)===String(me.invite_code)) return;
+  api("/api/invite",{code:v}).then(function(x){ if(x&&x.status==="ok"){ notify("success"); toast(t("🎉 Invite code lag gaya!")); load(); } else if(x&&x.status==="too_old") toast(t("⌛ Invite code sirf naye users ke liye hai.")); }).catch(function(){});
+}
 function postJson(path,body){
   return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})})
     .then(function(r){return r.json().catch(function(){return {ok:false,error:"Server se jawab nahi aaya"};});});
@@ -2164,11 +2172,12 @@ function showAuth(){
   function paint(){
     var pub=role==="publisher", adm=role==="admin"; if(adm) mode="login"; var su=mode==="signup";
     document.querySelectorAll("#auRole button").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-r")===role); });
-    $("#auName").hidden=!(su&&!pub); $("#auCompany").hidden=!(su&&pub); $("#auRef").hidden=!(su&&!pub);
+    $("#auName").hidden=!(su&&!pub); $("#auCompany").hidden=!(su&&pub); $("#auRef").hidden=pub||adm;
+    $("#auRef").placeholder=su?"Refer code (agar dost ne diya)":"Invite code (naye user — agar hai)";
     tgb.hidden=pub; $("#auOr").hidden=pub; tgo.hidden=true; tgb.disabled=false; sw.hidden=adm; $("#auNote").hidden=pub||adm;
     go.textContent=su?"Account banao":"Login"; sw.textContent=su?"Pehle se account hai? Login":(pub?"Naya Publisher account":"Naya account banao");
     $("#auPass").setAttribute("autocomplete",su?"new-password":"current-password");
-    $("#auSub").textContent=pub?"Apna Sponsor / Task / Ad lagwane ke liye":(adm?"Sirf admin ke liye":"Apna free account kholo — 1 minute ka kaam");
+    $("#auSub").textContent=pub?"📢 Publisher Login — apna Task / Ad / Sponsor lagwao":(adm?"🛠 Admin Login — sirf owner ke liye, seedha Admin Panel khulega":"Apna free account kholo — 1 minute ka kaam");
     err.textContent=""; err.style.color="";
   }
   document.querySelectorAll("#auRole button").forEach(function(x){ x.addEventListener("click",function(){ role=x.getAttribute("data-r"); if(role==="publisher") mode="login"; paint(); }); });
@@ -2182,7 +2191,8 @@ function showAuth(){
     postJson("/api/auth/"+mode,body).then(function(d){
       if(d&&d.ok){
         if(role==="admin"&&!d.admin){ err.textContent="Ye admin account nahi hai"; go.disabled=false; return; }
-        if(!saveSession(d)){ err.textContent="Browser storage band hai, usse chalu karein"; go.disabled=false; return; }
+        if(role==="user") keepRef();
+        if(!saveSession(d,role==="admin"?"admin":null)){ err.textContent="Browser storage band hai, usse chalu karein"; go.disabled=false; return; }
         location.reload();
       } else { err.textContent=(d&&d.error)||"Kuch gadbad hui, dobara try karein"; go.disabled=false; }
     }).catch(function(){ err.textContent="Internet check karein"; go.disabled=false; });
@@ -2200,7 +2210,8 @@ function showAuth(){
           if(x&&x.ok&&x.pending){ setTimeout(poll,2000); return; }
           if(x&&x.ok&&x.token){
             if(role==="admin"&&!x.admin){ err.style.color=""; err.textContent="Ye Telegram account admin nahi hai"; tgb.disabled=false; tgo.hidden=true; return; }
-            if(saveSession(x)) location.reload(); return;
+            if(role==="user") keepRef();
+            if(saveSession(x,role==="admin"?"admin":null)) location.reload(); return;
           }
           err.style.color=""; err.textContent=(x&&x.error)||"Login nahi hua"; tgb.disabled=false; tgo.hidden=true;
         }).catch(function(){ setTimeout(poll,3000); });
@@ -2268,10 +2279,15 @@ function showPublisher(){
 var ADM_TABS=[["stats","📊 Stats"],["gw","🎁 Giveaway"],["drops","⚡ Drops"],["wd","💸 Withdraw"],["bc","📢 Broadcast"],["vid","🎬 Videos"],["ads","✅ Tasks"],["pubs","🤝 Publishers"]];
 function showAdmin(tab){
   tab=tab||"stats";
-  panelOpen("Admin Panel","← App",function(){ $("#panel").hidden=true; $("#app").hidden=false; },function(c){
+  var adminOnly=SESSION&&SESSION.mode==="admin";
+  panelOpen("🛠 Admin Panel",adminOnly?"👤 User app":"← App",function(){
+    if(adminOnly){ try{ SESSION.mode="user"; localStorage.setItem("asb_session",JSON.stringify(SESSION)); }catch(e){} location.reload(); return; }
+    $("#panel").hidden=true; $("#app").hidden=false; },function(c){
+
     var seg=el("div","seg wrap");
     ADM_TABS.forEach(function(k){ var b=el("button",k[0]===tab?"on":"",k[1]); b.type="button"; b.addEventListener("click",function(){ showAdmin(k[0]); }); seg.appendChild(b); });
     c.appendChild(seg); var bd=el("div"); bd.id="admBody"; c.appendChild(bd);
+    if(adminOnly){ var lo=B("🚪 Logout","",askLogout); lo.style.marginTop="18px"; c.appendChild(lo); }
   });
   ({stats:admStats,gw:admGw,drops:admDrops,wd:admWd,bc:admBc,vid:admVid,ads:admAds,pubs:admPubs}[tab]||admStats)();
 }
@@ -2530,8 +2546,8 @@ function ptsLine(p){ return pts(p)+"  ·  = "+rupee(p); }
 function adTopCard(d){
   var me=d.me, a=me.ad||{n:0,max:10,spins:1,wait:0}, left=Math.max(0,(a.max||10)-(a.n||0));
   var c=el("div","adtop"); c.appendChild(ico("l_spin"));
-  var nm=el("div","nm"); nm.appendChild(el("b",null,"📺 "+t("Ad dekho → +")+(a.spins||1)+" "+t("FREE spin")));
-  nm.appendChild(el("small",null,left>0?t("Aaj")+" "+left+"/"+(a.max||10)+" "+t("ad baaki · 15-30 sec ka ad"):t("Aaj ke ads poore — kal phir aana 🙏"))); c.appendChild(nm);
+  var nm=el("div","nm"); nm.appendChild(el("b",null,t("Ad dekho = +")+(a.spins||1)+" "+t("Spin")));
+  nm.appendChild(el("small",null,left>0?t("Aaj")+" "+left+"/"+(a.max||10)+" "+t("baaki"):t("Aaj ke ads poore — kal aana 🙏"))); c.appendChild(nm);
   var b=B(left>0?t("▶ Dekho"):"✅","gold",function(btn){ watchAd(btn); }); if(left<=0) b.disabled=true; c.appendChild(b);
   return c;
 }
@@ -2721,6 +2737,7 @@ function boot(){
   if(!inTG && "serviceWorker" in navigator){ try{ navigator.serviceWorker.register("/sw.js"); }catch(e){} }
   if(!inTG && !SESSION){ bootDone(); showAuth(); return; }
   if(!inTG && SESSION && SESSION.role==="publisher"){ bootDone(); showPublisher(); return; }
+  if(!inTG && SESSION && SESSION.admin && SESSION.mode==="admin"){ bootDone(); showAdmin("stats"); return; }
   if(inTG) tgModeNav();
   try{
     tg.ready(); tg.expand(); if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
@@ -2730,7 +2747,7 @@ function boot(){
   $("#app").hidden=false; applyStatic(); S.openSpin=/[?&]spin=1/.test(location.search);
   var u=tg.initDataUnsafe&&tg.initDataUnsafe.user; if(u){$("#hdrName").textContent=u.first_name||t("Dost");}
   var snap=loadSnap(); if(snap){ S.data=snap; S.offset=0; render(); }   // pichla data turant dikhao, fresh peeche se aayega
-  load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); if(S.openSpin){S.openSpin=false; openWheel();}
+  load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); if(S.data) applyPendingRef(S.data.me); if(S.openSpin){S.openSpin=false; openWheel();}
     if(pushSupported()&&Notification.permission==="granted") pushSubscribe();   /* subscription taaza rakho */
     openFromUrl(); });
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-S.lastLoad>5000)load();});
