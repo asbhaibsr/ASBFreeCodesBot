@@ -65,7 +65,7 @@ from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailu
 
 import site_app
 from site_app import (
-    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
+    disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
 
@@ -288,7 +288,6 @@ site_ctx = {
     "db": {},
     "actions": {},
     "bot_token": BOT_TOKEN,
-    "admin_emails": {e.strip().lower() for e in os.getenv("APP_ADMIN_EMAILS", "").split(",") if e.strip()},
     "public": {
         "bot_username": BOT_USERNAME,
         "bot_link": f"https://t.me/{BOT_USERNAME}",
@@ -695,8 +694,6 @@ async def init_db() -> None:
         ad_done.create_index("ad"),
         ads.create_index([("active", 1), ("created_at", -1)]),
         ensure_week_index(week_key()),
-        db["app_accounts"].create_index("email", unique=True),
-        db["app_accounts"].create_index("device"),
     )
     await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
@@ -718,8 +715,12 @@ async def init_db() -> None:
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
-        app_accounts=db["app_accounts"],
+        accounts=db["accounts"], login_tokens=db["login_tokens"], pub_requests=db["pub_requests"], push_tokens=db["push_tokens"],
     )
+    try:
+        await db["login_tokens"].create_index("created", expireAfterSeconds=900)
+    except Exception:
+        logger.exception("login_tokens index")
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
 
@@ -1175,8 +1176,6 @@ async def on_error(event: ErrorEvent):
 # ======================================================================
 async def is_member(chat_id: int, uid: int) -> Optional[bool]:
     """True/False, ya None agar verify nahi ho paya (bot channel me admin nahi)."""
-    if uid >= APP_UID_BASE:      # app-only user: uska Telegram account hai hi nahi, isliye channel check skip
-        return True
     try:
         member = await bot.get_chat_member(chat_id, uid)
     except TelegramAPIError as e:
@@ -1669,6 +1668,11 @@ async def cmd_start(m: Message, command: CommandObject):
     await clear_state(uid)
 
     args = (command.args or "").strip()
+    if args.startswith("login_"):   # App ka "Telegram se login" (OTP nahi)
+        ok = await site_ctx["db"]["login_tokens"].update_one(
+            {"_id": args[6:46], "uid": None}, {"$set": {"uid": uid, "name": m.from_user.first_name or "User"}})
+        await m.answer("✅ Login ho gaya! Ab ASB Free Codes app par wapas jao." if ok.modified_count else "⚠️ Link expire ho gaya — app me dobara 'Telegram se login' dabao.")
+        return
     if is_new and args.startswith("ref_"):
         try:
             ref = int(args[4:])
@@ -1689,6 +1693,18 @@ async def cmd_start(m: Message, command: CommandObject):
         )
     if args == "code":
         await enter_code_flow(m.from_user)
+
+
+@router.message(Command("dlink"))
+async def cmd_dlink(m: Message, command: CommandObject):
+    """Admin: /dlink <app download link>  (khaali = link hata do → 'Coming soon')"""
+    if not is_admin(m.from_user.id):
+        return
+    link = (command.args or "").strip()
+    if link and not link.startswith("https://"):
+        return await m.answer("Link https:// se shuru hona chahiye. Jaise: /dlink https://play.google.com/store/apps/details?id=...")
+    await site_ctx["db"]["config"].update_one({"_id": "app_link"}, {"$set": {"link": link}}, upsert=True)
+    await m.answer("✅ App download link set: " + link if link else "✅ Link hata diya — users ko 'Coming soon' dikhega.")
 
 
 @router.message(Command("cancel"))

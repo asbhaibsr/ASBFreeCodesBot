@@ -23,6 +23,7 @@ Har POST me Telegram ka signed `initData` chahiye — bina Telegram ke koi data 
 Free tier ke liye: shared data cache, per-user cache, concurrency cap, rate limits.
 """
 
+import app_api
 import asyncio
 import base64
 import gzip
@@ -31,17 +32,13 @@ import hmac
 import json
 import logging
 import math
-import os
 import re
-import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl
 
 from aiohttp import web
-from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError
 
 logger = logging.getLogger("asb-web")
 
@@ -203,70 +200,6 @@ class RateLimiter:
 def client_ip(request: web.Request) -> str:
     fwd = request.headers.get("X-Forwarded-For", "")
     return (fwd.split(",")[0].strip() if fwd else request.remote) or "unknown"
-
-
-
-# ---------------------------------------------------------------- app login (email + password)
-# App-only users ki ID Telegram ID ki range se bahut upar hoti hai, isliye kabhi takrati nahi.
-APP_UID_BASE = 100_000_000_000
-TOKEN_DAYS = 90
-EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$")
-_PBKDF_ROUNDS = 120_000
-
-
-def norm_email(v) -> str:
-    return str(v or "").strip().lower()[:254]
-
-
-def clean_name(v) -> str:
-    s = re.sub(r"[\x00-\x1f\x7f<>]", "", str(v or "")).strip()
-    return re.sub(r"\s+", " ", s)[:30]
-
-
-def hash_password(pw: str) -> str:
-    salt = secrets.token_bytes(16)
-    dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, _PBKDF_ROUNDS)
-    return "pbkdf2$" + salt.hex() + "$" + dk.hex()
-
-
-def check_password(pw: str, stored: str) -> bool:
-    try:
-        _, salt_hex, dk_hex = str(stored).split("$")
-        dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt_hex), _PBKDF_ROUNDS)
-        return hmac.compare_digest(dk.hex(), dk_hex)
-    except Exception:
-        return False
-
-
-def _b64(b: bytes) -> str:
-    return base64.urlsafe_b64encode(b).decode().rstrip("=")
-
-
-def _unb64(s: str) -> bytes:
-    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
-
-
-def make_token(secret: bytes, uid: int, name: str, admin: bool) -> str:
-    days = 7 if admin else TOKEN_DAYS          # admin token chhota chalta hai
-    body = json.dumps({"u": uid, "n": name, "a": 1 if admin else 0, "e": int(time.time()) + days * 86400},
-                      separators=(",", ":")).encode()
-    payload = _b64(body)
-    return payload + "." + _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
-
-
-def verify_token(secret: bytes, token: str):
-    """Valid token ho to {id, first_name, is_admin}, warna None."""
-    try:
-        payload, sig = str(token).split(".", 1)
-        good = _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
-        if not hmac.compare_digest(sig, good):
-            return None
-        d = json.loads(_unb64(payload))
-        if int(d["e"]) < time.time():
-            return None
-        return {"id": int(d["u"]), "first_name": str(d.get("n") or ""), "is_admin": bool(d.get("a"))}
-    except Exception:
-        return None
 
 
 _COUNTS: dict = {}
@@ -676,11 +609,6 @@ def create_app(ctx: dict) -> web.Application:
     app["state_limiter"] = RateLimiter(300)
     app["uid_limiter"] = RateLimiter(90)
     app["claim_limiter"] = RateLimiter(30)
-    app["auth_limiter"] = RateLimiter(10)      # login/signup: ek IP se 10/min
-    app["login_email_limiter"] = RateLimiter(5)   # ek email par 5 galat/sahi try per minute
-    app["signup_day"] = {}                     # ip -> signup timestamps (24h)
-    app["auth_sem"] = asyncio.Semaphore(2)     # password hashing CPU kha leta hai (0.1 vCPU)
-    app_secret = hashlib.sha256(("asb-app|" + (os.getenv("APP_SECRET") or ctx["bot_token"])).encode()).digest()
     ctx.setdefault("hooks", {})["invalidate"] = lambda uid: app["me_cache"].pop(uid, None)
 
     html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
@@ -749,11 +677,8 @@ def create_app(ctx: dict) -> web.Application:
             return None, None, None, jerr("bad request", 400)
         if not isinstance(body, dict):
             return None, None, None, jerr("bad request", 400)
-        tg_user = None
-        if body.get("token"):
-            tg_user = verify_token(app_secret, str(body.get("token")))
-        if not tg_user:
-            tg_user = verify_init_data(str(body.get("initData", "")), ctx["bot_token"])
+        sess = str(body.get("session") or "")
+        tg_user = app_api.session_user(sess) if sess else verify_init_data(str(body.get("initData", "")), ctx["bot_token"])
         if not tg_user:
             return None, None, None, jerr("unauthorized", 401)
         uid = int(tg_user["id"])
@@ -825,8 +750,6 @@ def create_app(ctx: dict) -> web.Application:
         try:
             async with app["sem"]:
                 shared, me = await compute(uid, tg_user)
-                me["is_admin"] = bool(tg_user.get("is_admin"))
-                me["app_user"] = uid >= APP_UID_BASE
         except Exception:
             logger.exception("api_app failed")
             return jerr("server error", 500)
@@ -974,143 +897,6 @@ def create_app(ctx: dict) -> web.Application:
     async def api_wdcheck(request):
         return await action(request, "wdcheck", lambda uid, b: (uid,))
 
-
-    # ------------------------------------------------ app login: signup / login
-    async def ensure_user_doc(uid: int, name: str):
-        now = datetime.now(timezone.utc)
-        await ctx["db"]["users"].update_one(
-            {"_id": uid},
-            {"$set": {"name": name, "last_seen": now, "nudge_n": 0, "junk": False, "app_user": True,
-                      "verified": True},
-             "$setOnInsert": {"joined_at": now, "verified_at": now, "wrong_count": 0, "locked_until": None,
-                              "ref_count": 0, "bonus_tickets": 0, "streak": 0, "balance_p": 0,
-                              "earned_p": 0, "withdrawn_p": 0}},
-            upsert=True,
-        )
-
-    def auth_ok(uid: int, name: str, email: str) -> web.Response:
-        admin = email in (ctx.get("admin_emails") or set())
-        return web.json_response(
-            {"ok": True, "token": make_token(app_secret, uid, name, admin), "uid": uid, "name": name,
-             "admin": admin},
-            headers={"Cache-Control": "no-store"},
-        )
-
-    async def read_auth_body(request):
-        if not ctx["db"] or ctx["db"].get("app_accounts") is None:
-            return None, jerr("server start ho raha hai, thodi der baad try karein", 503)
-        if not app["auth_limiter"].allow(client_ip(request)):
-            return None, jerr("bahut zyada try — 1 minute ruk kar dobara karein", 429)
-        try:
-            body = await request.json()
-        except Exception:
-            return None, jerr("bad request", 400)
-        if not isinstance(body, dict):
-            return None, jerr("bad request", 400)
-        return body, None
-
-    async def api_signup(request):
-        body, err = await read_auth_body(request)
-        if err:
-            return err
-        email, pw = norm_email(body.get("email")), str(body.get("password") or "")
-        name, device = clean_name(body.get("name")), re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64]
-        if not EMAIL_RE.match(email):
-            return jerr("email sahi nahi hai", 400)
-        if len(pw) < 6 or len(pw) > 128:
-            return jerr("password kam se kam 6 akshar ka rakhein", 400)
-        if not name:
-            return jerr("apna naam likhein", 400)
-        ip, now = client_ip(request), time.time()
-        recent = [t for t in app["signup_day"].get(ip, []) if now - t < 86400]
-        if len(recent) >= 20:
-            return jerr("is network se aaj bahut account ban chuke hain, kal try karein", 429)
-        if len(app["signup_day"]) > 5000:
-            app["signup_day"].clear()
-        accounts = ctx["db"]["app_accounts"]
-        if await accounts.find_one({"email": email}, {"_id": 1}):
-            return jerr("is email se account pehle se hai — login karein", 409)
-        if device and await accounts.find_one({"device": device}, {"_id": 1}):
-            return jerr("is phone par account pehle se hai — login karein", 409)
-        async with app["auth_sem"]:
-            pw_hash = await asyncio.get_running_loop().run_in_executor(None, hash_password, pw)
-        seq = await accounts.find_one_and_update(
-            {"_id": "seq"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
-        uid = APP_UID_BASE + int(seq["n"])
-        try:
-            await accounts.insert_one({"_id": uid, "email": email, "pw": pw_hash, "name": name,
-                                       "device": device, "created": datetime.now(timezone.utc)})
-        except DuplicateKeyError:
-            return jerr("is email se account pehle se hai — login karein", 409)
-        recent.append(now)
-        app["signup_day"][ip] = recent
-        try:
-            await ensure_user_doc(uid, name)
-        except Exception:
-            logger.exception("signup user doc")      # login par dobara ban jayega
-        return auth_ok(uid, name, email)
-
-    async def api_login(request):
-        body, err = await read_auth_body(request)
-        if err:
-            return err
-        email, pw = norm_email(body.get("email")), str(body.get("password") or "")
-        if not email or not pw or len(pw) > 128:
-            return jerr("email aur password likhein", 400)
-        if not app["login_email_limiter"].allow(email):
-            return jerr("is email par bahut try — 1 minute ruk kar dobara karein", 429)
-        acc = await ctx["db"]["app_accounts"].find_one({"email": email})
-        async with app["auth_sem"]:
-            ok = await asyncio.get_running_loop().run_in_executor(
-                None, check_password, pw, (acc or {}).get("pw") or "pbkdf2$00$00")
-        if not acc or not ok:
-            return jerr("email ya password galat hai", 401)
-        try:
-            await ensure_user_doc(int(acc["_id"]), acc.get("name") or "")
-        except Exception:
-            logger.exception("login user doc")
-        return auth_ok(int(acc["_id"]), acc.get("name") or "", email)
-
-    # ------------------------------------------------ installable app files (PWA / APK)
-    static_dir = BASE_DIR / "static"
-    MANIFEST = json.dumps({
-        "id": "/", "name": "ASB FreeCodes", "short_name": "ASB Codes", "start_url": "/?src=app", "scope": "/",
-        "display": "standalone", "orientation": "portrait", "lang": "hi",
-        "background_color": "#0b0f1f", "theme_color": "#0b0f1f",
-        "icons": [
-            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-        ],
-    }, ensure_ascii=False).encode("utf-8")
-    SW_BYTES = (static_dir / "sw.js").read_bytes() if (static_dir / "sw.js").exists() else b""
-
-    async def manifest(_request):
-        return web.Response(body=MANIFEST, content_type="application/manifest+json",
-                            headers={"Cache-Control": "public, max-age=3600"})
-
-    async def service_worker(_request):
-        return web.Response(body=SW_BYTES, content_type="text/javascript",
-                            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
-
-    async def icon_png(request):
-        name = request.match_info.get("name", "")
-        if name not in ("icon-192.png", "icon-512.png", "icon-maskable-512.png"):
-            return web.Response(status=404)
-        f = static_dir / name
-        if not f.exists():
-            return web.Response(status=404)
-        return web.Response(body=f.read_bytes(), content_type="image/png",
-                            headers={"Cache-Control": "public, max-age=2592000"})
-
-    async def assetlinks(_request):
-        # PWABuilder jo assetlinks.json deta hai uska content env ASSETLINKS_JSON me daalo (ya static/assetlinks.json)
-        raw = os.getenv("ASSETLINKS_JSON", "").strip()
-        if not raw and (static_dir / "assetlinks.json").exists():
-            raw = (static_dir / "assetlinks.json").read_text(encoding="utf-8")
-        return web.Response(text=raw or "[]", content_type="application/json",
-                            headers={"Cache-Control": "public, max-age=300"})
-
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -1139,12 +925,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/lvclaim", api_lvclaim)
     app.router.add_post("/api/mis/share", api_mis_share)
     app.router.add_post("/api/mis/claim", api_mis_claim)
-    app.router.add_post("/api/auth/signup", api_signup)
-    app.router.add_post("/api/auth/login", api_login)
-    app.router.add_get("/manifest.webmanifest", manifest)
-    app.router.add_get("/sw.js", service_worker)
-    app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
-    app.router.add_get("/.well-known/assetlinks.json", assetlinks)
+    app_api.setup(app, ctx)
     return app
 
 
