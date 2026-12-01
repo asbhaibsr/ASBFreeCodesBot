@@ -493,6 +493,8 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
   padding:22px 20px calc(14px + var(--bot));box-shadow:0 -18px 40px rgba(0,0,0,.35)}
 .au-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border-radius:16px;font-size:1rem;font-weight:600}
 .au-btn.tg{background:#2aabee;color:#fff;box-shadow:0 8px 22px rgba(42,171,238,.28)}
+.au-google{display:flex;justify-content:center;min-height:44px;margin-bottom:12px}
+.au-google[hidden]{display:none}
 .au-btn.em{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text)}
 .au-btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600;font-weight:700}
 .au-btn[disabled]{opacity:.6}
@@ -570,6 +572,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
   <section class="au-sheet" id="auSheet">
     <div class="au-view" id="auStart">
       <p class="au-chip" id="auSub" hidden></p>
+      <div id="auGoogle" class="au-google" hidden></div>
       <button id="auTg" class="au-btn tg" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.2 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5zM9.3 14.4l8.6-7.7c.4-.3-.1-.5-.6-.2L6.8 13.2"/></svg><span>Telegram se continue karo</span></button>
       <p class="au-hint" id="auOr">Bot wala purana balance bhi saath aa jayega</p>
       <a id="auTgOpen" class="au-tgopen" href="#" target="_blank" rel="noopener" hidden>Telegram nahi khula? Yahan dabao</a>
@@ -1264,6 +1267,8 @@ function showWithdraw(me){
         btn.disabled=false;
         if(x.status==="ok"){notify("success");confetti();toast(t("✅ Withdraw request bhej di! Paisa bhejte hi message aayega."));close();load();}
         else if(x.status==="has_pending") err.textContent=t("⏳ Aapki request pehle se pending hai");
+        else if(x.status==="payout_taken") err.textContent=t("🚫 Ye UPI / account kisi aur ASB account se juda hai. Ek UPI sirf ek account me chalti hai — apni UPI daalo.");
+        else if(x.status==="need_google"){ close(); googleLinkSheet("wd"); }
         else if(x.status==="low") err.textContent=t("Balance kam hai")+" ("+money(x.balance_p)+")";
         else if(x.status==="invalid") err.textContent=x.field==="name"?t("Naam sahi daalo (sirf letters)"):t("Detail sahi nahi hai, dobara check karein");
         else if(x.status==="banned") err.textContent=t("🚫 Account restricted hai");
@@ -2352,6 +2357,7 @@ function wdFlow(btn){
     if(btn) btn.disabled=false;
     if(x.status==="ok") showWithdraw(me);
     else if(x.status==="need_refs") showNeedRefs(x);
+    else if(x.status==="need_google") googleLinkSheet("wd");
     else if(x.status==="low") toast(t("Balance kam hai")+" ("+money(x.balance_p)+")");
     else if(x.status==="banned") toast(t("🚫 Account restricted hai"));
     else toast(t("Kuch gadbad hui, dobara try karein"));
@@ -2766,6 +2772,7 @@ function admWd(st){
       c.appendChild(el("p",null,"👤 "+w.name+" (ID "+w.uid+")"));
       var dt=el("div","code"); dt.appendChild(el("code",null,w.detail||"")); dt.style.cursor="pointer"; dt.addEventListener("click",function(){ copy(w.detail,"✅ Copy ho gaya"); }); c.appendChild(dt);
       c.appendChild(el("p","mut small","🧾 Naam: "+(w.holder||"-")+"  ·  tap karke detail copy karo"));
+      if(w.risk){ var rk=el("p","small","⚠️ "+w.risk+" — check karke bhejo"); rk.style.cssText="color:#ffb4b4;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.3);border-radius:10px;padding:8px 10px;margin-top:8px"; c.appendChild(rk); }
       if(st==="pending"){
         var r=el("div","row2 mt");
         r.appendChild(B("✅ Paise bhej diye","gold",function(btn){ if(!confirm(money(w.amount_p)+" bhej diye? User se confirm maanga jayega.")) return; btn.disabled=true; aop("wd_paid",{id:w.id}).then(function(x){ aRes(x,function(){ admWd("pending"); }); }); }));
@@ -3456,6 +3463,135 @@ document.addEventListener("visibilitychange",function(){   /* Settings se wapas 
   if(document.hidden||!S.data||!pushSupported()) return;
   if(Notification.permission==="granted"){ pushSubscribe(); var nb=$("#t-home .nbar"); if(nb) nb.remove(); }
 });
+
+/* ================= v16: Google login + phone pehchan (fake account rokne ke liye) ================= */
+function fpHash(){
+  if(fpHash.v) return fpHash.v;
+  var parts=[];
+  try{ var sw=screen.width, sh=screen.height; parts.push(Math.min(sw,sh)+"x"+Math.max(sw,sh),window.devicePixelRatio||1,screen.colorDepth); }catch(e){}
+  try{ parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone); }catch(e){}
+  parts.push((navigator.languages||[navigator.language]).join(","),navigator.hardwareConcurrency||0,navigator.deviceMemory||0,navigator.maxTouchPoints||0,navigator.platform||"");
+  try{ var c=document.createElement("canvas"); c.width=240; c.height=40; var x=c.getContext("2d"); x.textBaseline="top"; x.font="16px Arial"; x.fillStyle="#f60"; x.fillRect(110,1,62,20); x.fillStyle="#069"; x.fillText("ASB Rewards ₹ 9xQ 🎁",2,15); x.fillStyle="rgba(102,204,0,.7)"; x.fillText("ASB Rewards ₹ 9xQ 🎁",4,17); parts.push(c.toDataURL()); }catch(e){}
+  try{ var g=document.createElement("canvas").getContext("webgl"), di=g&&g.getExtension("WEBGL_debug_renderer_info"); if(di) parts.push(g.getParameter(di.UNMASKED_RENDERER_WEBGL)); }catch(e){}
+  var s=parts.join("|"), h1=0xdeadbeef, h2=0x41c6ce57;
+  for(var i=0;i<s.length;i++){ var ch=s.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  fpHash.v=("00000000"+(h2>>>0).toString(16)).slice(-8)+("00000000"+(h1>>>0).toString(16)).slice(-8); return fpHash.v;
+}
+/* har /api/app call ke saath phone ki pehchan (server ek hi baar save karta hai) */
+var _api16=api;
+api=function(path,extra){
+  if(path==="/api/app"&&!inTG){ extra=Object.assign({dev:devId(),fp:fpHash()},extra||{}); }
+  else if(path==="/api/app"){ extra=Object.assign({fp:fpHash()},extra||{}); }
+  return _api16(path,extra);
+};
+var _postJson16=postJson;
+postJson=function(path,body){
+  if(/^\/api\/auth\/(signup|login|google)$/.test(path)) body=Object.assign({fp:fpHash()},body||{});
+  return _postJson16(path,body);
+};
+
+/* ---- Google (GIS) — sirf app/Chrome me; Telegram ke andar Google login chalta hi nahi */
+var GG={cb:null,ready:null};
+function gOn(){ return !!cfg.google_client_id && !inTG; }
+function gLoad(){
+  if(GG.ready) return GG.ready;
+  GG.ready=new Promise(function(res){
+    if(!gOn()) return res(false);
+    var s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.async=true;
+    s.onload=function(){ try{ google.accounts.id.initialize({client_id:cfg.google_client_id,callback:function(r){ if(GG.cb) GG.cb(r&&r.credential); },auto_select:false,cancel_on_tap_outside:true,ux_mode:"popup",itp_support:true,use_fedcm_for_button:true}); res(true); }catch(e){ res(false); } };
+    s.onerror=function(){ res(false); }; document.head.appendChild(s);
+    setTimeout(function(){ res(false); },12000);
+  });
+  return GG.ready;
+}
+function gButton(host,cb){
+  GG.cb=cb; host.textContent=""; host.hidden=false;
+  gLoad().then(function(ok){
+    if(!ok){ host.hidden=true; return; }
+    var w=Math.min(400,Math.max(220,Math.floor(host.getBoundingClientRect().width||320)));
+    try{ google.accounts.id.renderButton(host,{type:"standard",theme:"filled_black",size:"large",text:"continue_with",shape:"pill",logo_alignment:"center",width:w,locale:"hi"}); }catch(e){ host.hidden=true; }
+  });
+}
+function gLoginCred(cred){
+  var err=$("#authErr"); if(!cred){ return; }
+  err.style.color="var(--muted)"; err.textContent=t("Google se login ho raha hai…");
+  var role=(document.querySelector("#auRole button.on")||{}).getAttribute?document.querySelector("#auRole button.on").getAttribute("data-r"):"user";
+  var rc=""; try{ rc=$("#auRef").value||localStorage.getItem("asb_ref")||""; }catch(e){}
+  postJson("/api/auth/google",{credential:cred,device:devId(),refcode:rc}).then(function(d){
+    err.style.color="";
+    if(d&&d.ok){
+      if(role==="admin"&&!d.admin){ err.textContent=t("Ye Google account admin nahi hai"); return; }
+      if(role!=="admin") keepRef();
+      if(!saveSession(d,role==="admin"?"admin":null)){ err.textContent=t("Browser storage band hai, usse chalu karo"); return; }
+      location.reload();
+    } else err.textContent=(d&&d.error)||t("Google login nahi hua — dobara try karo");
+  }).catch(function(){ err.style.color=""; err.textContent=t("Internet check karo"); });
+}
+var _showAuth16=showAuth;
+showAuth=function(){
+  _showAuth16();
+  var host=$("#auGoogle"); if(!host) return;
+  if(!gOn()){ host.hidden=true; return; }
+  gButton(host,gLoginCred);      /* Publisher ka form alag screen par khulta hai — wahan Google nahi */
+};
+
+/* ---- pehle se bane email account ko Google se jodo (refer + withdraw ke liye zaroori) */
+function googleLinkSheet(why){
+  if(!gOn()){ toast(t("Google login abhi chalu nahi hai")); return; }
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,t("Google se account jodo")));
+    sh.appendChild(el("p","mut",why==="wd"?t("Paise nikalne se pehle ek baar Google se jodna zaroori hai. Isse fake account rukte hain aur aapka paisa surakshit rehta hai."):
+      why==="ref"?t("Dost ka refer pakka hone ke liye ek baar Google se jodo. Ek tap ka kaam hai."):t("Ek baar Google se jodo — fake account rukte hain, aur aap Google se seedha login kar paoge.")));
+    var host=el("div"); host.style.cssText="display:flex;justify-content:center;min-height:44px;margin:16px 0 8px"; sh.appendChild(host);
+    var res=el("p","small"); res.style.textAlign="center"; sh.appendChild(res);
+    gButton(host,function(cred){
+      if(!cred) return; res.style.color="var(--muted)"; res.textContent=t("Jod raha hu…");
+      api("/api/auth/google_link",{credential:cred}).then(function(x){
+        if(x&&x.ok){ close(); notify("success"); toast("✅ "+t("Google se jud gaya")+" ("+x.gmail+")"); S.lastLoad=0; load(); }
+        else { res.style.color="var(--bad)"; res.textContent=(x&&x.error)||t("Jod nahi paya — dobara try karo"); }
+      }).catch(function(){ res.style.color="var(--bad)"; res.textContent=t("Internet check karo"); });
+    });
+    var bm=B(t("Baad me"),"",close); bm.style.width="100%"; bm.style.marginTop="8px"; sh.appendChild(bm);
+  });
+}
+function googleCard(me){
+  if(!me||!me.google_need||!gOn()) return null;
+  var c=card(); var f=el("div","flex"); f.style.gap="12px";
+  var gi=el("div"); gi.style.cssText="width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none";
+  gi.innerHTML='<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  f.appendChild(gi); var w=el("div"); w.style.flex="1";
+  w.appendChild(el("b",null,t("Account ko Google se jodo"))); w.appendChild(el("p","mut small",t("Withdraw aur refer ke liye zaroori — ek tap ka kaam"))); f.appendChild(w);
+  c.appendChild(f); var b=B(t("Google se jodo"),"gold",function(){ googleLinkSheet(""); }); b.style.marginTop="12px"; c.appendChild(b);
+  return c;
+}
+var _renderMe16=renderMe;
+renderMe=function(d){ _renderMe16(d); var b=$("#t-me"); var gc=googleCard(d.me); if(b&&gc){ var sh=b.querySelector(":scope > .card"); if(sh) b.insertBefore(gc,sh); else b.appendChild(gc); } };
+refTaskBanner=function(me){
+  var r=me&&me.ref_task; if(!r) return null;
+  var txt="🎁 "+t("Ye kaam karo, +")+(cfg.ref_friend_bonus||100)+" pts "+t("bonus pao")+":  "+(r.entry?"✅":"⬜")+" "+t("1 giveaway entry")+"  ·  "+(r.task?"✅":"⬜")+" "+t("1 task");
+  if(r.gneed) txt+="  ·  "+(r.google?"✅":"⬜")+" "+t("Google se jodo");
+  var x=el("div","banner info",txt); x.style.cursor="pointer";
+  x.addEventListener("click",function(){ if(r.gneed&&!r.google&&r.entry&&r.task) googleLinkSheet("ref"); else go("tasks"); }); return x;
+};
+var _wdSimple16=wdSimple;
+wdSimple=function(d){
+  var c=_wdSimple16(d);
+  if(d.me&&d.me.google_need&&gOn()){
+    var r=el("div","chkrow no"); r.appendChild(el("i",null,"✗")); var w=el("div"); w.appendChild(document.createTextNode(t("Google se account juda")));
+    w.appendChild(el("small",null,t("Ek tap ka kaam — fake account rokne ke liye zaroori"))); r.appendChild(w); r.style.cursor="pointer";
+    r.addEventListener("click",function(){ haptic(); googleLinkSheet("wd"); });
+    var bb=c.querySelector(".bigbtn"); if(bb) c.insertBefore(r,bb); else c.appendChild(r);
+  }
+  return c;
+};
+/* withdraw: naye jawab */
+var _wdFlow16=wdFlow;
+wdFlow=function(btn){
+  var me=S.data&&S.data.me;
+  if(me&&me.google_need&&gOn()){ googleLinkSheet("wd"); return; }
+  _wdFlow16(btn);
+};
 
 /* ------------------------------------------------ boot */
 function boot(){

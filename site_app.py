@@ -224,6 +224,11 @@ EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]
 _PBKDF_ROUNDS = 120_000
 
 
+def clean_fp(v) -> str:
+    """Phone ki pehchan (browser se bana hash) — sirf hex, chhota."""
+    return re.sub(r"[^a-f0-9]", "", str(v or "").lower())[:24]
+
+
 def norm_email(v) -> str:
     return str(v or "").strip().lower()[:254]
 
@@ -783,6 +788,7 @@ def create_app(ctx: dict) -> web.Application:
     app["refreshing"] = False
     app["me_cache"] = {}
     app["extra_cache"] = {}
+    app["dev_seen"] = {}
     app["bg_tasks"] = set()
     app["sem"] = asyncio.Semaphore(20)
     app["waiting"] = 0
@@ -983,6 +989,16 @@ def create_app(ctx: dict) -> web.Application:
         finally:
             app["waiting"] -= 1
         payload = personalize(shared, uid)
+        dv, fpv, ipv = (re.sub(r"[^a-zA-Z0-9]", "", str(_body.get("dev") or ""))[:64], clean_fp(_body.get("fp")),
+                        client_ip(request))
+        if (dv or fpv) and app["dev_seen"].get(uid) != (dv, fpv, ipv):
+            if len(app["dev_seen"]) > 20000:
+                app["dev_seen"].clear()
+            app["dev_seen"][uid] = (dv, fpv, ipv)
+            try:
+                await note_device(uid, dv, fpv, ipv)
+            except Exception:
+                logger.exception("note device")
         seen = (ctx.get("hooks") or {}).get("seen")
         if seen:
             try:
@@ -1256,6 +1272,7 @@ def create_app(ctx: dict) -> web.Application:
             return err
         email, pw = norm_email(body.get("email")), str(body.get("password") or "")
         name, device = clean_name(body.get("name")), re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64]
+        fp = clean_fp(body.get("fp"))
         if not EMAIL_RE.match(email):
             return jerr("email sahi nahi hai", 400)
         if len(pw) < 6 or len(pw) > 128:
@@ -1291,7 +1308,7 @@ def create_app(ctx: dict) -> web.Application:
             {"_id": "seq"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
         uid = APP_UID_BASE + int(seq["n"])
         acc_doc = {"_id": uid, "email": email, "pw": pw_hash, "name": name,
-                   "device": device, "created": datetime.now(timezone.utc)}
+                   "device": device, "fp": fp, "ip": ip, "created": datetime.now(timezone.utc)}
         acc_doc["role"] = role
         if role == "publisher":
             acc_doc["company"] = company
@@ -1316,8 +1333,13 @@ def create_app(ctx: dict) -> web.Application:
         app["signup_day"][ip] = recent
         if role == "publisher":
             return auth_ok(uid, name, email, role)
+        await after_signup(uid, name, ref_by, device, fp, ip)
+        return auth_ok(uid, name, email, role)
+
+    async def after_signup(uid: int, name: str, ref_by, device: str, fp: str, ip: str):
         try:
             await ensure_user_doc(uid, name, ref_by)
+            await note_device(uid, device, fp, ip)
         except Exception:
             logger.exception("signup user doc")      # login par dobara ban jayega
         try:
@@ -1328,10 +1350,20 @@ def create_app(ctx: dict) -> web.Application:
                 if ref_by and need:
                     msg += ("\n\n👥 Aapko dost ne bulaya hai! Bas %s karo — aapko +%s pts bonus aur dost ka refer pakka."
                             % (ctx["public"].get("ref_rule") or "1 giveaway entry + 1 task", ctx["public"].get("ref_friend_bonus") or 100))
+                    if ctx["public"].get("google_client_id"):
+                        msg += "\n🔐 Aur ek baar Profile me 'Google se jodo' dabao — fake account rokne ke liye zaroori hai."
                 await inbox.insert_one({"uid": uid, "text": msg, "at": datetime.now(timezone.utc)})
         except Exception:
             logger.exception("welcome inbox")
-        return auth_ok(uid, name, email, role)
+
+    async def note_device(uid: int, device: str = "", fp: str = "", ip: str = ""):
+        """Kis phone / network se account chala — fake refer (apne hi phone se naya account) pakadne ke liye.
+        Har list me sirf aakhri 10 — DB chhota rahe."""
+        users_c = ctx["db"]["users"]
+        for field, val in (("devs", device), ("fps", fp), ("ips", ip)):
+            if val:
+                await users_c.update_one({"_id": uid, field: {"$ne": val}},
+                                         {"$push": {field: {"$each": [val], "$slice": -10}}})
 
     async def api_login(request):
         body, err = await read_auth_body(request)
@@ -1346,6 +1378,8 @@ def create_app(ctx: dict) -> web.Application:
         async with app["auth_sem"]:
             ok = await asyncio.get_running_loop().run_in_executor(
                 None, check_password, pw, (acc or {}).get("pw") or "pbkdf2$00$00")
+        if acc and not acc.get("pw"):
+            return jerr("Ye account Google se bana hai — 'Google se continue' dabao", 401)
         if not acc or not ok:
             return jerr("email ya password galat hai", 401)
         have = acc.get("role") or "user"
@@ -1356,9 +1390,129 @@ def create_app(ctx: dict) -> web.Application:
         if have == "user":
             try:
                 await ensure_user_doc(int(acc["_id"]), acc.get("name") or "")
+                await note_device(int(acc["_id"]), re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64],
+                                  clean_fp(body.get("fp")), client_ip(request))
             except Exception:
                 logger.exception("login user doc")
         return auth_ok(int(acc["_id"]), acc.get("name") or "", email, have)
+
+    # ------------------------------------------------ 🔐 Google login (asli email — fake account kam)
+    async def google_verify(cred: str):
+        """Google ka ID token Google se hi check karwao. Sahi ho to {sub, email, name}, warna None."""
+        cid = str(ctx["public"].get("google_client_id") or "")
+        if not cid or not cred or len(cred) > 4096 or cred.count(".") != 2:
+            return None
+        try:
+            import aiohttp as _aiohttp
+            if push_http["session"] is None or push_http["session"].closed:
+                push_http["session"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=15))
+            async with push_http["session"].get("https://oauth2.googleapis.com/tokeninfo",
+                                                params={"id_token": cred}) as r:
+                if r.status != 200:
+                    return None
+                d = await r.json(content_type=None)
+        except Exception:
+            logger.exception("google verify")
+            return None
+        if str(d.get("aud")) != cid or d.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+            return None
+        try:
+            if int(d.get("exp", 0)) < time.time():
+                return None
+        except (TypeError, ValueError):
+            return None
+        if str(d.get("email_verified")).lower() != "true" or not d.get("sub") or not d.get("email"):
+            return None
+        return {"sub": str(d["sub"]), "email": norm_email(d["email"]),
+                "name": clean_name(d.get("name") or d.get("given_name") or "") or "Dost"}
+    app["google_verify"] = google_verify          # tests isse badal sakte hain
+
+    async def api_google(request):
+        body, err = await read_auth_body(request)
+        if err:
+            return err
+        g = await app["google_verify"](str(body.get("credential") or ""))
+        if not g:
+            return jerr("Google login nahi hua — dobara try karo", 401)
+        accounts = ctx["db"]["app_accounts"]
+        device = re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64]
+        fp, ip = clean_fp(body.get("fp")), client_ip(request)
+        acc = await accounts.find_one({"google_sub": g["sub"]})
+        if not acc:
+            acc = await accounts.find_one({"email": g["email"]})
+            if acc:
+                if (acc.get("role") or "user") != "user":
+                    return jerr("Ye email Publisher account ki hai — Publisher login se aao", 403)
+                if acc.get("google_sub") and acc["google_sub"] != g["sub"]:
+                    return jerr("Ye email kisi aur Google account se judi hai", 409)
+                await accounts.update_one({"_id": acc["_id"]}, {"$set": {"google_sub": g["sub"], "gmail": g["email"]}})
+        if acc:
+            uid = int(acc["_id"])
+            try:
+                await ensure_user_doc(uid, acc.get("name") or g["name"])
+                await note_device(uid, device, fp, ip)
+            except Exception:
+                logger.exception("google login user doc")
+            await ref_recheck(uid)
+            return auth_ok(uid, acc.get("name") or g["name"], g["email"], "user")
+        # naya account (Google se)
+        now = time.time()
+        recent = [t for t in app["signup_day"].get(ip, []) if now - t < 86400]
+        if len(recent) >= 20:
+            return jerr("is network se aaj bahut account ban chuke hain, kal try karein", 429)
+        if device and await accounts.find_one({"device": device}, {"_id": 1}):
+            return jerr("Is phone par pehle se account hai — usme login karo, phir Profile me 'Google se jodo' dabao", 409)
+        ref_by = None
+        refcode_in = re.sub(r"\D", "", str(body.get("refcode") or ""))[:15]
+        if refcode_in:
+            ref_by = await resolve_ref(refcode_in)          # galat code = bina refer ke (login mat roko)
+        seq = await accounts.find_one_and_update(
+            {"_id": "seq"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
+        uid = APP_UID_BASE + int(seq["n"])
+        acc_doc = {"_id": uid, "email": g["email"], "pw": "", "name": g["name"], "google_sub": g["sub"], "gmail": g["email"],
+                   "device": device, "fp": fp, "ip": ip, "role": "user", "created": datetime.now(timezone.utc)}
+        code = await new_refcode()
+        if code:
+            acc_doc["refcode"] = code
+        try:
+            await accounts.insert_one(dict(acc_doc))
+        except DuplicateKeyError:
+            return jerr("thodi der baad dobara try karo", 503)
+        recent.append(now)
+        app["signup_day"][ip] = recent
+        await after_signup(uid, g["name"], ref_by, device, fp, ip)
+        return auth_ok(uid, g["name"], g["email"], "user")
+
+    async def api_google_link(request):
+        """Pehle se bana (email wala) account + Google jodo — refer aur withdraw ke liye zaroori."""
+        uid, _tg, body, err = await authed(request, app["auth_limiter"])
+        if err:
+            return err
+        if uid < APP_UID_BASE:
+            return jerr("Telegram account ko Google ki zaroorat nahi", 400)
+        g = await app["google_verify"](str(body.get("credential") or ""))
+        if not g:
+            return jerr("Google se jod nahi paya — dobara try karo", 401)
+        accounts = ctx["db"]["app_accounts"]
+        other = await accounts.find_one({"google_sub": g["sub"], "_id": {"$ne": uid}}, {"_id": 1})
+        if other:
+            return jerr("Ye Google account pehle se dusre ASB account se juda hai", 409)
+        r = await accounts.update_one({"_id": uid, "role": {"$ne": "publisher"}},
+                                      {"$set": {"google_sub": g["sub"], "gmail": g["email"]}})
+        if not r.matched_count:
+            return jerr("account nahi mila", 404)
+        _invalidate(uid)
+        gcache.pop(uid, None)
+        await ref_recheck(uid)
+        return web.json_response({"ok": True, "gmail": g["email"]}, headers={"Cache-Control": "no-store"})
+
+    async def ref_recheck(uid: int):
+        h = (ctx.get("hooks") or {}).get("ref_check")
+        if h:
+            try:
+                await h(uid)
+            except Exception:
+                logger.exception("ref recheck")
 
     # ------------------------------------------------ installable app files (PWA / APK)
     static_dir = BASE_DIR / "static"
@@ -1416,6 +1570,8 @@ def create_app(ctx: dict) -> web.Application:
                             headers={"Cache-Control": "public, max-age=300"})
 
 
+    gcache: dict = {}
+
     async def app_extras(uid: int, me: dict, payload: dict):
         """App-only user ke liye: apna refer code/link, refer-progress, aur personal inbox (Notifications me)."""
         db = ctx["db"]
@@ -1429,13 +1585,27 @@ def create_app(ctx: dict) -> web.Application:
         me["invite_code"] = code
         me["ref_link"] = f"{base}/get?ref={code}"
         payload["sponsors"] = []            # Telegram channel join app users ke liye nahi
+        gon = bool(ctx["public"].get("google_client_id"))
+        g_ok = True
+        if gon:
+            ga = gcache.get(uid)
+            if ga is None or time.time() - ga[0] > 60:
+                acc = await db["app_accounts"].find_one({"_id": uid}, {"google_sub": 1, "gmail": 1}) or {}
+                ga = (time.time(), acc.get("gmail") or ("y" if acc.get("google_sub") else ""))
+                if len(gcache) > 20000:
+                    gcache.clear()
+                gcache[uid] = ga
+            g_ok = bool(ga[1])
+            me["google"] = ga[1] or ""
+            me["google_need"] = not g_ok
         need = int(ctx["public"].get("ref_tasks") or 0)
         if need and me.get("has_referrer") and db.get("ad_done") is not None:
             uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1}) or {}
             if not uu.get("ref_credited"):
                 e_ok = int(uu.get("entry_n") or 0) >= 1
                 t_ok = int(await db["ad_done"].count_documents({"uid": uid}, limit=1)) >= 1
-                me["ref_task"] = {"entry": e_ok, "task": t_ok, "done": int(e_ok) + int(t_ok), "need": 2}
+                me["ref_task"] = {"entry": e_ok, "task": t_ok, "google": g_ok, "gneed": gon,
+                                  "done": int(e_ok) + int(t_ok) + (int(g_ok) if gon else 0), "need": 3 if gon else 2}
 
     async def inbox_items(uid: int) -> list:
         inbox = ctx["db"].get("inbox")
@@ -2217,6 +2387,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/mis/claim", api_mis_claim)
     app.router.add_post("/api/auth/signup", api_signup)
     app.router.add_post("/api/auth/login", api_login)
+    app.router.add_post("/api/auth/google", api_google)
+    app.router.add_post("/api/auth/google_link", api_google_link)
     app.router.add_get("/manifest.webmanifest", manifest)
     app.router.add_get("/get", get_page)
     app.router.add_get("/m/{mid}", media_page)

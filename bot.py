@@ -328,6 +328,7 @@ site_ctx = {
         "inpage": os.getenv("INPAGE_AD", "off"),
         "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
         "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
+        "google_client_id": os.getenv("GOOGLE_CLIENT_ID", "").strip(),   # Google login (khali = band)
     },
 }
 
@@ -727,6 +728,10 @@ async def init_db() -> None:
         ensure_week_index(week_key()),
         db["app_accounts"].create_index("email", unique=True),
         db["app_accounts"].create_index("device"),
+        db["app_accounts"].create_index("google_sub", unique=True, sparse=True),
+        withdrawals.create_index("dkey"),
+        withdrawals.create_index("detail"),
+        users.create_index("devs"),
         db["app_accounts"].create_index("refcode", unique=True, sparse=True),
         inbox_col.create_index("at", expireAfterSeconds=45 * 86400),     # inbox 45 din baad apne aap saaf
         inbox_col.create_index([("uid", 1), ("at", -1)]),
@@ -1592,6 +1597,25 @@ async def settle_referral(friend: int, force: bool = False) -> str:
     if fu.get("banned"):
         await back("cancelled", cancel_reason="friend_banned", cancelled_at=now)
         return "cancelled"
+    if not force and not r.get("ok_admin"):
+        sp = await same_phone(ref, friend)
+        if sp == "dev":            # ek hi phone/app se dono account = khud ko refer
+            await back("cancelled", cancel_reason="same_phone", cancelled_at=now)
+            await users.update_one({"_id": ref}, {"$inc": {"self_ref_n": 1}})
+            spawn(deliver(ref, lambda cid: bot.send_message(
+                cid, f"ℹ️ <b>{esc(disp_name(r.get('name'), 28))}</b> wala account aapke hi phone par bana tha, "
+                     "isliye ye refer gina nahi gaya. Asli dost bulao 🙂")))
+            spawn(alert_admin(f"selfref:{ref}", f"🚫 <b>Apne hi phone se refer</b>: {mention(ref, ru.get('name'))} "
+                                                f"(<code>{ref}</code>) → dost <code>{friend}</code>. Refer cancel kiya.", cooldown=3600))
+            return "cancelled"
+        if sp == "fp_ip":          # same phone model + same network = shak -> admin dekhe
+            await back("held", held_at=now, hold_reason="same_phone_net")
+            spawn(alert_admin(
+                f"refheld2:{ref}",
+                f"⚠️ {mention(ref, ru.get('name'))} (<code>{ref}</code>) aur dost <code>{friend}</code> ek jaise phone + "
+                f"same internet se hain. Refer <b>roka</b> hai.\nAsli lage to chhodo: <code>/refs {ref}</code>",
+                cooldown=3600))
+            return "held"
     if ru.get("ref_flag") and not force:
         await back("held", held_at=now)
         spawn(alert_admin(
@@ -1686,6 +1710,8 @@ async def maybe_credit_referral(uid: int) -> str:
         du = await users.find_one({"_id": uid}, {"entry_n": 1}) or {}
         if int(du.get("entry_n") or 0) < 1 or await ad_done.count_documents({"uid": uid}, limit=1) < 1:
             return "need_tasks"
+    if not await google_ok(uid):   # fake email wale account se refer nahi — Google se juda ho
+        return "need_google"
     if REFERRAL_REQUIRE_JOIN and await is_member(TASK_CHANNEL_ID, uid) is False:
         return "need_join"
     await credit_referral(uid)
@@ -4125,7 +4151,8 @@ async def cb_refs_admin(cb: CallbackQuery):
         )
     elif act == "arl":
         await users.update_one({"_id": uid}, {"$set": {"ref_flag": False}})
-        n = (await referrals.update_many({"ref": uid, "status": "held"}, {"$set": {"status": "pending", "mature_at": now_utc()}})).modified_count
+        n = (await referrals.update_many({"ref": uid, "status": "held"},
+                                          {"$set": {"status": "pending", "mature_at": now_utc(), "ok_admin": True}})).modified_count
         await bot.send_message(me, f"▶️ {n} held refers chhod diye. Flag hata diya (5 min me settle honge).")
 
 
@@ -6082,6 +6109,13 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "invalid", "field": err}
     if await withdrawals.find_one({"uid": uid, "status": "pending"}):
         return {"status": "has_pending"}
+    dkey = clean["detail"].lower()
+    if await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
+                                   "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
+        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI dusre account se</b>: <code>{uid}</code> ne "
+                                          f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.",
+                          cooldown=3600))
+        return {"status": "payout_taken"}
     wid = f"{uid}-{int(time.time() * 1000)}-{random.randint(100, 999)}"
     bal = 0
     for _ in range(3):  # balance badalte hi retry (double-spend se bachne ke liye — debit atomic hai)
@@ -6098,7 +6132,7 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "busy"}
     w = {
         "_id": wid, "uid": uid, "name": u.get("name"), "username": u.get("username"),
-        "amount_p": bal, "method": clean["method"], "detail": clean["detail"], "holder": clean["holder"],
+        "amount_p": bal, "method": clean["method"], "detail": clean["detail"], "holder": clean["holder"], "dkey": dkey,
         "status": "pending", "created_at": now_utc(), "admin_notified": False,
     }
     try:
@@ -6116,6 +6150,14 @@ async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = F
     """Withdraw card SAB admins ko (only=<id> ho to ek ko). Jo pehle Paid/Reject dabaye uska record."""
     u = await users.find_one({"_id": w["uid"]}) or {}
     flag = "\n⚠️ <b>Fraud flag</b> — pehle check kar lein!" if u.get("ref_flag") else ""
+    try:
+        rn = await risk_note(w["uid"])
+    except Exception:
+        rn = ""
+    if rn:
+        flag += f"\n📱 <b>{esc(rn)}</b> — check karke bhejo"
+    if u.get("self_ref_n"):
+        flag += f"\n🚫 Apne hi phone se refer ki koshish: {u['self_ref_n']} baar"
     head = "⏰ <b>REMINDER — Withdraw pending</b>" if reminder else "💸 <b>New Withdraw Request</b>"
     text = (
         f"{head}\n\n"
@@ -6359,6 +6401,8 @@ async def cb_wd_confirm(cb: CallbackQuery):
         )
     elif s == "has_pending":
         await safe_edit(cb, "⏳ Aapki ek request pehle se pending hai.", back)
+    elif s == "payout_taken":
+        await safe_edit(cb, "🚫 Ye UPI / account kisi aur ASB account se juda hai. Ek UPI sirf ek account me chalti hai — apni UPI daalo.", back)
     elif s == "low":
         await safe_edit(cb, f"💼 Balance kam hai ({rs(res.get('balance_p', 0))}). Min {rs(MIN_WITHDRAW_PAISE)} chahiye.", back)
     elif s == "banned":
@@ -7803,6 +7847,8 @@ async def wd_info(uid: int) -> dict:
 
 
 async def wd_gate(uid: int) -> Optional[dict]:
+    if not await google_ok(uid):
+        return {"status": "need_google"}
     g = await wd_info(uid)
     if g["need"] <= 0 or g["have"] >= g["need"]:
         return None
@@ -8404,6 +8450,60 @@ INACTIVE_DAYS = int(os.getenv("INACTIVE_DAYS", "21"))            # itne din app/
 INACTIVE_WARN_DAYS = int(os.getenv("INACTIVE_WARN_DAYS", "3"))   # expire se pehle itne din ki chetavni
 
 
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
+
+async def google_ok(uid: int) -> bool:
+    """App (email) account Google se juda hai? Telegram users / Google band ho to hamesha True."""
+    if not GOOGLE_CLIENT_ID or uid < APP_UID_BASE:
+        return True
+    col = (site_ctx.get("db") or {}).get("app_accounts")
+    if col is None:
+        return True
+    acc = await col.find_one({"_id": uid}, {"google_sub": 1})
+    return bool((acc or {}).get("google_sub"))
+
+
+async def same_phone(a: int, b: int) -> str:
+    """'dev' = ek hi app install (pakka apna hi phone), 'fp_ip' = same phone + same network (shak), '' = alag."""
+    proj = {"devs": 1, "fps": 1, "ips": 1}
+    ua = await users.find_one({"_id": a}, proj) or {}
+    ub = await users.find_one({"_id": b}, proj) or {}
+    da, db_ = set(ua.get("devs") or []), set(ub.get("devs") or [])
+    col = (site_ctx.get("db") or {}).get("app_accounts")
+    if col is not None:
+        for uid, st in ((a, da), (b, db_)):
+            if uid >= APP_UID_BASE:
+                acc = await col.find_one({"_id": uid}, {"device": 1})
+                if acc and acc.get("device"):
+                    st.add(acc["device"])
+    if da & db_:
+        return "dev"
+    if (set(ua.get("fps") or []) & set(ub.get("fps") or [])) and (set(ua.get("ips") or []) & set(ub.get("ips") or [])):
+        return "fp_ip"
+    return ""
+
+
+async def risk_note(uid: int) -> str:
+    """Withdraw ke waqt admin ke liye: isi phone par aur kitne account chale."""
+    u = await users.find_one({"_id": uid}, {"devs": 1}) or {}
+    devs = list(u.get("devs") or [])
+    col = (site_ctx.get("db") or {}).get("app_accounts")
+    if col is not None and uid >= APP_UID_BASE:
+        acc = await col.find_one({"_id": uid}, {"device": 1})
+        if acc and acc.get("device"):
+            devs.append(acc["device"])
+    if not devs:
+        return ""
+    ids = [d["_id"] async for d in users.find({"devs": {"$in": devs}, "_id": {"$ne": uid}}, {"_id": 1}).limit(6)]
+    if col is not None:
+        ids += [d["_id"] async for d in col.find({"device": {"$in": devs}, "_id": {"$ne": uid}}, {"_id": 1}).limit(6)
+                if d["_id"] not in ids and d["_id"] != "seq"]
+    if not ids:
+        return ""
+    return f"Isi phone par {len(ids)} aur account: " + ", ".join(str(i) for i in ids[:5])
+
+
 def _nid(n: dict) -> str:
     """Notification ki chhoti pehchan (callback data 64 byte se kam rahe)."""
     return str(n.get("id") or hashlib.sha1(str(n.get("at")).encode()).hexdigest()[:10])
@@ -8802,9 +8902,15 @@ async def aa_wd_list(by: dict, b: dict) -> dict:
     rows = []
     async for w in withdrawals.find({"status": st}).sort("created_at", 1 if st == "pending" else -1).limit(40):
         ca = w.get("created_at")
+        risk = ""
+        if st == "pending":
+            try:
+                risk = await risk_note(w["uid"])
+            except Exception:
+                risk = ""
         rows.append({"id": w["_id"], "uid": w["uid"], "name": disp_name(w.get("name"), 30), "amount_p": int(w["amount_p"]),
                      "method": METHOD_LABEL.get(w["method"], w["method"]), "detail": w.get("detail"),
-                     "holder": w.get("holder"), "status": w.get("status"),
+                     "holder": w.get("holder"), "status": w.get("status"), "risk": risk,
                      "at": ca.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(ca, "astimezone") else ""})
     return {"ok": True, "rows": rows, "pending": await withdrawals.count_documents({"status": "pending"})}
 
@@ -9171,6 +9277,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["media_save"] = media_from_upload
     site_ctx["hooks"]["wd_info"] = wd_info
+    site_ctx["hooks"]["ref_check"] = maybe_credit_referral
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
