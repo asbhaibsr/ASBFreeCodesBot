@@ -269,14 +269,16 @@ def _parse_levels(raw: str) -> list:
     out = [{"n": "Bronze", "p": 0, "s": 0}]
     for part in (raw or "").split(","):
         try:
-            n, rup, sp = part.strip().split(":")
-            out.append({"n": n.strip()[:12], "p": int(round(float(rup) * 100)), "s": int(sp)})
+            bits = part.strip().split(":")
+            n, rup, sp = bits[:3]
+            pt = int(bits[3]) if len(bits) > 3 else 0
+            out.append({"n": n.strip()[:12], "p": int(round(float(rup) * 100)), "s": int(sp), "pt": pt})
         except ValueError:
             continue
     return sorted(out, key=lambda x: x["p"])
 
 
-LEVELS = _parse_levels(os.getenv("LEVELS_CFG", "Silver:20:2,Gold:100:3,Diamond:500:5"))
+LEVELS = _parse_levels(os.getenv("LEVELS_CFG", "Silver:5:1:20,Gold:15:1:40,Emerald:40:2:60,Sapphire:80:2:100,Ruby:150:3:150,Diamond:300:3:250,Platinum:500:4:400,Legend:800:5:600,Cosmic:1200:6:1000"))   # naam:kamai ₹:spin:points
 NOTICE_LOG: list = []      # admin ke notice (naya upar) — Mini App ke 🔔 tab me; memory me, DB me ek hi doc
 
 
@@ -652,7 +654,7 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
-    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins
+    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -671,6 +673,7 @@ async def init_db() -> None:
     deleted_users = db["deleted_users"]
     inbox_col = db["inbox"]
     tg_logins = db["tg_logins"]
+    vids = db["vids"]
     await asyncio.gather(
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
@@ -704,12 +707,17 @@ async def init_db() -> None:
         db["pub_requests"].create_index([("pub", 1), ("created", -1)]),
         db["pub_msgs"].create_index([("pub", 1), ("at", -1)]),
         db["push_subs"].create_index("uid"),
+        db["vids"].create_index([("uid", 1), ("at", -1)]),
+        db["vids"].create_index([("status", 1), ("at", -1)]),
+        db["ad_rewards"].create_index("at", expireAfterSeconds=3 * 86400),
     )
     await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
     for k in ("streak", "refer"):
         if cfg and cfg.get(k):
             REWARD_CFG[k] = cfg[k]
+    _te = await config.find_one({"_id": "tg_entry"})
+    TG_ENTRY["on"] = bool((_te or {}).get("on", True))
     _dl = await config.find_one({"_id": "dlink"})
     LINKS["download"] = (_dl or {}).get("url") or ""
     nt = await config.find_one({"_id": "notice"})
@@ -728,7 +736,8 @@ async def init_db() -> None:
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
-        pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"],
+        pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
+        ad_rewards=db["ad_rewards"],
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1055,7 +1064,7 @@ async def inbox_add(uid: int, text: str) -> None:
     t = _plain(text)
     if t and inbox_col is not None:
         await inbox_col.insert_one({"uid": uid, "text": t, "at": now_utc()})
-        app_push("ASB Free Codes", t.split("\n")[0][:110], "/?tab=notif", [uid])
+        app_push("ASB Rewards", t.split("\n")[0][:110], "/?tab=notif", [uid])
 
 
 class AppUserInbox(BaseRequestMiddleware):
@@ -1753,7 +1762,7 @@ async def tg_login_confirm(m: Message, token: str) -> None:
     if d:
         await users.update_one({"_id": m.from_user.id}, {"$set": {"verified": True}})
         invalidate_user(m.from_user.id)
-        await m.answer("✅ <b>Login ho gaya!</b>\n\nAb ASB Free Codes app par wapas jao — wo apne aap khul jayegi. 📲")
+        await m.answer("✅ <b>Login ho gaya!</b>\n\nAb ASB Rewards app par wapas jao — wo apne aap khul jayegi. 📲")
     else:
         await m.answer("⚠️ Ye login link expire ho gaya. App me dobara <b>Telegram se Login</b> dabayein.")
 
@@ -1916,6 +1925,11 @@ async def cb_captcha(cb: CallbackQuery):
 async def enter_code_flow(user: User) -> None:
     uid = user.id
     await touch_user(user)
+    if not TG_ENTRY["on"]:
+        link = LINKS.get("download") or (WEBSITE_URL + "/get")
+        await bot.send_message(uid, "🎁 Giveaway entry ab sirf <b>ASB Rewards app</b> me hoti hai 👇",
+                               reply_markup=kb([btn("📲 App kholo / Download", url=link)]))
+        return
     u = await get_user_cached(uid)
     if u and u.get("banned"):
         await bot.send_message(uid, f"🚫 Aapka account restricted hai. Support: {esc(SUPPORT_USERNAME)}")
@@ -7502,8 +7516,10 @@ async def level_core(uid: int, idx: int) -> dict:
         return {"status": "already"}
     if lv["s"] > 0:
         await grant_spins(uid, lv["s"], f"lv:{uid}:{idx}", "level")
+    if lv.get("pt", 0) > 0:
+        await wallet_apply(uid, lv["pt"], "level", ref=f"lvp:{uid}:{idx}", note=f"Level {lv['n']}")
     site_invalidate(uid)
-    return {"status": "ok", "spins": lv["s"], "name": lv["n"]}
+    return {"status": "ok", "spins": lv["s"], "points": lv.get("pt", 0), "name": lv["n"]}
 
 
 async def buy_ticket_core(uid: int) -> dict:
@@ -8459,7 +8475,7 @@ async def aa_broadcast(by: dict, b: dict) -> dict:
     if broadcast_lock.locked():
         return _aa_err("Abhi ek process chal raha hai, thodi der baad try karo")
     n = await users.count_documents(seg_query(seg))
-    app_push("📢 ASB Free Codes", raw[:120], "/?tab=notif")
+    app_push("📢 ASB Rewards", raw[:120], "/?tab=notif")
     spawn(_app_broadcast(esc(raw), seg))
     return {"ok": True, "msg": f"Broadcast shuru — {n} users. Report Telegram par aayegi."}
 
@@ -8503,6 +8519,231 @@ APP_ADMIN_API = {
 
 
 # ======================================================================
+#  🎬 VIDEO PROGRAM  (promo video about the app + gameplay clips for ASB channel)
+# ======================================================================
+VIDEO_CHAT_ID = int(os.getenv("VIDEO_CHAT_ID", "0") or 0)          # private channel/group jahan clips aayengi (0 = ADMIN_ID)
+VIDEO_CFG = {
+    # kind: approve points, milestones [(label, points)], per-week limit
+    "clip": {"name": "Gameplay clip", "approve": 500, "miles": [("500 views", 500)], "week": 1},
+    "promo": {"name": "App promo video", "approve": 1000, "miles": [("1,000 views", 2000), ("10,000 views", 7000)], "week": 3},
+}
+CONSENT_TEXT = (
+    "Main confirm karta/karti hu ki ye video meri apni recording/edit hai, kisi aur ki chori ki ya pehle "
+    "kahin upload ki hui nahi hai, isme sirf @asbfreecodes ka watermark hai, aur main ASB ko ise YouTube, "
+    "Instagram aur Telegram par post, edit aur use karne ki apni marzi se permission deta/deti hu. "
+    "Iske baad main is video par copyright claim nahi karunga/karungi."
+)
+TG_ENTRY = {"on": True}          # Telegram bot me giveaway entry (OFF = sirf app me)
+vids = None
+vrouter = Router()
+vrouter.message.filter(F.chat.type == "private")
+
+
+def video_chat() -> int:
+    return VIDEO_CHAT_ID or ADMIN_ID
+
+
+async def vid_week_count(uid: int, kind: str) -> int:
+    return await vids.count_documents({"uid": uid, "kind": kind, "at": {"$gte": now_utc() - timedelta(days=7)},
+                                       "status": {"$ne": "rejected"}})
+
+
+async def vid_create(uid: int, kind: str, src: str, link: str = "", chat: int = 0, msg: int = 0, note: str = "") -> dict:
+    if kind not in VIDEO_CFG:
+        return {"ok": False, "error": "galat type"}
+    u = await users.find_one({"_id": uid}, {"name": 1, "banned": 1}) or {}
+    if u.get("banned"):
+        return {"ok": False, "error": "account restricted"}
+    if await vid_week_count(uid, kind) >= VIDEO_CFG[kind]["week"]:
+        return {"ok": False, "error": f"Is hafte ki limit poori ({VIDEO_CFG[kind]['week']} video). Agle hafte bhejo."}
+    if link and await vids.find_one({"link": link}, {"_id": 1}):
+        return {"ok": False, "error": "Ye video pehle hi bheji ja chuki hai"}
+    vid = "v" + format(int(time.time() * 1000), "x") + format(random.randint(0, 255), "02x")
+    doc = {"_id": vid, "uid": uid, "name": disp_name(u.get("name"), 30), "kind": kind, "src": src, "link": link[:300],
+           "chat": chat, "msg": msg, "note": note[:300], "consent": CONSENT_TEXT, "consent_at": now_utc(),
+           "status": "pending", "paid_p": 0, "miles": [], "claim": None, "at": now_utc()}
+    await vids.insert_one(doc)
+    spawn(notify_admin(
+        f"🎬 <b>Nayi video</b> — {esc(VIDEO_CFG[kind]['name'])}\n👤 {esc(doc['name'])} (<code>{uid}</code>)\n"
+        + (f"🔗 {esc(link)}\n" if link else "📎 Telegram par upload (upar forward)\n")
+        + "✅ Consent diya\n\nApprove: App → Admin → 🎬 Videos ya neeche button.",
+        kb([btn("✅ Approve", f"va:ok:{vid}"), btn("❌ Reject", f"va:no:{vid}")]),
+    ))
+    return {"ok": True, "id": vid}
+
+
+async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
+    v = await vids.find_one({"_id": vid})
+    if not v:
+        return {"ok": False, "error": "video nahi mili"}
+    cfg = VIDEO_CFG.get(v["kind"]) or VIDEO_CFG["clip"]
+    if action == "reject":
+        if v["status"] != "pending":
+            return {"ok": False, "error": "pehle hi process ho chuki"}
+        await vids.update_one({"_id": vid}, {"$set": {"status": "rejected", "by": by_uid, "done_at": now_utc()}})
+        await deliver(v["uid"], lambda cid: bot.send_message(
+            cid, "❌ Aapki video approve nahi hui (rules poore nahi the). Nayi original video bhej sakte ho."))
+        return {"ok": True, "msg": "Reject ho gayi"}
+    if action == "approve":
+        got = await vids.find_one_and_update({"_id": vid, "status": "pending"},
+                                             {"$set": {"status": "approved", "by": by_uid, "done_at": now_utc()}})
+        if not got:
+            return {"ok": False, "error": "pehle hi process ho chuki"}
+        pts = cfg["approve"]
+        await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:ok", note=cfg["name"], earned_delta=pts)
+        await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
+        site_invalidate(v["uid"])
+        await deliver(v["uid"], lambda cid: bot.send_message(
+            cid, f"✅ Video approve! +{pts} points (₹{pts / 100:g}). Views badhne par aur milenge."))
+        return {"ok": True, "msg": f"Approve, +{pts} points diye"}
+    if action.startswith("m") and action[1:].isdigit():
+        i = int(action[1:])
+        if v["status"] != "approved" or not 0 <= i < len(cfg["miles"]):
+            return {"ok": False, "error": "pehle approve karo"}
+        label, pts = cfg["miles"][i]
+        got = await vids.find_one_and_update({"_id": vid, "miles": {"$ne": i}}, {"$addToSet": {"miles": i}, "$set": {"claim": None}})
+        if not got:
+            return {"ok": False, "error": "ye milestone pehle hi diya ja chuka"}
+        await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:m{i}", note=f"{cfg['name']} {label}", earned_delta=pts)
+        await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
+        site_invalidate(v["uid"])
+        await deliver(v["uid"], lambda cid: bot.send_message(cid, f"🎉 Video {label} paar! +{pts} points (₹{pts / 100:g})."))
+        return {"ok": True, "msg": f"{label}: +{pts} points diye"}
+    return {"ok": False, "error": "galat action"}
+
+
+@vrouter.callback_query(F.data.startswith("va:"))
+async def cb_vid_admin(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("⛔ Sirf admin", show_alert=True)
+        return
+    _, act, vid = (cb.data.split(":", 2) + ["", ""])[:3]
+    res = await vid_action(vid, "approve" if act == "ok" else "reject", cb.from_user.id, cb.from_user.full_name)
+    await cb.answer(res.get("msg") or res.get("error") or "OK", show_alert=True)
+
+
+@vrouter.message(Command("video"))
+async def cmd_video(m: Message):
+    uid = m.from_user.id
+    await touch_user(m.from_user)
+    if await vid_week_count(uid, "clip") >= VIDEO_CFG["clip"]["week"]:
+        await m.answer("⏳ Is hafte ki video aa chuki hai. Agle hafte nayi bhejo 🙏")
+        return
+    await m.answer(
+        "🎬 <b>Free Fire gameplay video do, points pao</b>\n\n"
+        f"✅ Approve: +{VIDEO_CFG['clip']['approve']} points (₹{VIDEO_CFG['clip']['approve'] / 100:g})\n"
+        f"👀 Hamari post 500 views paar: +{VIDEO_CFG['clip']['miles'][0][1]} points\n\n"
+        "<b>Rules:</b> apni recording/edit ho · pehle kahin upload na ho · koi aur watermark nahi, "
+        "sirf <b>@asbfreecodes</b> · hafte me 1 video\n\n"
+        f"<blockquote>{esc(CONSENT_TEXT)}</blockquote>",
+        reply_markup=kb([btn("✅ Haan, main permission deta hu", "vid:ok")], [btn("❌ Cancel", "menu")]),
+    )
+
+
+@vrouter.callback_query(F.data == "vid:ok")
+async def cb_vid_ok(cb: CallbackQuery):
+    await cb.answer()
+    await set_state(cb.from_user.id, "video_wait", {"consent_at": now_utc().isoformat()}, ttl_min=30)
+    await bot.send_message(cb.from_user.id, "👍 Ab apni video yahan bhejo (video file). 30 minute ke andar.")
+
+
+async def _video_waiting(m: Message) -> bool:
+    if not (m.video or m.document or m.animation):
+        return False
+    st = await get_state(m.from_user.id)
+    return bool(st and st.get("name") == "video_wait")
+
+
+@vrouter.message(_video_waiting)
+async def on_video_upload(m: Message):
+    uid = m.from_user.id
+    await clear_state(uid)
+    try:
+        cp = await bot.copy_message(video_chat(), m.chat.id, m.message_id,
+                                    caption=f"🎬 Clip from {m.from_user.full_name} ({uid})\n✅ Consent: {CONSENT_TEXT[:700]}")
+    except TelegramAPIError:
+        logger.exception("video copy")
+        await m.answer("⚠️ Video admin tak nahi pahunchi, thodi der baad dobara /video karo.")
+        return
+    res = await vid_create(uid, "clip", "tg", chat=video_chat(), msg=cp.message_id)
+    if res.get("ok"):
+        await m.answer("✅ Video mil gayi! 5-10 minute me review hogi, result yahin aayega.")
+    else:
+        await m.answer("⚠️ " + res.get("error", "Kuch gadbad hui"))
+
+
+async def video_submit_core(uid: int, kind: str, link: str, note: str, consent: bool) -> dict:
+    if not consent:
+        return {"ok": False, "error": "Consent tick karna zaroori hai"}
+    if not re.match(r"^https?://\S{6,290}$", link or ""):
+        return {"ok": False, "error": "Video ka sahi link daalo (Google Drive / YouTube / Instagram / Telegram)"}
+    return await vid_create(uid, kind, "link", link=link, note=note)
+
+
+async def video_me_core(uid: int) -> dict:
+    rows = []
+    async for v in vids.find({"uid": uid}).sort("at", -1).limit(20):
+        cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
+        rows.append({"id": v["_id"], "kind": v["kind"], "status": v["status"], "link": v.get("link") or "",
+                     "paid_p": int(v.get("paid_p") or 0), "miles": v.get("miles") or [], "claim": v.get("claim"),
+                     "mlabels": [x[0] for x in cfg["miles"]], "at": v["at"].isoformat() if hasattr(v.get("at"), "isoformat") else ""})
+    cfg = {k: {"name": c["name"], "approve": c["approve"], "miles": c["miles"], "week": c["week"]} for k, c in VIDEO_CFG.items()}
+    return {"ok": True, "rows": rows, "cfg": cfg, "consent": CONSENT_TEXT}
+
+
+async def video_claim_core(uid: int, vid: str, idx: int) -> dict:
+    v = await vids.find_one({"_id": vid, "uid": uid})
+    if not v or v["status"] != "approved":
+        return {"ok": False, "error": "Video abhi approved nahi hai"}
+    cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
+    if not 0 <= idx < len(cfg["miles"]) or idx in (v.get("miles") or []):
+        return {"ok": False, "error": "Ye milestone available nahi"}
+    await vids.update_one({"_id": vid}, {"$set": {"claim": idx, "claim_at": now_utc()}})
+    spawn(notify_admin(f"👀 Views claim: {esc(v.get('name'))} — {esc(cfg['name'])} {esc(cfg['miles'][idx][0])}\nApp → Admin → 🎬 Videos me check karke pay karo."))
+    return {"ok": True, "msg": "Request bhej di — admin views check karke points dega"}
+
+
+async def site_credit(uid: int, p: int, kind: str, ref: str, note: str) -> bool:
+    """Site se points dena (ad reward etc). Duplicate ref par dobara nahi."""
+    res = await wallet_apply(uid, p, kind, ref=ref, note=note, earned_delta=p)
+    site_invalidate(uid)
+    return bool(res.get("ok") or res.get("reason") == "dup")
+
+
+async def aa_vid_list(by: dict, b: dict) -> dict:
+    st = b.get("status") if b.get("status") in ("pending", "approved", "rejected", "claims") else "pending"
+    q = {"status": "approved", "claim": {"$ne": None}} if st == "claims" else {"status": st}
+    rows = []
+    async for v in vids.find(q).sort("at", -1).limit(40):
+        cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
+        rows.append({"id": v["_id"], "uid": v["uid"], "name": v.get("name"), "kind": cfg["name"], "src": v.get("src"),
+                     "link": v.get("link") or "", "msg": v.get("msg"), "note": v.get("note") or "", "status": v["status"],
+                     "paid_p": int(v.get("paid_p") or 0), "miles": v.get("miles") or [], "claim": v.get("claim"),
+                     "mlabels": [x[0] for x in cfg["miles"]], "mpts": [x[1] for x in cfg["miles"]], "approve": cfg["approve"]})
+    month0 = now_utc().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    spent = 0
+    async for v in vids.find({"done_at": {"$gte": month0}}, {"paid_p": 1}):
+        spent += int(v.get("paid_p") or 0)
+    counts = {s: await vids.count_documents({"status": s}) for s in ("pending",)}
+    counts["claims"] = await vids.count_documents({"status": "approved", "claim": {"$ne": None}})
+    return {"ok": True, "rows": rows, "spent_p": spent, "counts": counts}
+
+
+async def aa_vid_act(by: dict, b: dict) -> dict:
+    return await vid_action(str(b.get("id") or "")[:32], str(b.get("action") or ""), by["uid"], by["name"])
+
+
+async def aa_tg_entry(by: dict, b: dict) -> dict:
+    TG_ENTRY["on"] = bool(b.get("on"))
+    await config.replace_one({"_id": "tg_entry"}, {"_id": "tg_entry", "on": TG_ENTRY["on"]}, upsert=True)
+    live_state["v"] += 1
+    return {"ok": True, "msg": "Telegram entry: " + ("ON" if TG_ENTRY["on"] else "OFF (sirf app)")}
+
+
+APP_ADMIN_API.update(vid_list=aa_vid_list, vid_act=aa_vid_act, tg_entry=aa_tg_entry)
+
+
+# ======================================================================
 #  MAIN
 # ======================================================================
 async def main() -> None:
@@ -8521,6 +8762,8 @@ async def main() -> None:
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API
+    site_ctx["hooks"]["credit"] = site_credit
+    site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core)
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
     site_ctx["public"].update(
@@ -8539,6 +8782,7 @@ async def main() -> None:
         default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True),
     )
     dp = Dispatcher()
+    dp.include_router(vrouter)      # video program (pehle, taaki catch-all se pehle chale)
     dp.include_router(router)
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry

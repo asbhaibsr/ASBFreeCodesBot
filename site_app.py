@@ -754,7 +754,7 @@ def create_app(ctx: dict) -> web.Application:
     page_bytes = page.encode("utf-8")
     page_gz = gzip.compress(page_bytes, 9)           # 85KB -> ~20KB (ek baar bana kar rakha)
     page_etag = '"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"'
-    spin_dir = BASE_DIR / "static" / "spin"
+    spin_dir = BASE_DIR / "static" / ("Spin" if (BASE_DIR / "static" / "Spin").is_dir() else "spin")
 
     async def index(request):
         h = {"Cache-Control": "no-cache", "ETag": page_etag, "Vary": "Accept-Encoding"}
@@ -773,12 +773,20 @@ def create_app(ctx: dict) -> web.Application:
         if not re.fullmatch(r"[a-z0-9_]+\.webp", name):
             return web.Response(status=404)
         h = {"Cache-Control": "public, max-age=2592000, immutable"}
+        if (spin_dir / name).is_file():            # naya design disk par ho to pehle wahi
+            return web.FileResponse(spin_dir / name, headers=h)
         data = SPIN_IMAGES.get(name[:-5])
         if data is not None:
             return web.Response(body=data, content_type="image/webp", headers=h)
-        if (spin_dir / name).is_file():            # fallback: disk par ho to wahi se
-            return web.FileResponse(spin_dir / name, headers=h)
         return web.Response(status=404)
+
+    brand_dir = BASE_DIR / "static" / "brand"
+
+    async def brand_asset(request):
+        name = request.match_info.get("name", "")
+        if not re.fullmatch(r"[a-z0-9_]+\.(webp|png)", name) or not (brand_dir / name).is_file():
+            return web.Response(status=404)
+        return web.FileResponse(brand_dir / name, headers={"Cache-Control": "public, max-age=604800"})
 
     async def health(_request):
         return web.Response(text="OK ✅ ASB FreeCodes Bot is running")
@@ -1211,7 +1219,7 @@ def create_app(ctx: dict) -> web.Application:
             inbox = ctx["db"].get("inbox")
             if inbox is not None:
                 need = int(ctx["public"].get("ref_tasks") or 0)
-                msg = "🎉 ASB Free Codes me swagat hai, %s! Roz Daily Bonus lo, Tasks karo aur Free Redeem Codes jeeto." % name
+                msg = "🎉 ASB Rewards me swagat hai, %s! Roz Daily Bonus lo, Tasks karo aur Free Redeem Codes jeeto." % name
                 if ref_by and need:
                     msg += "\n\n👥 Aapko dost ne bulaya hai. Uska refer pakka hone ke liye %d kaam karo (giveaway entry ya Task)." % need
                 await inbox.insert_one({"uid": uid, "text": msg, "at": datetime.now(timezone.utc)})
@@ -1249,7 +1257,7 @@ def create_app(ctx: dict) -> web.Application:
     # ------------------------------------------------ installable app files (PWA / APK)
     static_dir = BASE_DIR / "static"
     MANIFEST = json.dumps({
-        "id": "/", "name": "ASB Free Codes", "short_name": "ASB Free Codes", "start_url": "/?src=app", "scope": "/",
+        "id": "/", "name": "ASB Rewards", "short_name": "ASB Rewards", "start_url": "/?src=app", "scope": "/",
         "display": "standalone", "orientation": "portrait", "lang": "hi",
         "background_color": "#0b0f1f", "theme_color": "#0b0f1f",
         "icons": [
@@ -1320,7 +1328,7 @@ def create_app(ctx: dict) -> web.Application:
 
     app["_app_extras"] = app_extras      # tests ke liye
 
-    GET_HTML = (static_dir / "get.html").read_bytes() if (static_dir / "get.html").exists() else b"<h1>ASB Free Codes</h1>"
+    GET_HTML = (static_dir / "get.html").read_bytes() if (static_dir / "get.html").exists() else b"<h1>ASB Rewards</h1>"
 
     async def get_page(_request):
         return web.Response(body=GET_HTML, content_type="text/html", charset="utf-8",
@@ -1420,7 +1428,7 @@ def create_app(ctx: dict) -> web.Application:
         return auth_resp(uid, name, uid in (ctx.get("admin_uids") or set()), "user")
 
     # ------------------------------------------------ Publisher (sponsor / task / ad lagwane wale)
-    PUB_KINDS = ("task", "ad", "sponsor")
+    PUB_KINDS = ("task", "ad", "sponsor", "video", "editor")
     URL_OK = re.compile(r"^https?://[^\s<>\"']{4,300}$")
     app["pub_limiter"] = RateLimiter(6)
 
@@ -1466,7 +1474,7 @@ def create_app(ctx: dict) -> web.Application:
         link = str(body.get("link") or "").strip()
         budget, contact = str(body.get("budget") or "").strip()[:60], str(body.get("contact") or "").strip()[:80]
         if kind not in PUB_KINDS:
-            return jerr("type chunein: Task / Ad / Sponsor", 400)
+            return jerr("type chunein", 400)
         if len(title) < 3:
             return jerr("title kam se kam 3 akshar ka likhein", 400)
         if len(desc) < 10:
@@ -1767,6 +1775,83 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("server error", 500)
         return web.json_response(res, status=200 if res.get("ok") else 400, headers={"Cache-Control": "no-store"})
 
+
+    # ------------------------------------------------ 📺 Rewarded ads (Monetag Rewarded Popup): gap + roz ki limit server par
+    AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "5"))
+    AD_GAP = int(os.getenv("AD_GAP_SEC", "180"))
+    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "10"))
+    ad_nonce: dict = {}
+
+    def ist_day() -> str:
+        return datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y%m%d")
+
+    async def api_adr_start(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"])
+        if err:
+            return err
+        coll = ctx["db"].get("ad_rewards")
+        if coll is None:
+            return jerr("starting", 503)
+        doc = await coll.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
+        n, last = int(doc.get("n") or 0), float(doc.get("last") or 0)
+        if n >= AD_DAILY:
+            return web.json_response({"ok": False, "status": "limit", "error": "Aaj ke ads poore ho gaye, kal aana 🙏"})
+        wait = int(AD_GAP - (time.time() - last))
+        if wait > 0:
+            return web.json_response({"ok": False, "status": "wait", "secs": wait,
+                                      "error": f"Agla ad {wait // 60}:{wait % 60:02d} min baad"})
+        nonce = secrets.token_urlsafe(12)
+        if len(ad_nonce) > 5000:
+            ad_nonce.clear()
+        ad_nonce[nonce] = (uid, time.time())
+        return web.json_response({"ok": True, "nonce": nonce, "points": AD_POINTS, "left": AD_DAILY - n},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_adr_claim(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"])
+        if err:
+            return err
+        ent = ad_nonce.pop(str(body.get("nonce") or ""), None)
+        if not ent or ent[0] != uid or not (4 <= time.time() - ent[1] <= 900):
+            return jerr("ad poora nahi dekha gaya", 400)
+        coll, day = ctx["db"]["ad_rewards"], ist_day()
+        key = f"{uid}:{day}"
+        try:
+            got = await coll.find_one_and_update(
+                {"_id": key, "n": {"$lt": AD_DAILY}},
+                {"$inc": {"n": 1}, "$set": {"last": time.time(), "at": datetime.now(timezone.utc)}},
+                upsert=True, return_document=ReturnDocument.AFTER)
+        except DuplicateKeyError:
+            return jerr("Aaj ke ads poore ho gaye", 429)
+        n = int((got or {}).get("n") or 1)
+        fn = (ctx.get("hooks") or {}).get("credit")
+        if fn:
+            try:
+                await fn(uid, AD_POINTS, "ad_watch", f"adw:{key}:{n}", "Ad bonus")
+            except Exception:
+                logger.exception("ad credit")
+                return jerr("points add nahi hue, baad me try karo", 500)
+        app["me_cache"].pop(uid, None)
+        return web.json_response({"ok": True, "points": AD_POINTS, "left": max(0, AD_DAILY - n)},
+                                 headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
+    async def api_vid_me(request):
+        return await action(request, "vid_me", lambda uid, b: (uid,))
+
+    async def api_vid_submit(request):
+        return await action(request, "vid_submit", lambda uid, b: (
+            uid, "promo" if b.get("kind") == "promo" else "clip", str(b.get("link") or "").strip()[:300],
+            str(b.get("note") or "")[:300], b.get("consent") is True))
+
+    async def api_vid_claim(request):
+        def build(uid, b):
+            try:
+                return (uid, str(b.get("id") or "")[:32], int(b.get("idx")))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "vid_claim", build)
+
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -1788,6 +1873,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/ad/done", api_ad_done)
     app.router.add_post("/api/wdcheck", api_wdcheck)
     app.router.add_get("/spin/{name}", spin_asset)
+    app.router.add_get("/brand/{name}", brand_asset)
     app.router.add_get("/icons/{name}", icon_asset)
     app.router.add_post("/api/entercode", api_entercode)
     app.router.add_post("/api/buyticket", api_buyticket)
@@ -1815,6 +1901,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/push/key", api_push_key)
     app.router.add_post("/api/push/sub", api_push_sub)
     app.router.add_post("/api/admin/op", api_admin_op)
+    app.router.add_post("/api/adr/start", api_adr_start)
+    app.router.add_post("/api/adr/claim", api_adr_claim)
+    app.router.add_post("/api/vid/me", api_vid_me)
+    app.router.add_post("/api/vid/submit", api_vid_submit)
+    app.router.add_post("/api/vid/claim", api_vid_claim)
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/delete-account", legal_handler("delete-account"))

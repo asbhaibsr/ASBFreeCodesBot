@@ -286,3 +286,20 @@ Winner DM, non-winner DM, Drop teaser aur Drop LIVE post ab chhote aur seedhe ha
 
 ### Nayi dependency
 `requirements.txt` me `cryptography` (push encryption ke liye) — Koyeb apne aap install karega.
+
+---
+
+## 🎨 v7 — ASB Rewards (app), Video program, Ads, Levels
+
+- **App ka naam:** ASB Rewards (Telegram bot ka naam waisa hi). Naya logo, icon, background, banners, mascot, 10 level badges.
+- **Telegram Mini App:** sirf Drops + Leaderboard + "Ad dekho". Giveaway, Refer, Tasks, Wallet sab app me. Admin → Broadcast → *Telegram me giveaway entry* ON/OFF.
+- **Points:** 100 points = ₹1 (balance points me dikhta hai, withdraw ₹ me).
+- **Levels 1-10:** har level par spin + points, badge ke saath (`LEVELS_CFG`).
+- **Ads (Monetag Rewarded Popup):** "📺 Ad dekho = +points". Gap 3 min, roz max 10 (env se badlo). Home par chhota "Sponsored" link.
+- **🎬 Video program:**
+  - *Gameplay clip* (aapke channel ke liye): approve +500 pts, 500 views +500 pts, hafte me 1. Bot me `/video` se file bhejo ya app me link.
+  - *App promo video* (user ke channel par, #asbfreecodes + #ad): approve +1000, 1k views +2000, 10k views +7000.
+  - Har video ke saath user ka **consent** (permission) save hota hai — copyright proof.
+  - Admin → 🎬 Videos: Approve / Reject / views milestone pay. Telegram par bhi Approve/Reject button aata hai.
+- **Giveaway Rules card** (Entry free, limited winners, "not affiliated" disclaimer).
+- **Publisher:** naye types — Video promo, Video editor chahiye + "Yahan kya kar sakte ho" card.
