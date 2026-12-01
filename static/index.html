@@ -41,7 +41,7 @@ header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:
 .av{flex:none;display:grid;place-items:center;border-radius:50%;font-weight:800;color:#fff;overflow:hidden;text-transform:uppercase}
 .av img{width:100%;height:100%;object-fit:cover}
 .hdr-txt{flex:1;min-width:0;line-height:1.25}
-.hdr-txt small{color:var(--muted);font-size:.74rem}
+.hdr-txt small{color:var(--muted);font-size:.74rem;white-space:nowrap}
 .hdr-txt b{display:block;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-badge{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:.74rem;font-weight:800;background:rgba(255,69,69,.15);color:var(--red);animation:pop 1.6s infinite}
 .live-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
@@ -385,6 +385,9 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 .hintbar{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:var(--surface2);font-size:.76rem;color:var(--muted);line-height:1.35}
 .hintbar .ic{width:18px;height:18px}
 .codebox{margin-top:12px}
+.seg button{white-space:nowrap;font-size:.76rem}
+.stat b{font-size:1.2rem}
+.row3 .stat b{font-size:1rem;white-space:nowrap}
 /* ===== v8: boot loader, top ad, wheel pts, codes ===== */
 #boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   background:radial-gradient(120% 80% at 50% 30%,#2a1670 0%,#0b0f1f 70%) center/cover,#0b0f1f;transition:opacity .35s}
@@ -435,9 +438,9 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
     <div class="or" id="auOr">— ya —</div>
     <input id="auName" class="inp" type="text" placeholder="Aapka naam" maxlength="30" autocomplete="name" hidden>
     <input id="auCompany" class="inp" type="text" placeholder="Company / Brand ka naam" maxlength="30" autocomplete="organization" hidden>
-    <input id="auRef" class="inp" type="text" inputmode="numeric" placeholder="Refer / Invite code (agar dost ne diya ho)" maxlength="15" autocomplete="off" hidden>
+    <input id="auRef" class="inp" type="text" inputmode="numeric" placeholder="Refer code (agar dost ne diya)" maxlength="15" autocomplete="off" hidden>
     <input id="auEmail" class="inp" type="email" placeholder="Email" autocomplete="email" inputmode="email">
-    <input id="auPass" class="inp" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password" maxlength="128">
+    <input id="auPass" class="inp" type="password" placeholder="Password (6+ akshar)" autocomplete="current-password" maxlength="128">
     <div id="authErr" class="authErr" role="alert"></div>
     <button id="auGo" class="btn gold mt" type="button">Login</button>
     <button id="auSwitch" class="btn mt" type="button">Naya account banao</button>
@@ -760,7 +763,7 @@ try{ tg.BackButton.onClick(function(){back();}); }catch(e){}
 function applyStatic(){
   $("#hdrHi").textContent=t("Namaste 👋");
   document.querySelectorAll("[data-i]").forEach(function(n){n.textContent=t(n.getAttribute("data-i"));});
-  $("#hdrLive").textContent=t("🔥 DROP LIVE");
+  $("#hdrLive").textContent="DROP LIVE";
 }
 function renderBanners(d){
   var b=$("#banners"); b.textContent="";
@@ -836,7 +839,8 @@ function vidBtn(kind,label){
 function stepsCard(){
   var c=card(); c.appendChild(el("h3",null,t("📝 Entry kaise karein?")));
   var ol=el("div","steps");
-  ["1️⃣ Bot me 🛡 Verify karo","2️⃣ 📢 Channel join karo","3️⃣ 🔍 Channel me chhupa code dhundo","4️⃣ 🔑 Bot me code bhejo — entry pakki ✅"].forEach(function(x){ol.appendChild(el("p",null,t(x)));});
+  (inTG?["1️⃣ Bot me 🛡 Verify karo","2️⃣ 📢 Channel join karo","3️⃣ 🔍 Channel me chhupa code dhundo","4️⃣ 🔑 Upar box me code daalo — entry pakki ✅"]
+        :["1️⃣ ▶️ Upar wali video / post dekho","2️⃣ 🔍 Usme chhupa code dhundo","3️⃣ 🔑 Upar box me code daalo","4️⃣ ✅ Entry pakki — result channel aur app dono me"]).forEach(function(x){ol.appendChild(el("p",null,t(x)));});
   c.appendChild(ol);
   return c;
 }
@@ -945,7 +949,7 @@ function rcState(c,r,track){
 }
 function renderCards(b,d){
   var me=d.me;
-  var intro=card(); intro.appendChild(el("p",null,t("Reward cards poore karo — paisa seedha profile balance me add hota hai. Claim Now dabao, bas!"))); b.appendChild(intro);
+  var intro=card(); intro.appendChild(el("p",null,t("Streak ya refer ka target poora karo — points seedha aapke balance me judte hain. Bas Claim Now dabao."))); b.appendChild(intro);
   [["streak",t("🔥 Streak Cards"),me.streak,me.streak_cycle],["refer",t("👥 Refer Cards"),me.ref_cycle_count,me.ref_cycle]].forEach(function(T){
     var track=T[0], cards=d.reward_cfg[track]||[], val=T[2]||0, cyc=T[3]||1;
     var hd=el("div","h2"); hd.appendChild(el("span",null,T[1])); hd.appendChild(el("small",null,t("Cycle")+" #"+cyc+" · "+t("Abhi")+" "+val)); b.appendChild(hd);
@@ -978,6 +982,7 @@ function confirmRedeem(r,track){
 function rupee(p){p=+p||0; return "₹"+(p%100===0?String(p/100):(p/100).toFixed(2));}
 function money(p){ return pts(p); }
 function rsPts(r){ return pts(Math.round((+r||0)*100)); }
+function ptsLabel(x){ var m=/₹\s*([\d.]+)/.exec(String(x||"")); return m?pts(Math.round(parseFloat(m[1])*100)):String(x||""); }
 function chipName(n,cls){
   var s=el("span","nchip"+(cls?" "+cls:"")+(n.me?" me":""));
   if(n.pid){
@@ -1149,9 +1154,9 @@ function walletCard(me,d){
   var names={pending:"⏳ Pending",paid:"✅ Bhej diya",confirmed:"✅ Mil gaya",rejected:"❌ Reject",disputed:"⚠️ Dispute"};
   (me.withdrawals||[]).forEach(function(w){var it=el("div","item"); it.style.marginTop="8px"; var n=el("div","nm"); n.appendChild(el("b",null,money(w.amount_p))); n.appendChild(el("small",null,ago(w.at))); it.appendChild(n); it.appendChild(el("span","chip",t(names[w.status]||w.status))); c.appendChild(it);});
   var pd=d&&d.paid; if(pd&&pd.total_p>0){
-    var tr=el("div","item"); tr.style.marginTop="12px"; var n2=el("div","nm"); n2.appendChild(el("b",null,t("✅ Ab tak payments:")+" "+money(pd.total_p)));
-    n2.appendChild(el("small",null,num(pd.count)+" payments")); tr.appendChild(n2);
-    tr.appendChild(B(t("📢 Proof dekho (channel)"),"sm",function(){openLink(cfg.channel_link);})); c.appendChild(tr);
+    var tr=el("div","item"); tr.style.cssText="margin-top:12px;flex-wrap:wrap"; var n2=el("div","nm"); n2.style.minWidth="100%"; var pb=el("b",null,t("✅ Ab tak diye gaye:")+" "+rupee(pd.total_p)); pb.style.whiteSpace="normal"; n2.appendChild(pb);
+    n2.appendChild(el("small",null,num(pd.count)+" "+t("payments — har ek ka proof channel par"))); tr.appendChild(n2);
+    var prb=B(t("📢 Proof dekho (channel)"),"sm",function(){openLink(cfg.channel_link);}); prb.style.width="100%"; tr.appendChild(prb); c.appendChild(tr);
   }
   return c;
 }
@@ -1301,7 +1306,7 @@ function spinRow(d){
   c.appendChild(el("p",null,line));
   var tk=el("div","sr-tick"); c.appendChild(tk);
   var wins=(d.spin&&d.spin.wins)||[];
-  if(wins.length){ var wi=0; var show=function(){ var w=wins[wi%wins.length]; tk.textContent="🔥 "+w.name+" "+t("ne")+" "+w.label+" "+t("jeete"); wi++; }; show(); if(wins.length>1){ clearInterval(spinRow.iv); spinRow.iv=setInterval(function(){ if(!document.body.contains(tk)){clearInterval(spinRow.iv);return;} show(); },3200); } }
+  if(wins.length){ var wi=0; var show=function(){ var w=wins[wi%wins.length]; tk.textContent="🔥 "+w.name+" "+t("ne")+" "+ptsLabel(w.label)+" "+t("jeete"); wi++; }; show(); if(wins.length>1){ clearInterval(spinRow.iv); spinRow.iv=setInterval(function(){ if(!document.body.contains(tk)){clearInterval(spinRow.iv);return;} show(); },3200); } }
   var bt=B(ready?("🎡 "+t("SPIN KARO")+" ("+n+")"):("🎡 "+t("Spin dekho")),ready?"gold":"vio",openWheel); c.appendChild(bt);
   var mw=el("div","mw"+(ready?" rdy":"")); var im=new Image(); im.src=spUrl("mini"); im.className="mini"; im.alt=""; im.draggable=false;
   im.style.animationDelay="-"+(((Date.now()-S.mwStart)/1000)%26).toFixed(2)+"s"; mw.appendChild(im);
@@ -1753,7 +1758,7 @@ function renderMe(d){
   var qr=el("div","row3"); [["d_bell",t("Notice"),"notif"],["d_tools",t("Settings"),"settings"],["d_faq",t("Madad"),"help"]].forEach(function(x){
     var bt=el("button","tile"); bt.style.padding="10px 4px"; bt.appendChild(ico(x[0])); bt.appendChild(el("b",null,x[1])); bt.addEventListener("click",function(){haptic();go(x[2]);}); qr.appendChild(bt); }); qr.style.marginBottom="14px"; b.appendChild(qr);
 
-  var mc=card(); var mh=el("div","flex"); mh.appendChild(ico("d_code",40)); mh.appendChild(el("h3",null,t("🎁 Mere Redeem Codes"))); mc.appendChild(mh);
+  var mc=card(); var mh=el("div","flex"); mh.appendChild(ico("d_code",40)); mh.appendChild(el("h3",null,t("Mere Redeem Codes"))); mc.appendChild(mh);
   mc.appendChild(el("p","mut small",t("Giveaway jeeto ya drop claim karo — code yahin hamesha save rahega. Copy karke Play Store → Redeem me daalo.")));
   (me.win_codes||[]).forEach(function(w){ var it=el("div","mycode"); var x=el("div"); x.style.flex="1"; x.appendChild(el("small","mut","🏆 "+t("Giveaway winner")+" · "+ago(w.at))); x.appendChild(el("code",null,w.code)).style.display="block"; it.appendChild(x); it.appendChild(B("📋","sm",function(){copy(w.code,t("✅ Code copy ho gaya"));})); mc.appendChild(it); });
   if(!(me.my_claims||[]).length&&!(me.win_codes||[]).length) mc.appendChild(el("p",null,t("Abhi koi code nahi. Drop LIVE hote hi CLAIM dabao ya giveaway me entry karo ⚡")));
@@ -1833,7 +1838,7 @@ function codeBox(d){
   inp.autocomplete="off"; inp.autocapitalize="off"; inp.spellcheck=false; inp.setAttribute("enterkeyhint","send"); w.appendChild(inp);
   var msg=el("div","cb-msg"); var bt=B(t("🔑 Entry karo"),"gold",submit); bt.style.marginTop="10px"; w.appendChild(bt); w.appendChild(msg);
   w.appendChild(el("p","mut",t("⚠️ Galat code ")+(cfg.max_wrong||3)+"+ "+t("baar = ")+(cfg.lock_hours||6)+" "+t("ghante lock — dhyan se daalo"))).style.fontSize=".74rem";
-  var bl=el("button","lnk",t("🤖 Bot me code daalna ho to yahan dabao")); bl.addEventListener("click",openBot); w.appendChild(bl);
+  if(inTG){ var bl=el("button","lnk",t("🤖 Bot me code daalna ho to yahan dabao")); bl.addEventListener("click",openBot); w.appendChild(bl); }
   inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){e.preventDefault();submit();} });
   function say(txt,cls){ msg.textContent=""; msg.className="cb-msg "+(cls||""); msg.appendChild(document.createTextNode(txt)); }
   function submit(){
@@ -1997,7 +2002,7 @@ function openWheel(){
   bg.appendChild(wheel);
   var btn=el("button","wspin"); sp.btn=btn; btn.addEventListener("click",function(){ onSpinBtn(); }); bg.appendChild(btn);
   sp.note=el("div","wnote"); bg.appendChild(sp.note); sp.tick=el("div","wtick");
-  var wins=(d.spin&&d.spin.wins)||[]; if(wins.length){ var w0=wins[0]; sp.tick.textContent="🔥 "+w0.name+" "+t("ne")+" "+w0.label+" "+t("jeete"); } bg.appendChild(sp.tick);
+  var wins=(d.spin&&d.spin.wins)||[]; if(wins.length){ var w0=wins[0]; sp.tick.textContent="🔥 "+w0.name+" "+t("ne")+" "+ptsLabel(w0.label)+" "+t("jeete"); } bg.appendChild(sp.tick);
   document.body.appendChild(bg);
   sp.onResize=wheelSize; window.addEventListener("resize",sp.onResize); wheelSize(); setSpinUI();
   sp.note.textContent=(me.spins||0)>0?"":t("Spin khatam — ek ad dekho (+1 spin) ya kal ki FREE spin lo");
