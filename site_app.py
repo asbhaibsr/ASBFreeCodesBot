@@ -122,7 +122,10 @@ def link_label(label, url) -> str:
 
 
 def link_text(link: dict) -> str:
-    """Button ka text, jaise '📸 Instagram par dekho'."""
+    """Button ka text: admin ne jo likha bilkul wahi. Kuch na likha ho tabhi '📸 Instagram par dekho' jaisa."""
+    own = (link.get("label") or "").strip()
+    if own:
+        return own
     label = link_label(link.get("label"), link.get("url"))
     s = (label + " " + (link.get("url") or "")).lower()
     if "youtu" in s:

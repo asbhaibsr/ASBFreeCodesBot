@@ -317,7 +317,7 @@ site_ctx = {
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
-        "inpage": os.getenv("INPAGE_AD", "all"),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
+        "inpage": os.getenv("INPAGE_AD", "off"),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
     },
 }
 
@@ -3724,6 +3724,7 @@ async def handle_admin_state(m: Message, st: dict) -> None:
             return
         NOTICE["text"] = text
         await config.replace_one({"_id": "notice"}, {"_id": "notice", "text": text, "at": now_utc()}, upsert=True)
+        app_push("📣 ASB Rewards", text[:120], "/?tab=notif")   # Telegram se diya notice bhi phone par
         NOTICE_LOG.insert(0, {"text": text, "at": now_utc().isoformat()})
         del NOTICE_LOG[20:]
         await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)

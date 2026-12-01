@@ -269,7 +269,7 @@ body.wlock{overflow:hidden}
 @keyframes wpulse{50%{transform:scale(1.045)}}
 .wnote{position:relative;z-index:2;margin-top:12px;font-size:.78rem;color:#b9b3ee;text-align:center;min-height:1.1em}
 .wtick{position:relative;z-index:2;margin-top:6px;font-size:.78rem;color:#ffd84a;text-align:center;font-weight:600;min-height:1.2em}
-.wres{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:rgba(6,4,24,.92);animation:fadeBg .3s}
+.wres{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:rgba(6,4,24,.97);animation:fadeBg .3s}
 .wres .burst{position:absolute;left:50%;top:42%;width:min(130vw,560px);aspect-ratio:1;transform:translate(-50%,-50%);animation:bspin 16s linear infinite;opacity:.95;pointer-events:none}
 @keyframes bspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .wres .wrc{position:relative;z-index:2;width:min(92vw,360px)}
@@ -398,18 +398,47 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 #boot .ring{width:40px;height:40px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffc83d;animation:bspin2 .8s linear infinite}
 @keyframes bspin2{to{transform:rotate(360deg)}}
 #boot small{color:#b3bbe3;font:600 .82rem system-ui,sans-serif;letter-spacing:.02em}
-.adtop{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;margin-bottom:14px;
-  background:linear-gradient(135deg,rgba(255,200,61,.24),rgba(255,77,141,.2));border:1.5px solid rgba(255,200,61,.6);box-shadow:var(--shadow)}
-.adtop .ic{width:46px;height:46px}
-.adtop .nm{flex:1;min-width:0;line-height:1.3}
-.adtop .nm b{display:block;font-size:.96rem}
-.adtop .nm small{color:var(--muted);font-size:.74rem}
-.adtop .btn{width:auto;padding:10px 14px;font-size:.86rem;white-space:nowrap;flex:none}
-.adtop{flex-wrap:wrap}.adtop .nm{flex:1 1 140px}
+.adtop{display:flex;align-items:center;gap:10px;padding:7px 7px 7px 10px;border-radius:999px;margin-bottom:14px;cursor:pointer;
+  background:linear-gradient(90deg,#ffcf3d,#ff8a2a);color:#2a1200;box-shadow:0 8px 22px rgba(255,138,42,.35)}
+.adtop .ic{width:34px;height:34px;flex:none}
+.adtop .nm{flex:1;min-width:0;line-height:1.15}
+.adtop .nm b{display:block;font-size:.92rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adtop .nm small{font-size:.7rem;font-weight:700;opacity:.75;white-space:nowrap}
+.adtop .btn{width:auto;flex:none;padding:8px 14px;font-size:.82rem;border-radius:999px;background:#2a1200;color:#ffd84a;border:0;box-shadow:none}
+.adtop.off{filter:grayscale(.6);opacity:.75}
 .hero2 .bal{flex-wrap:wrap;white-space:nowrap;font-size:clamp(1.3rem,7vw,1.9rem)}
 .w-l span small{display:block;font-size:.48em;letter-spacing:.1em;margin-top:.15em}
 .mycode{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface2);margin-top:8px}
 .mycode code{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;word-break:break-all;user-select:text;-webkit-user-select:text;color:var(--gold)}
+/* ===== v9: big buttons, wallet, login ===== */
+.bigs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.bb2{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:128px;padding:14px 8px;border-radius:22px;
+  border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);text-align:center;transition:transform .15s}
+.bb2:active{transform:scale(.95)}
+.bb2 .ic{width:68px;height:68px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.bb2 b{font-size:1rem;font-weight:800;line-height:1.15}
+.bb2 small{font-size:.72rem;color:var(--muted);line-height:1.2}
+.bb2.hot{border-color:var(--gold);background:linear-gradient(160deg,rgba(255,200,61,.2),rgba(124,92,255,.18))}
+.bb2 .tb{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.mini2{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:.7rem;font-weight:700;text-align:center}
+.mini2 .ic{width:38px;height:38px}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border-radius:18px;font-size:1.1rem;font-weight:800;color:#2a1600;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 10px 28px rgba(255,154,31,.4)}
+.bigbtn[disabled]{filter:grayscale(.5);opacity:.7}
+.chkrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface2);margin-top:8px;font-weight:700;font-size:.9rem}
+.chkrow i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.9rem;flex:none}
+.chkrow.ok i{background:var(--ok);color:#06281b}.chkrow.no i{background:rgba(251,113,133,.25);color:var(--bad)}
+.chkrow small{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
+.bimg{display:block;width:100%;border-radius:20px;margin-bottom:12px}
+.seg.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wres{overflow-y:auto;justify-content:flex-start!important;padding-top:calc(var(--top) + 64px)!important}
+.wres .wrc{margin:auto 0}
+.wbg .wx,.wbg .wsnd{z-index:9}
+#auth .card{max-width:420px}
+#auRole{margin:14px 0 0;background:transparent;gap:4px}
+#auRole button{font-size:.72rem;padding:7px 4px;opacity:.7;background:var(--surface2)}
+.autitle{font-size:.92rem;color:var(--muted);margin:2px 0 14px;text-align:center}
 .lvround{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:.66rem;font-weight:800;background:rgba(124,92,255,.3);color:#e3dcff;vertical-align:middle}
 </style>
 </head>
@@ -428,7 +457,9 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 
 <div id="auth" class="gate" hidden>
   <div class="card">
+    <img class="bimg" src="/brand/login_banner.webp" alt="" onerror="this.remove()">
     <img class="alogo2" src="/brand/logo.webp" alt="ASB Rewards">
+    <p class="autitle">Free redeem codes, roz free spin aur points 🎁</p>
     <div class="seg" id="auRole">
       <button type="button" data-r="user" class="on">👤 User</button>
       <button type="button" data-r="publisher">📢 Publisher</button>
@@ -446,7 +477,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
     <div id="authErr" class="authErr" role="alert"></div>
     <button id="auGo" class="btn gold mt" type="button">Login</button>
     <button id="auSwitch" class="btn mt" type="button">Naya account banao</button>
-    <p class="small trust" id="auNote">🔒 <b>100% free. Hum kabhi paise, OTP, UPI PIN ya bank password nahi maangte.</b> “Telegram se Login” karo to aapka purana balance, entries aur refer yahin aa jayenge. Telegram nahi chahiye? Sirf email + password se naya account banao.</p>
+    <p class="small trust" id="auNote">🔒 <b>Koi OTP nahi, koi verification nahi.</b><br>Asli email dena zaroori nahi — koi bhi email likho jo aapko yaad rahe (jaise <b>rahul123@gmail.com</b>). Bas <b>email + password yaad rakhna</b>, bhoolne par account wapas nahi milega.<br>✈️ Sabse aasan: <b>Telegram se Login</b> — password ki zaroorat hi nahi, purana balance bhi aa jayega.</p>
     <p class="small mut" style="margin-top:12px"><a href="/privacy" target="_blank" style="color:inherit">Privacy</a> · <a href="/terms" target="_blank" style="color:inherit">Terms</a> · 18+</p>
   </div>
 </div>
@@ -483,12 +514,13 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
     <section class="tab" id="t-help"></section>
     <section class="tab" id="t-app"></section>
     <section class="tab" id="t-video"></section>
+    <section class="tab" id="t-earn"></section>
   </main>
 
   <nav class="tabs" id="nav">
     <button data-t="home" class="on"><i data-ic="l_gift"></i><span data-i="Home">Home</span></button>
     <button data-t="drops" id="navDrops"><i data-ic="d_code"></i><span data-i="Drops">Drops</span></button>
-    <button data-t="rewards"><i data-ic="l_wallet"></i><span data-i="Kamai">Kamai</span></button>
+    <button data-t="earn"><i data-ic="l_coins"></i><span data-i="Kamao">Kamao</span></button>
     <button data-t="top"><i data-ic="d_vip"></i><span data-i="Top">Top</span></button>
     <button data-t="me"><i data-ic="l_profile"></i><span data-i="Profile">Profile</span></button>
   </nav>
@@ -740,10 +772,11 @@ function fullLoop(){ if(!document.hidden && Date.now()-S.lastLoad>40000) load();
 function burst(){var n=0;(function b(){pollState().then(function(){var k=S.data?dropKey(S.data):"none";if(n++<14&&k.indexOf(":scheduled")>-1)setTimeout(b,700);});})();}
 
 /* ------------------------------------------------ tabs */
-var NAVIDS={home:1,drops:1,rewards:1,top:1,me:1,app:1};
+var NAVIDS={home:1,drops:1,earn:1,top:1,me:1,app:1};
 var TGBLOCK={};   /* Mini App me sab chalta hai — sirf paisa nikalna app me */   /* Telegram Mini App me ye sab hata diye — App me milenge */
-var SUBMAP={giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"rewards",cards:"rewards",settings:"me",help:"me",video:"home"};
+var SUBMAP={giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"earn",cards:"earn",rewards:"me",settings:"me",help:"me",video:"home"};
 function go(x,noPush){
+  if(x==="rewards") x="me";   /* wallet ab Profile me */
   if(inTG&&TGBLOCK[x]) x="app";
   if(S.tab!==x&&!noPush){ S.hist.push(S.tab); if(S.hist.length>25) S.hist.shift(); }
   S.tab=x; haptic("light");
@@ -789,12 +822,12 @@ function render(){
     var pn=+prevKey.split(":")[0]; var won=(me.my_claims||[]).some(function(c){return c.drop===pn;});
     if(S.queued[pn]&&!won){toast(t("🍀 Is baar lucky nahi hue — agli baar!"));} delete S.queued[pn];
   }
-  S.dirty={home:1,entries:1,drops:1,rewards:1,top:1,me:1,giveaway:1,tasks:1,daily:1,refer:1,cards:1,notif:1,settings:1,help:1,app:1,video:1}; updBell(d);   // baaki tab, tab-switch par bante hain (UI smooth)
+  S.dirty={home:1,earn:1,entries:1,drops:1,rewards:1,top:1,me:1,giveaway:1,tasks:1,daily:1,refer:1,cards:1,notif:1,settings:1,help:1,app:1,video:1}; updBell(d);   // baaki tab, tab-switch par bante hain (UI smooth)
   renderTab(S.tab);
 }
 function renderTab(x){
   var d=S.data; if(!d||!S.dirty[x]) return; S.dirty[x]=0;
-  var fn={home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp,app:renderApp,video:renderVideo}[x]; if(fn){ fn(d); addHint(x); }
+  var fn={earn:function(d){renderEarn(d);},home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp,app:renderApp,video:renderVideo}[x]; if(fn){ fn(d); addHint(x); }
   tick();
 }
 
@@ -1208,7 +1241,7 @@ function friendsCard(me){
 function renderTop(d){
   var b=$("#t-top"); b.textContent="";
   var h=el("div","h2"); var tl=el("span","flex"); tl.appendChild(ico("l_leader",46)); tl.appendChild(document.createTextNode("Top")); h.appendChild(tl); b.appendChild(h);
-  var seg=el("div","seg"); [["winners",t("🏆 Winners")],["weekly",t("🏅 Weekly")],["refs",t("👥 Referrers")],["streaks",t("🔥 Streaks")]].forEach(function(x){var bt=el("button",S.top===x[0]?"on":"",x[1]); bt.addEventListener("click",function(){S.top=x[0];haptic();renderTop(d);}); seg.appendChild(bt);}); b.appendChild(seg);
+  var seg=el("div","seg g2"); [["winners",t("🏆 Winners")],["weekly",t("🏅 Weekly")],["refs",t("👥 Referrers")],["streaks",t("🔥 Streaks")]].forEach(function(x){var bt=el("button",S.top===x[0]?"on":"",x[1]); bt.addEventListener("click",function(){S.top=x[0];haptic();renderTop(d);}); seg.appendChild(bt);}); b.appendChild(seg);
   if(S.top==="weekly"){ renderWeekly(b,d); return; }
   if(S.top==="winners"){
     if(!d.winners.length){b.appendChild(empty(t("Pehla winner jaldi hi yahan dikhega 🏆")));return;}
@@ -2110,8 +2143,7 @@ function earnPanel(){
   wPanel(function(p){
     var rc=el("div","wrc"); rc.appendChild(el("h2",null,"➕ "+t("Aur spin kaise paayein?")));
     var ul=el("ul");
-    ["🎁 "+t("Roz app kholo: 1 FREE spin"),"📺 "+t("Ad dekho: har ad par +1 spin"),"👥 "+t("Dost bulao: har pakke dost par +1 spin"),"📢 "+t("Sponsor tasks poore karo: +spin / paisa"),"🔥 "+t("Daily bonus streak 7 / 14 / 30 din: bonus spin"),
-     "🎁 "+t("Reward card redeem karo: +1 spin"),"🏆 "+t("Giveaway jeeto: +1 spin"),"🎟 "+t("Giveaway / Drop me hissa lo: kabhi kabhi bonus spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
+    ["🎁 "+t("Roz app kholo = 1 FREE spin"),"📺 "+t("1 Ad dekho = +1 spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
     rc.appendChild(ul);
     rc.appendChild(B("📺 "+t("Ad dekho → +1 spin"),"gold",function(btn){ watchAd(btn,function(){ p.remove(); setSpinUI(); }); }));
     rc.appendChild(B("📢 "+t("Sponsor tasks dekho"),"",function(){ closeWheel(); go("tasks"); }));
@@ -2168,6 +2200,7 @@ function postJson(path,body){
 function showAuth(){
   $("#app").hidden=true; $("#panel").hidden=true; $("#auth").hidden=false;
   try{ var rc=localStorage.getItem("asb_ref"), mq=/[?&]ref=(\d{4,15})/.exec(location.search); if(mq) rc=mq[1]; if(rc) $("#auRef").value=rc; }catch(e){}
+  try{ var _cd=$("#auth .card"), _rl=$("#auRole"), _lg=_cd.querySelector("p.small.mut:last-child"); if(_rl&&_lg) _cd.insertBefore(_rl,_lg); }catch(e){}
   var role="user", mode="login", go=$("#auGo"), sw=$("#auSwitch"), err=$("#authErr"), tgb=$("#auTg"), tgo=$("#auTgOpen");
   function paint(){
     var pub=role==="publisher", adm=role==="admin"; if(adm) mode="login"; var su=mode==="signup";
@@ -2535,7 +2568,7 @@ if("serviceWorker" in navigator){ try{ navigator.serviceWorker.addEventListener(
 var SPONSOR_LINK="https://uplcm.com/4/12394688";
 /* Monetag In-Page Push (banner) — app khulne ke 4 sec baad, taaki app slow na ho. Play Store ke time: INPAGE_AD=tg */
 function loadInpage(){
-  if(loadInpage.d) return; var m=cfg.inpage||"all"; if(m==="off"||(m==="tg"&&!inTG)) return; loadInpage.d=1;
+  if(loadInpage.d) return; var m=cfg.inpage||"off"; if(m==="off"||(m==="tg"&&!inTG)) return; loadInpage.d=1;
   try{ var s=document.createElement("script"); s.dataset.zone="12396616"; s.src="https://nap5k.com/tag.min.js"; s.async=true; document.body.appendChild(s); }catch(e){}
 }
 function bnr(c,name){ c.classList.add("bnr"); c.style.backgroundImage="linear-gradient(90deg,rgba(18,8,48,.94) 42%,rgba(18,8,48,.35)),url(/brand/banner_"+name+".webp)"; return c; }
@@ -2730,6 +2763,130 @@ function appWithdrawCard(d){
 }
 if(inTG){ var _sw=showWithdraw; showWithdraw=function(){ appOnlySheet(); }; var _wf=wdFlow; wdFlow=function(){ appOnlySheet(); }; }
 var _rgw=renderGiveaway; renderGiveaway=function(d){ _rgw(d); var gb=$("#t-giveaway"); if(gb) gb.appendChild(rulesCard(d)); };
+
+/* ================= v9: aasan app — Home / Kamao / Profile ================= */
+function bimg(name){ var i=new Image(); i.className="bimg"; i.alt=""; i.src="/brand/"+name+".webp"; i.onerror=function(){ i.remove(); }; return i; }
+function bigBtn(icon,label,sub,fn,badge,hot){
+  var x=el("button","bb2"+(hot?" hot":"")); x.appendChild(ico(icon)); x.appendChild(el("b",null,label)); if(sub) x.appendChild(el("small",null,sub));
+  if(badge) x.appendChild(el("span","tb",badge)); x.addEventListener("click",function(){haptic();fn();}); return x;
+}
+function miniBtn(icon,label,fn){ var x=el("button","mini2"); x.appendChild(ico(icon)); x.appendChild(el("span",null,label)); x.addEventListener("click",function(){haptic();fn();}); return x; }
+adTopCard=function(d){
+  var me=d.me||{}, a=me.ad||{n:0,max:10,spins:1,wait:0}, left=Math.max(0,(a.max||10)-(a.n||0));
+  var c=el("div","adtop"+(left>0?"":" off")); c.appendChild(ico("l_spin"));
+  var nm=el("div","nm"); nm.appendChild(el("b",null,"📺 "+t("Ad dekho, spin pao"))); nm.appendChild(el("small",null,left>0?"+"+(a.spins||1)+" 🎡 · "+left+"/"+(a.max||10)+" "+t("baaki"):t("Aaj poore — kal aana"))); c.appendChild(nm);
+  var b=B(left>0?"▶ "+t("Dekho"):"✅","",function(btn){ watchAd(btn); }); if(left<=0) b.disabled=true; c.appendChild(b);
+  c.addEventListener("click",function(e){ if(e.target===c||e.target.closest(".nm")||e.target.classList.contains("ic")) b.click(); });
+  return c;
+};
+function balanceCard(d){
+  var me=d.me, min=cfg.min_withdraw_p||5000, h=card("hero hero2"); h.style.cursor="pointer";
+  h.appendChild(el("small",null,t("Mera balance")));
+  var bal=el("div","bal"); bal.appendChild(ico("l_coins",34)); bal.appendChild(document.createTextNode(pts(me.balance_p))); h.appendChild(bal);
+  h.appendChild(el("small","mut","= "+rupee(me.balance_p)+" · 100 pts = ₹1"));
+  var bar=el("div","bar"); var bi=el("i"); bi.style.width=Math.min(100,Math.round((me.balance_p||0)/min*100))+"%"; bar.appendChild(bi); h.appendChild(bar);
+  var bb=el("button","bigbtn","💸 "+t("Paise nikalo")); bb.style.marginTop="12px"; bb.addEventListener("click",function(e){e.stopPropagation();haptic();go("me");}); h.appendChild(bb);
+  var mas=ico("d_girl_point"); mas.className="ic mas"; h.appendChild(mas); h.addEventListener("click",function(){go("me");}); return h;
+}
+function liveCard(d){
+  var me=d.me, g=d.giveaway||{}, cur=d.drops.current;
+  if(cur){
+    var live=cur.status==="live", dc=bnr(card(live?"hero":""),"drop"); var tt=el("div","flex sp"); var tl=el("div","flex"); tl.appendChild(ico(live?"d_live":"d_calendar_clock",40)); tl.appendChild(el("h3",null,"Drop #"+cur.no)); tt.appendChild(tl);
+    tt.appendChild(el("span","pill "+(live?"live":"warn"),live?t("LIVE NOW"):t("SCHEDULED"))); dc.appendChild(tt);
+    dc.appendChild(el("p",null,(cur.label||"")+" · "+cur.total+" codes"));
+    if(!live){ var c=el("div","mt flex sp"); c.appendChild(el("span","mut",t("Live hone me:"))); c.appendChild(cdInline(cur.go_live_at)); dc.appendChild(c); }
+    var bw=el("button","bigbtn",live?"🔥 "+t("Claim karo"):"⚡ "+t("Drop dekho")); bw.style.marginTop="12px"; bw.addEventListener("click",function(){go("drops");}); dc.appendChild(bw); return dc;
+  }
+  if(g.active&&!me.entered){
+    var gc=bnr(card("hero"),"giveaway"); var t2=el("div","flex sp"); var l2=el("div","flex"); l2.appendChild(ico("l_gift",40)); l2.appendChild(el("h3",null,t("Giveaway LIVE"))); t2.appendChild(l2); t2.appendChild(el("span","pill live","LIVE")); gc.appendChild(t2);
+    gc.appendChild(el("p",null,num(g.entries||0)+" "+t("log entry kar chuke — aap bhi karo")));
+    var gb=el("button","bigbtn","🎁 "+t("Entry karo")); gb.style.marginTop="12px"; gb.addEventListener("click",function(){go("giveaway");}); gc.appendChild(gb); return gc;
+  }
+  return null;
+}
+renderHome=function(d){
+  var b=$("#t-home"); b.textContent=""; var me=d.me, g=d.giveaway||{};
+  b.appendChild(adTopCard(d));
+  var pc0=pushCard(); if(pc0) b.appendChild(pc0);
+  if(!me.registered||!me.verified){
+    var n=card("notice"); var nf=el("div","flex"); nf.appendChild(ico(me.banned?"d_banned":"d_shield",56)); var nw=el("div");
+    nw.appendChild(el("h3",null,!me.registered?t("⚠️ Pehle bot start karein"):t("🛡 Verification baaki hai")));
+    nw.appendChild(el("p",null,t("Bot me Verify Now dabayein — fir sab unlock ho jayega."))); nf.appendChild(nw); n.appendChild(nf);
+    var w=el("div","mt"); w.appendChild(B(t("🤖 Bot kholo"),"gold",openBot)); n.appendChild(w); b.appendChild(n);
+  }
+  b.appendChild(balanceCard(d));
+  var bo=boostBar(d); if(bo) b.appendChild(bo);
+  var lc=liveCard(d); if(lc) b.appendChild(lc);
+  var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length;
+  var gr=el("div","bigs");
+  gr.appendChild(bigBtn("d_live",t("Video do"),t("Video bhejo, points pao"),function(){go("video");},"NEW",true));
+  gr.appendChild(bigBtn("l_spin",t("Lucky Spin"),(me.spins||0)+" "+t("spin aapke paas"),function(){openWheel();},(me.spins||0)>0?String(me.spins):"",(me.spins||0)>0));
+  gr.appendChild(bigBtn("l_tasks",t("Tasks"),pend?pend+" "+t("naye task"):t("Kaam karo, points pao"),function(){go("tasks");},pend?String(pend):"",pend>0));
+  gr.appendChild(bigBtn("l_referral",t("Dost bulao"),t("Har dost par")+" "+pts(cfg.ref_reward_p||20),function(){go("refer");}));
+  b.appendChild(gr);
+  var sc_=starterCard(d); if(sc_) b.appendChild(sc_);
+  b.appendChild(misCard(d));
+  var rdy=(me.rewards||[]).filter(function(r){return r.status==="earned";}).length;
+  var mr=el("div","minis");
+  mr.appendChild(miniBtn("l_gift",t("Giveaway"),function(){go("giveaway");}));
+  mr.appendChild(miniBtn("l_rewards",t("Rewards")+(rdy?" ("+rdy+")":""),function(){go("cards");}));
+  mr.appendChild(miniBtn("l_winners",t("Winners"),function(){S.top="winners";S.dirty.top=1;go("top");}));
+  mr.appendChild(miniBtn("d_faq",t("Madad"),function(){go("help");}));
+  b.appendChild(mr);
+  var pc_=payoutCard(d); if(pc_) b.appendChild(pc_);
+  if(inTG) b.appendChild(appWithdrawCard(d));
+  var tr=el("p","small trust"); tr.style.marginTop="6px"; tr.textContent=t("🔒 Free hai · Hum kabhi paise / OTP nahi maangte · Har payment ka proof @asbfreecodes par"); b.appendChild(tr);
+  b.appendChild(sponsorLink());
+};
+function earnRow(icon,title,sub,btnLabel,fn,hot){
+  var r=el("div","mis-row"+(hot?" ok":"")); r.appendChild(ico(icon)); var nm=el("div","nm"); nm.appendChild(el("b",null,title)); nm.appendChild(el("small",null,sub)); r.appendChild(nm);
+  r.appendChild(B(btnLabel,"gold sm",fn)); return r;
+}
+function renderEarn(d){
+  var b=$("#t-earn"); b.textContent=""; var me=d.me;
+  var h=el("div","h2"); var hl=el("span","flex"); hl.appendChild(ico("l_coins",46)); hl.appendChild(document.createTextNode(t("Kamao"))); h.appendChild(hl); h.appendChild(el("small",null,pts(me.balance_p))); b.appendChild(h);
+  b.appendChild(bimg("earn_banner"));
+  b.appendChild(adTopCard(d));
+  var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length, st=misDone(me);
+  b.appendChild(earnRow("d_live",t("Video do"),t("Gameplay clip / app video — sabse zyada points"),t("Bhejo"),function(){go("video");},true));
+  var ow=cfg.offerwall_url||"";
+  b.appendChild(earnRow("d_tasks",t("Survey & Offers"),ow?t("Survey bharo, app try karo — bade points"):t("Jaldi aa raha hai 🚀"),ow?t("Kholo"):t("Jaldi"),function(){ if(ow) openLink(ow.replace("{uid}",encodeURIComponent(String(me.uid||"")))); else toast(t("🚀 Survey jald aa raha hai")); }));
+  b.appendChild(earnRow("l_tasks",t("Tasks"),pend?pend+" "+t("naye task — turant points"):t("Abhi sab ho gaye — naye jaldi"),t("Karo"),function(){go("tasks");},pend>0));
+  b.appendChild(earnRow("l_spin",t("Lucky Spin"),(me.spins||0)+" "+t("spin — 4,200 pts tak"),t("Ghumao"),function(){openWheel();},(me.spins||0)>0));
+  b.appendChild(earnRow("l_daily",t("Daily Bonus + 4 kaam"),misCount(st)+"/4 "+t("aaj — bonus spin"),t("Dekho"),function(){go("daily");},!me.claimed_today));
+  b.appendChild(earnRow("l_referral",t("Dost bulao"),t("Har pakke dost par")+" "+pts(cfg.ref_reward_p||20)+" + 🎡",t("Share"),function(){go("refer");}));
+  b.appendChild(earnRow("l_rewards",t("Reward Cards"),t("Streak / refer poore karo"),t("Dekho"),function(){go("cards");}));
+  b.appendChild(sponsorLink());
+}
+function wdSimple(d){
+  var me=d.me, min=cfg.min_withdraw_p||5000, need=cfg.wd_min_refs||0, hv=me.refs||0, bal=me.balance_p||0, okB=bal>=min, okR=hv>=need;
+  var c=card("hero"); c.appendChild(bimg("withdraw_banner"));
+  var hd=el("div","flex sp"); hd.appendChild(el("h3",null,"💸 "+t("Paise nikalo"))); hd.appendChild(el("span","pill "+(okB&&okR?"ok":"warn"),okB&&okR?t("READY ✅"):t("Abhi nahi"))); c.appendChild(hd);
+  c.appendChild(el("div","big",pts(bal))); c.appendChild(el("small","mut","= "+rupee(bal)));
+  var bar=el("div","bar mt"); var bi=el("i"); bi.style.width=Math.min(100,Math.round(bal/min*100))+"%"; bar.appendChild(bi); c.appendChild(bar);
+  function row(ok,txt,sub){ var r=el("div","chkrow "+(ok?"ok":"no")); r.appendChild(el("i",null,ok?"✓":"✗")); var w=el("div"); w.appendChild(document.createTextNode(txt)); if(sub) w.appendChild(el("small",null,sub)); r.appendChild(w); c.appendChild(r); }
+  row(okB,pts(min)+" ("+rupee(min)+")",okB?t("Poore ho gaye"):t("Aur chahiye:")+" "+pts(min-bal));
+  if(need) row(okR,need+" "+t("pakke dost"),okR?t("Poore ho gaye"):t("Abhi")+" "+Math.min(hv,need)+"/"+need+" — "+t("dost 3 din me pakka hota hai"));
+  var pend=(me.withdrawals||[]).some(function(w){return w.status==="pending";});
+  var bb;
+  if(pend) { bb=el("button","bigbtn","⏳ "+t("Request bhej di — 24-48 ghante")); bb.disabled=true; }
+  else if(okB&&okR) bb=el("button","bigbtn","💸 "+t("Abhi nikalo (UPI)"));
+  else if(!okB) bb=el("button","bigbtn","💰 "+t("Points kamao"));
+  else bb=el("button","bigbtn","👥 "+t("Dost bulao"));
+  bb.style.marginTop="14px"; bb.addEventListener("click",function(){ haptic(); if(okB&&okR) wdFlow(bb); else if(!okB) go("earn"); else go("refer"); }); c.appendChild(bb);
+  var r2=el("div","row2 mt"); r2.appendChild(B(t("📜 Hisaab"),"",function(){showLedger(me);})); r2.appendChild(B(t("📢 Payment proof"),"",function(){openLink(cfg.channel_link);})); c.appendChild(r2);
+  var names={pending:"⏳ Pending",paid:"✅ Bhej diya",confirmed:"✅ Mil gaya",rejected:"❌ Reject",disputed:"⚠️ Dispute"};
+  (me.withdrawals||[]).slice(0,5).forEach(function(w){var it=el("div","item"); it.style.marginTop="8px"; var n=el("div","nm"); n.appendChild(el("b",null,rupee(w.amount_p)+" · "+pts(w.amount_p))); n.appendChild(el("small",null,ago(w.at))); it.appendChild(n); it.appendChild(el("span","chip",t(names[w.status]||w.status))); c.appendChild(it);});
+  return c;
+}
+var _renderMe=renderMe;
+renderMe=function(d){
+  _renderMe(d); var b=$("#t-me"); if(!b) return;
+  var cards=b.querySelectorAll(":scope > .card"); if(cards[1]) cards[1].remove();   /* purana chhota balance card */
+  var w=wdSimple(d); if(cards[0]&&cards[0].nextSibling) b.insertBefore(w,cards[0].nextSibling); else b.appendChild(w);
+};
+var _renderVideo=renderVideo;
+renderVideo=function(d){ _renderVideo(d); var b=$("#t-video"); var sh=b&&b.querySelector(".subhead"); if(sh&&sh.nextSibling) b.insertBefore(bimg("video_banner"),sh.nextSibling); };
 
 /* ------------------------------------------------ boot */
 function boot(){
