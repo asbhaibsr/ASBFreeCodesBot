@@ -3261,7 +3261,7 @@ function pushAllow(btn){
   sheet(function(sh,close){
     sh.appendChild(ico("d_bell",80)).style.cssText+="display:block;margin:0 auto 6px";
     sh.appendChild(el("h3",null,t("Notification aise chalu karo")));
-    var ol=el("ol"); ol.style.cssText="margin:10px 0 6px 20px;line-height:1.9";
+    var ol=el("ol"); ol.style.cssText="margin:12px 0 8px;padding-left:22px;line-height:1.6;text-align:left;font-size:.95rem;display:grid;gap:6px";
     [t("ASB Rewards app ke icon ko dabake rakho → ⓘ App info"),t("Notifications par tap karo"),t("Allow / ON kar do"),t("Wapas aao — app ek baar band karke dobara kholo")].forEach(function(s){ ol.appendChild(el("li",null,s)); });
     sh.appendChild(ol);
     sh.appendChild(el("p","mut small",t("Ya: Phone Settings → Apps → ASB Rewards → Notifications → ON")));
