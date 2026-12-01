@@ -1861,7 +1861,7 @@ function renderSettings(d){
     lb("✈️ Telegram support: @asbhaibsr",function(){ window.open("https://t.me/asbhaibsr","_blank"); });
     lb("✉️ Email: arshadbulandshahr@gmail.com",function(){ location.href="mailto:arshadbulandshahr@gmail.com"; });
     if(me.is_admin) lb("🛠 Admin Panel",function(){ showAdmin("stats"); });
-    if(pushSupported()) lb(Notification.permission==="granted"?"🔔 Phone notification: ON":"🔕 Phone notification chalu karo",function(){ pushAsk(); });
+    b.appendChild(pushStatusCard());
     var dl=B("🗑 Account delete karo","",showDelete); dl.style.marginTop="10px"; dl.style.color="#ff6b6b"; lg2.appendChild(dl);
     b.appendChild(lg2);
   }
@@ -2456,6 +2456,10 @@ function admStats(){
       var c=card(); c.style.textAlign="center"; c.appendChild(el("small","mut",x[0])); var v=el("h3",null,num(x[1])); v.style.fontSize="1.4rem"; c.appendChild(v); g.appendChild(c);
     }); bd.appendChild(g);
     var dc=card(); dc.appendChild(el("h3",null,"⚡ Drop")); dc.appendChild(el("p",null,d.drop?("#"+d.drop.no+" · "+d.drop.status+" · "+(d.drop.label||"")):"Abhi koi active drop nahi")); bd.appendChild(dc);
+    var pc=card(); pc.appendChild(el("h3",null,"🔔 Phone notification ki aakhri report"));
+    var pl=d.push_last||{}; pc.appendChild(el("p","small",pl.at?("Bheji: "+(pl.sent||0)+" · Fail: "+(pl.fail||0)+" · Purane hate: "+(pl.gone||0)+" · "+ago(pl.at)):"Server restart ke baad abhi koi notification nahi bheji"));
+    if(pl.err) pc.appendChild(el("p","small",'⚠️ Wajah: '+pl.err)).style.color="var(--bad)";
+    pc.appendChild(el("p","mut small","Apne phone par test: Profile → Settings → 🔔 Phone notification → 'Dobara jodo + Test bhejo'.")); bd.appendChild(pc);
     if(d.wd_pending){ bd.appendChild(B("💸 "+d.wd_pending+" withdraw pending — dekho","gold",function(){ showAdmin("wd"); })); }
   });
 }
@@ -2673,6 +2677,47 @@ function pushAsk(btn){
     if(p==="granted") return pushSubscribe().then(function(ok){ toast(ok?t("🔔 Notification chalu! Drop aur winner ki khabar turant milegi"):t("Notification chalu nahi ho paya, baad me try karo")); });
     toast(t("Notification band hai — phone Settings se chalu kar sakte ho"));
   }).then(function(){ S.dirty.home=1; S.dirty.settings=1; renderTab(S.tab); });
+}
+function pushStatusCard(){
+  var c=card(); c.appendChild(el("h3",null,"🔔 "+t("Phone notification")));
+  var st=el("p","mut small",t("Check ho raha hai…")); c.appendChild(st); var res=el("p","small"); c.appendChild(res);
+  if(!pushSupported()){ st.textContent=inTG?t("Telegram Mini App me phone notification bot ke message se aati hai."):t("Is phone/browser me notification support nahi hai."); return c; }
+  var perm=Notification.permission;
+  var btn;
+  if(perm==="denied"){ st.textContent="❌ "+t("Band hai. Phone Settings → Apps → ASB Rewards → Notifications → ON karo, phir neeche dabao."); }
+  btn=B(perm==="granted"?"🔄 "+t("Dobara jodo + Test bhejo"):"🔔 "+t("Notification chalu karo"),"gold",function(b){ pushFix(b,res); });
+  btn.style.marginTop="8px"; c.appendChild(btn);
+  if(perm!=="denied") navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){
+    st.textContent=(perm==="granted"?"✅ "+t("Permission mili hui hai"):"⚠️ "+t("Permission abhi nahi di"))+" · "+(sub?"✅ "+t("Phone juda hai"):"❌ "+t("Phone juda nahi"));
+  }).catch(function(){ st.textContent="⚠️ "+t("Status nahi mil paya"); });
+  return c;
+}
+function pushFix(btn,res){
+  btn.disabled=true; res.textContent="⏳ "+t("Jod raha hu…");
+  Notification.requestPermission().then(function(p){
+    if(p!=="granted"){ res.textContent="❌ "+t("Permission nahi mili. Phone Settings → Apps → ASB Rewards → Notifications ON karo."); btn.disabled=false; return; }
+    return navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription().then(function(old){ return old?old.unsubscribe():true; }); })
+      .then(function(){ return pushSubscribe(); })
+      .then(function(ok){
+        if(!ok){ res.textContent="❌ "+t("Server se jod nahi paya — thodi der baad dobara dabao."); btn.disabled=false; return; }
+        return api("/api/push/test").then(function(x){
+          btn.disabled=false;
+          if(x&&x.sent>0) res.textContent="✅ "+t("Test bhej diya — 5-10 second me phone par notification aani chahiye.");
+          else if(x&&x.subs===0) res.textContent="❌ "+t("Jod save nahi hua, dobara dabao.");
+          else res.textContent="⚠️ "+t("Server ne bheja par phone tak nahi gaya")+": "+((x&&(x.err||x.error))||"?")+" — "+t("ye screenshot admin ko bhejo.");
+        });
+      });
+  }).catch(function(e){ btn.disabled=false; res.textContent="⚠️ "+(e&&e.message||e); });
+}
+function pushAutoAsk(){
+  if(!pushSupported()||Notification.permission!=="default"||lsGet("asb_push_asked")==="1") return;
+  lsSet("asb_push_asked","1");
+  sheet(function(sh,close){
+    sh.appendChild(ico("d_bell",90)).style.cssText+="display:block;margin:0 auto 6px";
+    sh.appendChild(el("h3",null,t("Drop LIVE ki khabar phone par chahiye?")));
+    sh.appendChild(el("p","mut",t("Drop, giveaway aur winner code ki notification sabse pehle aapke phone par — Telegram se bhi pehle.")));
+    var r=el("div","row2 mt"); r.appendChild(B("🔔 "+t("Haan, chalu karo"),"gold",function(b){ close(); pushAsk(b); })); r.appendChild(B(t("Baad me"),"",close)); sh.appendChild(r);
+  });
 }
 function pushCard(){
   if(!pushSupported()||Notification.permission!=="default"||lsGet("asb_push_no")==="1") return null;
@@ -3039,6 +3084,7 @@ function boot(){
   var snap=loadSnap(); if(snap){ S.data=snap; S.offset=0; render(); }   // pichla data turant dikhao, fresh peeche se aayega
   load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); if(S.data) applyPendingRef(S.data.me); if(S.openSpin){S.openSpin=false; openWheel();}
     if(pushSupported()&&Notification.permission==="granted") pushSubscribe();   /* subscription taaza rakho */
+    setTimeout(pushAutoAsk,2500);
     openFromUrl(); });
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-S.lastLoad>5000)load();});
 }

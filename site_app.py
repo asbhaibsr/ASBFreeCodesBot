@@ -1807,8 +1807,13 @@ def create_app(ctx: dict) -> web.Application:
                             await db["push_subs"].delete_one({"_id": d["_id"]})
                         else:
                             out["fail"] += 1
-                except Exception:
+                            txt = (await r.text())[:160]
+                            out["err"] = f"HTTP {r.status} {txt}"
+                            if r.status in (401, 403):     # key badal gayi thi — purana jod bekaar, hatao (app dobara jodega)
+                                await db["push_subs"].delete_one({"_id": d["_id"]})
+                except Exception as e:
                     out["fail"] += 1
+                    out["err"] = type(e).__name__ + ": " + str(e)[:120]
 
         batch = []
         async for d in db["push_subs"].find(flt):
@@ -1818,9 +1823,27 @@ def create_app(ctx: dict) -> web.Application:
                 batch = []
         if batch:
             await asyncio.gather(*batch)
+        if out.get("err"):
+            logger.warning("push fail: %s (sent=%d fail=%d)", out["err"], out["sent"], out["fail"])
+        ctx["push_last"] = dict(out, at=datetime.now(timezone.utc).isoformat())
         return out
 
     ctx["push"] = push_send
+    push_test_at: dict = {}
+
+    async def api_push_test(request):
+        """Apne hi phone par test notification — sab theek hai ya nahi, turant pata chale."""
+        uid, _tg, body, err = await authed(request, app["uid_limiter"], allow_roles=("user", "publisher"))
+        if err:
+            return err
+        if time.time() - push_test_at.get(uid, 0) < 20:
+            return jerr("20 second ruk kar dobara try karo", 429)
+        push_test_at[uid] = time.time()
+        subs = await ctx["db"]["push_subs"].count_documents({"uid": uid})
+        if not subs:
+            return web.json_response({"ok": True, "subs": 0, "sent": 0}, headers={"Cache-Control": "no-store"})
+        res = await push_send("✅ ASB Rewards — test", "Notification sahi chal rahi hai 🎉 Drop aur winner ki khabar aise hi aayegi.", "/?tab=notif", [uid])
+        return web.json_response({"ok": True, "subs": subs, **res}, headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ app admin: Giveaway / Drops / Withdraw / Broadcast (bot.py ke functions)
     async def api_admin_op(request):
@@ -2141,6 +2164,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/account/delete", api_account_delete)
     app.router.add_post("/api/push/key", api_push_key)
     app.router.add_post("/api/push/sub", api_push_sub)
+    app.router.add_post("/api/push/test", api_push_test)
     app.router.add_post("/api/admin/op", api_admin_op)
     app.router.add_post("/api/adr/start", api_adr_start)
     app.router.add_post("/api/adr/claim", api_adr_claim)

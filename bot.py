@@ -8611,9 +8611,10 @@ async def aa_stats(by: dict, b: dict) -> dict:
     n_wd = await withdrawals.count_documents({"status": "pending"})
     subs = site_ctx["db"].get("push_subs") if site_ctx.get("db") else None
     n_push = await subs.count_documents({}) if subs is not None else 0
+    pl = site_ctx.get("push_last") or {}
     d = await active_drop()
     return {"ok": True, "users": n_users, "app_users": n_app, "entries": n_entries, "wd_pending": n_wd,
-            "push_subs": n_push, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
+            "push_subs": n_push, "push_last": pl, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
 
 
 # ---------------------------------------------------------------- giveaway
