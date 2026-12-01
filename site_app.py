@@ -512,13 +512,30 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     return shared
 
 
+_PID_KEY = hashlib.sha256(("pid|" + (os.getenv("APP_SECRET") or os.getenv("BOT_TOKEN", ""))).encode()).digest()
+PID_MAP: dict = {}
+
+
+def _pid(u) -> str:
+    """Public profile id (asli Telegram/app ID chhupa rehta hai)."""
+    try:
+        u = int(u)
+    except (TypeError, ValueError):
+        return ""
+    p = hmac.new(_PID_KEY, str(u).encode(), hashlib.sha256).hexdigest()[:12]
+    if len(PID_MAP) > 100000:
+        PID_MAP.clear()
+    PID_MAP[p] = u
+    return p
+
+
 def drop_public(v: dict, uid: int) -> dict:
     return {
         "no": v["no"], "label": v["label"], "status": v["status"], "mode": v["mode"], "total": v["total"],
         "claimed": v["claimed"], "queued": v["queued"], "go_live_at": v["go_live_at"], "live_at": v["live_at"],
         "window_ends": v["window_ends"], "lucky_closed": v["lucky_closed"], "ended_at": v["ended_at"],
         "end_reason": v["end_reason"], "reminded": uid in v["_reminders"],
-        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid}
+        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid, "pid": _pid(w["uid"])}
                  for w in v["wall"]],
     }
 
@@ -530,12 +547,12 @@ def personalize(sh: dict, uid: int) -> dict:
         "totals": sh["totals"],
         "sponsors": sh["sponsors"],
         "entries_total": sh["entries_total"],
-        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid}
+        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid, "pid": _pid(e["uid"])}
                     for e in sh["entries"]],
         "winners": [{"name": w["name"], "uname": w["uname"], "at": w["at"], "no": w["no"], "entries": w["entries"],
-                     "me": uid in w["uids"]} for w in sh["winners"]],
+                     "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0])} for w in sh["winners"]],
         "board": {
-            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid} for x in sh["board"][k]]
+            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in sh["board"][k]]
             for k in ("refs", "streaks", "weekly")
         },
         "week": sh["week"],
@@ -544,8 +561,8 @@ def personalize(sh: dict, uid: int) -> dict:
         "results": [
             {
                 "no": r["no"], "at": r["at"], "total": r["total"], "losers_total": r["losers_total"],
-                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid} for x in r["winners"]],
-                "losers": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid} for x in r["losers"]],
+                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in r["winners"]],
+                "losers": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in r["losers"]],
             }
             for r in sh["results"]
         ],
@@ -1852,6 +1869,30 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "vid_claim", build)
 
+
+    # ------------------------------------------------ 👤 Public profile (naam par tap — app ke andar)
+    async def api_profile(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"])
+        if err:
+            return err
+        target = PID_MAP.get(str(body.get("pid") or "")[:12])
+        if not target:
+            return jerr("profile nahi mili", 404)
+        u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1,
+                                                                 "streak": 1, "verified": 1, "app_user": 1, "banned": 1}) or {}
+        if not u or u.get("banned"):
+            return jerr("profile nahi mili", 404)
+        lv, idx = ctx.get("levels") or [], 0
+        for i, x in enumerate(lv):
+            if int(u.get("earned_p") or 0) >= int(x.get("p") or 0):
+                idx = i
+        ja = u.get("joined_at")
+        return web.json_response({"ok": True, "name": clean_name(u.get("name")) or "User", "level": idx + 1,
+                                  "level_name": (lv[idx]["n"] if lv else "Bronze"), "refs": int(u.get("ref_count") or 0),
+                                  "streak": int(u.get("streak") or 0), "verified": bool(u.get("verified")),
+                                  "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid},
+                                 headers={"Cache-Control": "no-store"})
+
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -1906,6 +1947,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/vid/submit", api_vid_submit)
     app.router.add_post("/api/vid/claim", api_vid_claim)
+    app.router.add_post("/api/profile", api_profile)
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/delete-account", legal_handler("delete-account"))
