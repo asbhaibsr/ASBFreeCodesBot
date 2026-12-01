@@ -1,5 +1,5 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v6";
+const CACHE = "asb-shell-v7";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -39,8 +39,9 @@ self.addEventListener("push", (e) => {
   const title = d.title || "ASB Rewards";
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || "",
-    icon: "/icon-192.png",
-    badge: "/icon-badge.png",
+    icon: "/icon-192.png",          // rangeen ASB logo (notification ke andar)
+    badge: "/icon-badge.png",       // upar status bar ka chhota icon — Android isko hamesha ek rang ka dikhata hai
+    image: d.image || undefined,    // photo wala notification: badi rangeen photo
     tag: d.tag || undefined,
     data: { url: d.url || "/" },
     vibrate: [80, 40, 80],

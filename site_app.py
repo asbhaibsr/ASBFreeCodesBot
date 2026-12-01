@@ -24,6 +24,7 @@ Free tier ke liye: shared data cache, per-user cache, concurrency cap, rate limi
 """
 
 import asyncio
+from collections import deque
 import base64
 import gzip
 import hashlib
@@ -193,14 +194,19 @@ class RateLimiter:
 
     def allow(self, key: str) -> bool:
         now = time.time()
-        if len(self.hits) > 5000:
-            self.hits.clear()
-        recent = [t for t in self.hits.get(key, []) if now - t < 60]
-        if len(recent) >= self.limit:
-            self.hits[key] = recent
+        q = self.hits.get(key)
+        if q is None:
+            if len(self.hits) > 20000:          # purane (1 min se shant) hatao — sab ek saath reset nahi
+                for k in [k for k, v in self.hits.items() if not v or now - v[-1] >= 60]:
+                    del self.hits[k]
+                if len(self.hits) > 20000:
+                    self.hits.clear()
+            q = self.hits[key] = deque()
+        while q and now - q[0] >= 60:
+            q.popleft()
+        if len(q) >= self.limit:
             return False
-        recent.append(now)
-        self.hits[key] = recent
+        q.append(now)
         return True
 
 
@@ -708,6 +714,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
     pend_n, pend_p = pend
     return {
         "registered": True,
+        "joined": iso(u.get("joined_at")) if u.get("joined_at") else "",
         "ledger": led,
         "friends": friends,
         "pending_n": pend_n,
@@ -775,20 +782,25 @@ def create_app(ctx: dict) -> web.Application:
     app["shared_lock"] = asyncio.Lock()
     app["refreshing"] = False
     app["me_cache"] = {}
+    app["extra_cache"] = {}
+    app["bg_tasks"] = set()
     app["sem"] = asyncio.Semaphore(20)
     app["waiting"] = 0
-    app["ip_limiter"] = RateLimiter(240)
-    app["state_limiter"] = RateLimiter(300)
+    app["ip_limiter"] = RateLimiter(int(os.getenv("IP_RATE", "900")))      # Jio/Airtel: ek IP ke peeche bahut log (CGNAT)
+    app["state_limiter"] = RateLimiter(int(os.getenv("STATE_RATE", "1500")))
     app["uid_limiter"] = RateLimiter(90)
     app["claim_limiter"] = RateLimiter(30)
-    app["auth_limiter"] = RateLimiter(10)      # login/signup: ek IP se 10/min
+    app["auth_limiter"] = RateLimiter(25)      # login/signup: ek IP se 25/min
     app["login_email_limiter"] = RateLimiter(5)   # ek email par 5 galat/sahi try per minute
     app["signup_day"] = {}                     # ip -> signup timestamps (24h)
     app["auth_sem"] = asyncio.Semaphore(2)     # password hashing CPU kha leta hai (0.1 vCPU)
     app["invite_limiter"] = RateLimiter(10)    # refer code lookup: ek user 10/min
     refcode_cache: dict = {}
     app_secret = hashlib.sha256(("asb-app|" + (os.getenv("APP_SECRET") or ctx["bot_token"])).encode()).digest()
-    ctx.setdefault("hooks", {})["invalidate"] = lambda uid: app["me_cache"].pop(uid, None)
+    def _invalidate(uid):
+        app["me_cache"].pop(uid, None)
+        app["extra_cache"].pop(uid, None)
+    ctx.setdefault("hooks", {})["invalidate"] = _invalidate
 
     html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
     cfg_json = json.dumps(ctx["public"], ensure_ascii=False).replace("</", "<\\/")
@@ -907,7 +919,9 @@ def create_app(ctx: dict) -> web.Application:
         if cache["data"] is not None and not has_drop and age < 120 and cache["v"] == live_v:
             if not app["refreshing"]:
                 app["refreshing"] = True
-                asyncio.create_task(refresh_bg())
+                _t = asyncio.create_task(refresh_bg())
+                app["bg_tasks"].add(_t)
+                _t.add_done_callback(app["bg_tasks"].discard)
             return cache["data"]
         async with app["shared_lock"]:   # pehli baar / drop live / kuch badla: ek hi build, baaki us ka wait
             age = time.time() - cache["t"]
@@ -931,6 +945,18 @@ def create_app(ctx: dict) -> web.Application:
         shared = await get_shared()
         me = await get_me(uid, tg_user, shared)
         return shared, me
+
+    def visible_notices(items: list, joined: str) -> list:
+        """Naye user ko join se pehle ke purane notification mat dikhao (test wale bhi), aur 30 din se purane bhi nahi."""
+        cut = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        if joined:
+            try:
+                j = (datetime.fromisoformat(joined.replace("Z", "+00:00")) - timedelta(hours=1)).isoformat()
+                cut = max(cut, j)
+            except ValueError:
+                pass
+        out = [n for n in items if str(n.get("at") or "") >= cut[:19]]
+        return out[:20]
 
     async def api_app(request):
         uid, tg_user, _body, err = await authed(request, app["uid_limiter"])
@@ -978,7 +1004,7 @@ def create_app(ctx: dict) -> web.Application:
             notice=(ctx.get("notice") or {}).get("text", ""),
             status=dict(ctx.get("status") or {}),
             reward_cfg=ctx.get("reward_cfg") or {},
-            notices=list(ctx.get("notices") or [])[:20],
+            notices=visible_notices(list(ctx.get("notices") or []), me.get("joined") or ""),
             mis_cfg=ctx.get("mis_cfg") or {},
             levels=ctx.get("levels") or [],
         )
@@ -997,24 +1023,35 @@ def create_app(ctx: dict) -> web.Application:
             except Exception:
                 logger.exception("app_extras")
         if ctx["db"]:
-            try:
-                await inbox_merge(uid, payload)
-                ar = ctx["db"].get("ad_rewards")
-                if ar is not None:
-                    adoc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
-                    last = float(adoc.get("last") or 0)
-                    me["ad"] = {"n": int(adoc.get("n") or 0), "max": AD_DAILY, "spins": AD_SPINS,
-                                "wait": max(0, int(AD_GAP - (time.time() - last))) if last else 0}
-            except Exception:
-                logger.exception("inbox/ad info")
+            # inbox / ad count / withdraw rule: 30 sec yaad rakho (bheed me DB par load kam) — kuch badle to turant hat jata hai
+            xc = app["extra_cache"].get(uid)
+            if xc and time.time() - xc[0] < 30:
+                ex = xc[1]
+            else:
+                ex = {}
+                try:
+                    ex["items"] = await inbox_items(uid)
+                    ar = ctx["db"].get("ad_rewards")
+                    if ar is not None:
+                        adoc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
+                        ex["ad_n"], ex["ad_last"] = int(adoc.get("n") or 0), float(adoc.get("last") or 0)
+                    wdi = (ctx.get("hooks") or {}).get("wd_info")
+                    if wdi:
+                        ex["wdg"] = await wdi(uid)
+                except Exception:
+                    logger.exception("inbox/ad/wd info")
+                if len(app["extra_cache"]) > 20000:
+                    app["extra_cache"].clear()
+                app["extra_cache"][uid] = (time.time(), ex)
+            await inbox_merge(uid, payload, ex.get("items") or [])
+            if "ad_n" in ex:
+                last = ex.get("ad_last") or 0
+                me["ad"] = {"n": ex["ad_n"], "max": AD_DAILY, "spins": AD_SPINS,
+                            "wait": max(0, int(AD_GAP - (time.time() - last))) if last else 0}
+            if ex.get("wdg"):
+                me["wdg"] = ex["wdg"]
         if daily_spin:
             payload["daily_spin"] = daily_spin
-        wdi = (ctx.get("hooks") or {}).get("wd_info")
-        if wdi and ctx["db"]:
-            try:
-                me["wdg"] = await wdi(uid)
-            except Exception:
-                logger.exception("wd_info")
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -1036,7 +1073,7 @@ def create_app(ctx: dict) -> web.Application:
         if args is None:
             return jerr("bad request", 400)
         res = await fn(*args)
-        app["me_cache"].pop(uid, None)
+        _invalidate(uid)
         if name in ("claim", "addone", "entercode"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai
             app["shared"]["t"] = 0.0
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
@@ -1400,11 +1437,10 @@ def create_app(ctx: dict) -> web.Application:
                 t_ok = int(await db["ad_done"].count_documents({"uid": uid}, limit=1)) >= 1
                 me["ref_task"] = {"entry": e_ok, "task": t_ok, "done": int(e_ok) + int(t_ok), "need": 2}
 
-    async def inbox_merge(uid: int, payload: dict):
-        """Personal inbox (winner code, withdraw status...) — app ke 🔔 Notifications + Mere Codes me."""
+    async def inbox_items(uid: int) -> list:
         inbox = ctx["db"].get("inbox")
         if inbox is None:
-            return
+            return []
         items = []
         async for d in inbox.find({"uid": uid}).sort("at", -1).limit(20):
             at = d.get("at")
@@ -1412,6 +1448,12 @@ def create_app(ctx: dict) -> web.Application:
             if d.get("code"):
                 it["code"] = d["code"]
             items.append(it)
+        return items
+
+    async def inbox_merge(uid: int, payload: dict, items=None):
+        """Personal inbox (winner code, withdraw status...) — app ke 🔔 Notifications + Mere Codes me."""
+        if items is None:
+            items = await inbox_items(uid)
         if items:
             merged = list(payload.get("notices") or []) + items
             payload["notices"] = sorted(merged, key=lambda n: str(n.get("at")), reverse=True)[:30]
@@ -1430,9 +1472,10 @@ def create_app(ctx: dict) -> web.Application:
         if not f.exists():
             return web.Response(status=404, text="APK abhi upload nahi hua. Thodi der baad try karein.",
                                 content_type="text/plain", charset="utf-8")
-        return web.Response(body=f.read_bytes(), content_type="application/vnd.android.package-archive",
-                            headers={"Content-Disposition": 'attachment; filename="ASB-Rewards.apk"',
-                                     "Cache-Control": "no-cache"})
+        # file ko tukdon me bhejo (poori RAM me nahi) — 100 log ek saath download karein to bhi server na atke
+        return web.FileResponse(f, headers={"Content-Type": "application/vnd.android.package-archive",
+                                            "Content-Disposition": 'attachment; filename="ASB-Rewards.apk"',
+                                            "Cache-Control": "no-cache"})
 
 
     # ------------------------------------------------ admin check (server-side, token par bharosa nahi)
@@ -1794,7 +1837,7 @@ def create_app(ctx: dict) -> web.Application:
 
     push_http: dict = {"session": None}
 
-    async def push_send(title: str, body: str, url: str = "/", uids=None) -> dict:
+    async def push_send(title: str, body: str, url: str = "/", uids=None, image: str = "") -> dict:
         """Sabko (uids=None) ya kuch users ko push bhejo. Expired subscription apne aap hat jati hai."""
         out = {"sent": 0, "gone": 0, "fail": 0}
         db = ctx["db"]
@@ -1805,7 +1848,10 @@ def create_app(ctx: dict) -> web.Application:
             return out
         priv, pub = keys
         flt = {} if uids is None else {"uid": {"$in": [int(u) for u in uids]}}
-        payload = json.dumps({"title": title[:80], "body": body[:180], "url": url or "/"}, ensure_ascii=False).encode()
+        pj = {"title": title[:80], "body": body[:180], "url": url or "/"}
+        if image:
+            pj["image"] = image[:300]       # photo wala notification: badi rangeen photo dikhegi
+        payload = json.dumps(pj, ensure_ascii=False).encode()
         try:
             import aiohttp as _aiohttp
         except Exception:
@@ -2094,7 +2140,7 @@ def create_app(ctx: dict) -> web.Application:
         except Exception:
             logger.exception("ad reward")
             return jerr("Inaam add nahi hua, thodi der baad try karo", 500)
-        app["me_cache"].pop(uid, None)
+        _invalidate(uid)
         return web.json_response({"ok": True, "points": AD_POINTS, "spins": AD_SPINS, "left": max(0, AD_DAILY - n),
                                   "gap": AD_GAP},
                                  headers={"Cache-Control": "no-store"})

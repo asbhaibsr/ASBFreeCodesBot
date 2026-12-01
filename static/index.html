@@ -3165,6 +3165,120 @@ pushAutoAsk=function(){
   });
 };
 
+/* ================= v14: net band / server so raha / notification Allow strip ================= */
+(function(){ var st=document.createElement("style"); st.textContent=
+".netbar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#3a0f22;border:1px solid rgba(255,90,120,.55);box-shadow:0 8px 24px rgba(0,0,0,.5);color:#fff;animation:nbIn .25s ease;max-width:560px;margin:0 auto}"+
+".netbar.server{background:#1d1840;border-color:rgba(255,200,80,.5)}"+
+".netbar b,.nbar b{display:block;font-size:.92rem}.netbar small{display:block;color:#e4dcf5;font-size:.76rem;margin-top:2px;line-height:1.3}"+
+".nb-ic{font-size:1.5rem;line-height:1}"+
+".nb-btn{background:#f5c542;color:#1a1030;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:.8rem;flex:none}"+
+".nbar{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:0 0 12px;border-radius:14px;background:linear-gradient(90deg,#3a1450,#24164a);border:1px solid rgba(245,197,66,.4)}"+
+".nbar small{display:block;color:#c9c2e6;font-size:.74rem;margin-top:2px;line-height:1.3}"+
+".nb-allow{background:#f5c542;color:#1a1030;border:0;border-radius:999px;padding:9px 16px;font-weight:800;flex:none}"+
+".nb-x{background:none;border:0;color:#9d96bd;font-size:1rem;padding:4px;flex:none}"+
+".offbox{text-align:center;padding:48px 18px;color:#d8d2ee}.offbox .big{font-size:3.4rem}.offbox h3{margin:10px 0 6px}"+
+"@keyframes nbIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}";
+document.head.appendChild(st); })();
+var NET={bar:null,kind:"",tm:0};
+function netBar(kind){
+  if(NET.kind===kind) return; NET.kind=kind;
+  if(!kind){ if(NET.bar){ NET.bar.remove(); NET.bar=null; } clearTimeout(NET.tm); return; }
+  if(!NET.bar){ NET.bar=el("div"); document.body.appendChild(NET.bar); }
+  var b=NET.bar; b.textContent=""; b.className="netbar "+kind;
+  b.appendChild(el("span","nb-ic",kind==="net"?"📵":"😴"));
+  var w=el("div"); w.style.flex="1"; w.style.minWidth="0";
+  w.appendChild(el("b",null,kind==="net"?t("Internet band hai"):t("Server se jud nahi pa raha")));
+  w.appendChild(el("small",null,kind==="net"?t("Mobile data ya WiFi chalu karo — net aate hi app khud chal padega"):t("Server jaag raha hai ya net slow hai — 10-20 sec me khud jud jayega")));
+  b.appendChild(w);
+  var r=el("button","nb-btn",t("Dobara")); r.addEventListener("click",function(){ haptic(); netCheck(true); }); b.appendChild(r);
+  offHome();
+  netPoll();
+}
+function offHome(){   /* pehli baar app khula aur net nahi — khali safed page ki jagah saaf message */
+  var h=$("#t-home"); if(!h||S.data||h.querySelector(".offbox")) return;
+  if(h.querySelector(":scope > :not(.sk)")) return;  h.textContent="";
+  var o=el("div","offbox"); o.appendChild(el("div","big",NET.kind==="net"?"📵":"😴"));
+  o.appendChild(el("h3",null,NET.kind==="net"?t("Internet band hai"):t("Server se jud nahi pa raha")));
+  o.appendChild(el("p","mut",t("Net chalu hote hi app apne aap khul jayega. Aapke points safe hain 🙂")));
+  h.appendChild(o);
+}
+function netCheck(manual){
+  var was=NET.kind;
+  if(!navigator.onLine){ netBar("net"); if(manual) toast(t("Abhi bhi internet band hai")); return Promise.resolve(false); }
+  var ctl=("AbortController" in window)?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },15000):0;
+  return fetch("/health",{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){
+    clearTimeout(tm); if(!r.ok) throw 0;
+    netBar(""); if(was){ toast("✅ "+t("Jud gaya!")); if(S.mainApp){ var h=$("#t-home .offbox"); if(h) h.remove(); S.lastLoad=0; load(); } }
+    return true;
+  }).catch(function(){ clearTimeout(tm); netBar(navigator.onLine?"server":"net"); if(manual) toast(t("Abhi jud nahi paya — thodi der me khud try karega")); return false; });
+}
+function netPoll(){ clearTimeout(NET.tm); NET.tm=setTimeout(function(){ if(!NET.kind) return; netCheck().then(function(ok){ if(!ok) netPoll(); }); },NET.kind==="net"?4000:6000); }
+window.addEventListener("offline",function(){ netBar("net"); });
+window.addEventListener("online",function(){ if(NET.kind) netCheck(); });
+
+/* api: 25 sec timeout, server so raha ho (Koyeb 503) to khud 2 baar dobara, net band ho to saaf message */
+api=function(path,extra){
+  var body=JSON.stringify(Object.assign({initData:tg.initData||"",token:(SESSION&&SESSION.token)||""},extra||{}));
+  var readOnly=/^\/api\/(app|profile|board|top|leader|me)\b/.test(path), tries=0;
+  function once(){
+    var ctl=("AbortController" in window)?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },25000):0;
+    return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:body,signal:ctl?ctl.signal:undefined}).then(function(r){
+      clearTimeout(tm);
+      return r.json().then(function(j){ if(NET.kind) netBar(""); return j; }, function(){
+        /* JSON nahi aaya = server tak pahuncha hi nahi (so raha / restart) */
+        if(tries<2&&(r.status===503||(readOnly&&r.status>=500))){
+          tries++; if(tries===1) toast("😴 "+t("Server jaag raha hai, ek second…"));
+          return new Promise(function(res){ setTimeout(res,2500*tries); }).then(once);
+        }
+        if(r.status>=500) netBar("server");
+        return {ok:false,error:t("Server se jawab nahi aaya — thodi der baad try karo")};
+      });
+    },function(e){
+      clearTimeout(tm);
+      netBar(navigator.onLine?"server":"net");
+      throw e;
+    });
+  }
+  return once();
+};
+
+/* 🔕 Notification band ho (app ke bahar phone Settings se bhi) to Home par "Allow" patti — baaki apps jaisa */
+pushCard=function(){
+  if(!pushSupported()) return null;
+  var perm=Notification.permission; if(perm==="granted") return null;
+  if(Date.now()-(+lsGet("asb_nb_snooze")||0)<86400000) return null;          /* ✕ dabaya to 1 din chup */
+  var c=el("div","nbar"); c.appendChild(el("span","nb-ic","🔕"));
+  var w=el("div"); w.style.flex="1"; w.style.minWidth="0";
+  w.appendChild(el("b",null,perm==="denied"?t("Notification band hai"):t("Notification chalu karo")));
+  w.appendChild(el("small",null,t("Drop LIVE aur winner code ki khabar miss ho jayegi"))); c.appendChild(w);
+  var a=el("button","nb-allow",t("Allow")); a.addEventListener("click",function(){ haptic(); pushAllow(a); }); c.appendChild(a);
+  var x=el("button","nb-x","✕"); x.setAttribute("aria-label","Close"); x.addEventListener("click",function(){ lsSet("asb_nb_snooze",String(Date.now())); c.remove(); }); c.appendChild(x);
+  return c;
+};
+function pushAllow(btn){
+  if(Notification.permission==="default"){ pushAsk(btn); return; }
+  /* denied: phone dobara popup nahi dikhata — Settings ka raasta */
+  sheet(function(sh,close){
+    sh.appendChild(ico("d_bell",80)).style.cssText+="display:block;margin:0 auto 6px";
+    sh.appendChild(el("h3",null,t("Notification aise chalu karo")));
+    var ol=el("ol"); ol.style.cssText="margin:10px 0 6px 20px;line-height:1.9";
+    [t("ASB Rewards app ke icon ko dabake rakho → ⓘ App info"),t("Notifications par tap karo"),t("Allow / ON kar do"),t("Wapas aao — app ek baar band karke dobara kholo")].forEach(function(s){ ol.appendChild(el("li",null,s)); });
+    sh.appendChild(ol);
+    sh.appendChild(el("p","mut small",t("Ya: Phone Settings → Apps → ASB Rewards → Notifications → ON")));
+    var r=el("div","row2 mt");
+    r.appendChild(B("✅ "+t("ON kar diya"),"gold",function(b){
+      close();
+      if(Notification.permission==="granted"){ pushSubscribe().then(function(ok){ toast(ok?"🔔 "+t("Notification chalu!"):t("App band karke dobara kholo")); S.dirty.home=1; renderTab("home"); }); return; }
+      try{ Notification.requestPermission().then(function(p){ if(p==="granted") pushAsk(); else toast(t("Abhi bhi band dikh raha hai — app band karke dobara kholo")); }); }catch(e){}
+    }));
+    r.appendChild(B(t("Baad me"),"",close)); sh.appendChild(r);
+  });
+}
+document.addEventListener("visibilitychange",function(){   /* Settings se wapas aaye to patti turant update */
+  if(document.hidden||!S.data||!pushSupported()) return;
+  if(Notification.permission==="granted"){ pushSubscribe(); var nb=$("#t-home .nbar"); if(nb) nb.remove(); }
+});
+
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
@@ -3178,9 +3292,10 @@ function boot(){
     document.documentElement.setAttribute("data-theme","dark");
     var col="#0b0f1f"; if(tg.setHeaderColor) tg.setHeaderColor(col); if(tg.setBackgroundColor) tg.setBackgroundColor(col); if(tg.setBottomBarColor) tg.setBottomBarColor(col);
   }catch(e){}
-  $("#app").hidden=false; applyStatic(); S.openSpin=/[?&]spin=1/.test(location.search);
+  $("#app").hidden=false; S.mainApp=true; applyStatic(); S.openSpin=/[?&]spin=1/.test(location.search);
   var u=tg.initDataUnsafe&&tg.initDataUnsafe.user; if(u){$("#hdrName").textContent=u.first_name||t("Dost");}
   var snap=loadSnap(); if(snap){ S.data=snap; S.offset=0; render(); }   // pichla data turant dikhao, fresh peeche se aayega
+  if(!navigator.onLine) setTimeout(function(){ netBar("net"); },300);
   load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); startInApp(); if(S.data) applyPendingRef(S.data.me); if(S.openSpin){S.openSpin=false; openWheel();}
     if(pushSupported()&&Notification.permission==="granted") pushSubscribe();   /* subscription taaza rakho */
     setTimeout(function(){ pushAutoAsk(); },1200);

@@ -23,6 +23,7 @@ v6.1: naya Mini App (icon grid, alag tabs, notification), code bot + app dono me
 """
 
 import asyncio
+import hashlib
 import html
 import inspect
 import logging
@@ -70,7 +71,7 @@ from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailu
 
 import site_app
 from site_app import (
-    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
+    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
 
@@ -759,8 +760,6 @@ async def init_db() -> None:
         BOOST.update(mult=int(bs.get("mult", 1)), until=bs.get("until"))
     global BC_SCHED_PENDING
     BC_SCHED_PENDING = bool(((await config.find_one({"_id": "bc_sched"})) or {}).get("items"))
-    if not NOTICE_LOG and NOTICE["text"]:
-        NOTICE_LOG.append({"text": NOTICE["text"], "at": ((nt or {}).get("at") or now_utc()).isoformat()})
     site_ctx["db"].update(
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
@@ -2901,19 +2900,37 @@ async def cb_admin(cb: CallbackQuery):
         )
 
     # ---------------------------------------------------------- notice (Mini App banner)
-    elif action == "notice":
-        cur = NOTICE["text"]
+    elif action == "notice" or action.startswith("ndel:") or action in ("nclear", "nclear_ok"):
+        if action.startswith("ndel:"):            # ek notification sabke liye hatao
+            nid = action.split(":", 1)[1]
+            NOTICE_LOG[:] = [n for n in NOTICE_LOG if _nid(n) != nid]
+            await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
+            live_state["v"] += 1
+        elif action == "nclear":
+            await safe_edit(cb, f"⚠️ Saare {len(NOTICE_LOG)} notification sabke app se hata du?",
+                            kb([btn("✅ Haan, sab hatao", "adm:nclear_ok")], [btn("❌ Nahi", "adm:notice")]))
+            return
+        elif action == "nclear_ok":
+            NOTICE_LOG.clear()
+            NOTICE["text"] = ""
+            await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": []}, upsert=True)
+            await config.delete_one({"_id": "notice"})
+            live_state["v"] += 1
+        rows = [[btn("✏️ Naya Notification", "adm:notice_set")]]
+        for n in NOTICE_LOG[:8]:
+            title = (n.get("title") or str(n.get("text") or "").split("\n")[0] or "Notification")[:28]
+            rows.append([btn(f"🗑 {title}", f"adm:ndel:{_nid(n)}")])
+        if NOTICE_LOG:
+            rows.append([btn("🧹 Sab hatao", "adm:nclear")])
+        rows.append([btn("⬅️ Admin Panel", "adm:home")])
         await safe_edit(
             cb,
             "🔔 <b>Notification (App + Mini App)</b>\n\n"
-            + f"Ab tak bheje: {len(NOTICE_LOG)}\n\n"
+            + f"Abhi app me dikh rahe: <b>{len(NOTICE_LOG)}</b>\n\n"
             + "Ye app ke 🔔 me jata hai + phone par notification. Title + poori jankari + photo/video laga sakte ho.\n"
+            + "Kisi ko hatane ke liye uske 🗑 button dabao — sabke app se hat jayega.\n"
             + "Photo/video ka link banana ho to /link bhejo.",
-            kb(
-                [btn("✏️ Naya Notification", "adm:notice_set")],
-                [btn("🗑 Clear Notice", "adm:notice_clear")],
-                [btn("⬅️ Admin Panel", "adm:home")],
-            ),
+            kb(*rows),
         )
 
     elif action == "notice_set":
@@ -2921,11 +2938,9 @@ async def cb_admin(cb: CallbackQuery):
         await safe_edit(cb, "✏️ Notification bhejo:\n• <b>Pehli line = Title</b>\n• Neeche jitna chahe likho (poori jankari)\n"
                             "• Photo/video bhi bhej sakte ho — caption me title + text (20MB tak)", admin_cancel_kb())
 
-    elif action == "notice_clear":
-        NOTICE["text"] = ""
-        await config.delete_one({"_id": "notice"})
-        live_state["v"] += 1
-        await safe_edit(cb, "✅ Notice hata diya gaya.", admin_back_kb())
+    elif action == "notice_clear":          # purana button — ab poori list saaf karta hai
+        await safe_edit(cb, f"⚠️ Saare {len(NOTICE_LOG)} notification sabke app se hata du?",
+                        kb([btn("✅ Haan, sab hatao", "adm:nclear_ok")], [btn("❌ Nahi", "adm:notice")]))
 
     # ---------------------------------------------------------- free code drop
     elif action == "drop":
@@ -8374,11 +8389,11 @@ async def cmd_givespin(m: Message, command: CommandObject):
 APP_HEADSTART_SEC = int(os.getenv("APP_HEADSTART_SEC", "20"))     # drop/giveaway: pehle app (push), itne sec baad Telegram
 
 
-def app_push(title: str, body: str, url: str = "/", uids=None) -> None:
-    """App users ko phone par push notification (site_app ka sender). uids=None -> sabko."""
+def app_push(title: str, body: str, url: str = "/", uids=None, image: str = "") -> None:
+    """App users ko phone par push notification (site_app ka sender). uids=None -> sabko. image = badi photo."""
     fn = site_ctx.get("push")
     if fn:
-        spawn(fn(title, body, url, uids))
+        spawn(fn(title, body, url, uids, image=image) if image else fn(title, body, url, uids))
 
 
 # ---------------------------------------------------------------- 🖼 media links + 🔔 notifications + ⏳ inactive cleanup
@@ -8387,6 +8402,11 @@ MEDIA_CHAT_ID = int(os.getenv("MEDIA_CHAT_ID", "0") or 0)        # log channel j
 MEDIA_MAX = 20 * 1024 * 1024                                      # Telegram Bot API 20MB tak hi file deta hai
 INACTIVE_DAYS = int(os.getenv("INACTIVE_DAYS", "21"))            # itne din app/bot na chalaye -> points expire (0 = band)
 INACTIVE_WARN_DAYS = int(os.getenv("INACTIVE_WARN_DAYS", "3"))   # expire se pehle itne din ki chetavni
+
+
+def _nid(n: dict) -> str:
+    """Notification ki chhoti pehchan (callback data 64 byte se kam rahe)."""
+    return str(n.get("id") or hashlib.sha1(str(n.get("at")).encode()).hexdigest()[:10])
 
 
 def _media_of(m) -> Optional[tuple]:
@@ -8433,7 +8453,10 @@ async def notice_publish(title: str, text: str, media: str = "", mtype: str = ""
     await config.delete_one({"_id": "notice"})
     live_state["v"] += 1
     if push:
-        app_push(title[:60], (text or "Tap karke poora padho")[:120], "/?tab=notif")
+        img = ""
+        if mtype == "photo" and media:
+            img = media.rstrip("/") + "/raw" if re.search(r"/m/[A-Za-z0-9]+/?$", media) else media
+        app_push(title[:60], (text or "Tap karke poora padho")[:120], "/?tab=notif", image=img)
 
 
 @vrouter.message(Command("link"))
@@ -8848,7 +8871,7 @@ async def aa_broadcast(by: dict, b: dict) -> dict:
 async def aa_notice(by: dict, b: dict) -> dict:
     if b.get("delete"):
         nid = str(b.get("delete"))
-        NOTICE_LOG[:] = [n for n in NOTICE_LOG if str(n.get("id") or n.get("at")) != nid]
+        NOTICE_LOG[:] = [n for n in NOTICE_LOG if _nid(n) != nid and str(n.get("at")) != nid]
         await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
         live_state["v"] += 1
         return {"ok": True, "msg": "Notification hata diya"}
