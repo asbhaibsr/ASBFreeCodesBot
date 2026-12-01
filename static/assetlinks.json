@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "run.mistral.apps.worrying_theodosia_asbhaibsr_5d8015e1.twa",
+        "sha256_cert_fingerprints": ["39:DE:5A:71:0E:1B:8F:C2:A5:0E:73:F7:91:16:E5:95:78:E3:0F:17:A4:F0:C9:14:82:DA:6E:93:90:87:B8:85"]
+      }
+    }]
