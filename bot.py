@@ -317,6 +317,7 @@ site_ctx = {
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
+        "inpage": os.getenv("INPAGE_AD", "all"),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
     },
 }
 

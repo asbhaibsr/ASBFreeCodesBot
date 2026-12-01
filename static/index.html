@@ -2512,6 +2512,11 @@ if("serviceWorker" in navigator){ try{ navigator.serviceWorker.addEventListener(
 
 /* ------------------------------------------------ v7: banners, points, ads, video, rules */
 var SPONSOR_LINK="https://uplcm.com/4/12394688";
+/* Monetag In-Page Push (banner) — app khulne ke 4 sec baad, taaki app slow na ho. Play Store ke time: INPAGE_AD=tg */
+function loadInpage(){
+  if(loadInpage.d) return; var m=cfg.inpage||"all"; if(m==="off"||(m==="tg"&&!inTG)) return; loadInpage.d=1;
+  try{ var s=document.createElement("script"); s.dataset.zone="12396616"; s.src="https://nap5k.com/tag.min.js"; s.async=true; document.body.appendChild(s); }catch(e){}
+}
 function bnr(c,name){ c.classList.add("bnr"); c.style.backgroundImage="linear-gradient(90deg,rgba(18,8,48,.94) 42%,rgba(18,8,48,.35)),url(/brand/banner_"+name+".webp)"; return c; }
 function pts(p){ return num(p||0)+" pts"; }
 function ptsLine(p){ return pts(p)+"  ·  = "+rupee(p); }
@@ -2720,7 +2725,7 @@ function boot(){
   $("#app").hidden=false; applyStatic(); S.openSpin=/[?&]spin=1/.test(location.search);
   var u=tg.initDataUnsafe&&tg.initDataUnsafe.user; if(u){$("#hdrName").textContent=u.first_name||t("Dost");}
   var snap=loadSnap(); if(snap){ S.data=snap; S.offset=0; render(); }   // pichla data turant dikhao, fresh peeche se aayega
-  load().then(function(){stateLoop();fullLoop(); if(S.openSpin){S.openSpin=false; openWheel();}
+  load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); if(S.openSpin){S.openSpin=false; openWheel();}
     if(pushSupported()&&Notification.permission==="granted") pushSubscribe();   /* subscription taaza rakho */
     openFromUrl(); });
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-S.lastLoad>5000)load();});
