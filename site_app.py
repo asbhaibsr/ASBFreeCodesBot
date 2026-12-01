@@ -1009,6 +1009,12 @@ def create_app(ctx: dict) -> web.Application:
                 logger.exception("inbox/ad info")
         if daily_spin:
             payload["daily_spin"] = daily_spin
+        wdi = (ctx.get("hooks") or {}).get("wd_info")
+        if wdi and ctx["db"]:
+            try:
+                me["wdg"] = await wdi(uid)
+            except Exception:
+                logger.exception("wd_info")
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -1283,7 +1289,8 @@ def create_app(ctx: dict) -> web.Application:
                 need = int(ctx["public"].get("ref_tasks") or 0)
                 msg = "🎉 ASB Rewards me swagat hai, %s! Roz Daily Bonus lo, Tasks karo aur Free Redeem Codes jeeto." % name
                 if ref_by and need:
-                    msg += "\n\n👥 Aapko dost ne bulaya hai. Uska refer pakka hone ke liye %d kaam karo (giveaway entry ya Task)." % need
+                    msg += ("\n\n👥 Aapko dost ne bulaya hai! Bas %s karo — aapko +%s pts bonus aur dost ka refer pakka."
+                            % (ctx["public"].get("ref_rule") or "1 giveaway entry + 1 task", ctx["public"].get("ref_friend_bonus") or 100))
                 await inbox.insert_one({"uid": uid, "text": msg, "at": datetime.now(timezone.utc)})
         except Exception:
             logger.exception("welcome inbox")
@@ -1387,12 +1394,11 @@ def create_app(ctx: dict) -> web.Application:
         payload["sponsors"] = []            # Telegram channel join app users ke liye nahi
         need = int(ctx["public"].get("ref_tasks") or 0)
         if need and me.get("has_referrer") and db.get("ad_done") is not None:
-            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1}) or {}
-            done = int(uu.get("entry_n") or 0)
-            if done < need:
-                done += int(await db["ad_done"].count_documents({"uid": uid}, limit=need))
-            if done < need:
-                me["ref_task"] = {"done": min(int(done), need), "need": need}
+            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1}) or {}
+            if not uu.get("ref_credited"):
+                e_ok = int(uu.get("entry_n") or 0) >= 1
+                t_ok = int(await db["ad_done"].count_documents({"uid": uid}, limit=1)) >= 1
+                me["ref_task"] = {"entry": e_ok, "task": t_ok, "done": int(e_ok) + int(t_ok), "need": 2}
 
     async def inbox_merge(uid: int, payload: dict):
         """Personal inbox (winner code, withdraw status...) — app ke 🔔 Notifications + Mere Codes me."""

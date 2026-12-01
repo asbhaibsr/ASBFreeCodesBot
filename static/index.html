@@ -1169,7 +1169,7 @@ function showWithdraw(me){
     row.appendChild(B(t("Close"),"",close)); sh.appendChild(row);
   });
 }
-var LED_LABEL={expire:"Points expire (lambe samay inactive)",refer:"Dost ka refer",leaderboard:"Weekly leaderboard",card:"Reward card",withdraw:"Withdraw",refund:"Paisa wapas",admin_adjust:"Admin ne badla",clawback:"Refer cancel",opening:"Purana balance",spin:"Lucky Spin",ad:"Sponsor Ad"};
+var LED_LABEL={commission:"Dost ki kamai se %",ref_bonus:"Dost ke code ka bonus",spin:"Lucky Spin",ad:"Task",video:"Video",level:"Badge",ad_watch:"Ad",expire:"Points expire (lambe samay inactive)",refer:"Dost ka refer",leaderboard:"Weekly leaderboard",card:"Reward card",withdraw:"Withdraw",refund:"Paisa wapas",admin_adjust:"Admin ne badla",clawback:"Refer cancel",opening:"Purana balance",spin:"Lucky Spin",ad:"Sponsor Ad"};
 function showLedger(me){
   var bg=el("div","sheet-bg"); var sh=el("div","sheet wide");
   var li=ico("d_clock_list",84); li.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(li); sh.appendChild(el("h3",null,t("💳 Meri Kamai"))); sh.appendChild(el("p","mut",t("Balance")+": "+money(me.balance_p)));
@@ -1218,19 +1218,41 @@ function walletCard(me,d){
   return c;
 }
 function referCard(me){
-  var c=bnr(card(),"refer"); c.appendChild(el("h3",null,t("👥 Dost bulao, kamao")));
-  c.appendChild(el("p",null,t("Har pakke dost par")+" "+money(cfg.ref_reward_p||20)+" + 🎟. "+(me.app_user
-    ? t("Dost app me account banaye aur")+" "+(cfg.ref_tasks||3)+" "+t("kaam kare (giveaway entry ya Task) — tab refer pakka hota hai.")
-    : t("Dost bot start kare aur giveaway me")+" "+(cfg.ref_tasks||3)+" "+t("baar entry le — tab refer count hota hai."))));
-  var cd=el("div","code"); cd.appendChild(el("code",null,me.invite_code||"")); c.appendChild(cd);
-  var row=el("div","row2 mt"); row.appendChild(B(t("📋 Copy Code"),"",function(){copy(me.invite_code,t("✅ Code copy ho gaya"));}));
-  row.appendChild(B(t("📤 Share"),"gold",function(){doShare(me);}));
-  c.appendChild(row);
-  c.appendChild(el("small","mut",inTG?t("👇 Telegram link (Mini App / bot ke liye)"):t("👇 App link — dost seedha app download karega, code apne aap bhar jayega"))).style.cssText="display:block;margin-top:12px";
-  var rl=el("div","code"); rl.style.marginTop="6px"; rl.appendChild(el("code",null,refLink(me))); c.appendChild(rl);
-  var r2=el("div","row2 mt"); r2.appendChild(B(t("📋 Copy Link"),"",function(){copy(refLink(me),t("✅ Referral link copy ho gaya"));})); c.appendChild(r2);
-  if(!me.has_referrer){var ib=B(t("🎟 Invite Code Daalo"),"vio",showInvite); ib.style.marginTop="10px"; c.appendChild(ib);}
+  var c=bnr(card("hero"),"refer"); c.appendChild(el("h3",null,"👥 "+t("Dost bulao, hamesha kamao")));
+  var bon=cfg.ref_friend_bonus||100, pct=cfg.ref_pct||10, rw=cfg.ref_reward_p||200;
+  [["1️⃣",t("Apna link / code dost ko bhejo")],["2️⃣",t("Dost")+" "+(cfg.ref_rule||"1 giveaway entry + 1 task")+" "+t("kare")],["3️⃣",t("Aapko")+" "+pts(rw)+" + "+t("uski kamai ka")+" "+pct+"% "+t("hamesha")+" · "+t("dost ko bhi")+" +"+bon+" pts"]].forEach(function(x){
+    var r=el("div","chkrow ok"); r.appendChild(el("i",null,x[0])); r.appendChild(el("div",null,x[1])); c.appendChild(r); });
+  var cd=el("div","code"); cd.style.marginTop="12px"; cd.appendChild(el("code",null,me.invite_code||"")); cd.appendChild(B("📋","sm",function(){copy(me.invite_code,t("✅ Code copy ho gaya"));})); c.appendChild(cd);
+  var big=el("button","bigbtn","📤 "+t("Dost ko bhejo")); big.style.marginTop="12px"; big.addEventListener("click",function(){ haptic(); doShare(me); }); c.appendChild(big);
+  var r2=el("div","row2 mt");
+  r2.appendChild(B("💬 WhatsApp","",function(){ openLink("https://wa.me/?text="+encodeURIComponent(shareText(me))); }));
+  r2.appendChild(B("🖼 "+t("Status image"),"",function(btn){ shareImage(me,btn); })); c.appendChild(r2);
+  var r3=el("div","row2 mt"); r3.appendChild(B("✈️ Telegram","",function(){ openLink("https://t.me/share/url?url="+encodeURIComponent(refLink(me))+"&text="+encodeURIComponent(shareText(me))); }));
+  r3.appendChild(B("📋 "+t("Link copy"),"",function(){copy(refLink(me),t("✅ Referral link copy ho gaya"));})); c.appendChild(r3);
+  if(!me.has_referrer){var ib=B(t("🎟 Kisi dost ka code hai? Daalo (+")+bon+" pts)","vio",showInvite); ib.style.marginTop="10px"; c.appendChild(ib);}
   return c;
+}
+function shareImage(me,btn){
+  if(btn) btn.disabled=true;
+  var W=1080,H=1920,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var x=cv.getContext("2d");
+  var g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,"#2a1670"); g.addColorStop(1,"#0b0f1f"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  function txt(s,y,size,col,bold){ x.fillStyle=col; x.font=(bold?"800 ":"600 ")+size+"px Poppins,system-ui,sans-serif"; x.textAlign="center"; x.fillText(s,W/2,y); }
+  function finish(){
+    txt("ASB Rewards",880,96,"#ffc83d",true);
+    txt("Free redeem codes · roz free spin",970,46,"#f3f5ff");
+    x.fillStyle="rgba(255,255,255,.08)"; x.fillRect(140,1060,800,260);
+    txt("Mera code",1135,48,"#b3bbe3"); txt(String(me.invite_code||""),1250,120,"#ffd84a",true);
+    txt("Code daalo = +"+(cfg.ref_friend_bonus||100)+" pts FREE",1420,56,"#34d399",true);
+    txt(refLink(me).replace(/^https?:\/\//,"").slice(0,48),1520,36,"#b3bbe3");
+    txt("100% free · koi OTP / paisa nahi",1700,40,"#98a2cc");
+    cv.toBlob(function(bl){
+      if(btn) btn.disabled=false; if(!bl){ toast(t("Image nahi bani")); return; }
+      var f; try{ f=new File([bl],"asb-rewards.png",{type:"image/png"}); }catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],text:shareText(me)}).catch(function(){}); return; }
+      var a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download="asb-rewards.png"; document.body.appendChild(a); a.click(); a.remove(); toast(t("✅ Image save ho gayi — WhatsApp Status me lagao"));
+    },"image/png");
+  }
+  var im=new Image(); im.onload=function(){ var h=W*im.height/im.width; x.drawImage(im,0,120,W,h); finish(); }; im.onerror=finish; im.src="/brand/login_banner.webp";
 }
 function refLink(me){
   if(inTG) return me.ref_link||("https://t.me/"+cfg.bot_username+"?start=ref_"+me.invite_code);
@@ -1238,11 +1260,11 @@ function refLink(me){
 }
 function shareText(me){
   return inTG ? "🎁 ASB Free Codes — roz free redeem codes, giveaway aur drops. Mera link 👇"
-              : "🎁 ASB Rewards app — free redeem codes, roz free spin aur points. Signup par mera code daalo: "+me.invite_code+"\n"+refLink(me);
+              : "🎁 ASB Rewards — free redeem codes, roz free spin aur points! Mera code daalo, aapko +"+(cfg.ref_friend_bonus||100)+" pts FREE: "+me.invite_code+"\n👉 "+refLink(me);
 }
 function refTaskBanner(me){
   var r=me&&me.ref_task; if(!r) return null;
-  var x=el("div","banner info",t("👥 Aapko dost ne bulaya hai — uska refer pakka karne ke liye")+" "+r.need+" "+t("kaam karo (entry ya Task)")+": "+r.done+"/"+r.need);
+  var x=el("div","banner info","🎁 "+t("Bas 2 kaam karo, +")+(cfg.ref_friend_bonus||100)+" pts "+t("bonus pao")+":  "+(r.entry?"✅":"⬜")+" "+t("1 giveaway entry")+"  ·  "+(r.task?"✅":"⬜")+" "+t("1 task"));
   x.style.cursor="pointer"; x.addEventListener("click",function(){go("tasks");}); return x;
 }
 var FR_LABEL={credited:"✅ pakka",pending:"⏳ pending",held:"⏳ check me",verify:"🛡 verify baaki",join:"📢 join baaki",cancelled:"❌ cancel",clawback:"❌ cancel",banned:"🚫 band"};
@@ -1603,7 +1625,7 @@ function claimMis(btn){
 }
 function doShare(me){
   if(!inTG){
-    var txt=shareText(me);
+    var txt=shareText(me);   /* app: link + code */
     var mark=function(){ var st=misDone(me); if(!st.share){ api("/api/mis/share").then(function(){ load(); }).catch(function(){}); } };
     if(navigator.share){ navigator.share({title:"ASB Rewards",text:txt}).then(mark).catch(function(){}); }
     else { openLink("https://wa.me/?text="+encodeURIComponent(txt)); mark(); }
@@ -1900,7 +1922,7 @@ function renderHelp(d){
   [[t("Kya sach me free hai?"),t("Haan. Entry, spin, tasks — sab free. Hum kabhi paise, OTP ya UPI PIN nahi maangte. Koi hamare naam se maange to wo fraud hai — @asbhaibsr ko batao.")],
    [t("Points kya hain?"),t("100 points = ₹1. Points spin, ad, task, refer, video aur badge se milte hain. Withdraw par points rupaye me badal kar UPI par bheje jaate hain.")],
    [t("Chance kya hai?"),t("Winner random chuna jata hai. Jiske paas zyada 🎟 chance, uska naam aane ke mauke zyada.")],
-   [t("Refer ka paisa kab milta hai?"),t("Dost 3 din channel me rahe to refer pakka hota hai. Tab tak pending dikhta hai.")],
+   [t("Refer ka paisa kab milta hai?"),t("Dost 1 giveaway entry + 1 task kare — refer turant pakka. Aapko 200 pts + uski kamai ka 10% hamesha, dost ko +100 pts.")],
    [t("Withdraw kaise hota hai?"),t("5,000 points (₹50) se withdraw. Admin khud UPI par paisa bhejta hai aur har payment ka proof channel par daalta hai — aap khud check kar sakte ho.")],
    [t("Drop me code kaise milta hai?"),t("Drop live hote hi CLAIM dabao. Sabse pehle tap karne walon ko code milta hai. Lucky mode me 10 sec me JOIN karo — random winners chune jate hain.")],
    [t("Points kab expire hote hain?"),t("Agar")+" "+(cfg.inactive_days||21)+" "+t("din tak app ya bot nahi kholte, to points aur spin expire ho jaate hain. 3 din pehle message aata hai — bas ek baar app khol lo, sab safe.")],
@@ -2210,8 +2232,8 @@ function showNeedRefs(x){
   sheet(function(sh,close){
     sh.appendChild(el("div",null,"🔒")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("Withdraw abhi nahi ho sakta")));
-    sh.appendChild(el("p","mut",t("Withdraw ke liye kam se kam")+" "+x.need+" "+t("active dost chahiye (jo 3 din se channel me hain).")));
-    var s=el("div","mt"); s.appendChild(el("p",null,"✅ "+t("Abhi active")+": "+x.have)); if(x.pending) s.appendChild(el("p",null,"⏳ "+t("Pending")+": "+x.pending+" ("+t("3 din baad pakke")+")")); sh.appendChild(s);
+    sh.appendChild(el("p","mut",(x.next?t("Agle withdraw ke liye")+" "+x.need+" "+t("NAYA pakka dost chahiye."):t("Pehle withdraw ke liye")+" "+x.need+" "+t("pakke dost chahiye."))+" "+t("Dost tab pakka jab wo")+" "+(cfg.ref_rule||"1 entry + 1 task")+" "+t("kare.")));
+    var s=el("div","mt"); s.appendChild(el("p",null,"✅ "+t("Abhi active")+": "+x.have)); if(x.pending) s.appendChild(el("p",null,"⏳ "+t("Pending")+": "+x.pending+" ("+t("entry + task karte hi pakke")+")")); sh.appendChild(s);
     var left=Math.max(1,x.need-x.have);
     sh.appendChild(el("p","mut mt","👥 "+left+" "+t("aur dost bulao — phir turant withdraw kar paoge. Aapka paisa surakshit hai 💼")));
     var me=S.data.me; var row=el("div","row2 mt");
@@ -2468,6 +2490,10 @@ function admStats(){
     var pc=card(); pc.appendChild(el("h3",null,"🔔 Phone notification ki aakhri report"));
     var pl=d.push_last||{}; pc.appendChild(el("p","small",pl.at?("Bheji: "+(pl.sent||0)+" · Fail: "+(pl.fail||0)+" · Purane hate: "+(pl.gone||0)+" · "+ago(pl.at)):"Server restart ke baad abhi koi notification nahi bheji"));
     if(pl.err) pc.appendChild(el("p","small",'⚠️ Wajah: '+pl.err)).style.color="var(--bad)";
+    var gv=d.given_today||{}, tot=0; Object.keys(gv).forEach(function(k){ tot+=gv[k]; });
+    var gc=card(); gc.appendChild(el("h3",null,"🧮 Aaj users ko diye: "+pts(tot)+" = "+rupee(tot)));
+    gc.appendChild(el("p","mut small",Object.keys(gv).map(function(k){ return (LED_LABEL[k]||k)+": "+pts(gv[k]); }).join(" · ")||"Abhi kuch nahi"));
+    gc.appendChild(el("p","mut small","👉 Ise Monetag 'App statistics' ki aaj ki kamai se milao. Diye zyada ho to Settings se spin / inaam kam karo.")); bd.appendChild(gc);
     pc.appendChild(el("p","mut small","Apne phone par test: Profile → Settings → 🔔 Phone notification → 'Dobara jodo + Test bhejo'.")); bd.appendChild(pc);
     if(d.wd_pending){ bd.appendChild(B("💸 "+d.wd_pending+" withdraw pending — dekho","gold",function(){ showAdmin("wd"); })); }
   });
@@ -3058,14 +3084,14 @@ function renderEarn(d){
   b.appendChild(sponsorLink());
 }
 function wdSimple(d){
-  var me=d.me, min=cfg.min_withdraw_p||5000, need=cfg.wd_min_refs||0, hv=me.refs||0, bal=me.balance_p||0, okB=bal>=min, okR=hv>=need;
+  var me=d.me, min=cfg.min_withdraw_p||5000, wg=me.wdg||{need:cfg.wd_min_refs||0,have:me.refs||0}, need=wg.need, hv=wg.have, bal=me.balance_p||0, okB=bal>=min, okR=hv>=need;
   var c=card("hero"); c.appendChild(bimg("withdraw_banner"));
   var hd=el("div","flex sp"); hd.appendChild(el("h3",null,"💸 "+t("Paise nikalo"))); hd.appendChild(el("span","pill "+(okB&&okR?"ok":"warn"),okB&&okR?t("READY ✅"):t("Abhi nahi"))); c.appendChild(hd);
   c.appendChild(el("div","big",pts(bal))); c.appendChild(el("small","mut","= "+rupee(bal)));
   var bar=el("div","bar mt"); var bi=el("i"); bi.style.width=Math.min(100,Math.round(bal/min*100))+"%"; bar.appendChild(bi); c.appendChild(bar);
   function row(ok,txt,sub){ var r=el("div","chkrow "+(ok?"ok":"no")); r.appendChild(el("i",null,ok?"✓":"✗")); var w=el("div"); w.appendChild(document.createTextNode(txt)); if(sub) w.appendChild(el("small",null,sub)); r.appendChild(w); c.appendChild(r); }
   row(okB,pts(min)+" ("+rupee(min)+")",okB?t("Poore ho gaye"):t("Aur chahiye:")+" "+pts(min-bal));
-  if(need) row(okR,need+" "+t("pakke dost"),okR?t("Poore ho gaye"):t("Abhi")+" "+Math.min(hv,need)+"/"+need+" — "+t("dost 3 din me pakka hota hai"));
+  if(need) row(okR,need+" "+(wg.next?t("naya pakka dost (pichle withdraw ke baad)"):t("pakke dost")),okR?t("Poore ho gaye"):t("Abhi")+" "+Math.min(hv,need)+"/"+need+" — "+t("dost")+" "+(cfg.ref_rule||"1 entry + 1 task")+" "+t("kare to pakka"));
   var pend=(me.withdrawals||[]).some(function(w){return w.status==="pending";});
   var bb;
   if(pend) { bb=el("button","bigbtn","⏳ "+t("Request bhej di — 24-48 ghante")); bb.disabled=true; }

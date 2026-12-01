@@ -136,7 +136,11 @@ ALERT_COOLDOWN_SEC = float(os.getenv("ALERT_COOLDOWN_SEC", "600"))
 MINIAPP_LINK = os.getenv("MINIAPP_LINK", "").strip()              # optional: https://t.me/ASBFreeCodesBot/app (BotFather /newapp)
 
 # ---- v3: wallet / invite / weekly leaderboard
-REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "0.20")) * 100))      # har valid refer par (paise me)
+REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "2")) * 100))         # har pakke refer par (200 pts)
+REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))                     # naye dost ko bhi (pts)
+REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
+REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card")                  # in kamaiyon par commission
+REF_RULE_TEXT = "1 giveaway entry + 1 task"
 MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
 LB_MIN_REFS = int(os.getenv("LB_MIN_REFS", "10"))                                    # prize ke liye us hafte ke min refers
@@ -159,7 +163,7 @@ STAFF = {ADMIN_ID} | _id_set(os.getenv("ADMINS", ""))                           
 INVITE_MAX_AGE_HOURS = float(os.getenv("INVITE_MAX_AGE_HOURS", "48"))                # invite code sirf itne ghante tak naye user
 INVITE_MAX_WRONG = int(os.getenv("INVITE_MAX_WRONG", "5"))                           # ek din me max galat invite code
 INVITE_BLOCK_HOURS = float(os.getenv("INVITE_BLOCK_HOURS", "24"))                    # limit ke baad block
-REF_MATURE_DAYS = float(os.getenv("REF_MATURE_DAYS", "3"))                           # dost itne din channel me rahe tab refer pakka
+REF_MATURE_DAYS = float(os.getenv("REF_MATURE_DAYS", "0"))                           # dost itne din channel me rahe tab refer pakka
 REF_TASKS_NEEDED = int(os.getenv("REF_TASKS_NEEDED", "3"))                           # dost itne kaam (entry/task) kare tab refer qualify (0 = off)
 REF_BURST_COUNT = int(os.getenv("REF_BURST_COUNT", "8"))                             # itne refers ...
 REF_BURST_WINDOW_MIN = int(os.getenv("REF_BURST_WINDOW_MIN", "10"))                  # ... itne minute me = fraud flag
@@ -246,7 +250,8 @@ def _parse_welcome_seq(raw: str) -> list:
 SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", "0.50,42,0.10"))  # 1st, 2nd, 3rd spin ka fixed inaam (₹)
 
 # withdraw rule (chhupa hua): itne pakke (3 din channel me ruke) dost chahiye — sirf withdraw dabane par dikhta hai
-WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "3"))
+WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "2"))      # pehle withdraw ke liye pakke dost
+WD_NEXT_REFS = int(os.getenv("WD_NEXT_REFS", "1"))                  # uske baad har withdraw ke liye itne NAYE pakke dost
 AD_OPEN_WAIT_SEC = int(os.getenv("AD_OPEN_WAIT_SEC", "10"))       # bina-code wale ad me link kholne ke baad itna wait
 AD_MAX_ACTIVE = int(os.getenv("AD_MAX_ACTIVE", "12"))
 
@@ -314,6 +319,7 @@ site_ctx = {
         "ref_reward_p": REF_REWARD_PAISE,
         "ref_mature_days": REF_MATURE_DAYS,
         "ref_tasks": REF_TASKS_NEEDED,
+        "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
@@ -628,7 +634,7 @@ def help_text() -> str:
         "(bot ya app, dono me chalega).\n\n"
         "<b>⚡ Drop:</b> Channel par announce hote hi <b>Remind Me</b> dabao, live hone par <b>CLAIM NOW</b>.\n\n"
         f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
-        f"(jo {REF_TASKS_NEEDED} baar entry kar chuke). Payment {WD_ETA_TEXT} me.\n\n"
+        f"(dost {REF_RULE_TEXT} kare tab pakka). Uske baad har withdraw par {WD_NEXT_REFS} naya dost. Payment {WD_ETA_TEXT} me.\n\n"
         f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n\n"
         f"{APP_INSTALL_NOTE}\nDownload: {dl_link()}\n\n"
         f"🆘 Dikkat? {esc(SUPPORT_USERNAME)}"
@@ -1432,6 +1438,12 @@ async def wallet_apply(
     if res.get("ok"):
         site_invalidate(uid)
         invalidate_user(uid)
+        au = res.get("user") or {}
+        if (delta_p > 0 and typ in REF_COMM_TYPES and REF_COMMISSION_PCT > 0 and au.get("ref_by") and au.get("ref_credited")):
+            amt = delta_p * REF_COMMISSION_PCT // 100
+            if amt >= 1:
+                spawn(wallet_apply(int(au["ref_by"]), amt, "commission", ref=f"cm:{eid}",
+                                   note=f"{disp_name(au.get('name'), 18)} ki kamai ka {REF_COMMISSION_PCT}%", earned_delta=amt))
         if delta_p > 0 and res["before_p"] < MIN_WITHDRAW_PAISE <= res["balance_p"]:
             spawn(notify_min_reached(uid, res["balance_p"]))
     return res
@@ -1529,6 +1541,8 @@ async def credit_referral(uid: int) -> None:
         },
         upsert=True,
     )
+    if REF_MATURE_DAYS <= 0:       # intezaar nahi — turant pakka
+        spawn(settle_referral(uid))
     # ek saath bahut refers = fraud flag + admin alert
     recent = await referrals.count_documents(
         {"ref": ref, "qualified_at": {"$gte": now - timedelta(minutes=REF_BURST_WINDOW_MIN)}}
@@ -1627,15 +1641,22 @@ async def settle_referral(friend: int, force: bool = False) -> str:
     await add_tickets(ref, REFERRAL_TICKETS)
     got_spin = await grant_spins(ref, SPIN_PER_REFER, f"refer:{friend}", "refer")
     site_invalidate(ref)
+    if REF_FRIEND_BONUS_P > 0:     # naye dost ko bhi inaam
+        fb = await wallet_apply(friend, REF_FRIEND_BONUS_P, "ref_bonus", ref=f"fb{friend}", note="Dost ke code ka bonus",
+                                earned_delta=REF_FRIEND_BONUS_P)
+        if fb.get("ok"):
+            spawn(deliver(friend, lambda cid: bot.send_message(
+                cid, f"🎉 Aapne dost ka code use kiya — <b>+{REF_FRIEND_BONUS_P} pts</b> bonus aapke wallet me!")))
     await deliver(
         ref,
         lambda cid: bot.send_message(
             cid,
             f"✅ <b>{esc(disp_name(r.get('name'), 28))}</b> ka refer <b>pakka</b> ho gaya!\n\n"
-            f"💰 <b>+{rs(REF_REWARD_PAISE)}</b> balance me add\n"
+            f"💰 <b>+{REF_REWARD_PAISE:,} pts</b> balance me add\n"
+            f"♾ Ab is dost ki kamai ka <b>{REF_COMMISSION_PCT}%</b> aapko hamesha milega\n"
             f"🎟 <b>+{REFERRAL_TICKETS} chance</b> bhi mila\n"
             + (f"🎡 <b>+{SPIN_PER_REFER} spin</b> bhi mili!\n" if got_spin else "")
-            + f"💼 Balance: <b>{rs(res.get('balance_p', 0))}</b>",
+            + f"💼 Balance: <b>{int(res.get('balance_p', 0)):,} pts</b>",
             reply_markup=kb([btn("💰 " + sc("paise kamao"), "refer")], *([spin_btn_row()] if got_spin else [])),
         ),
     )
@@ -1662,12 +1683,9 @@ async def maybe_credit_referral(uid: int) -> str:
     if not fresh or not fresh.get("ref_by") or fresh.get("ref_credited") or not fresh.get("verified"):
         invalidate_user(uid)
         return "none"
-    if REF_TASKS_NEEDED > 0:      # dost N kaam (giveaway entry / app task) kare tabhi refer gina jayega
+    if REF_TASKS_NEEDED > 0:      # dost 1 giveaway entry + 1 task kare tabhi refer pakka
         du = await users.find_one({"_id": uid}, {"entry_n": 1}) or {}
-        done_n = int(du.get("entry_n") or 0)
-        if done_n < REF_TASKS_NEEDED:
-            done_n += await ad_done.count_documents({"uid": uid}, limit=REF_TASKS_NEEDED)
-        if done_n < REF_TASKS_NEEDED:
+        if int(du.get("entry_n") or 0) < 1 or await ad_done.count_documents({"uid": uid}, limit=1) < 1:
             return "need_tasks"
     if REFERRAL_REQUIRE_JOIN and await is_member(TASK_CHANNEL_ID, uid) is False:
         return "need_join"
@@ -4191,7 +4209,7 @@ async def post_leaderboard():
         f"⏳ Hafta khatam: <b>{esc(fmt_when(end))}</b>\n\n"
         "<b>👉 Upar kaise chadhein</b>\n"
         + _steps("Mini App → <b>Dost bulao</b>", "Apna code / link dost ko bhejo",
-                 f"Dost {REF_TASKS_NEEDED} baar giveaway entry le → refer pakka")
+                 f"Dost {REF_RULE_TEXT} kare → refer pakka")
         + "\n\n<i>Prize seedha balance me aata hai 💰</i>"
     )
     return text, _post_rows(("bot",), "💰 Refer karo — Bot kholo")
@@ -5701,8 +5719,8 @@ async def cb_refer(cb: CallbackQuery):
     text = (
         f"💰 <b>{sc('paise kamao')}</b>\n"
         "━━━━━━━━━━━━━━━\n"
-        f"Dost ko bulao — har <b>pakke dost</b> par <b>{rs(REF_REWARD_PAISE)}</b> 🎁\n"
-        f"<i>(dost {REF_TASKS_NEEDED} baar entry le tab pakka)</i>\n\n"
+        f"Dost ko bulao — har <b>pakke dost</b> par <b>{REF_REWARD_PAISE:,} pts</b> 🎁 + uski kamai ka <b>{REF_COMMISSION_PCT}%</b> hamesha\n"
+        f"<i>(dost {REF_RULE_TEXT} kare tab pakka · dost ko bhi +{REF_FRIEND_BONUS_P} pts)</i>\n\n"
         f"🎟 <b>Aapka Invite Code:</b>\n<code>{uid}</code>\n\n"
         f"🔗 <b>Aapka Link:</b>\n<code>{link}</code>\n\n"
         f"✅ Pakke dost: <b>{u.get('ref_count', 0)}</b>{pend_line}\n"
@@ -5754,7 +5772,7 @@ async def cb_friends(cb: CallbackQuery):
     await safe_edit(
         cb,
         f"👥 <b>{sc('mere dost')}</b>\n━━━━━━━━━━━━━━━\n{body}\n\n"
-        f"<i>Dost {REF_TASKS_NEEDED} baar giveaway entry le to refer pakka ho jata hai.</i>",
+        f"<i>Dost {REF_RULE_TEXT} kare to refer pakka ho jata hai.</i>",
         kb([btn("⬅️ " + sc("back"), "refer")]),
     )
 
@@ -5874,7 +5892,7 @@ FAQ_TEXT = (
     "<b>Kya sach me free hai?</b>\nHaan. Yahan kabhi paise nahi maange jaate.\n\n"
     "<b>Winner kaise chuna jata hai?</b>\nRandom. Jiske paas zyada 🎟 chance, uske chunne ke mauke zyada.\n\n"
     "<b>Refer ka paisa kab milta hai?</b>\n"
-    f"Dost bot start kare aur <b>{REF_TASKS_NEEDED} baar</b> giveaway entry le — tab pakka. "
+    f"Dost <b>{REF_RULE_TEXT}</b> kare — tab turant pakka. "
     "Tab tak 'pending' dikhta hai.\n\n"
     "<b>Invite code kab laga sakte hain?</b>\n"
     f"Sirf naye user, pehle <b>{INVITE_MAX_AGE_HOURS:g} ghante</b> me, aur ek hi baar.\n\n"
@@ -5919,7 +5937,7 @@ async def cb_report(cb: CallbackQuery):
 
 FAQ_RULES = [
     (("withdraw", "nikal", "payment", "paisa nahi", "upi", "paid"),
-     f"💸 Withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_TASKS_NEEDED} baar entry kar chuke). "
+     f"💸 Pehle withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_RULE_TEXT} kare), uske baad har baar {WD_NEXT_REFS} naya dost. "
      f"Request ke baad payment {WD_ETA_TEXT} me aata hai. Status: App → Kamai."),
     (("code", "galat", "lock", "entry", "wrong"),
      f"🔑 Code channel ke video / post me chhupa hota hai. Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock, aur ek giveaway me ek hi entry. "
@@ -7755,14 +7773,25 @@ def spin_btn_row() -> list:
 
 
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
-async def wd_gate(uid: int) -> Optional[dict]:
-    if WD_MIN_ACTIVE_REFS <= 0:
-        return None
-    have = await referrals.count_documents({"ref": uid, "status": "credited"})
-    if have >= WD_MIN_ACTIVE_REFS:
-        return None
+async def wd_info(uid: int) -> dict:
+    """Withdraw ke liye dost: pehli baar WD_MIN_ACTIVE_REFS, uske baad har baar WD_NEXT_REFS NAYE (pichle withdraw ke baad)."""
+    last = None
+    async for w in withdrawals.find({"uid": uid, "status": {"$in": ["pending", "paid", "confirmed"]}}).sort("created_at", -1).limit(1):
+        last = w.get("created_at")
+    if last is None:
+        need, flt, nxt = WD_MIN_ACTIVE_REFS, {"ref": uid, "status": "credited"}, False
+    else:
+        need, flt, nxt = WD_NEXT_REFS, {"ref": uid, "status": "credited", "credited_at": {"$gt": last}}, True
+    have = await referrals.count_documents(flt) if need > 0 else 0
     pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}})
-    return {"status": "need_refs", "have": have, "need": WD_MIN_ACTIVE_REFS, "pending": pend}
+    return {"need": need, "have": have, "pending": pend, "next": nxt}
+
+
+async def wd_gate(uid: int) -> Optional[dict]:
+    g = await wd_info(uid)
+    if g["need"] <= 0 or g["have"] >= g["need"]:
+        return None
+    return {"status": "need_refs", **g}
 
 
 async def wdcheck_core(uid: int) -> dict:
@@ -7782,12 +7811,13 @@ def need_refs_text(g: dict) -> str:
     left = max(1, g["need"] - g["have"])
     txt = (
         "🔒 <b>Withdraw abhi nahi ho sakta</b>\n\n"
-        f"Withdraw ke liye kam se kam <b>{g['need']} active dost</b> chahiye "
-        f"(jo {REF_MATURE_DAYS} din se channel me hain).\n\n"
-        f"✅ Abhi active: <b>{g['have']}</b>\n"
+        + (f"Agle withdraw ke liye <b>{g['need']} naya pakka dost</b> chahiye (pichle withdraw ke baad wala).\n\n"
+           if g.get("next") else f"Pehle withdraw ke liye <b>{g['need']} pakke dost</b> chahiye.\n\n")
+        + f"Dost tab pakka hota hai jab wo <b>{REF_RULE_TEXT}</b> kare.\n"
+        f"✅ Abhi pakke: <b>{g['have']}</b>\n"
     )
     if g.get("pending"):
-        txt += f"⏳ Pending: <b>{g['pending']}</b> ({REF_MATURE_DAYS} din baad pakke)\n"
+        txt += f"⏳ Pending: <b>{g['pending']}</b> (entry + task karte hi pakke)\n"
     txt += f"\n👥 <b>{left}</b> aur dost bulao — phir turant withdraw kar paoge. Aapka paisa surakshit hai 💼"
     return txt
 
@@ -8613,9 +8643,18 @@ async def aa_stats(by: dict, b: dict) -> dict:
     subs = site_ctx["db"].get("push_subs") if site_ctx.get("db") else None
     n_push = await subs.count_documents({}) if subs is not None else 0
     pl = site_ctx.get("push_last") or {}
+    given = {}
+    try:
+        day0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+        async for g in ledger.aggregate([
+                {"$match": {"at": {"$gte": day0}, "amount_p": {"$gt": 0}, "type": {"$nin": ["refund", "admin_adjust"]}}},
+                {"$group": {"_id": "$type", "p": {"$sum": "$amount_p"}}}]):
+            given[str(g["_id"])] = int(g["p"])
+    except Exception:
+        logger.exception("stats given")
     d = await active_drop()
     return {"ok": True, "users": n_users, "app_users": n_app, "entries": n_entries, "wd_pending": n_wd,
-            "push_subs": n_push, "push_last": pl, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
+            "push_subs": n_push, "push_last": pl, "given_today": given, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
 
 
 # ---------------------------------------------------------------- giveaway
@@ -9108,6 +9147,7 @@ async def main() -> None:
     site_ctx["hooks"]["grant_spins"] = grant_spins
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["media_save"] = media_from_upload
+    site_ctx["hooks"]["wd_info"] = wd_info
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
