@@ -1387,7 +1387,7 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(status=404, text="APK abhi upload nahi hua. Thodi der baad try karein.",
                                 content_type="text/plain", charset="utf-8")
         return web.Response(body=f.read_bytes(), content_type="application/vnd.android.package-archive",
-                            headers={"Content-Disposition": 'attachment; filename="ASB-Free-Codes.apk"',
+                            headers={"Content-Disposition": 'attachment; filename="ASB-Rewards.apk"',
                                      "Cache-Control": "no-cache"})
 
 

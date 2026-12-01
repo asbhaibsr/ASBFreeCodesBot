@@ -1,8 +1,26 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "run.mistral.apps.worrying_theodosia_asbhaibsr_5d8015e1.twa",
-        "sha256_cert_fingerprints": ["39:DE:5A:71:0E:1B:8F:C2:A5:0E:73:F7:91:16:E5:95:78:E3:0F:17:A4:F0:C9:14:82:DA:6E:93:90:87:B8:85"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.asbhaibsr.freecodes",
+      "sha256_cert_fingerprints": [
+        "C6:43:CC:19:E6:D3:C2:6F:2A:40:55:CF:5A:C7:1F:88:39:E6:7E:67:65:B2:FB:8D:98:B5:EF:A0:A8:EE:1E:06"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "run.mistral.apps.worrying_theodosia_asbhaibsr_5d8015e1.twa",
+      "sha256_cert_fingerprints": [
+        "39:DE:5A:71:0E:1B:8F:C2:A5:0E:73:F7:91:16:E5:95:78:E3:0F:17:A4:F0:C9:14:82:DA:6E:93:90:87:B8:85"
+      ]
+    }
+  }
+]
