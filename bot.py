@@ -319,6 +319,7 @@ site_ctx = {
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
         "inpage": os.getenv("INPAGE_AD", "off"),
+        "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
         "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
     },
 }

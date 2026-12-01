@@ -359,9 +359,29 @@ async def nothing():
     return None
 
 
+AD_CATS = ("social", "video", "app", "survey", "other")
+
+
+def ad_cat(a: dict) -> str:
+    """Task ki category: admin ne di ho to wahi, warna link dekh kar andaza."""
+    c = str(a.get("cat") or "")
+    if c in AD_CATS:
+        return c
+    urls = " ".join(str(l.get("url") or "") for l in (a.get("buttons") or [])).lower()
+    if "play.google" in urls or ".apk" in urls:
+        return "app"
+    if "survey" in urls or "form" in urls:
+        return "survey"
+    if any(k in urls for k in ("t.me", "telegram", "instagram", "facebook", "twitter", "x.com", "whatsapp")):
+        return "social"
+    if "youtu" in urls:
+        return "video"
+    return "other"
+
+
 def ad_public(a: dict) -> dict:
     lim, done = int(a.get("limit") or 0), int(a.get("done_count") or 0)
-    return {
+    return {"cat": ad_cat(a),
         "id": a["_id"], "title": a.get("title", ""), "desc": a.get("desc", ""),
         "buttons": [{"label": link_text(l), "url": l["url"]} for l in (a.get("buttons") or []) if l.get("url")],
         "spins": int(a.get("spins") or 0), "money_p": int(a.get("money_p") or 0),
@@ -1304,6 +1324,7 @@ def create_app(ctx: dict) -> web.Application:
         "background_color": "#0b0f1f", "theme_color": "#0b0f1f",
         "icons": [
             {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/icon-mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome"},
             {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
             {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
@@ -1320,7 +1341,7 @@ def create_app(ctx: dict) -> web.Application:
 
     async def icon_png(request):
         name = request.match_info.get("name", "")
-        if name not in ("icon-192.png", "icon-512.png", "icon-maskable-512.png"):
+        if name not in ("icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-badge.png", "icon-mono-512.png"):
             return web.Response(status=404)
         f = static_dir / name
         if not f.exists():
@@ -1603,13 +1624,13 @@ def create_app(ctx: dict) -> web.Application:
         try:
             spins = int(body.get("spins") or 0)
             limit = int(body.get("limit") or 0)
-            money_p = int(round(float(body.get("money") or 0) * 100))
+            money_p = int(body.get("points")) if str(body.get("points") or "").strip() else int(round(float(body.get("money") or 0) * 100))
         except (TypeError, ValueError):
             return jerr("spins / limit / ₹ number me likhein", 400)
         if not (0 <= spins <= 20 and 0 <= limit <= 100000 and 0 <= money_p <= 50000):
-            return jerr("spins 0-20, limit 0-100000, ₹ 0-500 ke beech rakhein", 400)
+            return jerr("spins 0-20, limit 0-100000, points 0-50,000 ke beech rakhein", 400)
         fields = {"title": title, "desc": desc, "code": code, "buttons": btns, "spins": spins,
-                  "money_p": money_p, "limit": limit}
+                  "money_p": money_p, "limit": limit, "cat": str(body.get("cat") or "") if str(body.get("cat") or "") in AD_CATS else ""}
         ads_c = ctx["db"]["ads"]
         aid = str(body.get("id") or "")[:24]
         if aid:
@@ -2012,8 +2033,8 @@ def create_app(ctx: dict) -> web.Application:
     # ------------------------------------------------ 📺 Rewarded ads (Monetag Rewarded Popup): gap + roz ki limit server par
     AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "0"))
     AD_SPINS = int(os.getenv("AD_REWARD_SPINS", "1"))
-    AD_GAP = int(os.getenv("AD_GAP_SEC", "180"))
-    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "10"))
+    AD_GAP = int(os.getenv("AD_GAP_SEC", "90"))
+    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "15"))
     ad_nonce: dict = {}
 
     def ist_day() -> str:
