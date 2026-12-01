@@ -291,6 +291,8 @@ NOTICE_LOG: list = []      # admin ke notice (naya upar) — Mini App ke 🔔 ta
 
 
 # website ke liye shared context (db collections bot start hone par bharte hain)
+# Google login ka Client ID (public hota hai, secret nahi). Band karna ho to Koyeb env GOOGLE_CLIENT_ID=off
+GOOGLE_CLIENT_ID_DEFAULT = "19794501918-vhf9r6et14qa8b7v9vpsn81qdjb9a694.apps.googleusercontent.com"
 site_ctx = {
     "live": live_state,
     "status": STATUS,
@@ -328,7 +330,7 @@ site_ctx = {
         "inpage": os.getenv("INPAGE_AD", "off"),
         "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
         "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
-        "google_client_id": os.getenv("GOOGLE_CLIENT_ID", "").strip(),   # Google login (khali = band)
+        "google_client_id": (lambda v: "" if v.lower() in ("off", "0", "no") else v)(os.getenv("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID_DEFAULT).strip()),   # Google login (env "off" = band)
     },
 }
 
@@ -8450,7 +8452,7 @@ INACTIVE_DAYS = int(os.getenv("INACTIVE_DAYS", "21"))            # itne din app/
 INACTIVE_WARN_DAYS = int(os.getenv("INACTIVE_WARN_DAYS", "3"))   # expire se pehle itne din ki chetavni
 
 
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_ID = (site_ctx.get("public") or {}).get("google_client_id", "")
 
 
 async def google_ok(uid: int) -> bool:
