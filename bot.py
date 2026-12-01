@@ -335,6 +335,7 @@ spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = Non
 drop_tasks: dict = {}
 
 router = Router()
+vrouter = Router()   # video + /link jaise handlers (main router se pehle chalte hain)
 router.message.filter(F.chat.type == "private")
 
 broadcast_lock = asyncio.Lock()
@@ -8733,7 +8734,6 @@ CONSENT_TEXT = (
 )
 TG_ENTRY = {"on": True}          # Telegram bot me giveaway entry (OFF = sirf app me)
 vids = None
-vrouter = Router()
 vrouter.message.filter(F.chat.type == "private")
 
 
