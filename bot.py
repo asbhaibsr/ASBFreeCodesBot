@@ -174,8 +174,8 @@ AUTOPOST_DELETE_OLD = os.getenv("AUTOPOST_DELETE_OLD", "true").strip().lower() n
 # ======================================================================
 #  VIDEO / IMAGE LINKS  —  yahan seedha link daalo.  Khaali "" = wo button / image dikhega hi nahi.
 # ======================================================================
-ENTRY_VIDEO_URL = "https://www.instagram.com/reel/DftSgowMl7M/?cplk=c29odnFtcm56aWpw"   # Entry kaise karein
-DROP_VIDEO_URL = "https://www.instagram.com/reel/DftY_EMNJoZ/?dlrf=M3VsdW1uemk2MHR5"      # Drop kaise claim karein
+ENTRY_VIDEO_URL = ""   # Entry kaise karein — ab Admin Panel → Settings se lagao (purani video hata di)
+DROP_VIDEO_URL = ""    # Drop kaise claim karein — Admin Panel → Settings
 BOT_VIDEO_URL = ""        # <-- poora bot kaise kaam karta hai: video ka link yahan daalna (baad me)
 WELCOME_IMAGE_URL = ""    # <-- /start message ke saath image: image ka link yahan daalna (baad me)
 LINKS = {
@@ -491,6 +491,16 @@ def giveaway_post_kb(gw: dict) -> InlineKeyboardMarkup:
     return kb(*rows)
 
 
+def dl_link() -> str:
+    """Android app download page (admin ka set kiya link, warna website/get)."""
+    return LINKS.get("download") or f"{WEBSITE_URL.rstrip('/')}/get"
+
+
+APP_INSTALL_NOTE = ("📲 <b>ASB Rewards app</b> (Android) — withdraw sirf app me.\n"
+                    "<i>Abhi Play Store par nahi hai, isliye install par phone warning dega: "
+                    "'Unknown apps' me <b>Allow</b> karo, Play Protect aaye to <b>More details → Install anyway</b>. App 100% safe hai.</i>")
+
+
 def app_link() -> str:
     """Channel posts ke liye Mini App link (BotFather direct link ho to wahi, warna bot deep-link)."""
     return MINIAPP_LINK or f"https://t.me/{BOT_USERNAME}?start=drop"
@@ -503,6 +513,7 @@ def main_menu_kb(verified: bool = True) -> InlineKeyboardMarkup:
         rows.append([btn("🛡 " + sc("verify karo (1 tap)"), "verify")])
     rows += [
         [btn("▶️ " + sc("shuru karo — app kholo"), web_app=WEBSITE_URL)],
+        [btn("📲 " + sc("android app download"), url=dl_link())],
         [btn("🔑 " + sc("code daalo"), "enter_code"), btn("❓ " + sc("madad"), "help")],
         *entry_video_row(),
         [btn("➕ " + sc("aur options"), "more")],
@@ -604,7 +615,8 @@ def welcome_text(name: str) -> str:
         "</blockquote>\n"
         "🔒 <i>OTP / password hum kabhi nahi maangte.</i>"
         f"{video_hint()}\n\n"
-        "👇 <b>Shuru karo</b> dabao — baaki sab app me hai"
+        f"{APP_INSTALL_NOTE}\n\n"
+        "👇 <b>Shuru karo</b> dabao — Mini App yahin Telegram me khulega"
     )
 
 
@@ -616,7 +628,8 @@ def help_text() -> str:
         "<b>⚡ Drop:</b> Channel par announce hote hi <b>Remind Me</b> dabao, live hone par <b>CLAIM NOW</b>.\n\n"
         f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
         f"(jo {REF_TASKS_NEEDED} baar entry kar chuke). Payment {WD_ETA_TEXT} me.\n\n"
-        f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n"
+        f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n\n"
+        f"{APP_INSTALL_NOTE}\nDownload: {dl_link()}\n\n"
         f"🆘 Dikkat? {esc(SUPPORT_USERNAME)}"
     )
 
@@ -726,10 +739,14 @@ async def init_db() -> None:
     TG_ENTRY["on"] = bool((_te or {}).get("on", True))
     _dl = await config.find_one({"_id": "dlink"})
     LINKS["download"] = (_dl or {}).get("url") or ""
+    _tl = await config.find_one({"_id": "tut_links"}) or {}
+    for _k in ("entry_video", "drop_video", "bot_video", "welcome_image"):
+        if _k in _tl:
+            LINKS[_k] = str(_tl.get(_k) or "")
     nt = await config.find_one({"_id": "notice"})
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
-    NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:20]
+    NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:30]
     bs = await config.find_one({"_id": "boost"})
     if bs:
         BOOST.update(mult=int(bs.get("mult", 1)), until=bs.get("until"))
@@ -8470,6 +8487,119 @@ async def inactive_loop() -> None:
         await asyncio.sleep(6 * 3600)
 
 
+async def aa_user_find(by: dict, b: dict) -> dict:
+    q = str(b.get("q") or "").strip()
+    if not q:
+        return _aa_err("ID, email ya naam likho")
+    flt: dict
+    if re.fullmatch(r"\d{4,15}", q):
+        flt = {"_id": int(q)}
+    elif "@" in q and site_ctx.get("db") and site_ctx["db"].get("app_accounts") is not None:
+        acc = await site_ctx["db"]["app_accounts"].find_one({"email": q.lower()}, {"_id": 1})
+        flt = {"_id": int(acc["_id"])} if acc else {"_id": -1}
+    else:
+        flt = {"name": {"$regex": re.escape(q[:30]), "$options": "i"}}
+    rows = []
+    async for u in users.find(flt, {"name": 1, "balance_p": 1, "spins": 1, "ref_count": 1, "banned": 1, "verified": 1,
+                                    "last_seen": 1, "earned_p": 1, "withdrawn_p": 1}).limit(10):
+        ls = u.get("last_seen")
+        rows.append({"uid": int(u["_id"]), "name": u.get("name") or "User", "balance_p": int(u.get("balance_p") or 0),
+                     "spins": int(u.get("spins") or 0), "refs": int(u.get("ref_count") or 0), "banned": bool(u.get("banned")),
+                     "verified": bool(u.get("verified")), "earned_p": int(u.get("earned_p") or 0),
+                     "withdrawn_p": int(u.get("withdrawn_p") or 0), "app": int(u["_id"]) >= APP_UID_BASE,
+                     "last_seen": ls.isoformat() if hasattr(ls, "isoformat") else ""})
+    return {"ok": True, "rows": rows}
+
+
+async def aa_user_act(by: dict, b: dict) -> dict:
+    try:
+        uid = int(b.get("uid"))
+    except (TypeError, ValueError):
+        return _aa_err("User ID galat")
+    act = str(b.get("action") or "")
+    if act in ("ban", "unban"):
+        r = await users.update_one({"_id": uid}, {"$set": {"banned": act == "ban"}})
+        invalidate_user(uid)
+        site_invalidate(uid)
+        return {"ok": bool(r.matched_count), "msg": ("🚫 Ban ho gaya" if act == "ban" else "✅ Unban ho gaya") if r.matched_count else "User nahi mila"}
+    if act == "points":
+        try:
+            amt = int(b.get("amount"))
+        except (TypeError, ValueError):
+            return _aa_err("Points number me likho (minus bhi chalega)")
+        if not amt or abs(amt) > 1_000_000:
+            return _aa_err("Points 1 se 10 lakh ke beech")
+        res = await wallet_apply(uid, amt, "admin_adjust", note=str(b.get("note") or "Admin")[:100], by=by.get("uid"),
+                                 earned_delta=amt if amt > 0 else 0)
+        site_invalidate(uid)
+        if not res.get("ok"):
+            return _aa_err("Nahi hua: " + str(res.get("reason")))
+        return {"ok": True, "msg": f"✅ Balance ab {int(res.get('balance_p') or 0):,} pts"}
+    if act == "spins":
+        try:
+            n = int(b.get("amount"))
+        except (TypeError, ValueError):
+            return _aa_err("Spin number me likho")
+        if not 1 <= n <= 100:
+            return _aa_err("1 se 100 spin")
+        await grant_spins(uid, n, f"adm:{uid}:{int(time.time())}", "admin")
+        return {"ok": True, "msg": f"🎡 +{n} spin de diye"}
+    return _aa_err("Galat action")
+
+
+async def aa_settings(by: dict, b: dict) -> dict:
+    """Spin on/off, Happy Hour, tutorial video links — Admin Panel → Settings."""
+    if b.get("set") == "spin":
+        SPIN_CFG["on"] = bool(b.get("on"))
+        await spin_cfg_save()
+        live_state["v"] += 1
+    elif b.get("set") == "boost":
+        mult = int(b.get("mult") or 1)
+        if mult <= 1:
+            BOOST.update(mult=1, until=None)
+            await config.replace_one({"_id": "boost"}, {"_id": "boost", "mult": 1, "until": None}, upsert=True)
+        else:
+            hours = max(0.5, min(48.0, float(b.get("hours") or 2)))
+            until = now_utc() + timedelta(hours=hours)
+            BOOST.update(mult=max(2, min(5, mult)), until=until)
+            await config.replace_one({"_id": "boost"}, {"_id": "boost", "mult": BOOST["mult"], "until": until}, upsert=True)
+        live_state["v"] += 1
+    elif b.get("set") == "links":
+        doc = {"_id": "tut_links"}
+        for k in ("entry_video", "drop_video", "bot_video", "welcome_image"):
+            v = str(b.get(k) or "").strip()
+            if v and not re.match(r"^https?://\S{4,400}$", v):
+                return _aa_err(f"{k}: link sahi nahi")
+            doc[k] = v
+            LINKS[k] = v
+        await config.replace_one({"_id": "tut_links"}, doc, upsert=True)
+        live_state["v"] += 1
+    bi = boost_info() if BOOST.get("until") else None
+    return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "",
+            "spin_on": bool(SPIN_CFG.get("on")), "boost": ({"mult": bi["mult"], "until": bi["until"]} if bi else None),
+            "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image")},
+            "inactive_days": INACTIVE_DAYS, "media_chat": MEDIA_CHAT_ID or video_chat()}
+
+
+async def aa_media_list(by: dict, b: dict) -> dict:
+    if media_col is None:
+        return {"ok": True, "rows": []}
+    rows = []
+    async for d in media_col.find({}).sort("at", -1).limit(30):
+        at = d.get("at")
+        rows.append({"url": f"{WEBSITE_URL.rstrip('/')}/m/{d['_id']}", "kind": d.get("kind", ""), "size": int(d.get("size") or 0),
+                     "at": at.isoformat() if hasattr(at, "isoformat") else ""})
+    return {"ok": True, "rows": rows}
+
+
+async def media_from_upload(file_id: str, kind: str, mime: str, size: int, chat: int, msg: int, by: int) -> str:
+    """App ke Admin Panel se upload hui file (site ne Telegram log channel me bheji) -> link."""
+    mid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+    await media_col.insert_one({"_id": mid, "file_id": file_id, "kind": kind, "mime": mime, "size": size,
+                                "chat": chat, "msg": msg, "at": now_utc(), "by": by})
+    return f"{WEBSITE_URL.rstrip('/')}/m/{mid}"
+
+
 def _aa_err(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
@@ -8714,6 +8844,7 @@ APP_ADMIN_API = {
     "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel,
     "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
     "notice": aa_notice, "dlink": aa_dlink,
+    "user_find": aa_user_find, "user_act": aa_user_act, "settings": aa_settings, "media_list": aa_media_list,
 }
 
 
@@ -8973,6 +9104,8 @@ async def main() -> None:
     site_ctx["hooks"]["spin_cfg"] = SPIN_CFG
     site_ctx["hooks"]["daily_spin"] = daily_free_spin
     site_ctx["hooks"]["grant_spins"] = grant_spins
+    site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
+    site_ctx["hooks"]["media_save"] = media_from_upload
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)

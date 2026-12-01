@@ -1869,6 +1869,67 @@ def create_app(ctx: dict) -> web.Application:
             fpath_cache[file_id] = (fp, time.time())
         return fp
 
+    async def api_admin_upload(request):
+        """Admin Panel se photo/video upload -> Telegram log channel -> app link (/m/<id>). 20MB tak."""
+        tu = verify_token(app_secret, request.headers.get("X-Token", ""))
+        if not tu:
+            return jerr("unauthorized", 401)
+        uid = int(tu["id"])
+        if not await is_admin(uid):
+            return jerr("sirf admin", 403)
+        hooks = ctx.get("hooks") or {}
+        if not hooks.get("media_save") or not hooks.get("media_chat"):
+            return jerr("server start ho raha hai", 503)
+        try:
+            reader = await request.multipart()
+            part = await reader.next()
+            while part is not None and part.name != "file":
+                part = await reader.next()
+        except Exception:
+            return jerr("file nahi mili", 400)
+        if part is None:
+            return jerr("file nahi mili", 400)
+        fname = (part.filename or "file")[:80]
+        mime = part.headers.get("Content-Type", "application/octet-stream")
+        buf = bytearray()
+        while True:
+            chunk = await part.read_chunk(256 * 1024)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > 20 * 1024 * 1024:
+                return jerr("File 20MB se badi hai — chhoti (compress) karke daalo", 413)
+        if not buf:
+            return jerr("khali file", 400)
+        kind = "video" if mime.startswith("video/") else ("photo" if mime.startswith("image/") and "gif" not in mime else "file")
+        method, field = {"video": ("sendVideo", "video"), "photo": ("sendPhoto", "photo"), "file": ("sendDocument", "document")}[kind]
+        import aiohttp as _aiohttp
+        chat = hooks["media_chat"]()
+        form = _aiohttp.FormData()
+        form.add_field("chat_id", str(chat))
+        form.add_field(field, bytes(buf), filename=fname, content_type=mime)
+        if kind == "video":
+            form.add_field("supports_streaming", "true")
+        sess = await _tg_session()
+        try:
+            async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/{method}", data=form) as r:
+                data = await r.json(content_type=None)
+        except Exception:
+            logger.exception("tg upload")
+            return jerr("Telegram tak file nahi pahunchi, dobara try karo", 502)
+        if not (data or {}).get("ok"):
+            return jerr("Telegram ne file nahi li: " + str((data or {}).get("description") or "")[:120], 502)
+        res = data["result"]
+        if kind == "photo":
+            fid = res["photo"][-1]["file_id"]
+        else:
+            obj = res.get("video") or res.get("animation") or res.get("document") or {}
+            fid = obj.get("file_id")
+        if not fid:
+            return jerr("file id nahi mili", 502)
+        url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
+        return web.json_response({"ok": True, "url": url, "kind": kind}, headers={"Cache-Control": "no-store"})
+
     async def media_page(request):
         mid = request.match_info.get("mid", "")
         doc = await _media_doc(mid)
@@ -2064,6 +2125,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/get", get_page)
     app.router.add_get("/m/{mid}", media_page)
     app.router.add_get("/m/{mid}/raw", media_raw)
+    app.router.add_post("/api/admin/upload", api_admin_upload)
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
     app.router.add_post("/api/pub/me", api_pub_me)
