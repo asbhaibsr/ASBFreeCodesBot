@@ -50,22 +50,26 @@ from aiogram.exceptions import (
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     CallbackQuery,
+    Chat,
     ChatMemberUpdated,
     ErrorEvent,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     MenuButtonWebApp,
     Message,
+    MessageId,
     User,
     WebAppInfo,
 )
-from aiogram.methods import AnswerCallbackQuery, CopyMessage, EditMessageText, SendMessage
+from aiogram.methods import (
+    AnswerCallbackQuery, CopyMessage, EditMessageText, SendAnimation, SendDocument, SendMessage, SendPhoto, SendVideo,
+)
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure
 
 import site_app
 from site_app import (
-    disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
+    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, mask_name, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
 
@@ -118,7 +122,7 @@ DROP_MAX_CODES = int(os.getenv("DROP_MAX_CODES", "50"))
 BULK_RATE = float(os.getenv("BULK_RATE", "12"))                    # broadcast/DM fan-out speed (msg/sec)
 LUCKY_WINDOW = int(os.getenv("LUCKY_WINDOW", "10"))                 # lucky drop join window (sec)
 STREAK_GRACE_DAYS = int(os.getenv("STREAK_GRACE_DAYS", "0"))        # 0 = sakht (ek din miss = streak reset)
-REFERRAL_REQUIRE_JOIN = os.getenv("REFERRAL_REQUIRE_JOIN", "true").lower() == "true"
+REFERRAL_REQUIRE_JOIN = False      # ab refer ke liye channel join zaroori nahi — dost ki giveaway entries se qualify hota hai
 STREAK_REMIND_HOUR = int(os.getenv("STREAK_REMIND_HOUR", "20"))     # IST
 STREAK_REMIND_MIN = int(os.getenv("STREAK_REMIND_MIN", "5"))        # kam se kam itni streak par reminder
 STREAK_REMIND_MAX = int(os.getenv("STREAK_REMIND_MAX", "400"))
@@ -155,6 +159,7 @@ INVITE_MAX_AGE_HOURS = float(os.getenv("INVITE_MAX_AGE_HOURS", "48"))           
 INVITE_MAX_WRONG = int(os.getenv("INVITE_MAX_WRONG", "5"))                           # ek din me max galat invite code
 INVITE_BLOCK_HOURS = float(os.getenv("INVITE_BLOCK_HOURS", "24"))                    # limit ke baad block
 REF_MATURE_DAYS = float(os.getenv("REF_MATURE_DAYS", "3"))                           # dost itne din channel me rahe tab refer pakka
+REF_TASKS_NEEDED = int(os.getenv("REF_TASKS_NEEDED", "3"))                           # dost itne kaam (entry/task) kare tab refer qualify (0 = off)
 REF_BURST_COUNT = int(os.getenv("REF_BURST_COUNT", "8"))                             # itne refers ...
 REF_BURST_WINDOW_MIN = int(os.getenv("REF_BURST_WINDOW_MIN", "10"))                  # ... itne minute me = fraud flag
 REF_NUDGE_HOURS = float(os.getenv("REF_NUDGE_HOURS", "24"))                          # adhoora dost ko yaad dilana
@@ -177,6 +182,7 @@ LINKS = {
     "entry_video": ENTRY_VIDEO_URL.strip(),
     "drop_video": DROP_VIDEO_URL.strip(),
     "bot_video": BOT_VIDEO_URL.strip(),
+    "download": "",          # /dlink se set hota hai; khali = Mini App me "Coming soon"
 }
 
 logging.basicConfig(
@@ -288,6 +294,8 @@ site_ctx = {
     "db": {},
     "actions": {},
     "bot_token": BOT_TOKEN,
+    "admin_emails": {e.strip().lower() for e in os.getenv("APP_ADMIN_EMAILS", "").split(",") if e.strip()},
+    "admin_uids": {ADMIN_ID},
     "public": {
         "bot_username": BOT_USERNAME,
         "bot_link": f"https://t.me/{BOT_USERNAME}",
@@ -301,6 +309,8 @@ site_ctx = {
         "min_withdraw_p": MIN_WITHDRAW_PAISE,
         "ref_reward_p": REF_REWARD_PAISE,
         "ref_mature_days": REF_MATURE_DAYS,
+        "ref_tasks": REF_TASKS_NEEDED,
+        "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
@@ -315,7 +325,7 @@ mongo: AsyncMongoClient = None  # type: ignore
 users = entries = states = config = winners = sponsors = sponsor_joins = None
 drops = drop_codes = drop_claims = rewards = withdrawals = None
 ledger = referrals = deleted_users = None
-spin_log = spin_grants = ads = ad_done = None
+spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = None
 drop_tasks: dict = {}
 
 router = Router()
@@ -468,7 +478,7 @@ def giveaway_post_text(gw: dict) -> str:
 
 
 def giveaway_post_kb(gw: dict) -> InlineKeyboardMarkup:
-    rows = code_links_rows(gw)
+    rows = ([[btn("📲 App Download karo", url=LINKS["download"])]] if LINKS.get("download") else []) + list(code_links_rows(gw))
     rows.append([btn("🔑 Enter Code", url=f"https://t.me/{BOT_USERNAME}?start=code")])
     rows += entry_video_row()
     return kb(*rows)
@@ -598,7 +608,7 @@ def help_text() -> str:
         "(bot ya app, dono me chalega).\n\n"
         "<b>⚡ Drop:</b> Channel par announce hote hi <b>Remind Me</b> dabao, live hone par <b>CLAIM NOW</b>.\n\n"
         f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
-        f"(jo {REF_MATURE_DAYS:g} din channel me rahe). Payment {WD_ETA_TEXT} me.\n\n"
+        f"(jo {REF_TASKS_NEEDED} baar entry kar chuke). Payment {WD_ETA_TEXT} me.\n\n"
         f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n"
         f"🆘 Dikkat? {esc(SUPPORT_USERNAME)}"
     )
@@ -620,30 +630,19 @@ def entry_confirmed_text(
 
 def winner_dm_text(code: str) -> str:
     return (
-        "🏆 <b>MUBARAK HO! Aap WINNER ho!</b> 🎉\n\n"
-        "🎁 Ye raha aapka <b>Redeem Code</b>:\n\n"
-        f"<code>{esc(code)}</code>\n\n"
-        "👆 Code par tap karo, copy ho jayega.\n\n"
-        "<b>Redeem kaise kare?</b>\n"
-        "Google Play Store → Profile → Payments &amp; subscriptions → Redeem code\n\n"
-        f"📢 Channel: {TASK_CHANNEL_LINK}\n"
-        f"🆘 Help: {esc(SUPPORT_USERNAME)}"
+        "🏆 <b>Mubarak ho, aap WINNER ho!</b>\n\n"
+        f"🎁 Redeem Code: <code>{esc(code)}</code>\n"
+        "<i>(tap karke copy karo)</i>\n\n"
+        "Play Store → Profile → Payments → <b>Redeem code</b>\n"
+        f"Help: {esc(SUPPORT_USERNAME)}"
     )
 
 
 def non_winner_text(winner_label: str, n: int = 1) -> str:
-    who = (
-        f"🏆 <b>{winner_label}</b> is baar jeet gaye 🎉"
-        if n == 1
-        else f"🏆 <b>{winner_label}</b> is baar jeet gaye ({n} winners) 🎉"
-    )
+    who = f"<b>{winner_label}</b>" + ("" if n == 1 else f" ({n} winners)")
     return (
-        "📢 <b>Giveaway ka result aa gaya!</b>\n\n"
-        f"{who}\n\n"
-        "Aap udaas mat ho 😊 — <b>agli baar aap bhi jeet sakte ho!</b>\n"
-        "Channel par bane raho, naye giveaway aur free drops wahin aate hain 🎁\n\n"
-        "🔒 Winner ka proof channel par post ho gaya hai.\n"
-        f"🆘 Koi sawaal? {esc(SUPPORT_USERNAME)}"
+        f"📢 Result aa gaya — {who} jeete 🎉\n\n"
+        "Is baar nahi, agli baar aapki baari! 😊 Naye giveaway aur drops ke liye bane raho."
     )
 
 
@@ -653,7 +652,7 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
-    global spin_log, spin_grants, ads, ad_done, deleted_users
+    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -670,6 +669,8 @@ async def init_db() -> None:
     spin_log, spin_grants = db["spin_log"], db["spin_grants"]
     ads, ad_done = db["ads"], db["ad_done"]
     deleted_users = db["deleted_users"]
+    inbox_col = db["inbox"]
+    tg_logins = db["tg_logins"]
     await asyncio.gather(
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
@@ -694,12 +695,23 @@ async def init_db() -> None:
         ad_done.create_index("ad"),
         ads.create_index([("active", 1), ("created_at", -1)]),
         ensure_week_index(week_key()),
+        db["app_accounts"].create_index("email", unique=True),
+        db["app_accounts"].create_index("device"),
+        db["app_accounts"].create_index("refcode", unique=True, sparse=True),
+        inbox_col.create_index("at", expireAfterSeconds=45 * 86400),     # inbox 45 din baad apne aap saaf
+        inbox_col.create_index([("uid", 1), ("at", -1)]),
+        tg_logins.create_index("exp", expireAfterSeconds=0),            # login request 10 min baad apne aap saaf
+        db["pub_requests"].create_index([("pub", 1), ("created", -1)]),
+        db["pub_msgs"].create_index([("pub", 1), ("at", -1)]),
+        db["push_subs"].create_index("uid"),
     )
     await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
     for k in ("streak", "refer"):
         if cfg and cfg.get(k):
             REWARD_CFG[k] = cfg[k]
+    _dl = await config.find_one({"_id": "dlink"})
+    LINKS["download"] = (_dl or {}).get("url") or ""
     nt = await config.find_one({"_id": "notice"})
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
@@ -715,12 +727,9 @@ async def init_db() -> None:
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
-        accounts=db["accounts"], login_tokens=db["login_tokens"], pub_requests=db["pub_requests"], push_tokens=db["push_tokens"],
+        app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
+        pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"],
     )
-    try:
-        await db["login_tokens"].create_index("created", expireAfterSeconds=900)
-    except Exception:
-        logger.exception("login_tokens index")
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
 
@@ -1035,6 +1044,40 @@ def note_flood(seconds: int) -> None:
 PACED_METHODS = (SendMessage, CopyMessage, EditMessageText)
 
 
+def _plain(txt: str) -> str:
+    s = re.sub(r"<br\s*/?>", "\n", txt or "")
+    s = re.sub(r"<[^>]+>", "", s)
+    return html.unescape(s).strip()[:1200]
+
+
+async def inbox_add(uid: int, text: str) -> None:
+    """App-only user ko jane wala message app ke Notifications (inbox) me jata hai."""
+    t = _plain(text)
+    if t and inbox_col is not None:
+        await inbox_col.insert_one({"uid": uid, "text": t, "at": now_utc()})
+        app_push("ASB Free Codes", t.split("\n")[0][:110], "/?tab=notif", [uid])
+
+
+class AppUserInbox(BaseRequestMiddleware):
+    """App-only users (ID >= APP_UID_BASE) ka Telegram account nahi hota. Unke naam ke saare DM
+    (winner code, withdraw status, refer alert...) Telegram ko jane ke bajay inbox me save hote hain."""
+
+    async def __call__(self, make_request, bot, method):
+        cid = getattr(method, "chat_id", None)
+        if isinstance(cid, int) and cid >= APP_UID_BASE:
+            try:
+                if isinstance(method, (SendMessage, SendPhoto, SendDocument, SendVideo, SendAnimation)):
+                    await inbox_add(cid, getattr(method, "text", None) or getattr(method, "caption", None) or "")
+                    return Message(message_id=0, date=now_utc(), chat=Chat(id=cid, type="private"))
+                if isinstance(method, CopyMessage):      # broadcast: content pata nahi — app users ke liye 📣 Notice use karein
+                    return MessageId(message_id=0)
+                return True
+            except Exception:
+                logger.exception("app inbox")
+                return True
+        return await make_request(bot, method)
+
+
 class PacedRequests(BaseRequestMiddleware):
     """Saare outgoing messages ko ek global speed par nikalta hai + FloodWait par auto-retry."""
 
@@ -1176,6 +1219,8 @@ async def on_error(event: ErrorEvent):
 # ======================================================================
 async def is_member(chat_id: int, uid: int) -> Optional[bool]:
     """True/False, ya None agar verify nahi ho paya (bot channel me admin nahi)."""
+    if uid >= APP_UID_BASE:      # app-only user: uska Telegram account hai hi nahi, isliye channel check skip
+        return True
     try:
         member = await bot.get_chat_member(chat_id, uid)
     except TelegramAPIError as e:
@@ -1467,7 +1512,7 @@ async def credit_referral(uid: int) -> None:
             lambda cid: bot.send_message(
                 cid,
                 f"👋 <b>{esc(disp_name(doc.get('name'), 28))}</b> aapke invite se aaya aur verify ho gaya!\n\n"
-                f"⏳ Wo <b>{days} din</b> channel me rahe to aapka <b>{rs(REF_REWARD_PAISE)}</b> pakka ho jayega.",
+                f"⏳ <b>{days} din</b> baad aapka <b>{rs(REF_REWARD_PAISE)}</b> pakka ho jayega.",
                 reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]),
             ),
         )
@@ -1579,6 +1624,13 @@ async def maybe_credit_referral(uid: int) -> str:
     if not fresh or not fresh.get("ref_by") or fresh.get("ref_credited") or not fresh.get("verified"):
         invalidate_user(uid)
         return "none"
+    if REF_TASKS_NEEDED > 0:      # dost N kaam (giveaway entry / app task) kare tabhi refer gina jayega
+        du = await users.find_one({"_id": uid}, {"entry_n": 1}) or {}
+        done_n = int(du.get("entry_n") or 0)
+        if done_n < REF_TASKS_NEEDED:
+            done_n += await ad_done.count_documents({"uid": uid}, limit=REF_TASKS_NEEDED)
+        if done_n < REF_TASKS_NEEDED:
+            return "need_tasks"
     if REFERRAL_REQUIRE_JOIN and await is_member(TASK_CHANNEL_ID, uid) is False:
         return "need_join"
     await credit_referral(uid)
@@ -1589,6 +1641,8 @@ async def maybe_credit_referral(uid: int) -> str:
 @router.chat_member(F.chat.id == TASK_CHANNEL_ID)
 async def on_channel_member(ev: ChatMemberUpdated):
     """Dost channel chhode to pending refer turant cancel."""
+    if not REFERRAL_REQUIRE_JOIN:      # ab refer channel par depend nahi karta
+        return
     if ev.new_chat_member.status not in ("left", "kicked"):
         return
     uid = ev.new_chat_member.user.id
@@ -1661,6 +1715,49 @@ async def send_welcome(m: Message, name: str, markup) -> None:
     await m.answer(text, reply_markup=markup)
 
 
+@router.message(Command("dlink"))
+async def cmd_dlink(m: Message, command: CommandObject):
+    """App download link set karo: /dlink https://...  (hatane ke liye /dlink off)."""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    if not arg:
+        cur = LINKS.get("download") or ""
+        await m.answer(
+            "📲 <b>App Download Link</b>\n\n"
+            + (f"Abhi: {esc(cur)}" if cur else "Abhi set nahi hai — Mini App me <b>Coming soon</b> dikh raha hai.")
+            + "\n\nSet karo: <code>/dlink https://aapka-link</code>\nHatao: <code>/dlink off</code>"
+        )
+        return
+    if arg.lower() in ("off", "clear", "none", "hata"):
+        url = ""
+    elif re.match(r"^https?://\S{4,290}$", arg):
+        url = arg
+    else:
+        await m.answer("⚠️ Sahi link bhejein, jaise: <code>/dlink https://example.com/app.apk</code>")
+        return
+    LINKS["download"] = url
+    await config.replace_one({"_id": "dlink"}, {"_id": "dlink", "url": url}, upsert=True)
+    live_state["v"] += 1
+    await m.answer("✅ Download link set ho gaya — Mini App aur channel posts me dikhega." if url else "✅ Download link hata diya — Mini App me ab 'Coming soon' dikhega.")
+
+
+async def tg_login_confirm(m: Message, token: str) -> None:
+    """App ke 'Telegram se login' ka link: user Start dabata hai to app ko uska login mil jata hai."""
+    d = None
+    if tg_logins is not None and re.fullmatch(r"[A-Za-z0-9_\-]{10,40}", token or ""):
+        d = await tg_logins.find_one_and_update(
+            {"_id": token, "uid": None, "exp": {"$gt": now_utc()}},
+            {"$set": {"uid": m.from_user.id, "at": now_utc()}},
+        )
+    if d:
+        await users.update_one({"_id": m.from_user.id}, {"$set": {"verified": True}})
+        invalidate_user(m.from_user.id)
+        await m.answer("✅ <b>Login ho gaya!</b>\n\nAb ASB Free Codes app par wapas jao — wo apne aap khul jayegi. 📲")
+    else:
+        await m.answer("⚠️ Ye login link expire ho gaya. App me dobara <b>Telegram se Login</b> dabayein.")
+
+
 @router.message(CommandStart())
 async def cmd_start(m: Message, command: CommandObject):
     uid = m.from_user.id
@@ -1668,10 +1765,8 @@ async def cmd_start(m: Message, command: CommandObject):
     await clear_state(uid)
 
     args = (command.args or "").strip()
-    if args.startswith("login_"):   # App ka "Telegram se login" (OTP nahi)
-        ok = await site_ctx["db"]["login_tokens"].update_one(
-            {"_id": args[6:46], "uid": None}, {"$set": {"uid": uid, "name": m.from_user.first_name or "User"}})
-        await m.answer("✅ Login ho gaya! Ab ASB Free Codes app par wapas jao." if ok.modified_count else "⚠️ Link expire ho gaya — app me dobara 'Telegram se login' dabao.")
+    if args.startswith("login_"):
+        await tg_login_confirm(m, args[6:])
         return
     if is_new and args.startswith("ref_"):
         try:
@@ -1693,18 +1788,6 @@ async def cmd_start(m: Message, command: CommandObject):
         )
     if args == "code":
         await enter_code_flow(m.from_user)
-
-
-@router.message(Command("dlink"))
-async def cmd_dlink(m: Message, command: CommandObject):
-    """Admin: /dlink <app download link>  (khaali = link hata do → 'Coming soon')"""
-    if not is_admin(m.from_user.id):
-        return
-    link = (command.args or "").strip()
-    if link and not link.startswith("https://"):
-        return await m.answer("Link https:// se shuru hona chahiye. Jaise: /dlink https://play.google.com/store/apps/details?id=...")
-    await site_ctx["db"]["config"].update_one({"_id": "app_link"}, {"$set": {"link": link}}, upsert=True)
-    await m.answer("✅ App download link set: " + link if link else "✅ Link hata diya — users ko 'Coming soon' dikhega.")
 
 
 @router.message(Command("cancel"))
@@ -1988,6 +2071,8 @@ async def record_entry(uid: int, name: str, username: Optional[str], gw: dict) -
         f"🔢 Entry No: <b>#{total}</b>\n"
         f"🕒 Time: {fmt_ist(now)}"
     )
+    await users.update_one({"_id": uid}, {"$inc": {"entry_n": 1}})
+    spawn(maybe_credit_referral(uid))      # dost ki entry gini gayi — refer qualify ho sakta hai
     site_invalidate(uid)
     return {"tickets": tickets, "total": total, "gw_spins": gw_spins, "got_spin": got_spin}
 
@@ -3264,6 +3349,18 @@ async def close_channel_post(gw: Optional[dict]) -> None:
         pass
 
 
+async def _delayed_gw_post(doc: dict) -> None:
+    await asyncio.sleep(APP_HEADSTART_SEC)
+    cur = await get_giveaway()
+    if not cur or cur.get("created_at") != doc.get("created_at") or cur.get("closing"):
+        return
+    mid = await send_giveaway_post(cur)
+    if mid:
+        await config.update_one({"_id": "giveaway"}, {"$set": {"post_msg_id": mid}})
+    else:
+        await notify_admin("⚠️ Giveaway channel post nahi gayi (bot ko channel me admin banayein)")
+
+
 async def publish_giveaway(data: dict) -> str:
     d = draft_gw(data)
     links = d["links"]
@@ -3290,7 +3387,11 @@ async def publish_giveaway(data: dict) -> str:
     await config.replace_one({"_id": "giveaway"}, doc, upsert=True)
     live_state["v"] += 1
     post_line = ""
-    if links or doc["note"]:
+    app_push("🎁 Naya Giveaway LIVE!", "Code dhundo aur entry karo — jaldi!", "/?tab=giveaway")
+    if (links or doc["note"]) and APP_HEADSTART_SEC > 0:
+        spawn(_delayed_gw_post(doc))
+        post_line = f"\n📣 Channel post {APP_HEADSTART_SEC} sec baad jayegi (pehle app users ko notification)"
+    elif links or doc["note"]:
         mid = await send_giveaway_post(doc)
         if mid:
             await config.update_one({"_id": "giveaway"}, {"$set": {"post_msg_id": mid}})
@@ -3957,7 +4058,7 @@ def _medal(i: int) -> str:
 
 def _post_rows(videos: tuple = ("entry",), first: str = "🤖 Bot kholo — Shuru karo") -> InlineKeyboardMarkup:
     """Har post ke neeche buttons: Bot, Mini App, aur jo videos is topic ke liye (agar link set hai)."""
-    rows = [[btn(first, url=BOT_LINK)], [btn("📱 Mini App kholo", url=app_link())]]
+    rows = ([[btn("📲 App Download karo", url=LINKS["download"])]] if LINKS.get("download") else []) + [[btn(first, url=BOT_LINK)], [btn("📱 Mini App kholo", url=app_link())]]
     for v in videos:
         rows += {"entry": entry_video_row, "drop": drop_video_row, "bot": bot_video_row}[v]()
     return kb(*rows)
@@ -4042,7 +4143,7 @@ async def post_leaderboard():
         f"⏳ Hafta khatam: <b>{esc(fmt_when(end))}</b>\n\n"
         "<b>👉 Upar kaise chadhein</b>\n"
         + _steps("Mini App → <b>Dost bulao</b>", "Apna code / link dost ko bhejo",
-                 f"Dost verify + join kare aur {REF_MATURE_DAYS:g} din rahe → refer pakka")
+                 f"Dost {REF_TASKS_NEEDED} baar giveaway entry le → refer pakka")
         + "\n\n<i>Prize seedha balance me aata hai 💰</i>"
     )
     return text, _post_rows(("bot",), "💰 Refer karo — Bot kholo")
@@ -5377,7 +5478,7 @@ async def invite_core(uid: int, code: str, preview: bool = False) -> dict:
         return await _inv_fail(uid, "not_found")
     if ru.get("ref_by") == uid:
         return await _inv_fail(uid, "reciprocal")
-    member = await is_member(TASK_CHANNEL_ID, uid)
+    member = (await is_member(TASK_CHANNEL_ID, uid)) if REFERRAL_REQUIRE_JOIN else True
     if member is False:
         return {"status": "need_join"}
     if member is None:
@@ -5547,7 +5648,7 @@ async def cb_refer(cb: CallbackQuery):
         f"💰 <b>{sc('paise kamao')}</b>\n"
         "━━━━━━━━━━━━━━━\n"
         f"Dost ko bulao — har <b>pakke dost</b> par <b>{rs(REF_REWARD_PAISE)}</b> 🎁\n"
-        f"<i>(dost {REF_MATURE_DAYS:g} din channel me rahe tab pakka)</i>\n\n"
+        f"<i>(dost {REF_TASKS_NEEDED} baar entry le tab pakka)</i>\n\n"
         f"🎟 <b>Aapka Invite Code:</b>\n<code>{uid}</code>\n\n"
         f"🔗 <b>Aapka Link:</b>\n<code>{link}</code>\n\n"
         f"✅ Pakke dost: <b>{u.get('ref_count', 0)}</b>{pend_line}\n"
@@ -5599,7 +5700,7 @@ async def cb_friends(cb: CallbackQuery):
     await safe_edit(
         cb,
         f"👥 <b>{sc('mere dost')}</b>\n━━━━━━━━━━━━━━━\n{body}\n\n"
-        f"<i>Dost {REF_MATURE_DAYS:g} din channel me rahe to refer pakka ho jata hai.</i>",
+        f"<i>Dost {REF_TASKS_NEEDED} baar giveaway entry le to refer pakka ho jata hai.</i>",
         kb([btn("⬅️ " + sc("back"), "refer")]),
     )
 
@@ -5719,7 +5820,7 @@ FAQ_TEXT = (
     "<b>Kya sach me free hai?</b>\nHaan. Yahan kabhi paise nahi maange jaate.\n\n"
     "<b>Winner kaise chuna jata hai?</b>\nRandom. Jiske paas zyada 🎟 chance, uske chunne ke mauke zyada.\n\n"
     "<b>Refer ka paisa kab milta hai?</b>\n"
-    f"Dost verify + channel join kare, phir <b>{REF_MATURE_DAYS:g} din</b> channel me rahe — tab pakka. "
+    f"Dost bot start kare aur <b>{REF_TASKS_NEEDED} baar</b> giveaway entry le — tab pakka. "
     "Tab tak 'pending' dikhta hai.\n\n"
     "<b>Invite code kab laga sakte hain?</b>\n"
     f"Sirf naye user, pehle <b>{INVITE_MAX_AGE_HOURS:g} ghante</b> me, aur ek hi baar.\n\n"
@@ -5764,7 +5865,7 @@ async def cb_report(cb: CallbackQuery):
 
 FAQ_RULES = [
     (("withdraw", "nikal", "payment", "paisa nahi", "upi", "paid"),
-     f"💸 Withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_MATURE_DAYS:g} din channel me rahe). "
+     f"💸 Withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_TASKS_NEEDED} baar entry kar chuke). "
      f"Request ke baad payment {WD_ETA_TEXT} me aata hai. Status: App → Kamai."),
     (("code", "galat", "lock", "entry", "wrong"),
      f"🔑 Code channel ke video / post me chhupa hota hai. Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock, aur ek giveaway me ek hi entry. "
@@ -6518,35 +6619,23 @@ def wall_lines(wall: list, limit: int = 30, links: bool = False) -> str:
 
 def render_teaser(drop: dict) -> str:
     lucky = drop.get("mode") == "lucky"
-    mode_line = (
-        f"🎲 <b>Lucky Draw:</b> live hone ke {LUCKY_WINDOW} sec me jo bhi JOIN karega unme se <b>random {drop['total']}</b> winners!\n"
-        if lucky else ""
-    )
     return (
-        "⚡ <b>FREE REDEEM CODE DROP</b> ⚡\n\n"
-        f"🎁 <b>{esc(drop['label'])}</b>\n"
-        f"👥 Sirf <b>{drop['total']}</b> logon ke liye!\n"
-        f"🕘 Live hoga: <b>{fmt_drop_time(drop['go_live_at'])}</b> (IST)\n"
-        f"{mode_line}\n"
-        "📲 <b>Abhi Google Play Store kholkar Redeem screen par ready baith jao!</b>\n"
-        "⏳ Live countdown aur claim <b>Mini App</b> me dekho 👇"
+        f"⚡ <b>FREE CODE DROP</b> — {esc(drop['label'])}\n\n"
+        f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST  ·  👥 {drop['total']} codes\n"
+        + (f"🎲 Lucky: {LUCKY_WINDOW} sec me JOIN karo, random winners\n" if lucky else "")
+        + "\n📲 Claim sirf <b>App / Mini App</b> me 👇"
     )
 
 
 def render_live(drop: dict) -> str:
     if drop.get("mode") == "lucky":
         return (
-            "🎲 <b>LUCKY DROP LIVE!</b> 🎲\n\n"
-            f"🎁 <b>{esc(drop['label'])}</b>\n"
-            f"⏱ Sirf <b>{LUCKY_WINDOW} second</b> — abhi <b>JOIN</b> dabao!\n"
-            f"👥 Random <b>{drop['total']}</b> winners chune jayenge (tez ya dheere phone — sabko barabar mauka)."
+            f"🎲 <b>LUCKY DROP LIVE!</b> — {esc(drop['label'])}\n\n"
+            f"⏱ {LUCKY_WINDOW} sec me <b>JOIN</b> karo · {drop['total']} random winners"
         )
     return (
-        "🔥 <b>DROP LIVE — CLAIM NOW!</b> 🔥\n\n"
-        f"🎁 <b>{esc(drop['label'])}</b>\n"
-        f"📦 Sirf <b>{drop['total']}</b> codes!\n\n"
-        "👇 <b>CLAIM NOW</b> dabao — sabse pehle wale ko code milega!\n"
-        "📱 Live claim wall Mini App me dekho."
+        f"🔥 <b>DROP LIVE!</b> — {esc(drop['label'])}\n\n"
+        f"📦 {drop['total']} codes · jo pehle claim kare 👇"
     )
 
 
@@ -6678,7 +6767,10 @@ async def go_live(no: int, drop: dict) -> bool:
     now = now_utc()
     lucky = drop.get("mode") == "lucky"
     await drops.update_one({"_id": no}, {"$set": {"status": "live", "live_at": now}})
-    mem_patch(status="live", live_at=now, window_ends=now + timedelta(seconds=LUCKY_WINDOW))
+    mem_patch(status="live", live_at=now, window_ends=now + timedelta(seconds=LUCKY_WINDOW + APP_HEADSTART_SEC))
+    app_push(f"🔥 Drop #{no} LIVE!", f"{drop.get('label') or 'Redeem code'} — abhi claim karo!", "/?tab=drops")
+    if APP_HEADSTART_SEC > 0:      # app users ko pehle mauka, Telegram post baad me
+        await asyncio.sleep(APP_HEADSTART_SEC)
     status, msg = await deliver_result(
         TASK_CHANNEL_ID,
         lambda cid: bot.send_message(cid, render_live(drop), reply_markup=live_kb(no, lucky)),
@@ -7445,6 +7537,11 @@ async def buy_ticket_core(uid: int) -> dict:
 _seen_site: dict = {}
 
 
+async def site_notify_admin(text: str) -> None:
+    """App ke Publisher requests / messages admin ko Telegram par bhejta hai."""
+    await deliver(ADMIN_ID, lambda cid: bot.send_message(cid, text))
+
+
 async def site_seen(uid: int) -> None:
     """Mini App kholne par last_seen update (30 min me ek baar) — taaki active user ko 'wapas aao' DM na jaye."""
     now = time.monotonic()
@@ -7686,6 +7783,7 @@ async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
         live_state["v"] += 1
         spawn(notify_admin(f"📢 Ad <b>{esc(cur.get('title'))}</b> ka limit ({lim}) poora ho gaya — ad apne aap band ho gaya ✅"))
     spawn(mis_mark(uid, "task"))
+    spawn(maybe_credit_referral(uid))      # task count badha — refer qualify ho sakta hai
     site_invalidate(uid)
     live_state["v"] += 1
     return {"status": "ok", "money_p": paise, "spins": spins, "balance_p": bal}
@@ -8150,6 +8248,261 @@ async def cmd_givespin(m: Message, command: CommandObject):
 
 
 # ======================================================================
+#  📱 APP ADMIN API  (app ka Admin Panel yahi functions chalata hai — Telegram admin panel bhi chalta rahega)
+# ======================================================================
+APP_HEADSTART_SEC = int(os.getenv("APP_HEADSTART_SEC", "20"))     # drop/giveaway: pehle app (push), itne sec baad Telegram
+
+
+def app_push(title: str, body: str, url: str = "/", uids=None) -> None:
+    """App users ko phone par push notification (site_app ka sender). uids=None -> sabko."""
+    fn = site_ctx.get("push")
+    if fn:
+        spawn(fn(title, body, url, uids))
+
+
+def _aa_err(msg: str) -> dict:
+    return {"ok": False, "error": msg}
+
+
+async def aa_stats(by: dict, b: dict) -> dict:
+    n_users = await users.count_documents({"junk": {"$ne": True}})
+    n_app = await users.count_documents({"app_user": True})
+    n_entries = await entries.count_documents({})
+    n_wd = await withdrawals.count_documents({"status": "pending"})
+    subs = site_ctx["db"].get("push_subs") if site_ctx.get("db") else None
+    n_push = await subs.count_documents({}) if subs is not None else 0
+    d = await active_drop()
+    return {"ok": True, "users": n_users, "app_users": n_app, "entries": n_entries, "wd_pending": n_wd,
+            "push_subs": n_push, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
+
+
+# ---------------------------------------------------------------- giveaway
+async def aa_gw_get(by: dict, b: dict) -> dict:
+    gw = await get_giveaway()
+    n = await entries.count_documents({})
+    recent = []
+    async for e in entries.find({}).sort("entered_at", -1).limit(20):
+        recent.append({"id": e["_id"], "name": disp_name(e.get("name"), 24), "tickets": int(e.get("tickets") or 1)})
+    if not gw:
+        return {"ok": True, "gw": None, "entries": n, "recent": recent}
+    wa = gw.get("winner_at")
+    return {"ok": True, "entries": n, "recent": recent, "gw": {
+        "code": gw.get("code"), "note": _plain(gw.get("note") or ""), "closing": bool(gw.get("closing")),
+        "winner_at": wa.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(wa, "astimezone") else "",
+        "links": [{"label": l.get("label"), "url": l.get("url")} for l in (gw.get("links") or [])]}}
+
+
+async def aa_gw_publish(by: dict, b: dict) -> dict:
+    code = str(b.get("code") or "").strip()[:60]
+    if not code:
+        return _aa_err("Giveaway ka code likho")
+    links, _bad = parse_links(str(b.get("links") or ""))
+    note = esc(str(b.get("note") or "").strip()[:500]) or None
+    wa = None
+    wt = str(b.get("winner_time") or "").strip()
+    if wt:
+        wa = parse_winner_time(wt)
+        if not wa:
+            return _aa_err("Winner time samajh nahi aaya (jaise: kal 9pm, 15/12 21:00)")
+    try:
+        spins = max(0, min(20, int(b.get("spins") or 0)))
+    except ValueError:
+        spins = 0
+    data = {"code": code, "links": links, "note": note, "winner_at": wa.isoformat() if wa else None,
+            "close_entries": bool(b.get("close_entries")), "spins": spins, "reset": bool(b.get("reset", True))}
+    if broadcast_lock.locked():
+        return _aa_err("Abhi ek process chal raha hai, thodi der baad try karo")
+    text = await publish_giveaway(data)
+    return {"ok": True, "msg": _plain(text)}
+
+
+async def aa_gw_random(by: dict, b: dict) -> dict:
+    ex = {int(x) for x in (b.get("exclude") or []) if str(x).lstrip("-").isdigit()}
+    pick = await pick_random_winner(ex)
+    if not pick:
+        return _aa_err("Koi entry nahi mili")
+    u = await users.find_one({"_id": pick["_id"]}, {"name": 1}) or {}
+    return {"ok": True, "id": pick["_id"], "name": disp_name(u.get("name"), 30), "tickets": int(pick.get("tickets") or 1)}
+
+
+async def aa_gw_declare(by: dict, b: dict) -> dict:
+    wl = []
+    for w in (b.get("winners") or [])[:MAX_WINNERS]:
+        try:
+            wid = int(w.get("id"))
+        except (TypeError, ValueError):
+            return _aa_err("Winner ID galat hai")
+        code = str(w.get("code") or "").strip()[:200]
+        if not code:
+            return _aa_err("Har winner ka redeem code likho")
+        if not await users.find_one({"_id": wid}, {"_id": 1}):
+            return _aa_err(f"ID {wid} database me nahi mili")
+        wl.append({"id": wid, "code": code, "random": bool(w.get("random"))})
+    if not wl:
+        return _aa_err("Kam se kam 1 winner chuno")
+    if len({x["id"] for x in wl}) != len(wl):
+        return _aa_err("Ek hi winner do baar hai")
+    if broadcast_lock.locked():
+        return _aa_err("Abhi ek process chal raha hai, thodi der baad try karo")
+    spawn(declare_winner(wl))
+    return {"ok": True, "msg": f"Winner process shuru — {len(wl)} winner. Report Telegram par bhi aayegi."}
+
+
+# ---------------------------------------------------------------- drops
+async def aa_drop_list(by: dict, b: dict) -> dict:
+    rows = []
+    async for d in drops.find({}).sort("_id", -1).limit(15):
+        ga = d.get("go_live_at")
+        rows.append({"no": d["_id"], "status": d.get("status"), "label": d.get("label"), "total": d.get("total"),
+                     "claimed": int(d.get("claimed_count") or 0), "mode": d.get("mode"),
+                     "at": ga.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(ga, "astimezone") else ""})
+    return {"ok": True, "drops": rows, "max_codes": DROP_MAX_CODES}
+
+
+async def aa_drop_create(by: dict, b: dict) -> dict:
+    codes = [c.strip() for c in str(b.get("codes") or "").splitlines() if c.strip()]
+    codes = list(dict.fromkeys(c[:200] for c in codes))
+    if not codes:
+        return _aa_err("Codes likho (har line me ek)")
+    if len(codes) > DROP_MAX_CODES:
+        return _aa_err(f"Ek drop me max {DROP_MAX_CODES} codes")
+    go = parse_drop_time(str(b.get("time") or ""))
+    if not go or (go - now_utc()).total_seconds() < 60:
+        return _aa_err("Time sahi likho (jaise 10m, 2h, 9:30 PM) — kam se kam 1 minute baad")
+    label = str(b.get("label") or "").strip()[:60] or DEFAULT_DROP_LABEL
+    mode = "lucky" if b.get("mode") == "lucky" else "fast"
+    try:
+        spins = max(0, min(20, int(b.get("spins") or 0)))
+    except ValueError:
+        spins = 0
+    if await active_drop():
+        return _aa_err("Ek drop pehle se active hai")
+    no = await create_drop(codes, go, label, mode, spins)
+    if no is None:
+        return _aa_err("Channel par teaser post nahi gayi — bot ko channel me admin banao")
+    app_push(f"⚡ Drop #{no} aa raha hai", f"{label} · {fmt_drop_time(go)} par live. Ready raho!", "/?tab=drops")
+    return {"ok": True, "msg": f"Drop #{no} set ho gaya — {len(codes)} codes, {fmt_drop_time(go)} IST"}
+
+
+async def aa_drop_cancel(by: dict, b: dict) -> dict:
+    try:
+        no = int(b.get("no"))
+    except (TypeError, ValueError):
+        return _aa_err("Drop number galat")
+    return {"ok": True, "msg": _plain(await cancel_drop(no))}
+
+
+# ---------------------------------------------------------------- withdrawals
+async def aa_wd_list(by: dict, b: dict) -> dict:
+    st = b.get("status") if b.get("status") in ("pending", "paid", "rejected", "disputed") else "pending"
+    rows = []
+    async for w in withdrawals.find({"status": st}).sort("created_at", 1 if st == "pending" else -1).limit(40):
+        ca = w.get("created_at")
+        rows.append({"id": w["_id"], "uid": w["uid"], "name": disp_name(w.get("name"), 30), "amount_p": int(w["amount_p"]),
+                     "method": METHOD_LABEL.get(w["method"], w["method"]), "detail": w.get("detail"),
+                     "holder": w.get("holder"), "status": w.get("status"),
+                     "at": ca.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(ca, "astimezone") else ""})
+    return {"ok": True, "rows": rows, "pending": await withdrawals.count_documents({"status": "pending"})}
+
+
+async def aa_wd_paid(by: dict, b: dict) -> dict:
+    wid = str(b.get("id") or "")
+    w = await withdrawals.find_one_and_update(
+        {"_id": wid, "status": "pending"},
+        {"$set": {"status": "paid", "paid_at": now_utc(), "by": by["uid"], "by_name": by["name"] + " (app)"}},
+    )
+    if not w:
+        return _aa_err("Ye request pehle hi process ho chuki hai")
+    await users.update_one({"_id": w["uid"]}, {"$inc": {"withdrawn_p": w["amount_p"]}})
+    site_invalidate(w["uid"])
+    await ask_user_confirm(w)
+    info = await wd_admin_view(w)
+    spawn(sync_admin_cards(wid, f"✅ <b>Paid</b> — {esc(by['name'])} ne app se bheja.\n\n{info}"))
+    spawn(post_proof({**w, "status": "paid"}))
+    await safe_log(f"💸 <b>Withdraw Paid</b> (app: {esc(by['name'])})\n\n{info}")
+    return {"ok": True, "msg": "Paid mark ho gaya, user se confirmation maangi gayi"}
+
+
+async def aa_wd_reject(by: dict, b: dict) -> dict:
+    wid = str(b.get("id") or "")
+    w = await withdrawals.find_one_and_update(
+        {"_id": wid, "status": "pending"},
+        {"$set": {"status": "rejected", "rejected_at": now_utc(), "by": by["uid"], "by_name": by["name"] + " (app)"}},
+    )
+    if not w:
+        return _aa_err("Ye request pehle hi process ho chuki hai")
+    await wallet_apply(w["uid"], w["amount_p"], "refund", ref=f"rej:{wid}", note="withdraw reject", by=by["uid"])
+    await deliver(w["uid"], lambda cid: bot.send_message(
+        cid, f"❌ {rs(w['amount_p'])} withdraw verify nahi hua. Paisa balance me wapas aa gaya. Help: {esc(SUPPORT_USERNAME)}"))
+    info = await wd_admin_view(w)
+    spawn(sync_admin_cards(wid, f"❌ <b>Reject</b> — {esc(by['name'])} ne app se reject kiya.\n\n{info}"))
+    return {"ok": True, "msg": "Reject ho gaya, paisa user ke balance me wapas"}
+
+
+# ---------------------------------------------------------------- broadcast + notice
+async def _app_broadcast(text: str, seg: Optional[str]) -> None:
+    async with broadcast_lock:
+        try:
+            uids = [d["_id"] async for d in users.find(seg_query(seg), {"_id": 1})]
+            stats = await run_broadcast(uids, lambda uid: bot.send_message(uid, text))
+            await notify_admin(f"✅ <b>App broadcast complete</b>\n✅ {stats['sent']} / {stats['total']}  ·  🚫 {stats['junk']}")
+        except Exception:
+            logger.exception("app broadcast")
+            await notify_admin("❌ App broadcast me error aaya.")
+
+
+async def aa_broadcast(by: dict, b: dict) -> dict:
+    raw = str(b.get("text") or "").strip()
+    if not raw or len(raw) > 1500:
+        return _aa_err("Message 1-1500 akshar ka likho")
+    seg = b.get("seg") if b.get("seg") in ("new", "idle", "ver", "unv") else None
+    if broadcast_lock.locked():
+        return _aa_err("Abhi ek process chal raha hai, thodi der baad try karo")
+    n = await users.count_documents(seg_query(seg))
+    app_push("📢 ASB Free Codes", raw[:120], "/?tab=notif")
+    spawn(_app_broadcast(esc(raw), seg))
+    return {"ok": True, "msg": f"Broadcast shuru — {n} users. Report Telegram par aayegi."}
+
+
+async def aa_notice(by: dict, b: dict) -> dict:
+    text = str(b.get("text") or "").strip()
+    if not text:
+        NOTICE["text"] = ""
+        await config.delete_one({"_id": "notice"})
+        live_state["v"] += 1
+        return {"ok": True, "msg": "Notice hata diya"}
+    if len(text) > 200:
+        return _aa_err("Notice max 200 akshar")
+    NOTICE["text"] = text
+    await config.replace_one({"_id": "notice"}, {"_id": "notice", "text": text, "at": now_utc()}, upsert=True)
+    NOTICE_LOG.insert(0, {"text": text, "at": now_utc().isoformat()})
+    del NOTICE_LOG[20:]
+    await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
+    live_state["v"] += 1
+    if b.get("push"):
+        app_push("📣 Notice", text[:120], "/?tab=notif")
+    return {"ok": True, "msg": "Notice live ho gaya"}
+
+
+async def aa_dlink(by: dict, b: dict) -> dict:
+    url = str(b.get("url") or "").strip()
+    if url and not re.match(r"^https?://\S{4,290}$", url):
+        return _aa_err("Sahi https link likho")
+    LINKS["download"] = url
+    await config.replace_one({"_id": "dlink"}, {"_id": "dlink", "url": url}, upsert=True)
+    live_state["v"] += 1
+    return {"ok": True, "msg": "Download link set" if url else "Download link hataya (Coming soon)"}
+
+
+APP_ADMIN_API = {
+    "stats": aa_stats, "gw_get": aa_gw_get, "gw_publish": aa_gw_publish, "gw_random": aa_gw_random,
+    "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel,
+    "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
+    "notice": aa_notice, "dlink": aa_dlink,
+}
+
+
+# ======================================================================
 #  MAIN
 # ======================================================================
 async def main() -> None:
@@ -8166,6 +8519,8 @@ async def main() -> None:
         "entercode": entry_web_core, "buyticket": buy_ticket_core, "lvclaim": level_core, "weekly": weekly_core,
     }
     site_ctx["hooks"]["boost"] = boost_info
+    site_ctx["hooks"]["notify_admin"] = site_notify_admin
+    site_ctx["admin_api"] = APP_ADMIN_API
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
     site_ctx["public"].update(
@@ -8185,6 +8540,7 @@ async def main() -> None:
     )
     dp = Dispatcher()
     dp.include_router(router)
+    bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry
     dp.update.outer_middleware(LoadGuard())   # concurrency cap + spam throttle + load shedding
 

@@ -201,3 +201,88 @@ Naye variables (v4 se v6.1 tak) `.env.example` ke neeche wale block me hain. Doo
 - Admin ka input session ab 30 minute tak chalta hai.
 - Website 20 sec cache ke saath chalti hai, free instance par halki rehti hai.
 - Support: @asbhaibsr
+
+---
+
+## 📱 App (APK) — Phase 1: email + password login
+
+Ab Telegram ke bina bhi chalta hai: website kholo ya APK install karo → **Naya account banao** (naam + email + password). Purane Telegram users bilkul waise hi chalte rahenge.
+
+**Badli / nayi files:** `bot.py`, `site_app.py`, `static/index.html`, `static/sw.js` (nayi), `static/icon-192.png`, `static/icon-512.png`, `static/icon-maskable-512.png` (nayi), `.env.example`, `README.md`.
+
+**Server par kya hua**
+- `POST /api/auth/signup`, `POST /api/auth/login` — password PBKDF2 se hash hokar `app_accounts` collection me; koi plain password save nahi hota.
+- Login ke baad ek signed token milta hai (user 90 din, admin 7 din). Baaki sab API pehle jaise hi chalte hain — `initData` ya `token`, dono me se koi ek.
+- App-only user ki ID `100000000001` se shuru hoti hai (Telegram ID se kabhi nahi takrati). Account banate hi user verified hota hai, 3 welcome spin milte hain.
+- Brute-force rokne ke liye: ek email par 5/min, ek IP par 10/min, ek IP se din me 20 signup, ek device = ek account (ye kamzor guard hai — storage clear karke bypass ho sakta hai).
+- `/manifest.webmanifest`, `/sw.js`, icons, `/.well-known/assetlinks.json` — app install ke liye.
+
+**Deploy (Git sirf yahin chahiye)**
+1. GitHub par upar ki 9 files replace karo → Koyeb redeploy.
+2. Koyeb → Environment: `APP_ADMIN_EMAILS` = aapka email, `APP_SECRET` = koi lamba random text.
+3. Phone ke Chrome me apna Koyeb link kholo → login screen aani chahiye.
+
+**APK banana (bina Git, bina PC)**
+1. `pwabuilder.com` → apna Koyeb link daalo → Start → Package for stores → Android.
+2. Package ID: `com.asbhaibsr.freecodes`, Signing key: *Create new* → Download.
+3. Zip me `.apk`, signing key file aur `assetlinks.json` milenge. **Signing key sambhal ke rakho** (update ke liye wahi chahiye).
+4. `assetlinks.json` ka content Koyeb env `ASSETLINKS_JSON` me paste karo → redeploy. APK install karo.
+
+**Abhi nahi hua (Phase 2)**
+- Admin tab app ke andar (giveaway banana, withdraw Paid/Reject, broadcast) — abhi ye sab Telegram bot se hi hota hai; app me sirf admin pehchaan (`me.is_admin`) aayi hai.
+- App-only user ko giveaway ka code DM nahi ja sakta (Telegram hai hi nahi) — in-app inbox chahiye. Tab tak app-only users ko winner mat banao.
+- Email verify nahi hota, password bhoolne par admin ko manually reset karna hoga.
+- In-app tasks aur ads system.
+- Channel-join / sponsor-join check app users ke liye skip hota hai (unka Telegram account nahi).
+
+---
+
+## 📱 v5 — ASB Free Codes App (Telegram + Android app)
+
+### Telegram Mini App (simple)
+- Sirf **Giveaway Entry, Drops, Winners, Leaderboard, Refer** dikhte hain.
+- Tasks, Spin, Daily Bonus, Wallet, Rewards → ek **App** page par "📲 App Download karo" (link set nahi = *Coming soon*).
+- Download link: bot me `/dlink https://...` (hatane ke liye `/dlink off`). Link set hote hi Mini App aur channel posts me "📲 App Download karo" button aa jata hai.
+- **Refer:** channel join ki zaroorat nahi. Dost bot start kare + **3 baar giveaway entry** le → refer count (`REF_TASKS_NEEDED`).
+
+### App (APK / Play Store)
+- Login screen: **👤 User** (Telegram se Login *ya* email + password), **📢 Publisher**, **🛠 Admin**.
+- *Telegram se Login*: app bot ka link kholta hai → user Start dabata hai → purana Telegram data (balance, entries, refer) app me. OTP nahi.
+- Naya account par **Refer / Invite code** field. Har app user ka apna 6-ank ka code + share link `/get?ref=CODE`.
+- **Publisher Panel**: Task / Ad / Sponsor request + admin se chat. Har request/message admin ko Telegram par bhi aata hai.
+- **Admin Panel** (app ke ⋮ menu me, sirf `APP_ADMIN_EMAILS` wale email ya Telegram login se ADMIN_ID): Tasks/Ads banao, edit, ON/OFF, delete; Publisher requests approve/reject + reply.
+- App users ke saare bot messages (winner code, withdraw status…) app ki 🔔 Notifications me aate hain.
+- Play Store ke liye: `/privacy`, `/terms`, `/delete-account` pages + app me *Settings → Account delete*.
+
+### Nayi / badli files
+`bot.py`, `site_app.py`, `static/index.html`, `static/get.html`, `static/privacy.html`, `static/terms.html`, `static/delete-account.html`, `static/icon-192.png`, `static/icon-512.png`, `static/icon-maskable-512.png`, `static/sw.js`
+
+---
+
+## 🚀 v6 — App Admin poora + Phone notifications
+
+### App ka Admin Panel (⋮ menu → 🛠 Admin Panel)
+| Tab | Kya kar sakte ho |
+|---|---|
+| 📊 Stats | Users, app users, entries, pending withdraw, kitne phone par notification ON |
+| 🎁 Giveaway | Naya giveaway LIVE (code, links, note, winner time, spins), latest entries, 🎲 random winner, redeem code daal kar **Declare** |
+| ⚡ Drops | Naya drop (codes, time `10m / 2h / 9:30 PM`, label, Fast/Lucky, spins), drop Cancel / End |
+| 💸 Withdraw | Pending / Paid / Rejected list, detail copy, **Paise bhej diye** / **Reject** (paisa wapas) |
+| 📢 Broadcast | Sab users ko message (Telegram DM + app notification), Notice set/clear, App download link |
+| ✅ Tasks | Tasks/Ads banao, edit, ON/OFF, delete |
+| 🤝 Publishers | Requests approve/reject + chat |
+
+Telegram ka admin panel bhi pehle jaisa chalta rehta hai — dono me se kahin se bhi kaam karo.
+
+### 📲 Phone notifications (free, bina Firebase)
+- App khulte hi "🔔 Notification chalu karo" card. Haan dabate hi phone par notification aane lagte hain (app band ho tab bhi).
+- Kab aata hai: Drop set hua, **Drop LIVE**, naya Giveaway, Broadcast/Notice, aur personal messages (winner code, withdraw status).
+- **Pehle app, phir Telegram:** Drop LIVE aur naye giveaway par app users ko turant notification, Telegram post `APP_HEADSTART_SEC` (default 20 sec) baad.
+- Keys apne aap banti hain aur MongoDB (`config` → `vapid`) me save hoti hain. Koi setup nahi.
+- APK banate waqt PWABuilder me **Notification delegation ON** rehna chahiye (default ON hota hai).
+
+### Chhote messages
+Winner DM, non-winner DM, Drop teaser aur Drop LIVE post ab chhote aur seedhe hain.
+
+### Nayi dependency
+`requirements.txt` me `cryptography` (push encryption ke liye) — Koyeb apne aap install karega.

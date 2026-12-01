@@ -23,22 +23,26 @@ Har POST me Telegram ka signed `initData` chahiye — bina Telegram ke koi data 
 Free tier ke liye: shared data cache, per-user cache, concurrency cap, rate limits.
 """
 
-import app_api
 import asyncio
 import base64
 import gzip
 import hashlib
 import hmac
+import html as htmllib
 import json
 import logging
 import math
+import os
 import re
+import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl
 
 from aiohttp import web
+from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 logger = logging.getLogger("asb-web")
 
@@ -200,6 +204,132 @@ class RateLimiter:
 def client_ip(request: web.Request) -> str:
     fwd = request.headers.get("X-Forwarded-For", "")
     return (fwd.split(",")[0].strip() if fwd else request.remote) or "unknown"
+
+
+
+# ---------------------------------------------------------------- app login (email + password)
+# App-only users ki ID Telegram ID ki range se bahut upar hoti hai, isliye kabhi takrati nahi.
+APP_UID_BASE = 100_000_000_000
+TOKEN_DAYS = 90
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$")
+_PBKDF_ROUNDS = 120_000
+
+
+def norm_email(v) -> str:
+    return str(v or "").strip().lower()[:254]
+
+
+def clean_name(v) -> str:
+    s = re.sub(r"[\x00-\x1f\x7f<>]", "", str(v or "")).strip()
+    return re.sub(r"\s+", " ", s)[:30]
+
+
+def hash_password(pw: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, _PBKDF_ROUNDS)
+    return "pbkdf2$" + salt.hex() + "$" + dk.hex()
+
+
+def check_password(pw: str, stored: str) -> bool:
+    try:
+        _, salt_hex, dk_hex = str(stored).split("$")
+        dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt_hex), _PBKDF_ROUNDS)
+        return hmac.compare_digest(dk.hex(), dk_hex)
+    except Exception:
+        return False
+
+
+def _b64(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def _unb64(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def make_token(secret: bytes, uid: int, name: str, admin: bool, role: str = "user") -> str:
+    days = 7 if admin else TOKEN_DAYS          # admin token chhota chalta hai
+    body = json.dumps({"u": uid, "n": name, "a": 1 if admin else 0, "r": "p" if role == "publisher" else "u",
+                       "e": int(time.time()) + days * 86400},
+                      separators=(",", ":")).encode()
+    payload = _b64(body)
+    return payload + "." + _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
+
+
+def verify_token(secret: bytes, token: str):
+    """Valid token ho to {id, first_name, is_admin}, warna None."""
+    try:
+        payload, sig = str(token).split(".", 1)
+        good = _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(sig, good):
+            return None
+        d = json.loads(_unb64(payload))
+        if int(d["e"]) < time.time():
+            return None
+        return {"id": int(d["u"]), "first_name": str(d.get("n") or ""), "is_admin": bool(d.get("a")),
+                "role": "publisher" if d.get("r") == "p" else "user"}
+    except Exception:
+        return None
+
+
+
+# ---------------------------------------------------------------- Web Push crypto (RFC 8291 aes128gcm + RFC 8292 VAPID)
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def _unb64u(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def webpush_new_keys() -> tuple:
+    """Naya VAPID key pair -> (private PEM text, public key base64url)."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    k = ec.generate_private_key(ec.SECP256R1())
+    pem = k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                          serialization.NoEncryption()).decode()
+    pub = k.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return pem, _b64u(pub)
+
+
+def load_vapid_private(pem: str):
+    from cryptography.hazmat.primitives import serialization
+    return serialization.load_pem_private_key(pem.encode(), password=None)
+
+
+def vapid_jwt(priv, aud: str, sub: str) -> str:
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    head = _b64u(json.dumps({"typ": "JWT", "alg": "ES256"}, separators=(",", ":")).encode())
+    body = _b64u(json.dumps({"aud": aud, "exp": int(time.time()) + 12 * 3600, "sub": sub}, separators=(",", ":")).encode())
+    signing = f"{head}.{body}".encode()
+    r, s = decode_dss_signature(priv.sign(signing, ec.ECDSA(hashes.SHA256())))
+    return f"{head}.{body}." + _b64u(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
+
+
+def _hkdf(salt: bytes, ikm: bytes, info: bytes, length: int) -> bytes:
+    prk = hmac.new(salt, ikm, hashlib.sha256).digest()
+    return hmac.new(prk, info + b"\x01", hashlib.sha256).digest()[:length]
+
+
+def webpush_encrypt(payload: bytes, p256dh_b64: str, auth_b64: str, _eph=None, _salt=None) -> bytes:
+    """Message ko browser ki key se encrypt karo (sirf wahi phone padh sakta hai)."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    ua_pub_bytes, auth = _unb64u(p256dh_b64), _unb64u(auth_b64)
+    ua_pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), ua_pub_bytes)
+    eph = _eph or ec.generate_private_key(ec.SECP256R1())
+    as_pub = eph.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    secret = eph.exchange(ec.ECDH(), ua_pub)
+    ikm = _hkdf(auth, secret, b"WebPush: info\x00" + ua_pub_bytes + as_pub, 32)
+    salt = _salt or secrets.token_bytes(16)
+    cek = _hkdf(salt, ikm, b"Content-Encoding: aes128gcm\x00", 16)
+    nonce = _hkdf(salt, ikm, b"Content-Encoding: nonce\x00", 12)
+    ct = AESGCM(cek).encrypt(nonce, payload + b"\x02", None)
+    return salt + (4096).to_bytes(4, "big") + bytes([len(as_pub)]) + as_pub + ct
 
 
 _COUNTS: dict = {}
@@ -609,6 +739,13 @@ def create_app(ctx: dict) -> web.Application:
     app["state_limiter"] = RateLimiter(300)
     app["uid_limiter"] = RateLimiter(90)
     app["claim_limiter"] = RateLimiter(30)
+    app["auth_limiter"] = RateLimiter(10)      # login/signup: ek IP se 10/min
+    app["login_email_limiter"] = RateLimiter(5)   # ek email par 5 galat/sahi try per minute
+    app["signup_day"] = {}                     # ip -> signup timestamps (24h)
+    app["auth_sem"] = asyncio.Semaphore(2)     # password hashing CPU kha leta hai (0.1 vCPU)
+    app["invite_limiter"] = RateLimiter(10)    # refer code lookup: ek user 10/min
+    refcode_cache: dict = {}
+    app_secret = hashlib.sha256(("asb-app|" + (os.getenv("APP_SECRET") or ctx["bot_token"])).encode()).digest()
     ctx.setdefault("hooks", {})["invalidate"] = lambda uid: app["me_cache"].pop(uid, None)
 
     html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
@@ -665,7 +802,7 @@ def create_app(ctx: dict) -> web.Application:
             headers={"Cache-Control": "no-store"},
         )
 
-    async def authed(request, limiter=None):
+    async def authed(request, limiter=None, allow_roles=("user",)):
         """(uid, tg_user, body, error_response)"""
         if not ctx["db"]:
             return None, None, None, jerr("starting", 503)
@@ -677,9 +814,14 @@ def create_app(ctx: dict) -> web.Application:
             return None, None, None, jerr("bad request", 400)
         if not isinstance(body, dict):
             return None, None, None, jerr("bad request", 400)
-        sess = str(body.get("session") or "")
-        tg_user = app_api.session_user(sess) if sess else verify_init_data(str(body.get("initData", "")), ctx["bot_token"])
+        tg_user = None
+        if body.get("token"):
+            tg_user = verify_token(app_secret, str(body.get("token")))
         if not tg_user:
+            tg_user = verify_init_data(str(body.get("initData", "")), ctx["bot_token"])
+        if not tg_user:
+            return None, None, None, jerr("unauthorized", 401)
+        if tg_user.get("role", "user") not in allow_roles:
             return None, None, None, jerr("unauthorized", 401)
         uid = int(tg_user["id"])
         if limiter and not limiter.allow(str(uid)):
@@ -750,6 +892,8 @@ def create_app(ctx: dict) -> web.Application:
         try:
             async with app["sem"]:
                 shared, me = await compute(uid, tg_user)
+                me["is_admin"] = await is_admin(uid)
+                me["app_user"] = uid >= APP_UID_BASE
         except Exception:
             logger.exception("api_app failed")
             return jerr("server error", 500)
@@ -790,6 +934,11 @@ def create_app(ctx: dict) -> web.Application:
                         payload[key] = await payload[key]
                 except Exception:
                     logger.exception("hook %s", name)
+        if uid >= APP_UID_BASE and ctx["db"]:
+            try:
+                await app_extras(uid, me, payload)
+            except Exception:
+                logger.exception("app_extras")
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -829,9 +978,21 @@ def create_app(ctx: dict) -> web.Application:
         return await action(request, "redeem", lambda uid, b: (uid, str(b.get("reward", ""))[:80]) if b.get("reward") else None)
 
     async def api_invite(request):
+        resolved = None
+        try:
+            b0 = await request.json()
+            tu = verify_token(app_secret, str((b0 or {}).get("token") or "")) if isinstance(b0, dict) else None
+            raw = re.sub(r"\D", "", str((b0 or {}).get("code", "")))[:15] if isinstance(b0, dict) else ""
+            if tu and len(raw) == 6 and ctx["db"] and ctx["db"].get("app_accounts") is not None \
+                    and app["invite_limiter"].allow(tu["id"]):
+                acc = await ctx["db"]["app_accounts"].find_one({"refcode": raw}, {"_id": 1})
+                if acc:
+                    resolved = str(acc["_id"])
+        except Exception:
+            resolved = None
         return await action(
             request, "invite",
-            lambda uid, b: (uid, str(b.get("code", ""))[:24], bool(b.get("preview"))) if b.get("code") else None,
+            lambda uid, b: (uid, (resolved or str(b.get("code", "")))[:24], bool(b.get("preview"))) if b.get("code") else None,
         )
 
     async def api_withdraw(request):
@@ -897,6 +1058,715 @@ def create_app(ctx: dict) -> web.Application:
     async def api_wdcheck(request):
         return await action(request, "wdcheck", lambda uid, b: (uid,))
 
+
+    # ------------------------------------------------ app login: signup / login
+    async def ensure_user_doc(uid: int, name: str, ref_by=None):
+        now = datetime.now(timezone.utc)
+        first = {"joined_at": now, "verified_at": now, "wrong_count": 0, "locked_until": None,
+                 "ref_count": 0, "bonus_tickets": 0, "streak": 0, "balance_p": 0,
+                 "earned_p": 0, "withdrawn_p": 0}
+        if ref_by:
+            first.update({"ref_by": ref_by, "ref_via": "signup", "ref_at": now})
+        await ctx["db"]["users"].update_one(
+            {"_id": uid},
+            {"$set": {"name": name, "last_seen": now, "nudge_n": 0, "junk": False, "app_user": True,
+                      "verified": True},
+             "$setOnInsert": first},
+            upsert=True,
+        )
+
+    async def new_refcode():
+        """6 akshar ka numeric refer code (Telegram ID se alag range: 100000-999999)."""
+        for _ in range(12):
+            code = str(secrets.randbelow(900000) + 100000)
+            if not await ctx["db"]["app_accounts"].find_one({"refcode": code}, {"_id": 1}):
+                return code
+        return None
+
+    async def get_refcode(uid: int) -> str:
+        accounts = ctx["db"]["app_accounts"]
+        acc = await accounts.find_one({"_id": uid}, {"refcode": 1})
+        if acc and acc.get("refcode"):
+            return acc["refcode"]
+        for _ in range(5):
+            code = await new_refcode()
+            if not code:
+                break
+            try:
+                await accounts.update_one({"_id": uid, "refcode": {"$exists": False}}, {"$set": {"refcode": code}})
+            except DuplicateKeyError:
+                continue
+            acc = await accounts.find_one({"_id": uid}, {"refcode": 1})
+            if acc and acc.get("refcode"):
+                return acc["refcode"]
+        return str(uid)
+
+    async def resolve_ref(code: str):
+        """App refer code (6 ank) ya Telegram ID -> referrer ki uid (valid + banned nahi), warna None."""
+        code = re.sub(r"\D", "", str(code or ""))[:15]
+        if not code:
+            return None
+        acc = await ctx["db"]["app_accounts"].find_one({"refcode": code}, {"_id": 1}) if len(code) == 6 else None
+        ref = int(acc["_id"]) if acc else int(code)
+        ru = await ctx["db"]["users"].find_one({"_id": ref}, {"banned": 1})
+        if not ru or ru.get("banned"):
+            return None
+        return ref
+
+    def auth_resp(uid: int, name: str, admin: bool, role: str = "user") -> web.Response:
+        return web.json_response(
+            {"ok": True, "token": make_token(app_secret, uid, name, admin, role), "uid": uid, "name": name,
+             "admin": admin, "role": role},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    def auth_ok(uid: int, name: str, email: str, role: str = "user") -> web.Response:
+        admin = role == "user" and email in (ctx.get("admin_emails") or set())
+        return auth_resp(uid, name, admin, role)
+
+    async def read_auth_body(request):
+        if not ctx["db"] or ctx["db"].get("app_accounts") is None:
+            return None, jerr("server start ho raha hai, thodi der baad try karein", 503)
+        if not app["auth_limiter"].allow(client_ip(request)):
+            return None, jerr("bahut zyada try — 1 minute ruk kar dobara karein", 429)
+        try:
+            body = await request.json()
+        except Exception:
+            return None, jerr("bad request", 400)
+        if not isinstance(body, dict):
+            return None, jerr("bad request", 400)
+        return body, None
+
+    async def api_signup(request):
+        body, err = await read_auth_body(request)
+        if err:
+            return err
+        email, pw = norm_email(body.get("email")), str(body.get("password") or "")
+        name, device = clean_name(body.get("name")), re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64]
+        if not EMAIL_RE.match(email):
+            return jerr("email sahi nahi hai", 400)
+        if len(pw) < 6 or len(pw) > 128:
+            return jerr("password kam se kam 6 akshar ka rakhein", 400)
+        role = "publisher" if str(body.get("role") or "") == "publisher" else "user"
+        company = clean_name(body.get("company")) if role == "publisher" else ""
+        if role == "publisher":
+            if len(company) < 2:
+                return jerr("company / brand ka naam likhein", 400)
+            name = name or company
+        if not name:
+            return jerr("apna naam likhein", 400)
+        ip, now = client_ip(request), time.time()
+        recent = [t for t in app["signup_day"].get(ip, []) if now - t < 86400]
+        if len(recent) >= 20:
+            return jerr("is network se aaj bahut account ban chuke hain, kal try karein", 429)
+        if len(app["signup_day"]) > 5000:
+            app["signup_day"].clear()
+        accounts = ctx["db"]["app_accounts"]
+        if await accounts.find_one({"email": email}, {"_id": 1}):
+            return jerr("is email se account pehle se hai — login karein", 409)
+        if device and await accounts.find_one({"device": device}, {"_id": 1}):
+            return jerr("is phone par account pehle se hai — login karein", 409)
+        ref_by = None
+        refcode_in = re.sub(r"\D", "", str(body.get("refcode") or ""))[:15]
+        if refcode_in and role == "user":
+            ref_by = await resolve_ref(refcode_in)
+            if not ref_by:
+                return jerr("refer code galat hai — sahi code daalein ya khali chhod dein", 400)
+        async with app["auth_sem"]:
+            pw_hash = await asyncio.get_running_loop().run_in_executor(None, hash_password, pw)
+        seq = await accounts.find_one_and_update(
+            {"_id": "seq"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
+        uid = APP_UID_BASE + int(seq["n"])
+        acc_doc = {"_id": uid, "email": email, "pw": pw_hash, "name": name,
+                   "device": device, "created": datetime.now(timezone.utc)}
+        acc_doc["role"] = role
+        if role == "publisher":
+            acc_doc["company"] = company
+        code = await new_refcode() if role == "user" else None
+        if code:
+            acc_doc["refcode"] = code
+        try:
+            await accounts.insert_one(dict(acc_doc))
+        except DuplicateKeyError:
+            if await accounts.find_one({"email": email}, {"_id": 1}):
+                return jerr("is email se account pehle se hai — login karein", 409)
+            acc_doc.pop("refcode", None)
+            if role == "user":
+                nc = await new_refcode()
+                if nc:
+                    acc_doc["refcode"] = nc
+            try:
+                await accounts.insert_one(dict(acc_doc))
+            except DuplicateKeyError:
+                return jerr("thodi der baad dobara try karein", 503)
+        recent.append(now)
+        app["signup_day"][ip] = recent
+        if role == "publisher":
+            return auth_ok(uid, name, email, role)
+        try:
+            await ensure_user_doc(uid, name, ref_by)
+        except Exception:
+            logger.exception("signup user doc")      # login par dobara ban jayega
+        try:
+            inbox = ctx["db"].get("inbox")
+            if inbox is not None:
+                need = int(ctx["public"].get("ref_tasks") or 0)
+                msg = "🎉 ASB Free Codes me swagat hai, %s! Roz Daily Bonus lo, Tasks karo aur Free Redeem Codes jeeto." % name
+                if ref_by and need:
+                    msg += "\n\n👥 Aapko dost ne bulaya hai. Uska refer pakka hone ke liye %d kaam karo (giveaway entry ya Task)." % need
+                await inbox.insert_one({"uid": uid, "text": msg, "at": datetime.now(timezone.utc)})
+        except Exception:
+            logger.exception("welcome inbox")
+        return auth_ok(uid, name, email, role)
+
+    async def api_login(request):
+        body, err = await read_auth_body(request)
+        if err:
+            return err
+        email, pw = norm_email(body.get("email")), str(body.get("password") or "")
+        if not email or not pw or len(pw) > 128:
+            return jerr("email aur password likhein", 400)
+        if not app["login_email_limiter"].allow(email):
+            return jerr("is email par bahut try — 1 minute ruk kar dobara karein", 429)
+        acc = await ctx["db"]["app_accounts"].find_one({"email": email})
+        async with app["auth_sem"]:
+            ok = await asyncio.get_running_loop().run_in_executor(
+                None, check_password, pw, (acc or {}).get("pw") or "pbkdf2$00$00")
+        if not acc or not ok:
+            return jerr("email ya password galat hai", 401)
+        have = acc.get("role") or "user"
+        want = "publisher" if str(body.get("role") or "") == "publisher" else "user"
+        if have != want:
+            return jerr("Ye Publisher account hai — Publisher login se aao" if have == "publisher"
+                        else "Ye User account hai — User login se aao", 403)
+        if have == "user":
+            try:
+                await ensure_user_doc(int(acc["_id"]), acc.get("name") or "")
+            except Exception:
+                logger.exception("login user doc")
+        return auth_ok(int(acc["_id"]), acc.get("name") or "", email, have)
+
+    # ------------------------------------------------ installable app files (PWA / APK)
+    static_dir = BASE_DIR / "static"
+    MANIFEST = json.dumps({
+        "id": "/", "name": "ASB Free Codes", "short_name": "ASB Free Codes", "start_url": "/?src=app", "scope": "/",
+        "display": "standalone", "orientation": "portrait", "lang": "hi",
+        "background_color": "#0b0f1f", "theme_color": "#0b0f1f",
+        "icons": [
+            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }, ensure_ascii=False).encode("utf-8")
+    SW_BYTES = (static_dir / "sw.js").read_bytes() if (static_dir / "sw.js").exists() else b""
+
+    async def manifest(_request):
+        return web.Response(body=MANIFEST, content_type="application/manifest+json",
+                            headers={"Cache-Control": "public, max-age=3600"})
+
+    async def service_worker(_request):
+        return web.Response(body=SW_BYTES, content_type="text/javascript",
+                            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+    async def icon_png(request):
+        name = request.match_info.get("name", "")
+        if name not in ("icon-192.png", "icon-512.png", "icon-maskable-512.png"):
+            return web.Response(status=404)
+        f = static_dir / name
+        if not f.exists():
+            return web.Response(status=404)
+        return web.Response(body=f.read_bytes(), content_type="image/png",
+                            headers={"Cache-Control": "public, max-age=2592000"})
+
+    async def assetlinks(_request):
+        # PWABuilder jo assetlinks.json deta hai uska content env ASSETLINKS_JSON me daalo (ya static/assetlinks.json)
+        raw = os.getenv("ASSETLINKS_JSON", "").strip()
+        if not raw and (static_dir / "assetlinks.json").exists():
+            raw = (static_dir / "assetlinks.json").read_text(encoding="utf-8")
+        return web.Response(text=raw or "[]", content_type="application/json",
+                            headers={"Cache-Control": "public, max-age=300"})
+
+
+    async def app_extras(uid: int, me: dict, payload: dict):
+        """App-only user ke liye: apna refer code/link, refer-progress, aur personal inbox (Notifications me)."""
+        db = ctx["db"]
+        code = refcode_cache.get(uid)
+        if not code:
+            code = await get_refcode(uid)
+            if len(refcode_cache) > 20000:
+                refcode_cache.clear()
+            refcode_cache[uid] = code
+        base = str(ctx["public"].get("app_url") or "").rstrip("/")
+        me["invite_code"] = code
+        me["ref_link"] = f"{base}/get?ref={code}"
+        payload["sponsors"] = []            # Telegram channel join app users ke liye nahi
+        need = int(ctx["public"].get("ref_tasks") or 0)
+        if need and me.get("has_referrer") and db.get("ad_done") is not None:
+            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1}) or {}
+            done = int(uu.get("entry_n") or 0)
+            if done < need:
+                done += int(await db["ad_done"].count_documents({"uid": uid}, limit=need))
+            if done < need:
+                me["ref_task"] = {"done": min(int(done), need), "need": need}
+        inbox = db.get("inbox")
+        if inbox is not None:
+            items = []
+            async for d in inbox.find({"uid": uid}).sort("at", -1).limit(20):
+                at = d.get("at")
+                items.append({"text": d.get("text", ""), "at": at.isoformat() if hasattr(at, "isoformat") else str(at)})
+            if items:
+                merged = list(payload.get("notices") or []) + items
+                payload["notices"] = sorted(merged, key=lambda n: str(n.get("at")), reverse=True)[:30]
+
+    app["_app_extras"] = app_extras      # tests ke liye
+
+    GET_HTML = (static_dir / "get.html").read_bytes() if (static_dir / "get.html").exists() else b"<h1>ASB Free Codes</h1>"
+
+    async def get_page(_request):
+        return web.Response(body=GET_HTML, content_type="text/html", charset="utf-8",
+                            headers={"Cache-Control": "no-cache"})
+
+    async def apk_file(_request):
+        f = static_dir / "ASB-FreeCodes.apk"
+        if not f.exists():
+            return web.Response(status=404, text="APK abhi upload nahi hua. Thodi der baad try karein.",
+                                content_type="text/plain", charset="utf-8")
+        return web.Response(body=f.read_bytes(), content_type="application/vnd.android.package-archive",
+                            headers={"Content-Disposition": 'attachment; filename="ASB-Free-Codes.apk"',
+                                     "Cache-Control": "no-cache"})
+
+
+    # ------------------------------------------------ admin check (server-side, token par bharosa nahi)
+    admin_cache: dict = {}
+
+    async def is_admin(uid: int) -> bool:
+        if uid < APP_UID_BASE:
+            return uid in (ctx.get("admin_uids") or set())
+        hit = admin_cache.get(uid)
+        if hit and hit[1] > time.time():
+            return hit[0]
+        acc = await ctx["db"]["app_accounts"].find_one({"_id": uid}, {"email": 1, "role": 1})
+        ok = bool(acc) and (acc.get("role") or "user") == "user" and acc.get("email") in (ctx.get("admin_emails") or set())
+        if len(admin_cache) > 5000:
+            admin_cache.clear()
+        admin_cache[uid] = (ok, time.time() + 60)
+        return ok
+
+    async def admin_authed(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"])
+        if err:
+            return None, None, err
+        if not await is_admin(uid):
+            return None, None, jerr("admin only", 403)
+        return uid, body, None
+
+    def iso(x):
+        return x.isoformat() if hasattr(x, "isoformat") else str(x or "")
+
+    def bump_live():
+        lv = ctx.get("live")
+        if isinstance(lv, dict):
+            lv["v"] = int(lv.get("v", 0)) + 1
+
+    async def notify_admin_tg(text: str):
+        fn = (ctx.get("hooks") or {}).get("notify_admin")
+        if fn:
+            try:
+                await fn(text)
+            except Exception:
+                logger.exception("notify_admin hook")
+
+    # ------------------------------------------------ Telegram se login (OTP nahi): bot confirm karta hai
+    app["tg_poll_limiter"] = RateLimiter(40)
+
+    async def api_tg_start(request):
+        if not ctx["db"] or ctx["db"].get("tg_logins") is None:
+            return jerr("server start ho raha hai, thodi der baad try karein", 503)
+        if not app["auth_limiter"].allow(client_ip(request)):
+            return jerr("bahut zyada try — 1 minute ruk kar dobara karein", 429)
+        token = secrets.token_urlsafe(18)
+        await ctx["db"]["tg_logins"].insert_one(
+            {"_id": token, "uid": None, "exp": datetime.now(timezone.utc) + timedelta(minutes=10)})
+        bot_user = ctx["public"].get("bot_username") or ""
+        return web.json_response({"ok": True, "token": token, "link": f"https://t.me/{bot_user}?start=login_{token}"},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_tg_poll(request):
+        if not ctx["db"] or ctx["db"].get("tg_logins") is None:
+            return jerr("server start ho raha hai", 503)
+        if not app["tg_poll_limiter"].allow(client_ip(request)):
+            return jerr("slow down", 429)
+        try:
+            body = await request.json()
+        except Exception:
+            return jerr("bad request", 400)
+        token = str((body or {}).get("token") or "") if isinstance(body, dict) else ""
+        if not re.fullmatch(r"[A-Za-z0-9_\-]{10,40}", token):
+            return jerr("bad request", 400)
+        coll = ctx["db"]["tg_logins"]
+        d = await coll.find_one({"_id": token})
+        if not d:
+            return jerr("expired", 404)
+        if d.get("uid") is None:
+            return web.json_response({"ok": True, "pending": True}, headers={"Cache-Control": "no-store"})
+        got = await coll.find_one_and_update({"_id": token, "used": {"$ne": True}}, {"$set": {"used": True}})
+        if not got:
+            return jerr("expired", 404)
+        uid = int(d["uid"])
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"name": 1, "banned": 1}) or {}
+        if u.get("banned"):
+            return jerr("account restricted", 403)
+        name = clean_name(u.get("name") or "") or "Friend"
+        return auth_resp(uid, name, uid in (ctx.get("admin_uids") or set()), "user")
+
+    # ------------------------------------------------ Publisher (sponsor / task / ad lagwane wale)
+    PUB_KINDS = ("task", "ad", "sponsor")
+    URL_OK = re.compile(r"^https?://[^\s<>\"']{4,300}$")
+    app["pub_limiter"] = RateLimiter(6)
+
+    def esc(v) -> str:
+        return htmllib.escape(str(v or ""), quote=False)
+
+    async def pub_authed(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"], allow_roles=("publisher",))
+        return uid, body, err
+
+    def req_view(d):
+        return {"id": str(d["_id"]), "kind": d.get("kind"), "title": d.get("title"), "desc": d.get("desc"),
+                "link": d.get("link"), "budget": d.get("budget"), "status": d.get("status", "new"),
+                "at": iso(d.get("created"))}
+
+    def msg_view(d):
+        return {"from": d.get("from"), "text": d.get("text"), "at": iso(d.get("at"))}
+
+    async def company_of(uid: int) -> str:
+        acc = await ctx["db"]["app_accounts"].find_one({"_id": uid}, {"company": 1, "name": 1, "email": 1}) or {}
+        return acc.get("company") or acc.get("name") or "Publisher"
+
+    async def api_pub_me(request):
+        uid, _b, err = await pub_authed(request)
+        if err:
+            return err
+        db = ctx["db"]
+        reqs = [req_view(d) async for d in db["pub_requests"].find({"pub": uid}).sort("created", -1).limit(30)]
+        msgs = [msg_view(d) async for d in db["pub_msgs"].find({"pub": uid}).sort("at", -1).limit(40)]
+        msgs.reverse()
+        return web.json_response({"ok": True, "company": await company_of(uid), "requests": reqs, "msgs": msgs,
+                                  "contact": {"telegram": "@asbhaibsr", "email": "arshadbulandshahr@gmail.com"}},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_pub_submit(request):
+        uid, body, err = await pub_authed(request)
+        if err:
+            return err
+        if not app["pub_limiter"].allow(str(uid)):
+            return jerr("thodi der baad try karein", 429)
+        kind = str(body.get("kind") or "")
+        title, desc = clean_name(body.get("title"))[:80], str(body.get("desc") or "").strip()[:800]
+        link = str(body.get("link") or "").strip()
+        budget, contact = str(body.get("budget") or "").strip()[:60], str(body.get("contact") or "").strip()[:80]
+        if kind not in PUB_KINDS:
+            return jerr("type chunein: Task / Ad / Sponsor", 400)
+        if len(title) < 3:
+            return jerr("title kam se kam 3 akshar ka likhein", 400)
+        if len(desc) < 10:
+            return jerr("description thoda detail me likhein (kam se kam 10 akshar)", 400)
+        if not URL_OK.match(link):
+            return jerr("sahi https link daalein", 400)
+        if body.get("accept") is not True:
+            return jerr("Content Policy accept karein", 400)
+        db = ctx["db"]
+        since = datetime.now(timezone.utc) - timedelta(hours=24)
+        if await db["pub_requests"].count_documents({"pub": uid, "created": {"$gte": since}}, limit=15) >= 15:
+            return jerr("aaj ke liye request limit poori ho gayi", 429)
+        rid = "r" + format(int(time.time() * 1000), "x")
+        await db["pub_requests"].insert_one({"_id": rid, "pub": uid, "kind": kind, "title": title, "desc": desc,
+                                             "link": link, "budget": budget, "contact": contact, "status": "new",
+                                             "created": datetime.now(timezone.utc)})
+        co = await company_of(uid)
+        await notify_admin_tg(
+            f"📢 <b>Naya Publisher Request</b>\n👤 {esc(co)}\n🧩 {esc(kind)}\n📝 {esc(title)}\n🔗 {esc(link)}\n"
+            f"💰 {esc(budget) or '-'}\n📞 {esc(contact) or '-'}\n\nApp → Admin Panel → Publishers me dekhein.")
+        return web.json_response({"ok": True, "id": rid}, headers={"Cache-Control": "no-store"})
+
+    async def api_pub_msg(request):
+        uid, body, err = await pub_authed(request)
+        if err:
+            return err
+        if not app["pub_limiter"].allow("m" + str(uid)):
+            return jerr("thodi der baad try karein", 429)
+        text = str(body.get("text") or "").strip()[:500]
+        if not text:
+            return jerr("message likhein", 400)
+        await ctx["db"]["pub_msgs"].insert_one({"pub": uid, "from": "pub", "text": text, "at": datetime.now(timezone.utc)})
+        await notify_admin_tg(f"💬 <b>Publisher message</b> — {esc(await company_of(uid))}\n\n{esc(text)}\n\nJawab: App → Admin Panel → Publishers.")
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ Admin panel (app ke andar)
+    def ad_view(d):
+        return {"id": str(d["_id"]), "title": d.get("title"), "desc": d.get("desc"), "code": d.get("code") or "",
+                "buttons": d.get("buttons") or [], "spins": int(d.get("spins") or 0),
+                "money_p": int(d.get("money_p") or 0), "limit": int(d.get("limit") or 0),
+                "done": int(d.get("done_count") or 0), "active": bool(d.get("active"))}
+
+    async def api_admin_ads(request):
+        uid, _b, err = await admin_authed(request)
+        if err:
+            return err
+        rows = [ad_view(d) async for d in ctx["db"]["ads"].find({}).sort("created_at", -1).limit(60)]
+        return web.json_response({"ok": True, "ads": rows}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_ad_save(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        title, desc = clean_name(body.get("title"))[:60], str(body.get("desc") or "").strip()[:800]
+        code = str(body.get("code") or "").strip()[:40] or None
+        if not title or not desc:
+            return jerr("title aur description zaroori hain", 400)
+        btns = []
+        for b in (body.get("buttons") or [])[:4]:
+            if isinstance(b, dict) and URL_OK.match(str(b.get("url") or "")):
+                btns.append({"label": clean_name(b.get("label"))[:20] or "Open", "url": str(b["url"])})
+        try:
+            spins = int(body.get("spins") or 0)
+            limit = int(body.get("limit") or 0)
+            money_p = int(round(float(body.get("money") or 0) * 100))
+        except (TypeError, ValueError):
+            return jerr("spins / limit / ₹ number me likhein", 400)
+        if not (0 <= spins <= 20 and 0 <= limit <= 100000 and 0 <= money_p <= 50000):
+            return jerr("spins 0-20, limit 0-100000, ₹ 0-500 ke beech rakhein", 400)
+        fields = {"title": title, "desc": desc, "code": code, "buttons": btns, "spins": spins,
+                  "money_p": money_p, "limit": limit}
+        ads_c = ctx["db"]["ads"]
+        aid = str(body.get("id") or "")[:24]
+        if aid:
+            await ads_c.update_one({"_id": aid}, {"$set": fields})
+        else:
+            aid = "a" + format(int(time.time() * 1000), "x")
+            await ads_c.insert_one({"_id": aid, "active": True, "done_count": 0,
+                                    "created_at": datetime.now(timezone.utc), **fields})
+        bump_live()
+        return web.json_response({"ok": True, "id": aid}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_ad_toggle(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        await ctx["db"]["ads"].update_one({"_id": str(body.get("id") or "")[:24]}, {"$set": {"active": bool(body.get("active"))}})
+        bump_live()
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_ad_delete(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        await ctx["db"]["ads"].delete_one({"_id": str(body.get("id") or "")[:24]})
+        bump_live()
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_pubs(request):
+        uid, _b, err = await admin_authed(request)
+        if err:
+            return err
+        db = ctx["db"]
+        names: dict = {}
+
+        async def nm(pid):
+            if pid not in names:
+                names[pid] = await company_of(pid)
+            return names[pid]
+        reqs = []
+        async for d in db["pub_requests"].find({}).sort("created", -1).limit(50):
+            v = req_view(d)
+            v.update(pub=d.get("pub"), company=await nm(d.get("pub")), contact=d.get("contact") or "")
+            reqs.append(v)
+        msgs = []
+        async for d in db["pub_msgs"].find({}).sort("at", -1).limit(60):
+            v = msg_view(d)
+            v.update(pub=d.get("pub"), company=await nm(d.get("pub")))
+            msgs.append(v)
+        return web.json_response({"ok": True, "requests": reqs, "msgs": msgs}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_pub_status(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        rid, status = str(body.get("id") or "")[:24], str(body.get("status") or "")
+        if status not in ("new", "approved", "live", "done", "rejected"):
+            return jerr("galat status", 400)
+        r = await ctx["db"]["pub_requests"].find_one({"_id": rid})
+        if not r:
+            return jerr("request nahi mili", 404)
+        await ctx["db"]["pub_requests"].update_one({"_id": rid}, {"$set": {"status": status}})
+        await ctx["db"]["pub_msgs"].insert_one({"pub": r["pub"], "from": "admin",
+                                                "text": f"Aapki request “{r.get('title')}” ka status: {status.upper()}",
+                                                "at": datetime.now(timezone.utc)})
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_pub_reply(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        try:
+            pid = int(body.get("pub"))
+        except (TypeError, ValueError):
+            return jerr("bad request", 400)
+        text = str(body.get("text") or "").strip()[:500]
+        if not text:
+            return jerr("message likhein", 400)
+        await ctx["db"]["pub_msgs"].insert_one({"pub": pid, "from": "admin", "text": text, "at": datetime.now(timezone.utc)})
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ account delete (Play Store ki zaroorat)
+    async def api_account_delete(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"], allow_roles=("user", "publisher"))
+        if err:
+            return err
+        if str(body.get("confirm") or "").strip().upper() != "DELETE":
+            return jerr("confirm me DELETE likhein", 400)
+        if uid < APP_UID_BASE:
+            return jerr("Telegram account ka data hatane ke liye support se contact karein: @asbhaibsr", 400)
+        db = ctx["db"]
+        await db["app_accounts"].delete_one({"_id": uid})
+        for col, flt in (("inbox", {"uid": uid}), ("pub_msgs", {"pub": uid})):
+            if db.get(col) is not None:
+                await db[col].delete_many(flt)
+        await db["users"].update_one({"_id": uid}, {"$set": {"name": "Deleted user", "banned": True,
+                                                              "deleted_at": datetime.now(timezone.utc)},
+                                                    "$unset": {"username": ""}})
+        refcode_cache.pop(uid, None)
+        admin_cache.pop(uid, None)
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ legal pages (Play Store)
+    LEGAL = {n: (static_dir / (n + ".html")).read_bytes() if (static_dir / (n + ".html")).exists() else b"<h1>Coming soon</h1>"
+             for n in ("privacy", "terms", "delete-account")}
+
+    def legal_handler(name):
+        async def h(_request):
+            return web.Response(body=LEGAL[name], content_type="text/html", charset="utf-8",
+                                headers={"Cache-Control": "public, max-age=600"})
+        return h
+
+
+    # ------------------------------------------------ 📲 Push notifications (Web Push, VAPID — bina kisi paid service)
+    push_state: dict = {"vapid": None}
+
+    async def vapid_keys():
+        """VAPID key pair: pehli baar bana kar DB (config) me save; baad me wahi use hoti hai."""
+        if push_state["vapid"]:
+            return push_state["vapid"]
+        cfgc = ctx["db"].get("config") if ctx["db"] else None
+        if cfgc is None:
+            return None
+        doc = await cfgc.find_one({"_id": "vapid"})
+        if not doc:
+            pem, pub = webpush_new_keys()
+            doc = {"_id": "vapid", "pem": pem, "pub": pub}
+            try:
+                await cfgc.insert_one(doc)
+            except DuplicateKeyError:
+                doc = await cfgc.find_one({"_id": "vapid"})
+        push_state["vapid"] = (load_vapid_private(doc["pem"]), doc["pub"])
+        return push_state["vapid"]
+
+    async def api_push_key(request):
+        keys = await vapid_keys()
+        if not keys:
+            return jerr("starting", 503)
+        return web.json_response({"ok": True, "key": keys[1]}, headers={"Cache-Control": "public, max-age=3600"})
+
+    async def api_push_sub(request):
+        uid, _tg, body, err = await authed(request, app["uid_limiter"], allow_roles=("user", "publisher"))
+        if err:
+            return err
+        sub = body.get("sub") if isinstance(body.get("sub"), dict) else {}
+        ep = str(sub.get("endpoint") or "")
+        keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
+        p256, auth = str(keys.get("p256dh") or ""), str(keys.get("auth") or "")
+        if not re.match(r"^https://[^\s]{10,700}$", ep) or not (60 <= len(p256) <= 120) or not (16 <= len(auth) <= 40):
+            return jerr("bad subscription", 400)
+        sid = hashlib.sha256(ep.encode()).hexdigest()[:32]
+        await ctx["db"]["push_subs"].update_one(
+            {"_id": sid}, {"$set": {"uid": uid, "ep": ep, "p256dh": p256, "auth": auth, "at": datetime.now(timezone.utc)}},
+            upsert=True)
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    push_http: dict = {"session": None}
+
+    async def push_send(title: str, body: str, url: str = "/", uids=None) -> dict:
+        """Sabko (uids=None) ya kuch users ko push bhejo. Expired subscription apne aap hat jati hai."""
+        out = {"sent": 0, "gone": 0, "fail": 0}
+        db = ctx["db"]
+        if not db or db.get("push_subs") is None:
+            return out
+        keys = await vapid_keys()
+        if not keys:
+            return out
+        priv, pub = keys
+        flt = {} if uids is None else {"uid": {"$in": [int(u) for u in uids]}}
+        payload = json.dumps({"title": title[:80], "body": body[:180], "url": url or "/"}, ensure_ascii=False).encode()
+        try:
+            import aiohttp as _aiohttp
+        except Exception:
+            return out
+        if push_http["session"] is None or push_http["session"].closed:
+            push_http["session"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=15))
+        sess = push_http["session"]
+        sem = asyncio.Semaphore(20)
+        jwt_cache: dict = {}
+
+        async def one(d):
+            async with sem:
+                try:
+                    aud = re.match(r"^(https://[^/]+)", d["ep"]).group(1)
+                    if aud not in jwt_cache:
+                        jwt_cache[aud] = vapid_jwt(priv, aud, "mailto:arshadbulandshahr@gmail.com")
+                    data = webpush_encrypt(payload, d["p256dh"], d["auth"])
+                    async with sess.post(d["ep"], data=data, headers={
+                        "Content-Encoding": "aes128gcm", "TTL": "86400", "Urgency": "high",
+                        "Content-Type": "application/octet-stream",
+                        "Authorization": f"vapid t={jwt_cache[aud]}, k={pub}"}) as r:
+                        if r.status in (200, 201, 202):
+                            out["sent"] += 1
+                        elif r.status in (404, 410):
+                            out["gone"] += 1
+                            await db["push_subs"].delete_one({"_id": d["_id"]})
+                        else:
+                            out["fail"] += 1
+                except Exception:
+                    out["fail"] += 1
+
+        batch = []
+        async for d in db["push_subs"].find(flt):
+            batch.append(one(d))
+            if len(batch) >= 200:
+                await asyncio.gather(*batch)
+                batch = []
+        if batch:
+            await asyncio.gather(*batch)
+        return out
+
+    ctx["push"] = push_send
+
+    # ------------------------------------------------ app admin: Giveaway / Drops / Withdraw / Broadcast (bot.py ke functions)
+    async def api_admin_op(request):
+        uid, body, err = await admin_authed(request)
+        if err:
+            return err
+        op = str(body.get("op") or "")
+        fn = (ctx.get("admin_api") or {}).get(op)
+        if not fn:
+            return jerr("unknown op", 400)
+        name = clean_name((await ctx["db"]["users"].find_one({"_id": uid}, {"name": 1}) or {}).get("name")) or "Admin"
+        try:
+            res = await fn({"uid": uid, "name": name}, body.get("args") if isinstance(body.get("args"), dict) else {})
+        except Exception:
+            logger.exception("admin op %s", op)
+            return jerr("server error", 500)
+        return web.json_response(res, status=200 if res.get("ok") else 400, headers={"Cache-Control": "no-store"})
+
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -925,7 +1795,33 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/lvclaim", api_lvclaim)
     app.router.add_post("/api/mis/share", api_mis_share)
     app.router.add_post("/api/mis/claim", api_mis_claim)
-    app_api.setup(app, ctx)
+    app.router.add_post("/api/auth/signup", api_signup)
+    app.router.add_post("/api/auth/login", api_login)
+    app.router.add_get("/manifest.webmanifest", manifest)
+    app.router.add_get("/get", get_page)
+    app.router.add_post("/api/auth/tg/start", api_tg_start)
+    app.router.add_post("/api/auth/tg/poll", api_tg_poll)
+    app.router.add_post("/api/pub/me", api_pub_me)
+    app.router.add_post("/api/pub/submit", api_pub_submit)
+    app.router.add_post("/api/pub/msg", api_pub_msg)
+    app.router.add_post("/api/admin/ads", api_admin_ads)
+    app.router.add_post("/api/admin/ad_save", api_admin_ad_save)
+    app.router.add_post("/api/admin/ad_toggle", api_admin_ad_toggle)
+    app.router.add_post("/api/admin/ad_delete", api_admin_ad_delete)
+    app.router.add_post("/api/admin/pubs", api_admin_pubs)
+    app.router.add_post("/api/admin/pub_status", api_admin_pub_status)
+    app.router.add_post("/api/admin/pub_reply", api_admin_pub_reply)
+    app.router.add_post("/api/account/delete", api_account_delete)
+    app.router.add_post("/api/push/key", api_push_key)
+    app.router.add_post("/api/push/sub", api_push_sub)
+    app.router.add_post("/api/admin/op", api_admin_op)
+    app.router.add_get("/privacy", legal_handler("privacy"))
+    app.router.add_get("/terms", legal_handler("terms"))
+    app.router.add_get("/delete-account", legal_handler("delete-account"))
+    app.router.add_get("/ASB-FreeCodes.apk", apk_file)
+    app.router.add_get("/sw.js", service_worker)
+    app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
+    app.router.add_get("/.well-known/assetlinks.json", assetlinks)
     return app
 
 
