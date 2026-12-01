@@ -1,0 +1,8 @@
+{
+  "appId": "com.asbfreecodes.app",
+  "appName": "ASB Free Codes",
+  "webDir": "www",
+  "server": { "url": "YOUR_APP_URL", "cleartext": false, "allowNavigation": ["*.koyeb.app", "*.mistral.run", "t.me"] },
+  "android": { "appendUserAgent": "ASBApp", "backgroundColor": "#0b0f1f" },
+  "plugins": { "SplashScreen": { "launchShowDuration": 1800, "backgroundColor": "#0b0f1f", "showSpinner": false } }
+}
