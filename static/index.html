@@ -462,6 +462,83 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 .catbar button i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.25);font-size:.7rem;display:grid;place-items:center}
 .ad .ptsbig{font-size:1.05rem;font-weight:800;color:var(--gold)}
 .lvround{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:.66rem;font-weight:800;background:rgba(124,92,255,.3);color:#e3dcff;vertical-align:middle}
+
+/* ===== v15 login: ek screen, slideshow + sheet ===== */
+#auth{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+  background:radial-gradient(120% 60% at 50% 0%,rgba(124,92,255,.28),transparent 60%),#0b0f1f;padding-top:var(--top)}
+#auth[hidden]{display:none}
+#auth svg{width:22px;height:22px;flex:none}
+.au-top{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 4px;flex:none}
+#auth .alogo2{width:auto;height:38px;max-width:none;margin:0;filter:none}
+.au-help{font-size:.85rem;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+.au-hero{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:8px 20px 14px}
+.au-vp{overflow:hidden;touch-action:pan-y}
+.au-track{display:flex;transition:transform .5s cubic-bezier(.22,.8,.2,1)}
+.au-slide{flex:0 0 100%;margin:0}
+.au-slide img{display:block;width:100%;aspect-ratio:16/9;max-height:32dvh;object-fit:cover;border-radius:24px;pointer-events:none;-webkit-user-drag:none;background:#1a1640}
+.au-slide figcaption{padding:16px 2px 0}
+.au-slide h2{font-size:1.5rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.au-slide p{color:var(--muted);font-size:.95rem;margin-top:6px}
+.au-ctl{display:flex;align-items:center;gap:8px;margin-top:16px}
+.au-prog{flex:1;display:flex;gap:6px}
+.au-prog i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
+.au-prog i b{display:block;height:100%;width:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
+.au-prog i.done b{transform:scaleX(1)}
+.au-prog i.on b{animation:auFill var(--au-t,5s) linear forwards}
+.au-prog.paused i.on b{animation:none;transform:scaleX(1)}
+@keyframes auFill{to{transform:scaleX(1)}}
+.au-arrow{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);flex:none}
+.au-arrow:active{background:rgba(255,255,255,.12)}
+.au-sheet{flex:none;background:#14122f;border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,.08);
+  padding:22px 20px calc(14px + var(--bot));box-shadow:0 -18px 40px rgba(0,0,0,.35)}
+.au-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border-radius:16px;font-size:1rem;font-weight:600}
+.au-btn.tg{background:#2aabee;color:#fff;box-shadow:0 8px 22px rgba(42,171,238,.28)}
+.au-btn.em{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text)}
+.au-btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2a1600;font-weight:700}
+.au-btn[disabled]{opacity:.6}
+.au-btn.sq{width:54px;flex:none}
+.au-hint{text-align:center;color:var(--muted);font-size:.78rem;margin:8px 0 0}
+#auEmailGo{margin-top:12px}
+.au-tgopen{margin-top:10px!important}
+.au-tgopen{display:block;text-align:center;color:#7cc8ff;font-size:.85rem;font-weight:600;text-decoration:none}
+.au-chip{display:block;width:max-content;margin:0 auto 14px;padding:6px 14px;border-radius:999px;background:rgba(124,92,255,.18);color:#d9d0ff;font-size:.82rem;font-weight:600}
+#auth .authErr{text-align:center;font-size:.85rem;min-height:1.3em;margin:8px 0 0}
+.au-fine{text-align:center;color:var(--muted);font-size:.74rem;line-height:1.5;margin-top:4px}
+.au-fine a{color:var(--text)}
+#auth #auRole{display:flex;justify-content:center;gap:6px;margin:10px 0 0;background:none;padding:0}
+#auth #auRole button{font-size:.82rem;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:10px;background:none;opacity:1;text-decoration:underline;text-decoration-color:rgba(179,187,227,.35);text-underline-offset:3px}
+#auth #auRole button.on{display:none}
+#auth.form .au-hero{display:none}
+#auth.form .au-sheet{flex:1;display:flex;flex-direction:column;margin-top:10px}
+#auForm{display:flex;flex-direction:column;flex:1}
+#auForm[hidden]{display:none}
+.au-fhead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.au-fhead h2{flex:1;font-size:1.3rem;font-weight:700;letter-spacing:-.01em}
+.au-stepn{font-size:.8rem;font-weight:600;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.au-seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:18px}
+.au-seg button{height:40px;border-radius:10px;font-size:.9rem;font-weight:600;color:var(--muted)}
+.au-seg button.on{background:#2a2559;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.au-steps{overflow:hidden;margin:0 -4px}
+.au-strack{display:flex;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
+.au-step{flex:0 0 100%;padding:0 4px}
+.au-f{display:block;margin-bottom:14px}
+.au-f[hidden]{display:none}
+.au-f>span:first-child{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:0 0 6px 2px}
+.au-f em{font-style:normal;font-weight:500;opacity:.75}
+.au-inp{width:100%;height:52px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:1rem;outline:none;user-select:text;-webkit-user-select:text}
+.au-inp:focus{border-color:var(--vio);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.au-inp::placeholder{color:rgba(179,187,227,.5)}
+.au-pw{position:relative;display:block}
+.au-pw .au-inp{padding-right:52px}
+.au-pw button{position:absolute;right:4px;top:4px;width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.au-pw button.on{color:var(--gold)}
+.au-note{display:flex;gap:10px;align-items:flex-start;font-size:.8rem;color:var(--muted);line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2)}
+.au-note svg{width:18px!important;height:18px!important;color:var(--ok);margin-top:1px}
+.au-note b{color:var(--text);font-weight:600}
+.au-go{display:flex;gap:10px;margin-top:18px}
+#auth button:focus-visible,#auth a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-height:640px){ .au-slide img{max-height:26dvh} .au-slide h2{font-size:1.25rem} .au-slide figcaption{padding-top:10px} .au-ctl{margin-top:10px} .au-sheet{padding-top:18px} .au-btn{height:50px} }
+@media (prefers-reduced-motion:reduce){ .au-track,.au-strack{transition:none} .au-prog i.on b{animation:none;transform:scaleX(1)} }
 </style>
 </head>
 <body>
@@ -477,31 +554,59 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
   </div>
 </div>
 
-<div id="auth" class="gate" hidden>
-  <div class="card">
-    <img class="bimg" src="/brand/login_banner.webp" alt="" onerror="this.remove()">
+<div id="auth" hidden>
+  <div class="au-top">
     <img class="alogo2" src="/brand/logo.webp" alt="ASB Rewards">
-    <p class="autitle">Free redeem codes, roz free spin aur points 🎁</p>
-    <div class="seg" id="auRole">
-      <button type="button" data-r="user" class="on">👤 User</button>
-      <button type="button" data-r="publisher">📢 Publisher</button>
-      <button type="button" data-r="admin">🛠 Admin</button>
-    </div>
-    <p class="mut" id="auSub" style="margin-bottom:10px"></p>
-    <button id="auTg" class="btn vio" type="button">✈️ Telegram se Login</button>
-    <a id="auTgOpen" class="tglink" href="#" target="_blank" rel="noopener" hidden>✈️ Telegram kholo → Start dabao</a>
-    <div class="or" id="auOr">— ya —</div>
-    <input id="auName" class="inp" type="text" placeholder="Aapka naam" maxlength="30" autocomplete="name" hidden>
-    <input id="auCompany" class="inp" type="text" placeholder="Company / Brand ka naam" maxlength="30" autocomplete="organization" hidden>
-    <input id="auRef" class="inp" type="text" inputmode="numeric" placeholder="Refer code (agar dost ne diya)" maxlength="15" autocomplete="off" hidden>
-    <input id="auEmail" class="inp" type="email" placeholder="Email" autocomplete="email" inputmode="email">
-    <input id="auPass" class="inp" type="password" placeholder="Password (6+ akshar)" autocomplete="current-password" maxlength="128">
-    <div id="authErr" class="authErr" role="alert"></div>
-    <button id="auGo" class="btn gold mt" type="button">Login</button>
-    <button id="auSwitch" class="btn mt" type="button">Naya account banao</button>
-    <p class="small trust" id="auNote">🔒 <b>Koi OTP nahi, koi verification nahi.</b><br>Asli email dena zaroori nahi — koi bhi email likho jo aapko yaad rahe (jaise <b>rahul123@gmail.com</b>). Bas <b>email + password yaad rakhna</b>, bhoolne par account wapas nahi milega.<br>✈️ Sabse aasan: <b>Telegram se Login</b> — password ki zaroorat hi nahi, purana balance bhi aa jayega.</p>
-    <p class="small mut" style="margin-top:12px"><a href="/privacy" target="_blank" style="color:inherit">Privacy</a> · <a href="/terms" target="_blank" style="color:inherit">Terms</a> · 18+</p>
+    <button type="button" class="au-help" id="auHelp">Madad</button>
   </div>
+  <section class="au-hero" id="auHero" aria-roledescription="slideshow" aria-label="ASB Rewards me kya milta hai">
+    <div class="au-vp" id="auVp"><div class="au-track" id="auTrack"><figure class="au-slide"><img src="/brand/login_banner.webp" alt="" draggable="false" fetchpriority="high"><figcaption><h2>Roz ek free spin</h2><p>Har din spin ghumao aur points jodo.</p></figcaption></figure><figure class="au-slide"><img src="/brand/earn_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Chhote kaam, extra points</h2><p>Ad dekho, task karo, dost bulao.</p></figcaption></figure><figure class="au-slide"><img src="/brand/video_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Apni gameplay video bhejo</h2><p>Approve hone par points milte hain.</p></figcaption></figure><figure class="au-slide"><img src="/brand/withdraw_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Points se seedha UPI</h2><p>100 points = ₹1. Jama karo aur nikalo.</p></figcaption></figure></div></div>
+    <div class="au-ctl">
+      <div class="au-prog" id="auProg"></div>
+      <button type="button" class="au-arrow" id="auPrev" aria-label="Pichhli slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/></svg></button>
+      <button type="button" class="au-arrow" id="auNext" aria-label="Agli slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m9.5 6 6 6-6 6"/></svg></button>
+    </div>
+  </section>
+  <section class="au-sheet" id="auSheet">
+    <div class="au-view" id="auStart">
+      <p class="au-chip" id="auSub" hidden></p>
+      <button id="auTg" class="au-btn tg" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.2 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5zM9.3 14.4l8.6-7.7c.4-.3-.1-.5-.6-.2L6.8 13.2"/></svg><span>Telegram se continue karo</span></button>
+      <p class="au-hint" id="auOr">Bot wala purana balance bhi saath aa jayega</p>
+      <a id="auTgOpen" class="au-tgopen" href="#" target="_blank" rel="noopener" hidden>Telegram nahi khula? Yahan dabao</a>
+      <button id="auEmailGo" class="au-btn em" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6"/></svg><span>Email se continue karo</span></button>
+      <div id="authErr" class="authErr" role="alert"></div>
+      <p class="au-fine">Aage badhne par aap <a href="/terms" target="_blank">Terms</a> aur <a href="/privacy" target="_blank">Privacy Policy</a> maante ho. Sirf 18+.</p>
+      <div class="au-roles" id="auRole">
+        <button type="button" data-r="user" class="on">User login</button>
+        <button type="button" data-r="publisher">Publisher login</button>
+        <button type="button" data-r="admin">Admin</button>
+      </div>
+    </div>
+    <div class="au-view" id="auForm" hidden>
+      <div class="au-fhead">
+        <button type="button" class="au-arrow" id="auBack" aria-label="Wapas"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/></svg></button>
+        <h2 id="auTitle">Email se login</h2>
+        <span class="au-stepn" id="auStepN" hidden>1/2</span>
+      </div>
+      <div class="au-seg" id="auSeg" role="tablist">
+        <button type="button" data-m="login" class="on" role="tab">Login</button>
+        <button type="button" data-m="signup" id="auSwitch" role="tab">Naya account</button>
+      </div>
+      <div class="au-steps"><div class="au-strack" id="auSTrack">
+        <div class="au-step" id="auStep1">
+          <label class="au-f" id="auNameF" hidden><span>Aapka naam</span><input id="auName" class="au-inp" type="text" placeholder="Jaise Rahul" maxlength="30" autocomplete="name"></label>
+          <label class="au-f" id="auCompanyF" hidden><span>Company / Brand ka naam</span><input id="auCompany" class="au-inp" type="text" placeholder="Jaise Acme Ads" maxlength="30" autocomplete="organization"></label>
+          <label class="au-f"><span>Email</span><input id="auEmail" class="au-inp" type="email" placeholder="rahul123@gmail.com" autocomplete="email" inputmode="email"></label>
+          <label class="au-f" id="auPassF"><span id="auPassL">Password</span><span class="au-pw"><input id="auPass" class="au-inp" type="password" placeholder="Kam se kam 6 akshar" autocomplete="current-password" maxlength="128"><button type="button" id="auEye" aria-label="Password dikhao"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></span></label>
+        </div>
+        <div class="au-step" id="auStep2">
+          <label class="au-f" id="auRefF"><span>Refer code <em>(optional)</em></span><input id="auRef" class="au-inp" type="text" inputmode="numeric" placeholder="Dost ne diya ho to likho" maxlength="15" autocomplete="off"></label>
+        </div>
+      </div></div>
+      <p class="au-note" id="auNote"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6.5 10.5h11v9h-11zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span><b>Koi OTP nahi.</b> Koi bhi email chalega — bas email aur password yaad rakhna.</span></p>
+      <div class="au-go"><button id="auStepBack" class="au-btn em sq" type="button" aria-label="Pichhla step" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/></svg></button><button id="auGo" class="au-btn gold" type="button">Login</button></div>
+    </div>
+  </section>
 </div>
 
 <div id="panel" hidden>
@@ -2272,60 +2377,133 @@ function postJson(path,body){
     .then(function(r){return r.json().catch(function(){return {ok:false,error:"Server se jawab nahi aaya"};});});
 }
 function showAuth(){
-  $("#app").hidden=true; $("#panel").hidden=true; $("#auth").hidden=false;
+  $("#app").hidden=true; $("#panel").hidden=true; var A=$("#auth"); A.hidden=false;
   try{ var rc=localStorage.getItem("asb_ref"), mq=/[?&]ref=(\d{4,15})/.exec(location.search); if(mq) rc=mq[1]; if(rc) $("#auRef").value=rc; }catch(e){}
-  try{ var _cd=$("#auth .card"), _rl=$("#auRole"), _lg=_cd.querySelector("p.small.mut:last-child"); if(_rl&&_lg) _cd.insertBefore(_rl,_lg); }catch(e){}
-  var role="user", mode="login", go=$("#auGo"), sw=$("#auSwitch"), err=$("#authErr"), tgb=$("#auTg"), tgo=$("#auTgOpen");
+  var role="user", mode="login", step=1, view="start";
+  var go=$("#auGo"), err=$("#authErr"), tgb=$("#auTg"), tgo=$("#auTgOpen"), sb=$("#auStepBack");
+  var reduce=false; try{ reduce=matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+
+  /* ---- slideshow: swipe + ‹ › + story bars, khud chalta hai */
+  var tr=$("#auTrack"), n=tr.children.length, cur=0, tm=0, DUR=5000, prog=$("#auProg");
+  for(var k=0;k<n;k++){ (function(k){ var i=document.createElement("i"); i.appendChild(document.createElement("b")); i.addEventListener("click",function(){ show(k,true); }); prog.appendChild(i); })(k); }
+  prog.style.setProperty("--au-t",DUR+"ms");
+  function show(k,user){
+    cur=(k+n)%n; tr.style.transform="translateX("+(-cur*100)+"%)";
+    [].forEach.call(prog.children,function(x,j){ x.className=j<cur?"done":(j===cur?"":""); });
+    var on=prog.children[cur]; void on.offsetWidth; on.className="on";
+    tr.parentNode.setAttribute("aria-label",(cur+1)+" / "+n);
+    clearTimeout(tm); if(reduce){ prog.classList.add("paused"); return; }
+    tm=setTimeout(function(){ if(!A.hidden&&view==="start") show(cur+1); }, user?DUR+3000:DUR);
+    if(user){ prog.classList.add("paused"); setTimeout(function(){ prog.classList.remove("paused"); var o=prog.children[cur]; o.className=""; void o.offsetWidth; o.className="on"; },3000); }
+  }
+  $("#auPrev").addEventListener("click",function(){ haptic(); show(cur-1,true); });
+  $("#auNext").addEventListener("click",function(){ haptic(); show(cur+1,true); });
+  (function(){ var vp=$("#auVp"), x0=null, y0=0;
+    vp.addEventListener("touchstart",function(e){ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+    vp.addEventListener("touchend",function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
+      if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)) show(cur+(dx<0?1:-1),true); },{passive:true});
+  })();
+  show(0);
+
+  /* ---- views */
+  function setErr(t,soft){ err.textContent=t||""; err.style.color=soft?"var(--muted)":""; }
+  function openView(v,push){
+    view=v; A.classList.toggle("form",v==="form"); $("#auStart").hidden=v!=="start"; $("#auForm").hidden=v!=="form";
+    var host=v==="form"?$("#auForm"):$("#auStart"), ref=v==="form"?$("#auNote"):$("#auStart .au-fine"); host.insertBefore(err,ref); setErr("");
+    if(v==="form"&&push){ try{ history.pushState({au:1},""); }catch(e){} }
+    if(v==="start") show(cur);
+    paint();
+  }
+  window.addEventListener("popstate",function(){
+    if(A.hidden||view!=="form") return;
+    if(mode==="signup"&&step===2){ setStep(1); try{ history.pushState({au:1},""); }catch(e){} return; }
+    back();
+  });
+  function back(){
+    if(role==="publisher") role="user";
+    openView("start");
+  }
+  function setStep(k){ step=k; $("#auSTrack").style.transform="translateX("+(k===2?"-100%":"0")+")"; paint();
+    setTimeout(function(){ var f=k===2?$("#auPass"):($("#auNameF").hidden?($("#auCompanyF").hidden?$("#auEmail"):$("#auCompany")):$("#auName")); try{ f.focus({preventScroll:true}); }catch(e){} },420); }
   function paint(){
     var pub=role==="publisher", adm=role==="admin"; if(adm) mode="login"; var su=mode==="signup";
-    document.querySelectorAll("#auRole button").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-r")===role); });
-    $("#auName").hidden=!(su&&!pub); $("#auCompany").hidden=!(su&&pub); $("#auRef").hidden=pub||adm;
-    $("#auRef").placeholder=su?"Refer code (agar dost ne diya)":"Invite code (naye user — agar hai)";
-    tgb.hidden=pub; $("#auOr").hidden=pub; tgo.hidden=true; tgb.disabled=false; sw.hidden=adm; $("#auNote").hidden=pub||adm;
-    go.textContent=su?"Account banao":"Login"; sw.textContent=su?"Pehle se account hai? Login":(pub?"Naya Publisher account":"Naya account banao");
+    if(!su) step=1;
+    [].forEach.call(document.querySelectorAll("#auRole button"),function(x){ x.classList.toggle("on",x.getAttribute("data-r")===role); });
+    [].forEach.call(document.querySelectorAll("#auSeg button"),function(x){ x.classList.toggle("on",x.getAttribute("data-m")===mode); });
+    $("#auSub").hidden=!adm; $("#auSub").textContent=adm?"Admin login — seedha Admin Panel khulega":"";
+    $("#auSeg").hidden=adm;
+    $("#auNameF").hidden=!(su&&!pub); $("#auCompanyF").hidden=!(su&&pub);
+    /* signup: step 1 = naam + email, step 2 = password (+ refer code) */
+    var s1=$("#auStep1"), s2=$("#auStep2"), pf=$("#auPassF");
+    if(su){ if(pf.parentNode!==s2) s2.insertBefore(pf,s2.firstChild); } else if(pf.parentNode!==s1) s1.appendChild(pf);
+    $("#auRefF").hidden=pub||adm||!su;
+    if(!su) $("#auSTrack").style.transform="translateX(0)";
+    $("#auPassL").textContent=su?"Password banao":"Password";
     $("#auPass").setAttribute("autocomplete",su?"new-password":"current-password");
-    $("#auSub").textContent=pub?"📢 Publisher Login — apna Task / Ad / Sponsor lagwao":(adm?"🛠 Admin Login — sirf owner ke liye, seedha Admin Panel khulega":"Apna free account kholo — 1 minute ka kaam");
-    err.textContent=""; err.style.color="";
+    $("#auTitle").textContent=adm?"Admin login":(pub?(su?"Publisher account":"Publisher login"):(su?"Naya account":"Email se login"));
+    $("#auStepN").hidden=!su; $("#auStepN").textContent=step+"/2";
+    sb.hidden=!(su&&step===2);
+    go.textContent=su?(step===1?"Aage":"Account banao"):"Login";
+    $("#auNote").hidden=pub||adm||(su&&step===2);
+    tgb.hidden=pub; $("#auOr").hidden=pub||adm; if(view==="start"){ tgo.hidden=true; tgb.disabled=false; }
   }
-  document.querySelectorAll("#auRole button").forEach(function(x){ x.addEventListener("click",function(){ role=x.getAttribute("data-r"); if(role==="publisher") mode="login"; paint(); }); });
-  sw.addEventListener("click",function(){ mode=mode==="login"?"signup":"login"; paint(); });
-  $("#auPass").addEventListener("keydown",function(e){ if(e.key==="Enter") go.click(); });
+  [].forEach.call(document.querySelectorAll("#auRole button"),function(x){ x.addEventListener("click",function(){
+    haptic(); role=x.getAttribute("data-r"); mode="login"; step=1;
+    if(role==="publisher") openView("form",true); else { if(view!=="start") openView("start"); else paint(); }
+  }); });
+  [].forEach.call(document.querySelectorAll("#auSeg button"),function(x){ x.addEventListener("click",function(){ mode=x.getAttribute("data-m"); step=1; setErr(""); paint(); }); });
+  $("#auEmailGo").addEventListener("click",function(){ haptic(); mode="login"; step=1; openView("form",true); setTimeout(function(){ try{ $("#auEmail").focus({preventScroll:true}); }catch(e){} },60); });
+  $("#auBack").addEventListener("click",function(){ haptic(); if(mode==="signup"&&step===2){ setStep(1); return; } try{ if(history.state&&history.state.au){ history.back(); return; } }catch(e){} back(); });
+  sb.addEventListener("click",function(){ haptic(); setStep(1); });
+  $("#auEye").addEventListener("click",function(){ var p=$("#auPass"), sh=p.type==="password"; p.type=sh?"text":"password"; this.classList.toggle("on",sh); this.setAttribute("aria-label",sh?"Password chhupao":"Password dikhao"); });
+  $("#auHelp").addEventListener("click",function(){ openLink((typeof cfg!=="undefined"&&cfg.support_link)||"https://t.me/asbhaibsr"); });
+  ["#auName","#auCompany","#auEmail","#auPass","#auRef"].forEach(function(q){ $(q).addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); go.click(); } }); });
+  function okEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
   go.addEventListener("click",function(){
-    err.style.color=""; err.textContent="";
-    var body={email:$("#auEmail").value,password:$("#auPass").value,device:devId(),role:role==="publisher"?"publisher":"user"};
-    if(mode==="signup"){ if(role==="publisher") body.company=$("#auCompany").value; else { body.name=$("#auName").value; body.refcode=$("#auRef").value; } }
-    go.disabled=true;
+    setErr("");
+    var em=($("#auEmail").value||"").trim(), pw=$("#auPass").value||"", su=mode==="signup";
+    if(su&&step===1){
+      if(role==="publisher"?($("#auCompany").value||"").trim().length<2:($("#auName").value||"").trim().length<2){ setErr(role==="publisher"?"Company ka naam likho":"Apna naam likho"); return; }
+      if(!okEmail(em)){ setErr("Sahi email likho, jaise rahul123@gmail.com"); return; }
+      setStep(2); return;
+    }
+    if(!okEmail(em)){ setErr("Sahi email likho, jaise rahul123@gmail.com"); return; }
+    if(!pw){ setErr("Password likho"); return; }
+    if(su&&pw.length<6){ setErr("Password kam se kam 6 akshar ka rakho"); return; }
+    var body={email:em,password:pw,device:devId(),role:role==="publisher"?"publisher":"user"};
+    if(su){ if(role==="publisher") body.company=$("#auCompany").value; else { body.name=$("#auName").value; body.refcode=$("#auRef").value; } }
+    go.disabled=true; var gt=go.textContent; go.textContent=su?"Account ban raha hai…":"Login ho raha hai…";
     postJson("/api/auth/"+mode,body).then(function(d){
       if(d&&d.ok){
-        if(role==="admin"&&!d.admin){ err.textContent="Ye admin account nahi hai"; go.disabled=false; return; }
+        if(role==="admin"&&!d.admin){ setErr("Ye admin account nahi hai"); go.disabled=false; go.textContent=gt; return; }
         if(role==="user") keepRef();
-        if(!saveSession(d,role==="admin"?"admin":null)){ err.textContent="Browser storage band hai, usse chalu karein"; go.disabled=false; return; }
+        if(!saveSession(d,role==="admin"?"admin":null)){ setErr("Browser storage band hai, usse chalu karo"); go.disabled=false; go.textContent=gt; return; }
         location.reload();
-      } else { err.textContent=(d&&d.error)||"Kuch gadbad hui, dobara try karein"; go.disabled=false; }
-    }).catch(function(){ err.textContent="Internet check karein"; go.disabled=false; });
+      } else { setErr((d&&d.error)||"Kuch gadbad hui, dobara try karo"); go.disabled=false; go.textContent=gt; }
+    }).catch(function(){ setErr("Internet check karo"); go.disabled=false; go.textContent=gt; });
   });
   tgb.addEventListener("click",function(){
-    err.style.color=""; err.textContent=""; tgb.disabled=true;
+    setErr(""); tgb.disabled=true;
     postJson("/api/auth/tg/start",{}).then(function(d){
-      if(!d||!d.ok){ err.textContent=(d&&d.error)||"Dobara try karein"; tgb.disabled=false; return; }
+      if(!d||!d.ok){ setErr((d&&d.error)||"Dobara try karo"); tgb.disabled=false; return; }
       tgo.href=d.link; tgo.hidden=false;
       try{ window.open(d.link,"_blank"); }catch(e){}
-      err.style.color="var(--mut)"; err.textContent="Telegram me Start dabao, phir yahan wapas aao… ⏳";
-      var n=0; (function poll(){
-        if(++n>90){ err.style.color=""; err.textContent="Time out ho gaya — dobara koshish karein"; tgb.disabled=false; tgo.hidden=true; return; }
+      setErr("Telegram me Start dabao, phir yahan wapas aao…",true);
+      var n2=0; (function poll(){
+        if(++n2>90){ setErr("Time out ho gaya — dobara try karo"); tgb.disabled=false; tgo.hidden=true; return; }
         postJson("/api/auth/tg/poll",{token:d.token}).then(function(x){
           if(x&&x.ok&&x.pending){ setTimeout(poll,2000); return; }
           if(x&&x.ok&&x.token){
-            if(role==="admin"&&!x.admin){ err.style.color=""; err.textContent="Ye Telegram account admin nahi hai"; tgb.disabled=false; tgo.hidden=true; return; }
+            if(role==="admin"&&!x.admin){ setErr("Ye Telegram account admin nahi hai"); tgb.disabled=false; tgo.hidden=true; return; }
             if(role==="user") keepRef();
             if(saveSession(x,role==="admin"?"admin":null)) location.reload(); return;
           }
-          err.style.color=""; err.textContent=(x&&x.error)||"Login nahi hua"; tgb.disabled=false; tgo.hidden=true;
+          setErr((x&&x.error)||"Login nahi hua"); tgb.disabled=false; tgo.hidden=true;
         }).catch(function(){ setTimeout(poll,3000); });
       })();
-    }).catch(function(){ err.textContent="Internet check karein"; tgb.disabled=false; });
+    }).catch(function(){ setErr("Internet check karo"); tgb.disabled=false; });
   });
-  paint();
+  openView("start");
 }
 
 /* ------------------------------------------------ Panels: Publisher + Admin (app ke andar) */
