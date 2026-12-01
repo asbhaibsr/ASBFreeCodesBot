@@ -1840,6 +1840,91 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response(res, status=200 if res.get("ok") else 400, headers={"Cache-Control": "no-store"})
 
 
+    # ------------------------------------------------ 🖼 /m/<id>: bot se bane photo/video link — app ke andar chalte hain
+    media_http: dict = {"s": None}
+    fpath_cache: dict = {}
+
+    async def _tg_session():
+        import aiohttp as _aiohttp
+        if media_http["s"] is None or media_http["s"].closed:
+            media_http["s"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=60))
+        return media_http["s"]
+
+    async def _media_doc(mid: str):
+        if not re.fullmatch(r"[A-Za-z0-9]{4,16}", mid or "") or not ctx["db"] or ctx["db"].get("media") is None:
+            return None
+        return await ctx["db"]["media"].find_one({"_id": mid})
+
+    async def _file_path(file_id: str):
+        hit = fpath_cache.get(file_id)
+        if hit and time.time() - hit[1] < 3000:     # Telegram file link ~1 ghanta chalta hai
+            return hit[0]
+        sess = await _tg_session()
+        async with sess.get(f"https://api.telegram.org/bot{ctx['bot_token']}/getFile", params={"file_id": file_id}) as r:
+            data = await r.json(content_type=None)
+        fp = (data or {}).get("result", {}).get("file_path") if (data or {}).get("ok") else None
+        if fp:
+            if len(fpath_cache) > 2000:
+                fpath_cache.clear()
+            fpath_cache[file_id] = (fp, time.time())
+        return fp
+
+    async def media_page(request):
+        mid = request.match_info.get("mid", "")
+        doc = await _media_doc(mid)
+        if not doc:
+            return web.Response(status=404, text="Ye link nahi mila", content_type="text/plain")
+        raw = f"/m/{mid}/raw"
+        if doc.get("kind") == "video":
+            body = f'<video src="{raw}" controls playsinline autoplay preload="metadata"></video>'
+        elif doc.get("kind") == "photo":
+            body = f'<img src="{raw}" alt="">'
+        else:
+            body = f'<a class="b" href="{raw}">⬇️ File download karo</a>'
+        page = ('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<meta name="theme-color" content="#0b0f1f"><title>ASB Rewards</title><style>'
+                'html,body{margin:0;background:#0b0f1f;color:#f3f5ff;font-family:system-ui,sans-serif;min-height:100%}'
+                '.w{max-width:720px;margin:0 auto;padding:16px;text-align:center}video,img{width:100%;max-height:78vh;border-radius:16px;background:#000;display:block}'
+                '.b{display:block;margin:16px auto 0;padding:14px;border-radius:14px;background:linear-gradient(135deg,#ffc83d,#ff9a1f);color:#2a1600;font-weight:800;text-decoration:none;max-width:320px}'
+                '</style></head><body><div class="w">' + body +
+                '<a class="b" href="/">🎁 ASB Rewards kholo</a></div></body></html>')
+        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=600"})
+
+    async def media_raw(request):
+        doc = await _media_doc(request.match_info.get("mid", ""))
+        if not doc:
+            return web.Response(status=404)
+        try:
+            fp = await _file_path(doc["file_id"])
+        except Exception:
+            logger.exception("getFile")
+            fp = None
+        if not fp:
+            return web.Response(status=502, text="Telegram se file nahi mili, thodi der baad try karo")
+        hdr = {}
+        if request.headers.get("Range"):
+            hdr["Range"] = request.headers["Range"]       # video aage-peeche karne ke liye
+        sess = await _tg_session()
+        up = await sess.get(f"https://api.telegram.org/file/bot{ctx['bot_token']}/{fp}", headers=hdr)
+        try:
+            if up.status not in (200, 206):
+                fpath_cache.pop(doc["file_id"], None)
+                return web.Response(status=502)
+            resp = web.StreamResponse(status=up.status)
+            resp.content_type = doc.get("mime") or up.headers.get("Content-Type") or "application/octet-stream"
+            for h in ("Content-Length", "Content-Range"):
+                if up.headers.get(h):
+                    resp.headers[h] = up.headers[h]
+            resp.headers["Accept-Ranges"] = "bytes"
+            resp.headers["Cache-Control"] = "public, max-age=86400"
+            await resp.prepare(request)
+            async for chunk in up.content.iter_chunked(64 * 1024):
+                await resp.write(chunk)
+            await resp.write_eof()
+            return resp
+        finally:
+            up.release()
+
     # ------------------------------------------------ 📺 Rewarded ads (Monetag Rewarded Popup): gap + roz ki limit server par
     AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "0"))
     AD_SPINS = int(os.getenv("AD_REWARD_SPINS", "1"))
@@ -1977,6 +2062,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/auth/login", api_login)
     app.router.add_get("/manifest.webmanifest", manifest)
     app.router.add_get("/get", get_page)
+    app.router.add_get("/m/{mid}", media_page)
+    app.router.add_get("/m/{mid}/raw", media_raw)
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
     app.router.add_post("/api/pub/me", api_pub_me)

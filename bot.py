@@ -29,6 +29,7 @@ import logging
 import os
 import random
 import re
+import secrets
 import sys
 import time
 from collections import deque
@@ -317,7 +318,8 @@ site_ctx = {
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
-        "inpage": os.getenv("INPAGE_AD", "off"),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
+        "inpage": os.getenv("INPAGE_AD", "off"),
+        "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
     },
 }
 
@@ -329,7 +331,7 @@ mongo: AsyncMongoClient = None  # type: ignore
 users = entries = states = config = winners = sponsors = sponsor_joins = None
 drops = drop_codes = drop_claims = rewards = withdrawals = None
 ledger = referrals = deleted_users = None
-spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = None
+spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = None
 drop_tasks: dict = {}
 
 router = Router()
@@ -549,7 +551,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🎡 Spin Settings", "adm:spin"), btn("📢 Sponsor Ads", "adm:ads")],
         [btn("📥 Reward Requests", "adm:rw"), btn("🎯 Reward Cards", "adm:rwcfg")],
         [btn("💸 Withdrawals", "wa:list")],
-        [btn("📣 Notice", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
+        [btn("🔔 Notification", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Happy Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
         [btn("📣 Update Message Bhejo", "adx:upd")],
@@ -656,7 +658,7 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
-    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids
+    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -676,6 +678,7 @@ async def init_db() -> None:
     inbox_col = db["inbox"]
     tg_logins = db["tg_logins"]
     vids = db["vids"]
+    media_col = db["media"]
     await asyncio.gather(
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
@@ -739,7 +742,7 @@ async def init_db() -> None:
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
-        ad_rewards=db["ad_rewards"],
+        ad_rewards=db["ad_rewards"], media=db["media"],
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -784,6 +787,7 @@ async def touch_user(u: User, force: bool = False) -> bool:
                 "last_seen": now_utc(),
                 "nudge_n": 0,
                 "junk": False,
+                "inact_warn": False,
             },
             "$unset": {"junk_at": ""},
             "$setOnInsert": {
@@ -2864,11 +2868,12 @@ async def cb_admin(cb: CallbackQuery):
         cur = NOTICE["text"]
         await safe_edit(
             cb,
-            "📣 <b>Mini App Notice</b>\n\n"
-            + (f"Abhi chal raha hai:\n<i>{esc(cur)}</i>" if cur else "Abhi koi notice nahi hai.")
-            + "\n\nYe notice Mini App ke upar sabko dikhta hai (maintenance / update / offer ke liye).",
+            "🔔 <b>Notification (App + Mini App)</b>\n\n"
+            + f"Ab tak bheje: {len(NOTICE_LOG)}\n\n"
+            + "Ye app ke 🔔 me jata hai + phone par notification. Title + poori jankari + photo/video laga sakte ho.\n"
+            + "Photo/video ka link banana ho to /link bhejo.",
             kb(
-                [btn("✏️ Set Notice", "adm:notice_set")],
+                [btn("✏️ Naya Notification", "adm:notice_set")],
                 [btn("🗑 Clear Notice", "adm:notice_clear")],
                 [btn("⬅️ Admin Panel", "adm:home")],
             ),
@@ -2876,7 +2881,8 @@ async def cb_admin(cb: CallbackQuery):
 
     elif action == "notice_set":
         await set_state(ADMIN_ID, "admin_notice")
-        await safe_edit(cb, "✏️ Notice ka text bhejein (max 200 characters):", admin_cancel_kb())
+        await safe_edit(cb, "✏️ Notification bhejo:\n• <b>Pehli line = Title</b>\n• Neeche jitna chahe likho (poori jankari)\n"
+                            "• Photo/video bhi bhej sakte ho — caption me title + text (20MB tak)", admin_cancel_kb())
 
     elif action == "notice_clear":
         NOTICE["text"] = ""
@@ -3718,19 +3724,21 @@ async def handle_admin_state(m: Message, st: dict) -> None:
         await send_delete_card(m.chat.id, uid_)
 
     elif name == "admin_notice":
-        text = (m.text or "").strip()
-        if not text or len(text) > 200:
-            await m.answer("⚠️ Notice 1-200 characters ka text hona chahiye.")
+        text = (m.text or m.caption or "").strip()
+        media_url, mtype = "", ""
+        if _media_of(m):
+            media_url, merr = await media_save(m)
+            if merr:
+                await m.answer("⚠️ " + merr)
+                return
+            mtype = _media_of(m)[0]
+        if not text and not media_url:
+            await m.answer("⚠️ Pehli line = title, neeche poori jankari. Photo/video bhi bhej sakte ho (caption me text).")
             return
-        NOTICE["text"] = text
-        await config.replace_one({"_id": "notice"}, {"_id": "notice", "text": text, "at": now_utc()}, upsert=True)
-        app_push("📣 ASB Rewards", text[:120], "/?tab=notif")   # Telegram se diya notice bhi phone par
-        NOTICE_LOG.insert(0, {"text": text, "at": now_utc().isoformat()})
-        del NOTICE_LOG[20:]
-        await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
-        live_state["v"] += 1
+        first, _, rest = text.partition("\n")
+        await notice_publish(first.strip()[:100] or "📣 Naya update", rest.strip(), media_url, mtype)
         await clear_state(ADMIN_ID)
-        await m.answer("✅ Notice Mini App me live ho gaya.", reply_markup=admin_back_kb())
+        await m.answer("✅ Notification bhej diya — app/Mini App ke 🔔 me dikhega aur phone par bhi aayega.", reply_markup=admin_back_kb())
 
     # ---- Add Sponsor: step 1 (channel id)
     elif name == "admin_sp_id":
@@ -7614,7 +7622,7 @@ async def site_seen(uid: int) -> None:
     if len(_seen_site) > 50000:
         _seen_site.clear()
     _seen_site[uid] = now
-    await users.update_one({"_id": uid}, {"$set": {"last_seen": now_utc(), "nudge_n": 0}})
+    await users.update_one({"_id": uid}, {"$set": {"last_seen": now_utc(), "nudge_n": 0, "inact_warn": False}})
 
 
 _recent_paid = {"t": 0.0, "v": []}
@@ -8324,6 +8332,143 @@ def app_push(title: str, body: str, url: str = "/", uids=None) -> None:
         spawn(fn(title, body, url, uids))
 
 
+# ---------------------------------------------------------------- 🖼 media links + 🔔 notifications + ⏳ inactive cleanup
+NOTICE_MAX = int(os.getenv("NOTICE_MAX", "4000"))
+MEDIA_CHAT_ID = int(os.getenv("MEDIA_CHAT_ID", "0") or 0)        # log channel jahan photo/video save hote hain
+MEDIA_MAX = 20 * 1024 * 1024                                      # Telegram Bot API 20MB tak hi file deta hai
+INACTIVE_DAYS = int(os.getenv("INACTIVE_DAYS", "21"))            # itne din app/bot na chalaye -> points expire (0 = band)
+INACTIVE_WARN_DAYS = int(os.getenv("INACTIVE_WARN_DAYS", "3"))   # expire se pehle itne din ki chetavni
+
+
+def _media_of(m) -> Optional[tuple]:
+    """(kind, file_id, size, mime) — photo / video / animation / document."""
+    if getattr(m, "photo", None):
+        ph = m.photo[-1]
+        return ("photo", ph.file_id, ph.file_size or 0, "image/jpeg")
+    for kind in ("video", "animation", "document"):
+        x = getattr(m, kind, None)
+        if x:
+            mime = getattr(x, "mime_type", None) or ("video/mp4" if kind != "document" else "application/octet-stream")
+            k = "video" if kind in ("video", "animation") or mime.startswith("video/") else ("photo" if mime.startswith("image/") else "file")
+            return (k, x.file_id, getattr(x, "file_size", 0) or 0, mime)
+    return None
+
+
+async def media_save(m) -> tuple:
+    """Photo/video ko log channel me save + app ke liye link (WEBSITE/m/<id>). Return (url, error)."""
+    info = _media_of(m)
+    if not info:
+        return "", "Photo ya video bhejo"
+    kind, file_id, size, mime = info
+    if size and size > MEDIA_MAX:
+        return "", "File 20MB se badi hai — Telegram itni badi file app ko nahi deta. Chhoti (compress) karke bhejo."
+    chat, msg = None, None
+    try:
+        cp = await bot.copy_message(MEDIA_CHAT_ID or video_chat(), m.chat.id, m.message_id)
+        chat, msg = MEDIA_CHAT_ID or video_chat(), cp.message_id
+    except TelegramAPIError:
+        logger.warning("media log channel copy failed")
+    mid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+    await media_col.insert_one({"_id": mid, "file_id": file_id, "kind": kind, "mime": mime, "size": size,
+                                "chat": chat, "msg": msg, "at": now_utc(), "by": m.from_user.id})
+    return f"{WEBSITE_URL.rstrip('/')}/m/{mid}", ""
+
+
+async def notice_publish(title: str, text: str, media: str = "", mtype: str = "", push: bool = True) -> None:
+    item = {"id": secrets.token_hex(5), "title": title[:100], "text": (text or "")[:NOTICE_MAX], "media": media, "mtype": mtype,
+            "at": now_utc().isoformat()}
+    NOTICE_LOG.insert(0, item)
+    del NOTICE_LOG[30:]
+    await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
+    NOTICE["text"] = ""                      # home par banner nahi — sirf 🔔 me
+    await config.delete_one({"_id": "notice"})
+    live_state["v"] += 1
+    if push:
+        app_push(title[:60], (text or "Tap karke poora padho")[:120], "/?tab=notif")
+
+
+@vrouter.message(Command("link"))
+async def cmd_link(m: Message):
+    """Admin: photo/video bhejo -> app me chalne wala link (tasks, notification, giveaway me lagao)."""
+    if not is_admin(m.from_user.id):
+        return
+    src = m.reply_to_message
+    if src is not None and _media_of(src):
+        url, err = await media_save(src)
+        await m.answer(("✅ Link ban gaya:\n" + url + "\n\nIse task button, notification ya giveaway me laga sakte ho.") if url else "⚠️ " + err)
+        return
+    await set_state(m.from_user.id, "admin_media", {}, ttl_min=15)
+    await m.answer("🖼 Ab photo ya video bhejo (20MB tak). Main log channel me save karke app ka link dunga.")
+
+
+async def _media_waiting(m: Message) -> bool:
+    if m.from_user is None or not is_admin(m.from_user.id) or not _media_of(m):
+        return False
+    st = await get_state(m.from_user.id)
+    return bool(st and st.get("name") == "admin_media")
+
+
+@vrouter.message(_media_waiting)
+async def on_admin_media(m: Message):
+    await clear_state(m.from_user.id)
+    url, err = await media_save(m)
+    await m.answer(("✅ Link ban gaya:\n" + url + "\n\nTask / notification / giveaway me ye link lagao — app ke andar hi chalega.") if url else "⚠️ " + err)
+
+
+async def inactive_run() -> dict:
+    """21 din koi activity nahi -> pehle chetavni, phir 3 din baad points + spin expire aur personal inbox saaf.
+    Account bana rehta hai (dobara login ho sake, welcome bonus dobara na mile). Pending withdraw wale chhode jaate hain."""
+    if INACTIVE_DAYS <= 0:
+        return {"warned": 0, "expired": 0}
+    now = now_utc()
+    warned = expired = 0
+    wq = {"last_seen": {"$lt": now - timedelta(days=max(1, INACTIVE_DAYS - INACTIVE_WARN_DAYS))}, "inact_warn": {"$ne": True},
+          "banned": {"$ne": True}, "$or": [{"balance_p": {"$gt": 0}}, {"spins": {"$gt": 0}}]}
+    async for u in users.find(wq, {"_id": 1, "balance_p": 1, "spins": 1}).limit(300):
+        uid = int(u["_id"])
+        await users.update_one({"_id": uid}, {"$set": {"inact_warn": True, "inact_warn_at": now}})
+        msg = (f"⏳ Aap {INACTIVE_DAYS - INACTIVE_WARN_DAYS} din se nahi aaye. {INACTIVE_WARN_DAYS} din me aapke "
+               f"{int(u.get('balance_p') or 0):,} points aur {int(u.get('spins') or 0)} spin expire ho jayenge.\n"
+               "Bas ek baar app ya bot kholo — sab safe rahega 🙏")
+        try:
+            if uid >= APP_UID_BASE:
+                await inbox_add(uid, msg)
+            else:
+                await deliver(uid, lambda cid, t=msg: bot.send_message(cid, t))
+                app_push("⏳ Points expire hone wale hain", "Ek baar app kholo — points safe rahenge", "/", [uid])
+        except Exception:
+            logger.exception("inactive warn")
+        warned += 1
+    eq = {"last_seen": {"$lt": now - timedelta(days=INACTIVE_DAYS)}, "inact_warn": True,
+          "inact_warn_at": {"$lte": now - timedelta(days=INACTIVE_WARN_DAYS)}, "_id": {"$ne": ADMIN_ID}}
+    async for u in users.find(eq, {"_id": 1, "balance_p": 1}).limit(500):
+        uid = int(u["_id"])
+        if await withdrawals.find_one({"uid": uid, "status": "pending"}, {"_id": 1}):
+            continue
+        bal = int(u.get("balance_p") or 0)
+        if bal > 0:
+            await wallet_apply(uid, -bal, "expire", ref=f"exp:{uid}:{now.date().isoformat()}", note=f"{INACTIVE_DAYS} din inactive")
+        await users.update_one({"_id": uid}, {"$set": {"spins": 0, "inact_warn": False, "expired_at": now}, "$unset": {"inact_warn_at": ""}})
+        if inbox_col is not None:
+            await inbox_col.delete_many({"uid": uid})
+        invalidate_user(uid)
+        site_invalidate(uid)
+        expired += 1
+    if warned or expired:
+        logger.info("inactive cleanup: warned=%d expired=%d", warned, expired)
+    return {"warned": warned, "expired": expired}
+
+
+async def inactive_loop() -> None:
+    await asyncio.sleep(300)
+    while True:
+        try:
+            await inactive_run()
+        except Exception:
+            logger.exception("inactive_loop")
+        await asyncio.sleep(6 * 3600)
+
+
 def _aa_err(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
@@ -8529,23 +8674,28 @@ async def aa_broadcast(by: dict, b: dict) -> dict:
 
 
 async def aa_notice(by: dict, b: dict) -> dict:
-    text = str(b.get("text") or "").strip()
-    if not text:
-        NOTICE["text"] = ""
-        await config.delete_one({"_id": "notice"})
+    if b.get("delete"):
+        nid = str(b.get("delete"))
+        NOTICE_LOG[:] = [n for n in NOTICE_LOG if str(n.get("id") or n.get("at")) != nid]
+        await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
         live_state["v"] += 1
-        return {"ok": True, "msg": "Notice hata diya"}
-    if len(text) > 200:
-        return _aa_err("Notice max 200 akshar")
-    NOTICE["text"] = text
-    await config.replace_one({"_id": "notice"}, {"_id": "notice", "text": text, "at": now_utc()}, upsert=True)
-    NOTICE_LOG.insert(0, {"text": text, "at": now_utc().isoformat()})
-    del NOTICE_LOG[20:]
-    await config.replace_one({"_id": "notice_log"}, {"_id": "notice_log", "items": list(NOTICE_LOG)}, upsert=True)
-    live_state["v"] += 1
-    if b.get("push"):
-        app_push("📣 Notice", text[:120], "/?tab=notif")
-    return {"ok": True, "msg": "Notice live ho gaya"}
+        return {"ok": True, "msg": "Notification hata diya"}
+    title = str(b.get("title") or "").strip()[:100]
+    text = str(b.get("text") or "").strip()[:NOTICE_MAX]
+    media = str(b.get("media") or "").strip()
+    if not title and text:
+        first, _, rest = text.partition("\n")
+        title, text = first.strip()[:100], rest.strip()
+    if not title:
+        return _aa_err("Title likho")
+    if media and not re.match(r"^https?://\S{4,400}$", media):
+        return _aa_err("Photo/video ka link sahi nahi (bot me /link se banao)")
+    mtype = "video" if re.search(r"\.(mp4|webm|mov)(\?|$)", media, re.I) else ("photo" if re.search(r"\.(jpe?g|png|webp|gif)(\?|$)", media, re.I) else "")
+    if media and "/m/" in media and not mtype:
+        doc = await media_col.find_one({"_id": media.rstrip("/").rsplit("/", 1)[-1]}, {"kind": 1}) if media_col is not None else None
+        mtype = (doc or {}).get("kind", "")
+    await notice_publish(title, text, media, mtype, push=b.get("push", True))
+    return {"ok": True, "msg": "Notification bhej diya"}
 
 
 async def aa_dlink(by: dict, b: dict) -> dict:
@@ -8851,6 +9001,7 @@ async def main() -> None:
     spawn(withdraw_watch_loop())
     spawn(weekly_lb_loop())
     spawn(referral_watch_loop())
+    spawn(inactive_loop())
     spawn(autopost_loop())
     spawn(newuser_log_loop())
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))
