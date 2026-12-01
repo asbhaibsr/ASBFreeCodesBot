@@ -722,6 +722,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "ads_done": [d.get("ad") for d in (ad_rows or [])],
         "today": today,
         "lv_done": list(u.get("lv_done") or []),
+        "lv_base": int(u.get("lv_base") or 0),
+        "lv_cyc": int(u.get("lv_cyc") or 1),
         "freezes": int(u.get("freezes", 0)),
         "wk": ({"n": int((u.get("wk") or {}).get("n", 0)), "c": bool((u.get("wk") or {}).get("c"))}
                if (u.get("wk") or {}).get("k") == week_key() else {"n": 0, "c": False}),
@@ -914,8 +916,15 @@ def create_app(ctx: dict) -> web.Application:
         if app["waiting"] >= 150:  # overload: jaldi "busy" bolo, DB pe load mat badhao
             return jerr("busy", 503)
         app["waiting"] += 1
+        daily_spin = 0
         try:
             async with app["sem"]:
+                dsh = (ctx.get("hooks") or {}).get("daily_spin")
+                if dsh:
+                    try:
+                        daily_spin = int(await dsh(uid) or 0)
+                    except Exception:
+                        logger.exception("daily spin")
                 shared, me = await compute(uid, tg_user)
                 me["is_admin"] = await is_admin(uid)
                 me["app_user"] = uid >= APP_UID_BASE
@@ -964,6 +973,19 @@ def create_app(ctx: dict) -> web.Application:
                 await app_extras(uid, me, payload)
             except Exception:
                 logger.exception("app_extras")
+        if ctx["db"]:
+            try:
+                await inbox_merge(uid, payload)
+                ar = ctx["db"].get("ad_rewards")
+                if ar is not None:
+                    adoc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
+                    last = float(adoc.get("last") or 0)
+                    me["ad"] = {"n": int(adoc.get("n") or 0), "max": AD_DAILY, "spins": AD_SPINS,
+                                "wait": max(0, int(AD_GAP - (time.time() - last))) if last else 0}
+            except Exception:
+                logger.exception("inbox/ad info")
+        if daily_spin:
+            payload["daily_spin"] = daily_spin
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -1333,15 +1355,23 @@ def create_app(ctx: dict) -> web.Application:
                 done += int(await db["ad_done"].count_documents({"uid": uid}, limit=need))
             if done < need:
                 me["ref_task"] = {"done": min(int(done), need), "need": need}
-        inbox = db.get("inbox")
-        if inbox is not None:
-            items = []
-            async for d in inbox.find({"uid": uid}).sort("at", -1).limit(20):
-                at = d.get("at")
-                items.append({"text": d.get("text", ""), "at": at.isoformat() if hasattr(at, "isoformat") else str(at)})
-            if items:
-                merged = list(payload.get("notices") or []) + items
-                payload["notices"] = sorted(merged, key=lambda n: str(n.get("at")), reverse=True)[:30]
+
+    async def inbox_merge(uid: int, payload: dict):
+        """Personal inbox (winner code, withdraw status...) — app ke 🔔 Notifications + Mere Codes me."""
+        inbox = ctx["db"].get("inbox")
+        if inbox is None:
+            return
+        items = []
+        async for d in inbox.find({"uid": uid}).sort("at", -1).limit(20):
+            at = d.get("at")
+            it = {"text": d.get("text", ""), "at": at.isoformat() if hasattr(at, "isoformat") else str(at), "mine": True}
+            if d.get("code"):
+                it["code"] = d["code"]
+            items.append(it)
+        if items:
+            merged = list(payload.get("notices") or []) + items
+            payload["notices"] = sorted(merged, key=lambda n: str(n.get("at")), reverse=True)[:30]
+            payload["me"]["win_codes"] = [{"code": i["code"], "at": i["at"]} for i in items if i.get("code")][:10]
 
     app["_app_extras"] = app_extras      # tests ke liye
 
@@ -1794,7 +1824,8 @@ def create_app(ctx: dict) -> web.Application:
 
 
     # ------------------------------------------------ 📺 Rewarded ads (Monetag Rewarded Popup): gap + roz ki limit server par
-    AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "5"))
+    AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "0"))
+    AD_SPINS = int(os.getenv("AD_REWARD_SPINS", "1"))
     AD_GAP = int(os.getenv("AD_GAP_SEC", "180"))
     AD_DAILY = int(os.getenv("AD_DAILY_MAX", "10"))
     ad_nonce: dict = {}
@@ -1841,15 +1872,18 @@ def create_app(ctx: dict) -> web.Application:
         except DuplicateKeyError:
             return jerr("Aaj ke ads poore ho gaye", 429)
         n = int((got or {}).get("n") or 1)
-        fn = (ctx.get("hooks") or {}).get("credit")
-        if fn:
-            try:
-                await fn(uid, AD_POINTS, "ad_watch", f"adw:{key}:{n}", "Ad bonus")
-            except Exception:
-                logger.exception("ad credit")
-                return jerr("points add nahi hue, baad me try karo", 500)
+        hooks = ctx.get("hooks") or {}
+        try:
+            if AD_SPINS > 0 and hooks.get("grant_spins"):
+                await hooks["grant_spins"](uid, AD_SPINS, f"ads:{key}:{n}", "ad watch")
+            if AD_POINTS > 0 and hooks.get("credit"):
+                await hooks["credit"](uid, AD_POINTS, "ad_watch", f"adw:{key}:{n}", "Ad bonus")
+        except Exception:
+            logger.exception("ad reward")
+            return jerr("Inaam add nahi hua, thodi der baad try karo", 500)
         app["me_cache"].pop(uid, None)
-        return web.json_response({"ok": True, "points": AD_POINTS, "left": max(0, AD_DAILY - n)},
+        return web.json_response({"ok": True, "points": AD_POINTS, "spins": AD_SPINS, "left": max(0, AD_DAILY - n),
+                                  "gap": AD_GAP},
                                  headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
@@ -1878,17 +1912,17 @@ def create_app(ctx: dict) -> web.Application:
         target = PID_MAP.get(str(body.get("pid") or "")[:12])
         if not target:
             return jerr("profile nahi mili", 404)
-        u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1,
-                                                                 "streak": 1, "verified": 1, "app_user": 1, "banned": 1}) or {}
+        u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1, "lv_base": 1,
+                                                                 "lv_cyc": 1, "streak": 1, "verified": 1, "app_user": 1, "banned": 1}) or {}
         if not u or u.get("banned"):
             return jerr("profile nahi mili", 404)
         lv, idx = ctx.get("levels") or [], 0
         for i, x in enumerate(lv):
-            if int(u.get("earned_p") or 0) >= int(x.get("p") or 0):
+            if int(u.get("earned_p") or 0) - int(u.get("lv_base") or 0) >= int(x.get("p") or 0):
                 idx = i
         ja = u.get("joined_at")
         return web.json_response({"ok": True, "name": clean_name(u.get("name")) or "User", "level": idx + 1,
-                                  "level_name": (lv[idx]["n"] if lv else "Bronze"), "refs": int(u.get("ref_count") or 0),
+                                  "level_name": (lv[idx]["n"] if lv else "Bronze"), "round": int(u.get("lv_cyc") or 1), "refs": int(u.get("ref_count") or 0),
                                   "streak": int(u.get("streak") or 0), "verified": bool(u.get("verified")),
                                   "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid},
                                  headers={"Cache-Control": "no-store"})

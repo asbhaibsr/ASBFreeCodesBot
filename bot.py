@@ -262,6 +262,7 @@ NUDGE_PER_RUN = int(os.getenv("NUDGE_PER_RUN", "40"))      # ek round me max itn
 FRAUD_REFS_PER_HOUR = int(os.getenv("FRAUD_REFS_PER_HOUR", "8"))
 WEEKLY_DAYS = int(os.getenv("WEEKLY_DAYS", "5"))      # hafte me itne din Daily Bonus
 WEEKLY_SPINS = int(os.getenv("WEEKLY_SPINS", "3"))    # to itni bonus spin
+DAILY_FREE_SPINS = int(os.getenv("DAILY_FREE_SPINS", "1"))   # app kholte hi roz itni free spin
 
 
 def _parse_levels(raw: str) -> list:
@@ -278,7 +279,7 @@ def _parse_levels(raw: str) -> list:
     return sorted(out, key=lambda x: x["p"])
 
 
-LEVELS = _parse_levels(os.getenv("LEVELS_CFG", "Silver:5:1:20,Gold:15:1:40,Emerald:40:2:60,Sapphire:80:2:100,Ruby:150:3:150,Diamond:300:3:250,Platinum:500:4:400,Legend:800:5:600,Cosmic:1200:6:1000"))   # naam:kamai ₹:spin:points
+LEVELS = _parse_levels(os.getenv("LEVELS_CFG", "Silver:25:1:25,Gold:75:1:50,Emerald:150:2:75,Sapphire:300:2:100,Ruby:500:3:150,Diamond:800:3:200,Platinum:1200:4:300,Legend:1800:5:400,Cosmic:2500:6:600"))   # naam:kamai ₹:spin:points
 NOTICE_LOG: list = []      # admin ke notice (naya upar) — Mini App ke 🔔 tab me; memory me, DB me ek hi doc
 
 
@@ -1059,11 +1060,15 @@ def _plain(txt: str) -> str:
     return html.unescape(s).strip()[:1200]
 
 
-async def inbox_add(uid: int, text: str) -> None:
-    """App-only user ko jane wala message app ke Notifications (inbox) me jata hai."""
+async def inbox_add(uid: int, text: str, code: str = "") -> None:
+    """Message app ke Notifications (inbox) me jata hai. `code` ho to app me copy button dikhta hai."""
     t = _plain(text)
     if t and inbox_col is not None:
-        await inbox_col.insert_one({"uid": uid, "text": t, "at": now_utc()})
+        doc = {"uid": uid, "text": t, "at": now_utc()}
+        if code:
+            doc["code"] = str(code)[:120]
+        await inbox_col.insert_one(doc)
+        site_invalidate(uid)
         app_push("ASB Rewards", t.split("\n")[0][:110], "/?tab=notif", [uid])
 
 
@@ -4848,6 +4853,12 @@ async def _declare_winner(wl: list) -> None:
                 ok.append(cur)
                 if cur is not orig:
                     replaced.append((orig, cur))
+                try:   # code app ke 🔔 Notifications + Profile → Mere Codes me bhi
+                    await inbox_add(cur["id"], winner_dm_text(cur["code"]), code=cur["code"]) if cur["id"] < APP_UID_BASE \
+                        else await inbox_col.update_one({"uid": cur["id"], "text": {"$regex": re.escape(str(cur["code"]))}},
+                                                        {"$set": {"code": str(cur["code"])[:120]}})
+                except Exception:
+                    logger.exception("winner inbox")
                 break
             if res == JUNK:
                 await mark_junk(cur["id"])
@@ -7502,24 +7513,59 @@ async def weekly_core(uid: int) -> dict:
 
 
 async def level_core(uid: int, idx: int) -> dict:
-    """Level badhne ka bonus spin (ek baar)."""
+    """Level badhne ka bonus (har round me ek baar). Aakhri level claim hote hi naya round: progress 0 se."""
     if not 1 <= idx < len(LEVELS):
         return {"status": "bad"}
-    u, err = await _site_user_ok(uid)
-    if err:
-        return err
-    lv = LEVELS[idx]
-    if int(u.get("earned_p", 0)) < lv["p"]:
+    u = await users.find_one({"_id": uid})
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    if not u.get("verified"):
+        return {"status": "unverified"}
+    lv, cyc, base = LEVELS[idx], int(u.get("lv_cyc") or 1), int(u.get("lv_base") or 0)
+    if int(u.get("earned_p", 0)) - base < lv["p"]:
         return {"status": "low"}
-    r = await users.update_one({"_id": uid, "lv_done": {"$ne": idx}}, {"$addToSet": {"lv_done": idx}})
+    done = set(u.get("lv_done") or [])
+    last = idx == len(LEVELS) - 1
+    if last and any(i not in done for i in range(1, idx)):
+        return {"status": "lower"}          # pehle neeche wale level claim karo
+    r = await users.update_one({"_id": uid, "lv_cyc": u.get("lv_cyc"), "lv_done": {"$ne": idx}}, {"$addToSet": {"lv_done": idx}})
     if r.modified_count == 0:
         return {"status": "already"}
+    tag = f"{uid}:{idx}" if cyc == 1 else f"{uid}:c{cyc}:{idx}"
     if lv["s"] > 0:
-        await grant_spins(uid, lv["s"], f"lv:{uid}:{idx}", "level")
+        await grant_spins(uid, lv["s"], f"lv:{tag}", "level")
     if lv.get("pt", 0) > 0:
-        await wallet_apply(uid, lv["pt"], "level", ref=f"lvp:{uid}:{idx}", note=f"Level {lv['n']}")
+        await wallet_apply(uid, lv["pt"], "level", ref=f"lvp:{tag}", note=f"Level {lv['n']}")
+    new_round = False
+    if last:   # 🔁 saare badge poore — naya round, nayi kamai se dobara
+        uu = await users.find_one({"_id": uid}, {"earned_p": 1}) or {}
+        await users.update_one({"_id": uid, "lv_cyc": u.get("lv_cyc")},
+                               {"$set": {"lv_cyc": cyc + 1, "lv_base": int(uu.get("earned_p", 0)), "lv_done": []}})
+        new_round = True
+    invalidate_user(uid)
     site_invalidate(uid)
-    return {"status": "ok", "spins": lv["s"], "points": lv.get("pt", 0), "name": lv["n"]}
+    return {"status": "ok", "spins": lv["s"], "points": lv.get("pt", 0), "name": lv["n"], "new_round": new_round}
+
+
+_daily_spin_seen: dict = {}
+
+
+async def daily_free_spin(uid: int) -> int:
+    """App/Mini App khulte hi roz 1 free spin (IST din me ek baar). Memory cache = DB par load nahi."""
+    if DAILY_FREE_SPINS <= 0:
+        return 0
+    day = today_ist()
+    if _daily_spin_seen.get(uid) == day:
+        return 0
+    u = await get_user_cached(uid)
+    if not u or u.get("banned") or not u.get("verified"):
+        return 0
+    if len(_daily_spin_seen) > 100000:
+        _daily_spin_seen.clear()
+    _daily_spin_seen[uid] = day
+    return DAILY_FREE_SPINS if await grant_spins(uid, DAILY_FREE_SPINS, f"dfs:{uid}:{day}", "daily free") else 0
 
 
 async def buy_ticket_core(uid: int) -> dict:
@@ -8773,6 +8819,8 @@ async def main() -> None:
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome
     site_ctx["hooks"]["spin_cfg"] = SPIN_CFG
+    site_ctx["hooks"]["daily_spin"] = daily_free_spin
+    site_ctx["hooks"]["grant_spins"] = grant_spins
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
