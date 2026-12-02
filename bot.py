@@ -742,6 +742,7 @@ async def init_db() -> None:
         ledger.create_index([("uid", 1), ("at", -1)]),
         referrals.create_index([("ref", 1), ("qualified_at", -1)]),
         referrals.create_index([("status", 1), ("mature_at", 1)]),
+        referrals.create_index([("status", 1), ("credited_at", -1)]),   # Top > Referrers (is mahine)
         users.create_index("ref_by"),
         spin_log.create_index([("at", -1)]),
         spin_log.create_index([("p", 1), ("at", -1)]),
@@ -2243,6 +2244,13 @@ async def cb_captcha(cb: CallbackQuery):
 
 
 # ---------------------------------------------------------------- enter code
+def same_code(typed, code) -> bool:
+    """Giveaway code: capital/small aur beech ke space se farak nahi padta ("spin 50" = "SPIN50")."""
+    def n(x):
+        return re.sub(r"\s+", "", str(x or "")).casefold()
+    return bool(n(code)) and n(typed) == n(code)
+
+
 async def enter_code_flow(user: User) -> None:
     uid = user.id
     await touch_user(user)
@@ -2372,7 +2380,7 @@ async def handle_code(m: Message) -> None:
         return
 
     typed = m.text.strip()
-    if typed.casefold() == str(gw["code"]).strip().casefold():
+    if same_code(typed, gw["code"]):
         await accept_entry(m, gw)
     else:
         await wrong_code(m, gw)
@@ -2511,7 +2519,7 @@ async def entry_web_core(uid: int, typed: str) -> dict:
     missing = await missing_channels(uid)
     if missing:
         return {"status": "join", "channels": [{"title": c["title"], "link": c["link"]} for c in missing]}
-    if typed.casefold() == str(gw["code"]).strip().casefold():
+    if same_code(typed, gw["code"]):
         res = await record_entry(uid, u.get("name") or "User", u.get("username"), gw)
         if res is None:
             return {"status": "already"}
@@ -3443,8 +3451,9 @@ def parse_winner_time(text: str, now: Optional[datetime] = None) -> Optional[dat
     """'12 nov 9pm', 'kal 8:30pm', '15/11 21:00', '3 din 9pm', '9pm' -> UTC datetime (time IST maana jata hai)."""
     now = now or now_utc()
     local_now = now.astimezone(IST)
-    s = (text or "").strip().lower()
-    if not s or len(s) > 40:
+    s = re.sub(r"[()\[\],]", " ", (text or "").strip().lower())
+    s = re.sub(r"\s+", " ", s).strip()
+    if not s or len(s) > 60:
         return None
     m = re.search(r"(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b", s)
     if m:
@@ -3453,10 +3462,25 @@ def parse_winner_time(text: str, now: Optional[datetime] = None) -> Optional[dat
             return None
         hh, mm = h % 12 + (12 if m.group(3) == "pm" else 0), mi
     else:
-        m = re.search(r"\b(\d{1,2}):(\d{2})\b", s)
-        if not m:
-            return None
-        hh, mm = int(m.group(1)), int(m.group(2))
+        m = re.search(r"\b(\d{1,2}):(\d{2})\b(?!\s*(?:am|pm))", s)
+        if m:
+            hh, mm = int(m.group(1)), int(m.group(2))
+        else:
+            # "raat 9 baje", "shaam 6:30 baje", "9 baje" (bina subah/raat = shaam/raat maana jata hai)
+            m = re.search(r"(\d{1,2})(?:[:.](\d{2}))?\s*(?:baje|bje|o'?clock)\b", s)
+            if not m:
+                return None
+            hh, mm = int(m.group(1)), int(m.group(2) or 0)
+            if not 1 <= hh <= 12:
+                return None
+            if re.search(r"\b(subah|savere|morning)\b", s):
+                hh = hh % 12
+            elif re.search(r"\b(raat|night)\b", s) and hh <= 4:
+                hh = hh % 12
+            elif re.search(r"\b(dopahar|dupahar|noon)\b", s):
+                hh = 12 if hh == 12 else (hh + 12 if hh <= 6 else hh)
+            else:
+                hh = 12 if hh == 12 else hh + 12
         if hh > 23 or mm > 59:
             return None
     s = (s[:m.start()] + " " + s[m.end():]).strip()
@@ -3477,7 +3501,19 @@ def parse_winner_time(text: str, now: Optional[datetime] = None) -> Optional[dat
 
     offset = None
     if d is None:
-        if re.search(r"\b(aaj|today)\b", s):
+        wd = None
+        for k, names in enumerate((("monday", "mon", "somvar", "somwar"), ("tuesday", "tue", "mangalvar", "mangalwar"),
+                                   ("wednesday", "wed", "budhvar", "budhwar"), ("thursday", "thu", "guruvar", "guruwar", "veervar"),
+                                   ("friday", "fri", "shukravar", "shukrawar"), ("saturday", "sat", "shanivar", "shaniwar"),
+                                   ("sunday", "sun", "ravivar", "raviwar", "itvaar", "itwar"))):
+            if re.search(r"\b(" + "|".join(names) + r")\b", s):
+                wd = k
+                break
+        if wd is not None:
+            offset = (wd - local_now.weekday()) % 7
+            if offset == 0 and local_now.replace(hour=hh, minute=mm) <= local_now:
+                offset = 7
+        elif re.search(r"\b(aaj|today)\b", s):
             offset = 0
         elif re.search(r"\b(kal|tomorrow)\b", s):
             offset = 1
@@ -3721,7 +3757,9 @@ async def close_channel_post(gw: Optional[dict]) -> None:
 async def _delayed_gw_post(doc: dict) -> None:
     await asyncio.sleep(APP_HEADSTART_SEC)
     cur = await get_giveaway()
-    if not cur or cur.get("created_at") != doc.get("created_at") or cur.get("closing"):
+    # created_at ko compare nahi karte — Mongo milliseconds tak hi rakhta hai, isliye wo kabhi match nahi hota tha
+    # aur post chupchaap ruk jati thi. Ab har giveaway ka apna "rev" token hai.
+    if not cur or cur.get("rev") != doc.get("rev") or cur.get("closing"):
         return
     mid = await send_giveaway_post(cur)
     if mid:
@@ -3749,6 +3787,7 @@ async def publish_giveaway(data: dict) -> str:
         "close_entries": d["close_entries"],
         "spins": int(d.get("spins") or 0),
         "created_at": now_utc(),
+        "rev": secrets.token_hex(6),
         "closing": False,
         "post_msg_id": None,
         **winner_time_flags(d["winner_at"]),
@@ -4541,14 +4580,14 @@ async def post_streak():
 async def post_refer():
     total_refs = await sum_field(users, {}, "ref_count")
     paid_p, paid_n = await paid_stats()
-    cur = users.find({"ref_count": {"$gt": 0}, "banned": {"$ne": True}}).sort("ref_count", -1).limit(3)
-    top = [d async for d in cur]
-    tops = "\n".join(f"{_medal(i)} {pub_name(u.get('_id'), u.get('name'))} — {u.get('ref_count', 0)} dost" for i, u in enumerate(top))
+    from site_app import month_refs
+    top = await month_refs({"referrals": referrals, "users": users}, 3)     # sirf is mahine ke
+    tops = "\n".join(f"{_medal(i)} {pub_name(u.get('_id'), u.get('name'))} — {u.get('count', 0)} dost" for i, u in enumerate(top))
     text = (
         _head("👥", "DOST BULAO, PAISE KAMAO", f"Har pakke dost par {rs(REF_REWARD_PAISE)} + 🎟 chance")
         + f"✅ Ab tak <b>{total_refs}</b> refers pakke hue\n"
         + (f"💸 <b>{rs(paid_p)}</b> ({paid_n} payments) users ko bheje ja chuke hain\n" if paid_p else "")
-        + (f"\n🏅 <b>Top referrers</b>\n{tops}\n" if top else "")
+        + (f"\n🏅 <b>Is mahine ke top referrers</b>\n{tops}\n" if top else "")
         + "\n<b>👉 Kaise karein</b>\n"
         + _steps("App / Mini App → <b>Dost bulao</b> kholo", "Apna <b>Invite Code / Link</b> dost ko bhejo",
                  f"Dost {REF_RULE_TEXT} kare → refer turant pakka ✅ (dost ko bhi bonus)")
@@ -5104,6 +5143,11 @@ async def on_message(m: Message):
             return
         if st["name"] == "wd_name":
             await handle_wd_name(m, st)
+            return
+        if st["name"] == "staff_gcode" and is_staff(uid):
+            await clear_state(uid)
+            r = await gplay_pay(str((st.get("data") or {}).get("wid") or ""), m.text or "", uid, m.from_user.full_name)
+            await m.answer(esc(r.get("msg") or r.get("error") or "Error"), reply_markup=staff_back_kb())
             return
         if is_admin(uid) and st["name"].startswith("admin_"):
             await handle_admin_state(m, st)
@@ -6331,7 +6375,18 @@ async def cb_report_send(cb: CallbackQuery):
 
 
 # ---------------------------------------------------------------- withdraw
-METHOD_LABEL = {"upi": "UPI ID", "bank": "Bank Account", "mobile": "Mobile No."}
+METHOD_LABEL = {"upi": "UPI ID", "bank": "Bank Account", "mobile": "Mobile No.", "gplay": "Google Play Code"}
+# Google Play redeem code ke amount (₹) — balance me se sabse bada jo fit ho, baaki points balance me rehte hain
+GPLAY_DENOMS = sorted({int(x) for x in os.getenv("GPLAY_DENOMS", "50,100,150,200,300,500,1000").split(",") if x.strip().isdigit()})
+
+
+site_ctx.setdefault("public", {})["gplay_denoms"] = GPLAY_DENOMS
+
+
+def gplay_amount(bal_p: int) -> int:
+    """Balance (paise) se sabse bada Google Play code amount (paise). 0 = abhi nahi ban sakta."""
+    fit = [d * 100 for d in GPLAY_DENOMS if d * 100 <= bal_p and d * 100 >= MIN_WITHDRAW_PAISE]
+    return max(fit) if fit else 0
 UPI_RE = re.compile(r"^[A-Za-z0-9._\-]{2,64}@[A-Za-z][A-Za-z0-9.\-]{1,31}$")
 MOBILE_RE = re.compile(r"^(?:\+?91)?([6-9]\d{9})$")
 IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
@@ -6340,6 +6395,8 @@ IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 def clean_payout(method: str, detail: str, holder: str) -> tuple:
     """(clean_dict, '') ya (None, 'name' | 'detail')."""
     holder = " ".join(str(holder or "").split())
+    if method == "gplay":     # code app/DM me aata hai — UPI/naam ki zaroorat nahi
+        return {"method": "gplay", "detail": "Google Play Redeem Code", "holder": holder[:60] or "—"}, ""
     if not (3 <= len(holder) <= 60) or any(ch.isdigit() for ch in holder):
         return None, "name"
     detail = str(detail or "").strip()
@@ -6381,9 +6438,10 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "invalid", "field": err}
     if await withdrawals.find_one({"uid": uid, "status": "pending"}):
         return {"status": "has_pending"}
-    dkey = clean["detail"].lower()
-    if await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
-                                   "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
+    gplay = clean["method"] == "gplay"
+    dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
+    if not gplay and await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
+                                                 "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
         spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI dusre account se</b>: <code>{uid}</code> ne "
                                           f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.",
                           cooldown=3600))
@@ -6395,6 +6453,10 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         bal = int(cur.get("balance_p", 0))
         if bal < MIN_WITHDRAW_PAISE:
             return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
+        if gplay:       # sirf code ka amount katta hai, baaki balance me
+            bal = gplay_amount(bal)
+            if not bal:
+                return {"status": "low", "balance_p": int(cur.get("balance_p", 0)), "min_p": MIN_WITHDRAW_PAISE}
         res = await wallet_apply(uid, -bal, "withdraw", ref=wid, note=clean["method"].upper())
         if res["ok"]:
             break
@@ -6468,6 +6530,8 @@ async def sync_admin_cards(wid: str, text: str) -> None:
 
 def mask_payout(method: str, detail: str) -> str:
     d = str(detail or "").strip()
+    if method == "gplay":
+        return "Redeem code"
     if method == "upi" and "@" in d:
         name, _, handle = d.partition("@")
         return f"{name[:2]}***@{handle}"
@@ -6731,7 +6795,14 @@ async def cb_wd_admin(cb: CallbackQuery):
         extra = f" (<b>{who_did(w)}</b> ne)" if w.get("by") else ""
         await bot.send_message(me, f"ℹ️ Ye request pehle hi <b>{esc(w['status'])}</b> ho chuki hai{extra}.")
         return
-    if action == "paid":
+    if action == "paid" and w.get("method") == "gplay":
+        await set_state(me, "staff_gcode", {"wid": wid})
+        await bot.send_message(
+            me,
+            f"🎁 Is user ko <b>{rs(w['amount_p'])}</b> ka <b>Google Play Redeem Code</b> chahiye.\n\n"
+            f"{info}\n\n👉 Code khareed kar <b>yahan type karke bhejo</b> — seedha user ko chala jayega. (Cancel: /cancel)",
+        )
+    elif action == "paid":
         await bot.send_message(
             me,
             f"✅ Kya aapne ye paisa <b>bhej diya</b>?\n\n{info}",
@@ -6787,6 +6858,21 @@ async def cb_wd_admin(cb: CallbackQuery):
 
 
 async def ask_user_confirm(w: dict) -> None:
+    if w.get("method") == "gplay":
+        await deliver(
+            w["uid"],
+            lambda cid: bot.send_message(
+                cid,
+                f"🎁 <b>Aapka {rs(w['amount_p'])} Google Play Redeem Code aa gaya!</b>\n\n"
+                f"<code>{esc(w.get('gcode') or '')}</code>\n\n"
+                "👉 Play Store kholo → Profile photo → <b>Payments &amp; subscriptions</b> → <b>Redeem code</b> → ye code daalo.\n"
+                "🔒 Ye code kisi ko mat batana.\n\nCode chal gaya? 👇",
+                reply_markup=kb(
+                    [btn("✅ " + sc("haan, chal gaya"), f"wc:yes:{w['_id']}"), btn("❌ " + sc("nahi chala"), f"wc:no:{w['_id']}")]
+                ),
+            ),
+        )
+        return
     await deliver(
         w["uid"],
         lambda cid: bot.send_message(
@@ -7192,6 +7278,13 @@ async def go_live(no: int, drop: dict) -> bool:
         TASK_CHANNEL_ID,
         lambda cid: bot.send_message(cid, render_live(drop), reply_markup=live_kb(no, lucky)),
     )
+    if status != OK and DROP_APP_ONLY:
+        # drop app me claim hota hai — channel post sirf khabar thi. Drop chalta rahe, admin ko batao.
+        await notify_admin(
+            f"⚠️ Drop #{no} app me LIVE hai, par channel post nahi gayi.\n"
+            "Bot ko channel me admin banayein (Post messages ki permission ke saath)."
+        )
+        return True
     if status != OK:
         await drops.update_one({"_id": no}, {"$set": {"status": "cancelled"}})
         mem_patch(status="cancelled")
@@ -9118,10 +9211,69 @@ async def aa_gw_get(by: dict, b: dict) -> dict:
     if not gw:
         return {"ok": True, "gw": None, "entries": n, "recent": recent}
     wa = gw.get("winner_at")
+    lk = [{"label": l.get("label"), "url": l.get("url")} for l in (gw.get("links") or [])]
     return {"ok": True, "entries": n, "recent": recent, "gw": {
         "code": gw.get("code"), "note": _plain(gw.get("note") or ""), "closing": bool(gw.get("closing")),
         "winner_at": wa.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(wa, "astimezone") else "",
-        "links": [{"label": l.get("label"), "url": l.get("url")} for l in (gw.get("links") or [])]}}
+        "winner_input": wa.astimezone(IST).strftime("%d/%m %H:%M") if hasattr(wa, "astimezone") else "",
+        "links": lk, "links_text": "\n".join(f"{l['label'] or 'Link'} - {l['url']}" for l in lk),
+        "spins": int(gw.get("spins") or 0), "posted": bool(gw.get("post_msg_id"))}}
+
+
+async def aa_gw_edit(by: dict, b: dict) -> dict:
+    """Live giveaway badlo — entries safe rehti hain. Channel post bhi update (ya nayi) hoti hai."""
+    gw = await get_giveaway()
+    if not gw or gw.get("closing"):
+        return _aa_err("Abhi koi live giveaway nahi hai")
+    code = str(b.get("code") or "").strip()[:60]
+    if not code:
+        return _aa_err("Code khali nahi ho sakta")
+    raw_links = str(b.get("links") or "").strip()
+    links, _bad = parse_links(raw_links)
+    if raw_links and not links:
+        return _aa_err("Link samajh nahi aaya — har line me: Naam - https://link")
+    upd = {"code": code, "links": links, "video_url": links[0]["url"] if links else None,
+           "note": esc(str(b.get("note") or "").strip()[:500]) or None}
+    wt = str(b.get("winner_time") or "").strip()
+    if wt:
+        wa = parse_winner_time(wt)
+        if not wa:
+            return _aa_err("Winner time samajh nahi aaya (jaise: 5/12 21:00, kal 9pm, Saturday raat 9 baje)")
+        if wa <= now_utc():
+            return _aa_err("Winner time beet chuka hai — aage ka time do")
+        upd.update({"winner_at": wa, **winner_time_flags(wa)})
+    else:
+        upd.update({"winner_at": None, **winner_time_flags(None)})
+    try:
+        upd["spins"] = max(0, min(20, int(b.get("spins") or 0)))
+    except ValueError:
+        pass
+    await config.update_one({"_id": "giveaway"}, {"$set": upd})
+    live_state["v"] += 1
+    gw.update(upd)
+    if gw.get("post_msg_id"):
+        post = await refresh_channel_post(gw)
+    elif links or upd["note"]:
+        mid = await send_giveaway_post(gw)
+        if mid:
+            await config.update_one({"_id": "giveaway"}, {"$set": {"post_msg_id": mid}})
+        post = "✅ nayi post ho gayi" if mid else "⚠️ nahi gayi — bot ko channel me admin banao"
+    else:
+        post = "— (link/note nahi, isliye post nahi)"
+    return {"ok": True, "msg": f"✅ Giveaway update ho gaya. Channel post: {_plain(post)}"}
+
+
+async def aa_gw_repost(by: dict, b: dict) -> dict:
+    """Channel par giveaway post dobara bhejo (purani hata kar)."""
+    gw = await get_giveaway()
+    if not gw or gw.get("closing"):
+        return _aa_err("Abhi koi live giveaway nahi hai")
+    await drop_channel_post(gw.get("post_msg_id"))
+    mid = await send_giveaway_post(gw)
+    await config.update_one({"_id": "giveaway"}, {"$set": {"post_msg_id": mid}})
+    if not mid:
+        return _aa_err("Channel post nahi gayi — bot ko channel me admin banao (Post messages ki permission ke saath)")
+    return {"ok": True, "msg": "✅ Channel par post ho gayi"}
 
 
 async def aa_gw_publish(by: dict, b: dict) -> dict:
@@ -9135,7 +9287,7 @@ async def aa_gw_publish(by: dict, b: dict) -> dict:
     if wt:
         wa = parse_winner_time(wt)
         if not wa:
-            return _aa_err("Winner time samajh nahi aaya (jaise: kal 9pm, 15/12 21:00)")
+            return _aa_err("Winner time samajh nahi aaya (jaise: 5/12 21:00, kal 9pm, Saturday raat 9 baje)")
     try:
         spins = max(0, min(20, int(b.get("spins") or 0)))
     except ValueError:
@@ -9237,14 +9389,40 @@ async def aa_wd_list(by: dict, b: dict) -> dict:
             except Exception:
                 risk = ""
         rows.append({"id": w["_id"], "uid": w["uid"], "name": disp_name(w.get("name"), 30), "amount_p": int(w["amount_p"]),
-                     "method": METHOD_LABEL.get(w["method"], w["method"]), "detail": w.get("detail"),
+                     "method": METHOD_LABEL.get(w["method"], w["method"]), "m": w["method"], "detail": w.get("detail"),
+                     "gcode": w.get("gcode"),
                      "holder": w.get("holder"), "status": w.get("status"), "risk": risk,
                      "at": ca.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(ca, "astimezone") else ""})
     return {"ok": True, "rows": rows, "pending": await withdrawals.count_documents({"status": "pending"})}
 
 
+async def gplay_pay(wid: str, code: str, by_uid: int, by_name: str) -> dict:
+    """Google Play code wali withdraw: admin code deta hai -> user ko app + DM me, proof channel par."""
+    code = " ".join(str(code or "").split())[:200]
+    if len(code) < 6:
+        return {"ok": False, "error": "Redeem code sahi likho (kam se kam 6 akshar)"}
+    w = await withdrawals.find_one_and_update(
+        {"_id": wid, "status": "pending", "method": "gplay"},
+        {"$set": {"status": "paid", "paid_at": now_utc(), "by": by_uid, "by_name": by_name, "gcode": code}},
+    )
+    if not w:
+        return {"ok": False, "error": "Ye request pehle hi process ho chuki hai (ya Google Play wali nahi hai)"}
+    w["gcode"] = code
+    await users.update_one({"_id": w["uid"]}, {"$inc": {"withdrawn_p": w["amount_p"]}})
+    site_invalidate(w["uid"])
+    await ask_user_confirm(w)
+    info = await wd_admin_view(w)
+    spawn(sync_admin_cards(wid, f"🎁 <b>Code bhej diya</b> — {esc(by_name)}\n\n{info}"))
+    spawn(post_proof({**w, "status": "paid"}))
+    await safe_log(f"🎁 <b>Google Play code bheja</b> ({esc(by_name)})\n\n{info}")
+    return {"ok": True, "msg": "✅ Code user ko bhej diya — app aur Telegram dono me. Confirmation maangi gayi."}
+
+
 async def aa_wd_paid(by: dict, b: dict) -> dict:
     wid = str(b.get("id") or "")
+    cur = await withdrawals.find_one({"_id": wid}, {"method": 1})
+    if cur and cur.get("method") == "gplay":
+        return await gplay_pay(wid, str(b.get("code") or ""), by["uid"], by["name"] + " (app)")
     w = await withdrawals.find_one_and_update(
         {"_id": wid, "status": "pending"},
         {"$set": {"status": "paid", "paid_at": now_utc(), "by": by["uid"], "by_name": by["name"] + " (app)"}},
@@ -9339,6 +9517,7 @@ async def aa_dlink(by: dict, b: dict) -> dict:
 
 APP_ADMIN_API = {
     "stats": aa_stats, "gw_get": aa_gw_get, "gw_publish": aa_gw_publish, "gw_random": aa_gw_random,
+    "gw_edit": aa_gw_edit, "gw_repost": aa_gw_repost,
     "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel,
     "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
     "notice": aa_notice, "dlink": aa_dlink,

@@ -439,6 +439,56 @@ async def drop_shared(db: dict, ctx: dict, d: dict, wall_limit: int) -> dict:
     }
 
 
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+
+def ist_today_str() -> str:
+    return datetime.now(IST_TZ).date().isoformat()
+
+
+def streak_cutoff(ctx: dict) -> str:
+    """Isse purani last_claim wale ki streak toot chuki hai (freeze ke 1 din samet)."""
+    grace = int((ctx.get("public") or {}).get("streak_grace", 0) or 0)
+    return (datetime.now(IST_TZ).date() - timedelta(days=2 + max(0, grace))).isoformat()
+
+
+def month_start_utc() -> datetime:
+    n = datetime.now(IST_TZ)
+    return n.replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
+async def month_refs(db: dict, limit: int = 20) -> list:
+    """Is mahine (IST) me kis user ke kitne refer pakke hue — Top > Referrers ke liye."""
+    refs, users = db.get("referrals"), db["users"]
+    if refs is None:
+        return []
+    rows = []
+    async for r in refs.aggregate([
+            {"$match": {"status": "credited", "credited_at": {"$gte": month_start_utc()}}},
+            {"$group": {"_id": "$ref", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}}, {"$limit": limit * 2}]):
+        rows.append(r)
+    if not rows:
+        return []
+    info = {}
+    async for u in users.find({"_id": {"$in": [r["_id"] for r in rows]}, "banned": {"$ne": True}},
+                              {"name": 1, "username": 1}):
+        info[u["_id"]] = u
+    out = []
+    for r in rows:
+        u = info.get(r["_id"])
+        if u:
+            out.append({**u, "count": r["count"]})
+    return out[:limit]
+
+
+def plain_note(txt) -> str:
+    """Admin ka giveaway note (Telegram HTML) -> saada text app me dikhane ke liye."""
+    s = re.sub(r"<br\s*/?>", "\n", str(txt or ""))
+    s = re.sub(r"<[^>]+>", "", s)
+    return htmllib.unescape(s).strip()[:600]
+
+
 async def build_shared(db: dict, ctx: dict) -> dict:
     users, entries, winners = db["users"], db["entries"], db["winners"]
     sponsors, config, drops = db["sponsors"], db["config"], db["drops"]
@@ -456,8 +506,9 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         lst(winners.find({}).sort("declared_at", -1).limit(20)),
         lst(users.find({f"wkc.{wk}": {"$gt": 0}, "banned": {"$ne": True}}).sort(
             [(f"wkc.{wk}", -1), (f"wkt.{wk}", 1)]).limit(20)),
-        lst(users.find({"ref_count": {"$gt": 0}}).sort("ref_count", -1).limit(20)),
-        lst(users.find({"best_streak": {"$gt": 0}}).sort("best_streak", -1).limit(20)),
+        month_refs(db),
+        lst(users.find({"streak": {"$gt": 0}, "last_claim": {"$gte": streak_cutoff(ctx)},
+                        "banned": {"$ne": True}}).sort("streak", -1).limit(60)),
         lst(sponsors.find({"active": True})),
         drops.find_one({"status": {"$in": ["scheduled", "live"]}}),
         lst(drops.find({"status": "ended"}).sort("_id", -1).limit(5)),
@@ -474,6 +525,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             "video_label": link_text(gl[0]) if gl else "",
             "links": [{"label": link_text(l), "url": l["url"]} for l in gl],
             "winner_text": fmt_when((gw or {}).get("winner_at")),
+            "note": plain_note((gw or {}).get("note")) if gw and not gw.get("closing") else "",
             "entries": n_entries,
         },
         "totals": {"users": n_users, "winners": n_winners},
@@ -514,13 +566,17 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             {"uid": u["_id"], "name": disp_name(u.get("name"), 22), "uname": u.get("username"),
              "count": int((u.get("wkc") or {}).get(wk, 0))}
         )
-    for u in ref_rows:
+    for u in ref_rows:      # sirf IS MAHINE ke pakke refer
         shared["board"]["refs"].append(
-            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": u.get("ref_count", 0)}
+            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": int(u.get("count", 0))}
         )
-    for u in st_rows:
+    today, grace = ist_today_str(), int(ctx["public"].get("streak_grace", 0) or 0)
+    live = sorted(((eff_streak(u, today, grace), u) for u in st_rows), key=lambda x: -x[0])
+    for n_, u in live:      # sirf chalu streak (aaj/kal claim kiya) — tooti hui streak list me nahi
+        if n_ <= 0 or len(shared["board"]["streaks"]) >= 20:
+            continue
         shared["board"]["streaks"].append(
-            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": u.get("best_streak", 0)}
+            {"uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": n_}
         )
     names_cap = int(ctx["public"].get("result_names", 200))
     for ridx, w in enumerate(win_rows[:3]):
@@ -728,9 +784,9 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         friend_rows(db, uid),
         ref_pending(db, uid, int(ctx["public"].get("ref_reward_p", 20))),
         lst(adc.find({"uid": uid}, {"ad": 1})) if adc is not None else nothing(),
-        cached_count(users, ("rr", refs), {"ref_count": {"$gt": refs}}) if refs > 0 else nothing(),
+        nothing(),      # refer rank ab Top list (is mahine) se app khud nikalta hai
         cached_count(users, ("rw", wk, week_refs), {f"wkc.{wk}": {"$gt": week_refs}}) if week_refs > 0 else nothing(),
-        cached_count(users, ("rs", best), {"best_streak": {"$gt": best}}) if best > 0 else nothing(),
+        nothing(),      # streak rank bhi Top list (chalu streak) se
     )
     my_claims = [
         {"drop": c.get("drop"), "code": c.get("code"), "rank": c.get("rank"), "ms": c.get("ms", 0), "at": iso(c.get("at"))}
@@ -748,7 +804,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "sent_at": iso(r.get("sent_at")), "claimed_at": iso(r.get("claimed_at")),
     } for r in rw_rows]
     wds = [{"id": w["_id"], "amount_p": int(w.get("amount_p", 0)), "method": w.get("method"),
-            "status": w.get("status"), "user_confirm": w.get("user_confirm"), "at": iso(w.get("created_at"))}
+            "status": w.get("status"), "user_confirm": w.get("user_confirm"), "at": iso(w.get("created_at")),
+            "code": w.get("gcode") if w.get("method") == "gplay" and w.get("status") in ("paid", "confirmed", "disputed") else None}
            for w in (wd_rows or [])]
     led = [{"amount_p": int(e.get("amount_p", 0)), "type": e.get("type"), "note": e.get("note") or "",
             "balance_after": e.get("balance_after"), "at": iso(e.get("at"))} for e in (led_rows or [])]
@@ -768,16 +825,17 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "refs": refs,
         "ref_cycle": int(u.get("ref_cycle", 1)),
         "ref_cycle_count": int(u.get("ref_cycle_count", 0)),
-        "rank_refs": (rank_refs + 1) if refs > 0 else None,
+        "rank_refs": None,
         "week_refs": week_refs,
         "rank_week": (rank_week + 1) if week_refs > 0 else None,
         "balance_p": int(u.get("balance_p", 0)),
         "earned_p": int(u.get("earned_p", 0)),
         "withdrawn_p": int(u.get("withdrawn_p", 0)),
         "invite_code": str(uid),
+        "uid": uid,
         "has_referrer": bool(u.get("ref_by")),
         "withdrawals": wds,
-        "rank_streak": (rank_streak + 1) if best > 0 else None,
+        "rank_streak": None,
         "streak": eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)),
         "streak_cycle": int(u.get("streak_cycle", 1)),
         "best_streak": best,
@@ -1174,7 +1232,7 @@ def create_app(ctx: dict) -> web.Application:
     async def api_withdraw(request):
         def build(uid, b):
             method = str(b.get("method", ""))
-            if method not in ("upi", "bank", "mobile"):
+            if method not in ("upi", "bank", "mobile", "gplay"):
                 return None
             return (uid, method, str(b.get("detail", ""))[:90], str(b.get("name", ""))[:60])
 
