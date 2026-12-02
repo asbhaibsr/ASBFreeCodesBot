@@ -52,6 +52,9 @@ from aiogram.exceptions import (
 )
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
+    BotCommand,
+    BotCommandScopeAllPrivateChats,
+    BotCommandScopeChat,
     CallbackQuery,
     Chat,
     ChatMemberUpdated,
@@ -1923,6 +1926,204 @@ async def cmd_start(m: Message, command: CommandObject):
 async def cmd_cancel(m: Message):
     await clear_state(m.from_user.id)
     await m.answer("❌ Cancel ho gaya. Menu ke liye /start dabayein.")
+
+
+# ---------------------------------------------------------------- menu commands (/daily, /refer ...)
+class _CmdMsg:
+    """Button wali screen ko command se chalane ke liye: purana message edit karne ki jagah naya bhejta hai."""
+
+    def __init__(self, m: Message):
+        self._m = m
+        self.chat = m.chat
+        self.message_id = m.message_id
+
+    async def edit_text(self, text, reply_markup=None, **kw):
+        return await self._m.answer(text, reply_markup=reply_markup)
+
+    async def edit_reply_markup(self, *a, **kw):
+        return None
+
+    async def answer(self, text, **kw):
+        return await self._m.answer(text, **kw)
+
+
+class _CmdCb:
+    """Nakli CallbackQuery — cb_daily / cb_refer jaise handlers command se bhi chal jaate hain."""
+
+    def __init__(self, m: Message, data: str):
+        self.from_user = m.from_user
+        self.data = data
+        self.id = "cmd"
+        self.message = _CmdMsg(m)
+
+    async def answer(self, text=None, show_alert=False, **kw):
+        if text and show_alert:
+            await self.message.answer(text)
+
+
+async def _screen(m: Message, handler, data: str) -> None:
+    await clear_state(m.from_user.id)
+    await handler(_CmdCb(m, data))
+
+
+@router.message(Command("app"))
+async def cmd_app(m: Message):
+    await clear_state(m.from_user.id)
+    await touch_user(m.from_user)
+    await m.answer(
+        "📲 <b>ASB Rewards app</b>\n\n"
+        "Daily bonus, spin, tasks, free code drops aur withdraw — sab app me.\n"
+        "Telegram ke andar kholo, ya Android app download karo 👇\n\n" + APP_INSTALL_NOTE,
+        reply_markup=kb(
+            [btn("▶️ " + sc("app kholo"), web_app=WEBSITE_URL)],
+            [btn("⬇️ " + sc("android app download"), url=dl_link())],
+        ),
+    )
+
+
+@router.message(Command("daily"))
+async def cmd_daily(m: Message):
+    await _screen(m, cb_daily, "daily")
+
+
+@router.message(Command("code"))
+async def cmd_code(m: Message):
+    await clear_state(m.from_user.id)
+    await enter_code_flow(m.from_user)
+
+
+@router.message(Command("refer"))
+async def cmd_refer(m: Message):
+    await _screen(m, cb_refer, "refer")
+
+
+@router.message(Command("wallet"))
+async def cmd_wallet(m: Message):
+    await _screen(m, cb_earn, "earn")
+
+
+@router.message(Command("top"))
+async def cmd_top(m: Message):
+    await _screen(m, cb_top, "top")
+
+
+@router.message(Command("winners"))
+async def cmd_winners(m: Message):
+    await _screen(m, cb_winners, "winners")
+
+
+@router.message(Command("help"))
+async def cmd_help(m: Message):
+    await _screen(m, cb_help, "help")
+
+
+@router.message(Command("about"))
+async def cmd_about(m: Message):
+    await _screen(m, cb_about, "about")
+
+
+@router.message(Command("faq"))
+async def cmd_faq(m: Message):
+    await _screen(m, cb_faq, "faq")
+
+
+@router.message(Command("support"))
+async def cmd_support(m: Message):
+    await clear_state(m.from_user.id)
+    await touch_user(m.from_user)
+    await start_report(m.from_user.id)
+    await m.answer("Ya seedha support se baat karo 👇", reply_markup=kb([btn("👤 " + sc("support"), url=SUPPORT_LINK)]))
+
+
+# ---------------------------------------------------------------- bot profile (commands + description)
+# Bot start hote hi ye sab apne aap Telegram par lag jata hai — BotFather me kuch karna nahi padta.
+# Band karna ho (BotFather wala rakhna ho) to Koyeb env: BOT_PROFILE=0
+BOT_PROFILE_ON = os.getenv("BOT_PROFILE", "1") != "0"
+
+USER_COMMANDS = [
+    ("start", "🏠 Menu kholo"),
+    ("app", "📲 ASB Rewards app kholo / download karo"),
+    ("daily", "🎁 Aaj ka Daily Bonus lo"),
+    ("code", "🔑 Giveaway code daalo"),
+    ("refer", "💰 Dost bulao, points kamao"),
+    ("wallet", "💳 Meri kamai aur balance"),
+    ("video", "🎬 Video banao, inaam pao"),
+    ("top", "🏆 Top players ki list"),
+    ("winners", "🥇 Pichhle winners (proof)"),
+    ("help", "❓ Madad — kaise khele"),
+    ("faq", "📋 Rules aur sawaal-jawab"),
+    ("support", "🆘 Problem batao"),
+    ("about", "ℹ️ Bot aur app ki jaankari"),
+    ("cancel", "❌ Chalu kaam band karo"),
+]
+STAFF_COMMANDS = [
+    ("dash", "👑 Dashboard — aaj ke numbers"),
+    ("balance", "👑 User ka balance: /balance ID"),
+    ("adjust", "👑 Balance badlo: /adjust ID +10 wajah"),
+    ("refs", "👑 User ke refer: /refs ID"),
+]
+OWNER_COMMANDS = [
+    ("admin", "👑 Admin panel"),
+    ("user", "👑 User dekho: /user ID"),
+    ("givespin", "👑 Spin do: /givespin ID 5"),
+    ("ban", "👑 Ban: /ban ID"),
+    ("unban", "👑 Unban: /unban ID"),
+    ("deleteuser", "👑 User data delete: /deleteuser ID"),
+    ("boost", "👑 Happy Hour: /boost 2 3 ya /boost off"),
+    ("autopost", "👑 Channel auto-post on/off"),
+    ("updatemsg", "👑 Update message sabko bhejo"),
+    ("funnel", "👑 Funnel report"),
+    ("link", "👑 Photo/video ka app link banao"),
+    ("dlink", "👑 App download link set karo"),
+]
+BOT_DESCRIPTION = (
+    "🎁 ASB Free Codes — Free Google Play Redeem Codes jeeto!\n\n"
+    "✅ Roz Daily Bonus, Spin aur Free Code Drops\n"
+    "💰 Dost bulao, points kamao (100 points = ₹1)\n"
+    "🎬 Video banao, inaam pao\n"
+    "🏆 Har winner aur payment ka proof channel par\n\n"
+    "100% FREE — hum kabhi OTP, password ya paise nahi maangte.\n\n"
+    "👇 START dabao aur shuru karo!"
+)
+BOT_SHORT_DESCRIPTION = "🎁 Free Google Play codes jeeto! Daily bonus, spin, drops aur refer se kamao. 100% FREE ✅"
+
+
+async def setup_bot_profile() -> dict:
+    """Commands (user / staff / owner alag), description aur about Telegram par set karo.
+    Pehle check karta hai — jo pehle se same hai use dobara set nahi karta (Telegram limit bachti hai)."""
+    done = {"cmds": 0, "desc": False, "short": False}
+    if not BOT_PROFILE_ON:
+        return done
+
+    def _cmds(pairs):
+        return [BotCommand(command=c, description=d) for c, d in pairs]
+
+    async def _set(pairs, scope) -> None:
+        try:
+            cur = await bot.get_my_commands(scope=scope)
+            if [(c.command, c.description) for c in (cur or [])] == list(pairs):
+                return
+            await bot.set_my_commands(_cmds(pairs), scope=scope)
+            done["cmds"] += 1
+        except TelegramAPIError as e:   # admin ne kabhi bot se baat nahi ki ho to "chat not found" — chhod do
+            logger.warning("Commands set nahi hue (%s): %s", getattr(scope, "type", "?"), e)
+
+    await _set(USER_COMMANDS, BotCommandScopeAllPrivateChats())
+    for sid in sorted(STAFF):
+        extra = STAFF_COMMANDS + (OWNER_COMMANDS if sid == ADMIN_ID else [])
+        await _set(USER_COMMANDS + extra, BotCommandScopeChat(chat_id=sid))
+    try:
+        cur = await bot.get_my_description()
+        if (getattr(cur, "description", "") or "") != BOT_DESCRIPTION:
+            await bot.set_my_description(description=BOT_DESCRIPTION)
+            done["desc"] = True
+        cur = await bot.get_my_short_description()
+        if (getattr(cur, "short_description", "") or "") != BOT_SHORT_DESCRIPTION:
+            await bot.set_my_short_description(short_description=BOT_SHORT_DESCRIPTION)
+            done["short"] = True
+    except TelegramAPIError as e:
+        logger.warning("Bot description set nahi hua: %s", e)
+    return done
 
 
 @router.callback_query(F.data == "more")
@@ -4560,14 +4761,14 @@ async def funnel_text() -> str:
         t = max(c["start"], 1)
         pc = lambda v: f"{round(v * 100 / t)}%"
         parts.append(
-            f"<b>{label}</b>\\n"
-            f"▶️ Start: <b>{c['start']}</b>\\n"
-            f"🛡 Verify: <b>{c['ver']}</b> ({pc(c['ver'])})\\n"
-            f"🎯 Pehla kaam: <b>{c['act']}</b> ({pc(c['act'])})\\n"
-            f"🔁 Day-2 wapas: <b>{c['d2']}</b> ({pc(c['d2'])})\\n"
+            f"<b>{label}</b>\n"
+            f"▶️ Start: <b>{c['start']}</b>\n"
+            f"🛡 Verify: <b>{c['ver']}</b> ({pc(c['ver'])})\n"
+            f"🎯 Pehla kaam: <b>{c['act']}</b> ({pc(c['act'])})\n"
+            f"🔁 Day-2 wapas: <b>{c['d2']}</b> ({pc(c['d2'])})\n"
             f"💸 Withdraw: <b>{c['wd']}</b> ({pc(c['wd'])})"
         )
-    return "📈 <b>Funnel</b> — log kahan chhod rahe hain\\n\\n" + "\\n\\n".join(parts) + "\\n\\n<i>Jis step par % achanak gire, wahi sudharna hai.</i>"
+    return "📈 <b>Funnel</b> — log kahan chhod rahe hain\n\n" + "\n\n".join(parts) + "\n\n<i>Jis step par % achanak gire, wahi sudharna hai.</i>"
 
 
 async def user_card(uid: int) -> tuple:
@@ -4582,18 +4783,18 @@ async def user_card(uid: int) -> tuple:
     ls = u.get("last_seen")
     lvl = max((i for i, x in enumerate(LEVELS) if int(u.get("earned_p", 0)) >= x["p"]), default=0)
     text = (
-        f"🔎 <b>{esc(u.get('name'))}</b>  {('@' + esc(u['username'])) if u.get('username') else ''}\\n"
-        f"🆔 <code>{uid}</code>\\n\\n"
-        f"{'🛡 Verified' if u.get('verified') else '⚠️ Verify baaki'}  ·  {'🚫 BANNED' if u.get('banned') else '✅ Active'}\\n"
-        f"📅 Join: {esc(fmt_ist(u['joined_at'])) if u.get('joined_at') else '—'}\\n"
-        f"👀 Last seen: {esc(fmt_ist(ls)) if ls else '—'}\\n\\n"
-        f"💰 Balance: <b>{rs(u.get('balance_p', 0))}</b>  ·  Kamai: {rs(u.get('earned_p', 0))}  ·  Withdraw: {rs(u.get('withdrawn_p', 0))}\\n"
-        f"🏅 Level: <b>{LEVELS[lvl]['n']}</b>  ·  🔥 Streak: {live_streak(u)}  ·  🎡 Spin: {u.get('spins', 0)}\\n"
-        f"👥 Pakke dost: <b>{u.get('ref_count', 0)}</b>  ·  ⏳ Pending: {pend}\\n"
-        f"🎟 Entry: {('haan — ' + str(ent.get('tickets', 1)) + ' chance') if ent else 'nahi'}  ·  📢 Tasks done: {ads_n}\\n"
+        f"🔎 <b>{esc(u.get('name'))}</b>  {('@' + esc(u['username'])) if u.get('username') else ''}\n"
+        f"🆔 <code>{uid}</code>\n\n"
+        f"{'🛡 Verified' if u.get('verified') else '⚠️ Verify baaki'}  ·  {'🚫 BANNED' if u.get('banned') else '✅ Active'}\n"
+        f"📅 Join: {esc(fmt_ist(u['joined_at'])) if u.get('joined_at') else '—'}\n"
+        f"👀 Last seen: {esc(fmt_ist(ls)) if ls else '—'}\n\n"
+        f"💰 Balance: <b>{rs(u.get('balance_p', 0))}</b>  ·  Kamai: {rs(u.get('earned_p', 0))}  ·  Withdraw: {rs(u.get('withdrawn_p', 0))}\n"
+        f"🏅 Level: <b>{LEVELS[lvl]['n']}</b>  ·  🔥 Streak: {live_streak(u)}  ·  🎡 Spin: {u.get('spins', 0)}\n"
+        f"👥 Pakke dost: <b>{u.get('ref_count', 0)}</b>  ·  ⏳ Pending: {pend}\n"
+        f"🎟 Entry: {('haan — ' + str(ent.get('tickets', 1)) + ' chance') if ent else 'nahi'}  ·  📢 Tasks done: {ads_n}\n"
         f"❌ Galat code: {u.get('wrong_count', 0)}"
         + (f"  ·  🔒 Lock: {esc(fmt_ist(lu))}" if lu and lu > now_utc() else "")
-        + (f"\\n💸 <b>Pending withdraw: {rs(pw['amount_p'])}</b>" if pw else "")
+        + (f"\n💸 <b>Pending withdraw: {rs(pw['amount_p'])}</b>" if pw else "")
     )
     markup = kb([btn("🗑 Is user ka data delete", f"adx:delc:{uid}")], [btn("⬅️ Admin Panel", "adm:home")])
     return text, markup
@@ -4712,8 +4913,8 @@ async def send_delete_card(chat_id: int, uid: int) -> None:
         return
     await bot.send_message(
         chat_id,
-        text + "\\n\\n⚠️ <b>Poora data delete hoga</b> (balance, entries, refers, spin, tasks, claims). "
-        "User /start par bilkul naya hoga.\\nPaid withdrawals aur winners ka record bacha rahega.",
+        text + "\n\n⚠️ <b>Poora data delete hoga</b> (balance, entries, refers, spin, tasks, claims). "
+        "User /start par bilkul naya hoga.\nPaid withdrawals aur winners ka record bacha rahega.",
         reply_markup=_del_kb(uid),
     )
 
@@ -4732,10 +4933,10 @@ async def cb_adx(cb: CallbackQuery):
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":
         await set_state(ADMIN_ID, "admin_usr_id")
-        await safe_edit(cb, "🔎 <b>User Dekho</b>\\n\\nUser ki <b>ID</b> bhejein:", admin_cancel_kb())
+        await safe_edit(cb, "🔎 <b>User Dekho</b>\n\nUser ki <b>ID</b> bhejein:", admin_cancel_kb())
     elif act == "del":
         await set_state(ADMIN_ID, "admin_del_id")
-        await safe_edit(cb, "🗑 <b>User Data Delete</b>\\n\\nJis user ka poora data hatana hai uski <b>ID</b> bhejein:", admin_cancel_kb())
+        await safe_edit(cb, "🗑 <b>User Data Delete</b>\n\nJis user ka poora data hatana hai uski <b>ID</b> bhejein:", admin_cancel_kb())
     elif act == "delc":
         await send_delete_card(cb.message.chat.id, int(parts[2]))
     elif act == "delgo":
@@ -4748,9 +4949,9 @@ async def cb_adx(cb: CallbackQuery):
         n = res["n"]
         await safe_edit(
             cb,
-            f"✅ <b>Data delete ho gaya</b> — <code>{uid}</code>\\n\\n"
+            f"✅ <b>Data delete ho gaya</b> — <code>{uid}</code>\n\n"
             f"🧾 Ledger {n['ledger']} · 👥 Refers {n['referrals']} · 🎡 Spin {n['spin']} · 📋 Tasks {n['tasks']} · "
-            f"⚡ Claims {n['drops']} · 🎯 Cards {n['cards']}\\n\\nAb ye user /start karega to bilkul naya hoga"
+            f"⚡ Claims {n['drops']} · 🎯 Cards {n['cards']}\n\nAb ye user /start karega to bilkul naya hoga"
             + (" (welcome spin <b>nahi</b> milegi)." if w else " (welcome spin phir milegi)."),
             admin_back_kb(),
         )
@@ -4759,10 +4960,10 @@ async def cb_adx(cb: CallbackQuery):
         mi = boost_info()
         await safe_edit(
             cb,
-            "⚡ <b>Happy Hour</b>\\n\\n"
-            + (f"Abhi <b>{mi['mult']}x</b> chal raha hai ✅\\n\\n" if mi else "Abhi band hai.\\n\\n")
-            + "Task inaam (₹ + spin) aur 4-kaam bonus spin <b>×N</b> ho jata hai.\\n\\n"
-            "ON: <code>/boost 2 3</code>  (2x, 3 ghante)\\nOFF: <code>/boost off</code>\\n"
+            "⚡ <b>Happy Hour</b>\n\n"
+            + (f"Abhi <b>{mi['mult']}x</b> chal raha hai ✅\n\n" if mi else "Abhi band hai.\n\n")
+            + "Task inaam (₹ + spin) aur 4-kaam bonus spin <b>×N</b> ho jata hai.\n\n"
+            "ON: <code>/boost 2 3</code>  (2x, 3 ghante)\nOFF: <code>/boost off</code>\n"
             "Weekend auto: env <code>WEEKEND_BOOST_MULT=2</code>",
             admin_back_kb(),
         )
@@ -4793,7 +4994,7 @@ async def cb_adx(cb: CallbackQuery):
         await config.update_one({"_id": "bc_sched"}, {"$push": {"items": item}}, upsert=True)
         BC_SCHED_PENDING = True
         await clear_state(ADMIN_ID)
-        await safe_edit(cb, f"⏰ <b>Broadcast schedule ho gaya</b>\\n\\nBhejne ka time: <b>{esc(fmt_ist(at))}</b>", admin_back_kb())
+        await safe_edit(cb, f"⏰ <b>Broadcast schedule ho gaya</b>\n\nBhejne ka time: <b>{esc(fmt_ist(at))}</b>", admin_back_kb())
 
 
 async def bc_sched_loop() -> None:
@@ -4826,8 +5027,8 @@ async def cmd_boost(m: Message, command: CommandObject):
     args = (command.args or "").split()
     if not args:
         mi = boost_info()
-        await m.answer(("⚡ Abhi <b>%dx</b> chal raha hai.\\n\\n" % mi["mult"] if mi else "⚡ Happy Hour abhi band hai.\\n\\n")
-                       + "ON: <code>/boost 2 3</code> (2x, 3 ghante)\\nOFF: <code>/boost off</code>")
+        await m.answer(("⚡ Abhi <b>%dx</b> chal raha hai.\n\n" % mi["mult"] if mi else "⚡ Happy Hour abhi band hai.\n\n")
+                       + "ON: <code>/boost 2 3</code> (2x, 3 ghante)\nOFF: <code>/boost off</code>")
         return
     if args[0].lower() == "off":
         BOOST.update(mult=1, until=None)
@@ -4847,11 +5048,11 @@ async def cmd_boost(m: Message, command: CommandObject):
     live_state["v"] += 1
     text = (
         _head("⚡", f"HAPPY HOUR — {mult}X INAAM!", f"Sirf {hours:g} ghante")
-        + "Abhi <b>Tasks</b> ka inaam (₹ + spin) aur <b>4-kaam bonus spin</b> <b>×%d</b> mil raha hai 🔥\\n\\n" % mult
+        + "Abhi <b>Tasks</b> ka inaam (₹ + spin) aur <b>4-kaam bonus spin</b> <b>×%d</b> mil raha hai 🔥\n\n" % mult
         + "Jaldi karo — time limited ⏳"
     )
     await deliver(TASK_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=_post_rows(("bot",), "⚡ Abhi kholo")))
-    await m.answer(f"⚡ <b>{mult}x Happy Hour ON</b> — {hours:g} ghante.\\nChannel par announce bhi ho gaya ✅")
+    await m.answer(f"⚡ <b>{mult}x Happy Hour ON</b> — {hours:g} ghante.\nChannel par announce bhi ho gaya ✅")
 
 
 @router.message(Command("autopost"))
@@ -8521,7 +8722,7 @@ async def handle_admin_v5(m: Message, st: dict) -> None:
         await send("✅ Cap save ho gaya.\n\n" + text, markup)
 
 
-@router.message(Command("givespin"))
+@vrouter.message(Command("givespin"))   # vrouter: main router ka catch-all ise rok deta tha
 async def cmd_givespin(m: Message, command: CommandObject):
     if not is_admin(m.from_user.id):
         return
@@ -9616,7 +9817,7 @@ async def squad_after_daily(uid: int) -> None:
             return
         for m in s["members"]:
             spawn(deliver(m, lambda cid: bot.send_message(
-                cid, "🎉 <b>Squad chest khul gaya!</b> Sabne aaj Daily Bonus le liya.\\nApp me <b>Squad → Chest kholo</b> dabao 🎁",
+                cid, "🎉 <b>Squad chest khul gaya!</b> Sabne aaj Daily Bonus le liya.\nApp me <b>Squad → Chest kholo</b> dabao 🎁",
                 reply_markup=kb([btn("🎁 Chest kholo", web_app=WEBSITE_URL)]))))
             if m < APP_UID_BASE:
                 app_push("🎉 Squad chest khul gaya!", "App kholo aur chest kholo 🎁", "/", [m])
@@ -9651,7 +9852,7 @@ async def chgoal_refresh() -> None:
         live_state["v"] += 1
     if n >= goal and doc.get("notified") != goal:
         await config.update_one({"_id": "chgoal"}, {"$set": {"notified": goal}})
-        await notify_admin(f"🎯 <b>Channel {goal:,} members paar!</b> (abhi {n:,})\\n\\nAb sabko bonus do 👇",
+        await notify_admin(f"🎯 <b>Channel {goal:,} members paar!</b> (abhi {n:,})\n\nAb sabko bonus do 👇",
                            kb([btn(f"🎁 Bonus do (+{CHGOAL['spins']} spin sabko)", "adm:goalbonus")]))
 
 
@@ -9685,10 +9886,10 @@ async def chgoal_give(by_uid: int, force: bool = False) -> dict:
     live_state["v"] += 1
     nxt = goal + step
     spawn(notice_publish(f"🎉 Channel {goal:,} paar!",
-                         f"Shukriya! Sabko +{spins} free spin mil gayi 🎡\\nAgla goal: {nxt:,} members — channel share karo, phir bonus milega.",
+                         f"Shukriya! Sabko +{spins} free spin mil gayi 🎡\nAgla goal: {nxt:,} members — channel share karo, phir bonus milega.",
                          push=True))
     spawn(deliver(TASK_CHANNEL_ID, lambda cid: bot.send_message(
-        cid, f"🎉 <b>{goal:,} members ho gaye!</b>\\n\\nShukriya sabko 💛 Bonus: <b>+{spins} free spin</b> sabke account me 🎡\\n"
+        cid, f"🎉 <b>{goal:,} members ho gaye!</b>\n\nShukriya sabko 💛 Bonus: <b>+{spins} free spin</b> sabke account me 🎡\n"
              f"🎯 Agla goal: <b>{nxt:,}</b> — dosto ko channel share karo!",
         reply_markup=kb([btn("🎡 Spin ghumao", url=f"{WEBSITE_URL.rstrip('/')}/")], [btn("⬇️ App download karo", url=dl_link())]))))
     return {"ok": True, "msg": f"✅ {res.modified_count:,} users ko +{spins} spin di. Agla goal {nxt:,}", "goal": nxt}
@@ -9804,6 +10005,11 @@ async def main() -> None:
             )
         except TelegramAPIError as e:
             logger.warning("Menu button set nahi hua: %s", e)
+        try:  # /commands list, description, about — apne aap
+            r = await setup_bot_profile()
+            logger.info("Bot profile: %s", r)
+        except Exception as e:  # noqa: BLE001 — profile na lage to bhi bot chalta rahe
+            logger.warning("Bot profile set nahi hua: %s", e)
         try:  # log channel access check
             await bot.get_chat(LOG_CHANNEL_ID)
         except TelegramAPIError as e:
