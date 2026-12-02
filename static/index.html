@@ -3904,6 +3904,262 @@ friendsCard=function(me){
   n.style.marginTop="10px"; c.appendChild(n); return c;
 };
 
+/* ---- chhota QR code banane wala (byte mode, ECC M, version 1-10) — bahar ki library nahi chahiye */
+var QR=(function(){
+  var ECC_M=[0,10,16,26,18,24,16,18,22,22,26], BLK_M=[0,1,1,1,2,2,4,4,4,5,5];
+  function rawModules(v){ var r=(16*v+128)*v+64; if(v>=2){ var na=Math.floor(v/7)+2; r-=(25*na-10)*na-55; if(v>=7) r-=36; } return r; }
+  function dataCodewords(v){ return Math.floor(rawModules(v)/8)-ECC_M[v]*BLK_M[v]; }
+  function gmul(x,y){ var z=0; for(var i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z&255; }
+  function rsDivisor(deg){ var r=[]; for(var i=0;i<deg-1;i++) r.push(0); r.push(1); var root=1;
+    for(var i2=0;i2<deg;i2++){ for(var j=0;j<r.length;j++){ r[j]=gmul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=gmul(root,2); } return r; }
+  function rsRem(data,div){ var r=div.map(function(){return 0;}); data.forEach(function(b){ var f=b^r.shift(); r.push(0); for(var i=0;i<div.length;i++) r[i]^=gmul(div[i],f); }); return r; }
+  function utf8(s){ var out=[], e=unescape(encodeURIComponent(s)); for(var i=0;i<e.length;i++) out.push(e.charCodeAt(i)); return out; }
+  function make(text){
+    var bytes=utf8(text), ver=0;
+    for(var v=1;v<=10;v++){ var cc=v<10?8:16; if(4+cc+bytes.length*8<=dataCodewords(v)*8){ ver=v; break; } }
+    if(!ver) return null;
+    var bits=[]; function put(val,n){ for(var i=n-1;i>=0;i--) bits.push((val>>>i)&1); }
+    put(4,4); put(bytes.length,ver<10?8:16); bytes.forEach(function(b){ put(b,8); });
+    var cap=dataCodewords(ver)*8; put(0,Math.min(4,cap-bits.length)); while(bits.length%8) bits.push(0);
+    var data=[]; for(var i=0;i<bits.length;i+=8){ var b=0; for(var j=0;j<8;j++) b=(b<<1)|bits[i+j]; data.push(b); }
+    for(var pad=0xEC;data.length<dataCodewords(ver);pad^=0xEC^0x11) data.push(pad);
+    /* blocks + ECC + interleave */
+    var nb=BLK_M[ver], el=ECC_M[ver], raw=Math.floor(rawModules(ver)/8), nShort=nb-raw%nb, sLen=Math.floor(raw/nb), div=rsDivisor(el), blocks=[], k=0;
+    for(var bi=0;bi<nb;bi++){ var dl=sLen-el+(bi<nShort?0:1), dat=data.slice(k,k+dl); k+=dl; var ecc=rsRem(dat,div); if(bi<nShort) dat.push(0); blocks.push(dat.concat(ecc)); }
+    var all=[]; for(var ci=0;ci<blocks[0].length;ci++) for(var bj=0;bj<blocks.length;bj++){ if(ci!==sLen-el||bj>=nShort) all.push(blocks[bj][ci]); }
+    /* matrix */
+    var size=ver*4+17, M=[], F=[]; for(var y=0;y<size;y++){ M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+    function set(x,y,d){ M[y][x]=d; F[y][x]=true; }
+    for(var t=0;t<size;t++){ set(6,t,t%2===0); set(t,6,t%2===0); }
+    function finder(cx,cy){ for(var dy=-4;dy<=4;dy++) for(var dx=-4;dx<=4;dx++){ var d=Math.max(Math.abs(dx),Math.abs(dy)), xx=cx+dx, yy=cy+dy; if(xx>=0&&xx<size&&yy>=0&&yy<size) set(xx,yy,d!==2&&d!==4); } }
+    finder(3,3); finder(size-4,3); finder(3,size-4);
+    if(ver>=2){ var na=Math.floor(ver/7)+2, step=Math.ceil((ver*4+4)/(na*2-2))*2, pos=[6]; for(var p=size-7;pos.length<na;p-=step) pos.splice(1,0,p);
+      for(var a=0;a<na;a++) for(var c=0;c<na;c++){ if((a===0&&c===0)||(a===0&&c===na-1)||(a===na-1&&c===0)) continue;
+        for(var dy2=-2;dy2<=2;dy2++) for(var dx2=-2;dx2<=2;dx2++) set(pos[a]+dx2,pos[c]+dy2,Math.max(Math.abs(dx2),Math.abs(dy2))!==1); } }
+    function format(mask){ var d=(0<<3)|mask, r=d; for(var i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); var b=((d<<10)|r)^0x5412;
+      function bit(i){ return ((b>>>i)&1)!==0; }
+      for(var i1=0;i1<=5;i1++) set(8,i1,bit(i1)); set(8,7,bit(6)); set(8,8,bit(7)); set(7,8,bit(8));
+      for(var i2=9;i2<15;i2++) set(14-i2,8,bit(i2));
+      for(var i3=0;i3<8;i3++) set(size-1-i3,8,bit(i3)); for(var i4=8;i4<15;i4++) set(8,size-15+i4,bit(i4)); set(8,size-8,true); }
+    format(0);
+    if(ver>=7){ var r2=ver; for(var i5=0;i5<12;i5++) r2=(r2<<1)^((r2>>>11)*0x1F25); var vb=(ver<<12)|r2;
+      for(var i6=0;i6<18;i6++){ var bt=((vb>>>i6)&1)!==0, aa=size-11+i6%3, bb=Math.floor(i6/3); set(aa,bb,bt); set(bb,aa,bt); } }
+    var bi2=0; for(var right=size-1;right>=1;right-=2){ if(right===6) right=5;
+      for(var vert=0;vert<size;vert++) for(var jj=0;jj<2;jj++){ var x2=right-jj, up=((right+1)&2)===0, y2=up?size-1-vert:vert;
+        if(!F[y2][x2]&&bi2<all.length*8){ M[y2][x2]=((all[bi2>>>3]>>>(7-(bi2&7)))&1)!==0; bi2++; } } }
+    function cond(m,x,y){ switch(m){ case 0:return (x+y)%2===0; case 1:return y%2===0; case 2:return x%3===0; case 3:return (x+y)%3===0;
+      case 4:return (Math.floor(x/3)+Math.floor(y/2))%2===0; case 5:return x*y%2+x*y%3===0; case 6:return (x*y%2+x*y%3)%2===0; default:return ((x+y)%2+x*y%3)%2===0; } }
+    function applyMask(m){ for(var y=0;y<size;y++) for(var x=0;x<size;x++) if(!F[y][x]&&cond(m,x,y)) M[y][x]=!M[y][x]; }
+    function penalty(){ var p=0, dark=0;
+      for(var y=0;y<size;y++){ var run=1; for(var x=1;x<size;x++){ if(M[y][x]===M[y][x-1]){ run++; if(run===5) p+=3; else if(run>5) p++; } else run=1; } }
+      for(var x3=0;x3<size;x3++){ var run2=1; for(var y3=1;y3<size;y3++){ if(M[y3][x3]===M[y3-1][x3]){ run2++; if(run2===5) p+=3; else if(run2>5) p++; } else run2=1; } }
+      for(var y4=0;y4<size-1;y4++) for(var x4=0;x4<size-1;x4++){ var c0=M[y4][x4]; if(c0===M[y4][x4+1]&&c0===M[y4+1][x4]&&c0===M[y4+1][x4+1]) p+=3; }
+      for(var y5=0;y5<size;y5++) for(var x5=0;x5<size;x5++) if(M[y5][x5]) dark++;
+      p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10; return p; }
+    var best=0, bestP=1e9; for(var m=0;m<8;m++){ applyMask(m); format(m); var pp=penalty(); if(pp<bestP){ bestP=pp; best=m; } applyMask(m); }
+    applyMask(best); format(best);
+    return M;
+  }
+  function draw(ctx,text,x,y,px,dark,light){
+    var M=make(text); if(!M) return false; var n=M.length, q=4, cell=Math.max(1,Math.floor(px/(n+q*2))), off=Math.floor((px-cell*(n+q*2))/2);
+    ctx.fillStyle=light||"#fff"; ctx.fillRect(x,y,px,px); ctx.fillStyle=dark||"#000";
+    for(var r=0;r<n;r++) for(var c=0;c<n;c++) if(M[r][c]) ctx.fillRect(x+off+(c+q)*cell,y+off+(r+q)*cell,cell,cell);
+    return true;
+  }
+  return {make:make,draw:draw};
+})();
+
+/* ================= v18: Payment proof card, Squad chest, Channel goal, Wapas aao bonus ================= */
+(function(){ var st=document.createElement("style"); st.textContent=
+".sq-mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}"+
+".sq-m{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}"+
+".sq-m.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.1)}.sq-m.empty{border-style:dashed;opacity:.6}"+
+".sq-m b{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.sq-m small{display:block;font-size:.68rem;color:var(--muted)}"+
+".sq-m .av{width:34px;height:34px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--vio),#4f3bd6)}"+
+".sq-m button{margin-top:6px;font-size:.66rem;padding:4px 6px;border-radius:8px;background:rgba(255,200,61,.16);color:var(--gold);border:0}"+
+".sq-code{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;margin-top:8px}"+
+".sq-code code{font-size:1.15rem;font-weight:800;letter-spacing:.18em;color:var(--gold)}"+
+".cg-nums{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}.cg-nums b{font-size:1.4rem}"+
+".pf-img{width:100%;max-width:300px;border-radius:16px;display:block;margin:10px auto;box-shadow:0 10px 30px rgba(0,0,0,.4)}";
+document.head.appendChild(st); })();
+LED_LABEL.squad="Squad chest"; LED_LABEL.comeback="Wapas aao bonus";
+
+/* ---- 📸 Payment proof card (WhatsApp Status ke liye) */
+function proofCanvas(me,w,cb){
+  var W=1080,H=1920,cv=document.createElement("canvas"); cv.width=W; cv.height=H; var x=cv.getContext("2d");
+  var g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,"#1f1a5e"); g.addColorStop(.55,"#120f33"); g.addColorStop(1,"#0b0f1f"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  function txt(s,y,size,col,wt){ x.fillStyle=col; x.font=(wt||700)+" "+size+"px Poppins,system-ui,sans-serif"; x.textAlign="center"; x.fillText(s,W/2,y); }
+  function rr(x0,y0,w0,h0,r0,fill){ x.beginPath(); x.moveTo(x0+r0,y0); x.arcTo(x0+w0,y0,x0+w0,y0+h0,r0); x.arcTo(x0+w0,y0+h0,x0,y0+h0,r0); x.arcTo(x0,y0+h0,x0,y0,r0); x.arcTo(x0,y0,x0+w0,y0,r0); x.closePath(); x.fillStyle=fill; x.fill(); }
+  function finish(){
+    rr(330,640,420,74,37,"#34d399"); txt("✓  PAYMENT MILA",692,40,"#06261b",800);
+    txt(rupee(w.amount_p),850,170,"#ffd84a",800);
+    txt(t("mujhe ASB Rewards se mile — UPI par"),930,46,"#f3f5ff",600);
+    var dt=""; try{ dt=new Date(w.at||Date.now()).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); }catch(e){}
+    txt((String(me.name||"").split(" ")[0]||"")+(dt?"  ·  "+dt:""),995,38,"#b3bbe3",500);
+    rr(90,1060,900,690,40,"rgba(255,255,255,.07)");
+    txt(t("Tum bhi jud jao 👇"),1140,52,"#f3f5ff",800);
+    var qs=380, qx=(W-qs)/2, qy=1175; rr(qx-14,qy-14,qs+28,qs+28,24,"#ffffff");
+    var ok=QR.draw(x,refLink(me),qx,qy,qs,"#120f33","#ffffff");
+    if(!ok) txt(refLink(me).replace(/^https?:\/\//,"").slice(0,40),qy+200,34,"#120f33",600);
+    txt(t("Mera code")+": "+(me.invite_code||""),1640,58,"#ffd84a",800);
+    txt(t("Code daalo = +")+(cfg.ref_friend_bonus||100)+" pts FREE",1705,40,"#34d399",700);
+    txt("ASB Rewards",1830,56,"#ffc83d",800);
+    txt(t("100% free · koi OTP / paisa nahi"),1885,32,"#98a2cc",500);
+    cb(cv);
+  }
+  var im=new Image(); im.onload=function(){ var h=Math.min(560,W*im.height/im.width); x.save(); x.globalAlpha=.95; x.drawImage(im,0,40,W,h); x.restore(); finish(); }; im.onerror=finish; im.src="/brand/withdraw_banner.webp";
+}
+function proofText(me,w){ return "✅ Mujhe ASB Rewards se "+rupee(w.amount_p)+" mile (UPI par)! Free app — tum bhi jud jao.\nMera code daalo, +"+(cfg.ref_friend_bonus||100)+" pts FREE: "+(me.invite_code||"")+"\n👉 "+refLink(me); }
+function proofSheet(w){
+  var me=S.data&&S.data.me; if(!me) return;
+  w=w||((me.withdrawals||[]).filter(function(x){ return x.status==="paid"||x.status==="confirmed"; })[0]);
+  if(!w){ toast(t("Abhi koi payment nahi mila — pehle withdraw karo")); return; }
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,t("📸 Apna payment proof share karo")));
+    sh.appendChild(el("p","mut small",t("WhatsApp Status ya group me lagao — dost aapke code se judenge to aapko har dost par points milenge.")));
+    var pv=el("div"); pv.appendChild(empty("…")); sh.appendChild(pv);
+    var row=el("div","row2 mt"), sb=B(t("📤 Share karo"),"gold",null), db=B(t("⬇ Download"),"",null); row.appendChild(sb); row.appendChild(db); sh.appendChild(row);
+    var cl=B(t("Band karo"),"",close); cl.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(cl);
+    proofCanvas(me,w,function(cv){
+      pv.textContent=""; var im=new Image(); im.className="pf-img"; im.alt=t("Payment proof card"); im.src=cv.toDataURL("image/png"); pv.appendChild(im);
+      if(inTG) pv.appendChild(el("p","mut small",t("Photo ko dabake rakho → Save karo, phir Status me lagao.")));
+      function blob(fn){ cv.toBlob(function(bl){ fn(bl); },"image/png"); }
+      sb.addEventListener("click",function(){ haptic(); blob(function(bl){
+        var f; try{ f=new File([bl],"asb-payment-proof.png",{type:"image/png"}); }catch(e){}
+        if(f&&navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],text:proofText(me,w)}).catch(function(){}); return; }
+        copy(proofText(me,w),t("✅ Text copy — photo download karke saath lagao"));
+        var a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download="asb-payment-proof.png"; document.body.appendChild(a); a.click(); a.remove(); }); });
+      db.addEventListener("click",function(){ blob(function(bl){ var a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download="asb-payment-proof.png"; document.body.appendChild(a); a.click(); a.remove(); toast(t("✅ Photo save ho gayi")); }); });
+    });
+  });
+}
+var _wdSimple18=wdSimple;
+wdSimple=function(d){
+  var c=_wdSimple18(d), me=d.me||{};
+  var pw=(me.withdrawals||[]).filter(function(x){ return x.status==="paid"||x.status==="confirmed"; })[0];
+  if(pw){ var b=B(t("📸 Paise mile? Proof card share karo"),"vio",function(){ proofSheet(pw); }); b.style.marginTop="10px"; c.appendChild(b); }
+  return c;
+};
+
+/* ---- 👥 Squad chest */
+S.sq=null; S.sqAt=0;
+function sqApi(op,extra){ return api("/api/squad",Object.assign({op:op},extra||{})).then(function(r){ if(r&&r.ok){ S.sq=r; S.sqAt=Date.now(); } return r; }); }
+function sqShare(sq){
+  var txt="👥 Mere ASB Rewards squad me aao! Roz sab Daily Bonus lenge to sabko free chest 🎁\nSquad code: "+sq.code+"\n👉 "+(inTG?(cfg.bot_link||("https://t.me/"+cfg.bot_username)):location.origin+"/get");
+  if(navigator.share&&!inTG){ navigator.share({text:txt}).catch(function(){}); } else copy(txt,t("✅ Squad message copy ho gaya — dosto ko bhejo"));
+}
+function squadCard(){
+  var c=card(); c.id="sqCard";
+  var hd=el("div","flex sp"); var hl=el("div","flex"); hl.appendChild(el("span",null,"👥")).style.fontSize="1.6rem"; hl.appendChild(el("h3",null,t("Squad chest"))); hd.appendChild(hl); c.appendChild(hd);
+  var body=el("div"); c.appendChild(body);
+  function paint(r){
+    body.textContent=""; if(!r||!r.ok){ body.appendChild(el("p","mut small",t("Squad abhi load nahi hua"))); return; }
+    var sq=r.squad;
+    if(!sq){
+      body.appendChild(el("p","small",t("4 dost ka squad banao. Jis din sab Daily Bonus lein, sabka chest khulega")+": 🎡 +"+r.spins+" spin"+(r.pts?" · +"+r.pts+" pts":"")+" "+t("har din")+"."));
+      var rw=el("div","row2 mt");
+      rw.appendChild(B(t("➕ Squad banao"),"gold",function(btn){ btn.disabled=true; sqApi("create").then(function(x){ btn.disabled=false; if(x&&x.ok){ notify("success"); toast(x.msg||"OK"); paint(x); } else toast((x&&x.error)||"Error"); }); }));
+      rw.appendChild(B(t("🔑 Code se judo"),"",function(){ sqJoinSheet(paint); })); body.appendChild(rw);
+      return;
+    }
+    hd.lastChild&&hd.lastChild.tagName==="SPAN"&&hd.removeChild(hd.lastChild);
+    var pill=el("span","pill "+(sq.ready?"ok":"warn"),sq.done_n+"/"+sq.members.length+" "+t("ne liya")); if(hd.children.length<2) hd.appendChild(pill);
+    body.appendChild(el("p","mut small",sq.name));
+    var mm=el("div","sq-mem");
+    for(var i=0;i<r.max;i++){
+      var m=sq.members[i], x=el("div","sq-m"+(m?(m.done?" ok":""):" empty"));
+      if(m){ x.appendChild(el("div","av",(m.name||"?").charAt(0).toUpperCase())); x.appendChild(el("b",null,m.me?t("Aap"):m.name)); x.appendChild(el("small",null,m.done?"✅ "+t("liya"):"⏳ "+t("baaki")));
+        if(!m.done&&!m.me){ (function(ii){ var nb=el("button",null,"🔔 "+t("yaad dilao")); nb.type="button"; nb.addEventListener("click",function(){ nb.disabled=true; sqApi("nudge",{i:ii}).then(function(q){ toast((q&&(q.msg||q.error))||"OK"); }); }); x.appendChild(nb); })(m.i); } }
+      else { x.appendChild(el("div","av","+")); x.appendChild(el("b",null,t("Khaali"))); x.appendChild(el("small",null,t("dost bulao"))); }
+      mm.appendChild(x);
+    }
+    body.appendChild(mm);
+    var me=S.data&&S.data.me;
+    if(sq.opened) { var ob=B(t("✅ Aaj ka chest khul gaya — kal phir"),"",null); ob.disabled=true; body.appendChild(ob); }
+    else if(sq.ready){ body.appendChild(B("🎁 "+t("Chest kholo")+" (+"+r.spins+" spin"+(r.pts?" +"+r.pts+" pts":"")+")","gold",function(btn){ btn.disabled=true; sqApi("open").then(function(x){ if(x&&x.ok){ notify("success"); confetti(); toast(x.msg||"🎁"); paint(x); load(); } else { btn.disabled=false; toast((x&&x.error)||"Error"); } }); })); }
+    else if(sq.members.length<r.min){ body.appendChild(el("p","small",t("Kam se kam")+" "+r.min+" "+t("member chahiye — dost ko squad code bhejo 👇"))); }
+    else { var left=sq.members.length-sq.done_n; var lb=B(me&&me.claimed_today?("🔒 "+t("Chest band")+" — "+left+" "+t("dost baaki")):t("🎁 Pehle apna Daily Bonus lo"),me&&me.claimed_today?"":"gold",function(){ if(me&&!me.claimed_today&&typeof openDailySheet==="function") openDailySheet(S.data); }); if(me&&me.claimed_today) lb.disabled=true; body.appendChild(lb); }
+    var cd=el("div","sq-code"); var cl=el("div"); cl.appendChild(el("small","mut",t("Squad code"))); cl.appendChild(document.createElement("br")); cl.appendChild(el("code",null,sq.code)); cd.appendChild(cl);
+    var cr=el("div","flex"); cr.style.gap="6px";
+    if(sq.members.length<r.max) cr.appendChild(B(t("📤 Bulao"),"sm",function(){ sqShare(sq); }));
+    cr.appendChild(B("⋯","sm",function(){ sheet(function(s2,close2){ s2.appendChild(el("h3",null,t("Squad chhodna hai?"))); s2.appendChild(el("p","mut",t("Chhodne ke baad 3 din tak naye squad me nahi ja paoge.")));
+      var rr2=el("div","row2 mt"); rr2.appendChild(B(t("Haan, chhodo"),"",function(bb){ bb.disabled=true; sqApi("leave").then(function(x){ close2(); toast((x&&(x.msg||x.error))||"OK"); paint(x); }); })); rr2.appendChild(B(t("Nahi"),"gold",close2)); s2.appendChild(rr2); }); }));
+    cd.appendChild(cr); body.appendChild(cd);
+  }
+  if(S.sq&&Date.now()-S.sqAt<120000) paint(S.sq); else { body.appendChild(el("p","mut small","…")); sqApi("me").then(paint).catch(function(){ paint(null); }); }
+  return c;
+}
+function sqJoinSheet(after){
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,t("🔑 Squad code daalo")));
+    var i=inpEl(t("Jaise K7P2QX"),"text",8); i.style.textTransform="uppercase"; i.style.letterSpacing=".15em"; sh.appendChild(i);
+    var er=el("div","err"); sh.appendChild(er); var r=el("div","row2 mt");
+    r.appendChild(B(t("Judo"),"gold",function(btn){ btn.disabled=true; er.textContent=""; sqApi("join",{code:i.value}).then(function(x){ if(x&&x.ok){ close(); notify("success"); toast(x.msg||"OK"); after(x); } else { btn.disabled=false; er.textContent=(x&&x.error)||"Error"; } }); }));
+    r.appendChild(B(t("Cancel"),"",close)); sh.appendChild(r); setTimeout(function(){ try{ i.focus(); }catch(e){} },100);
+  });
+}
+
+/* ---- 📢 Channel goal (har +1000 members par sabko bonus) */
+function goalCard(d){
+  var g=d.chgoal||{}; if(!g.n||!g.goal) return null;
+  var c=card("hero"); var hd=el("div","flex sp"); var hl=el("div","flex"); hl.appendChild(el("span",null,"📢")).style.fontSize="1.6rem"; hl.appendChild(el("h3",null,t("Channel goal"))); hd.appendChild(hl);
+  hd.appendChild(el("span","pill warn","🎁 +"+(g.spins||5)+" spin")); c.appendChild(hd);
+  var nn=el("div","cg-nums"); nn.appendChild(el("b",null,num(g.n))); nn.appendChild(el("small","mut","/ "+num(g.goal)+" "+t("members"))); c.appendChild(nn);
+  var pct=Math.max(2,Math.min(100,Math.round((g.n-g.base)/Math.max(1,g.goal-g.base)*100))); var bar=el("div","bar mt"); var bi=el("i"); bi.style.width=pct+"%"; bar.appendChild(bi); c.appendChild(bar);
+  c.appendChild(el("p","small mt",g.n>=g.goal?t("🎉 Goal poora! Bonus jaldi aa raha hai"):(num(g.goal)+" "+t("members hote hi sabko")+" +"+(g.spins||5)+" "+t("free spin. Bas")+" "+num(g.goal-g.n)+" "+t("aur!"))));
+  var r=el("div","row2 mt");
+  r.appendChild(B(t("📢 Channel join karo"),"",function(){ openLink(cfg.channel_link||g.link); }));
+  r.appendChild(B(t("📤 Share karo"),"gold",function(){ var tx="🎁 ASB Free Codes channel join karo — free redeem codes, giveaway aur drops! "+num(g.goal)+" members hote hi sabko free spin 🎡\n👉 "+(cfg.channel_link||g.link);
+    if(navigator.share&&!inTG) navigator.share({text:tx}).catch(function(){}); else openLink("https://t.me/share/url?url="+encodeURIComponent(cfg.channel_link||g.link)+"&text="+encodeURIComponent(tx)); }));
+  c.appendChild(r); return c;
+}
+var _renderHome18=renderHome;
+renderHome=function(d){
+  _renderHome18(d);
+  var b=$("#t-home"), gr=b.querySelector(".bigs"); if(!gr) return;
+  var me=d.me||{}, after=gr.nextSibling;
+  var gc=goalCard(d); if(gc) b.insertBefore(gc,after);
+  if(me.registered&&me.verified&&!me.banned) b.insertBefore(squadCard(),after);
+};
+
+/* ---- 🎁 Wapas aao bonus (app khulte hi) */
+var _load18=load;
+load=function(){
+  return _load18.apply(this,arguments).then(function(x){
+    var me=S.data&&S.data.me;
+    if(me&&me.comeback_spins&&!S.cbShown){ S.cbShown=true; setTimeout(function(){ confetti(); sheet(function(sh,close){
+      var ic=ico("l_spin",90); ic.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(ic);
+      sh.appendChild(el("h3",null,t("🎉 Wapas aane ka bonus!"))); sh.appendChild(el("p",null,"+"+me.comeback_spins+" "+t("free spin aapke account me — aaj ka Daily Bonus bhi le lo")));
+      var sp=B(t("🎡 Spin ghumao"),"gold",function(){ close(); go("home"); setTimeout(openWheel,200); }); sp.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(sp);
+      var cl=B(t("Baad me"),"",close); cl.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(cl); }); },900); }
+    if(!S.pfChecked&&/[?&]proof=1/.test(location.search)&&S.data){ S.pfChecked=true; setTimeout(function(){ proofSheet(); },700); }
+    return x;
+  });
+};
+
+/* ---- 🛠 Admin: Channel goal */
+var _admSettings18=admSettings;
+admSettings=function(){
+  _admSettings18();
+  var bd=$("#admBody"); var c=card("hero"); c.id="admGoal"; c.appendChild(el("h3",null,"📢 Channel goal bonus")); var box=el("div"); box.appendChild(empty("…")); c.appendChild(box);
+  function paint(x){ box.textContent=""; if(!x||!x.ok){ box.appendChild(empty((x&&x.error)||"Error")); return; }
+    var goal=x.base+x.step;
+    box.appendChild(el("p",null,"👥 Abhi: "+num(x.n)+" members · 🎯 Agla goal: "+num(goal)));
+    box.appendChild(el("p","mut small","Goal paar hote hi Telegram par yaad aayegi. Bonus = last 30 din me aaye sabko +"+x.spins+" spin, 🔔 notification + channel post."));
+    var gb=B(x.n>=goal?"🎁 Bonus do (+"+x.spins+" spin sabko)":"🎁 Bonus do ("+num(goal-x.n)+" aur baaki)","gold",function(btn){
+      var force=x.n<goal; if(!confirm(force?"Goal abhi poora nahi hua. Phir bhi bonus dena hai?":"Sabko +"+x.spins+" spin dena hai?")) return; btn.disabled=true;
+      aop("chgoal",{do:"give",force:force}).then(function(r){ aRes(r,function(){ aop("chgoal",{}).then(paint); }); }); });
+    gb.style.marginTop="10px"; box.appendChild(gb);
+    var st_=inpEl("Har kitne members par (abhi "+x.step+")","text",7), spn=inpEl("Kitni spin (abhi "+x.spins+")","text",2), bs=inpEl("Shuruaat ginti (abhi "+x.base+")","text",9);
+    [st_,spn,bs].forEach(function(i){ i.style.marginTop="8px"; box.appendChild(i); });
+    var sv=B("💾 Save","",function(btn){ btn.disabled=true; aop("chgoal",{do:"set",step:st_.value,spins:spn.value,base:bs.value}).then(function(r){ btn.disabled=false; aRes(r,function(){ paint(r); }); }); }); sv.style.marginTop="8px"; box.appendChild(sv);
+    if(x.given&&x.given.length){ box.appendChild(el("p","mut small mt","Pichhle bonus: "+x.given.map(function(g){ return num(g.goal)+" (+"+g.spins+")"; }).join(" · "))); }
+  }
+  aop("chgoal",{}).then(paint);
+  var wait=setInterval(function(){ if(bd.firstChild&&bd.textContent.indexOf("Loading")<0){ clearInterval(wait); bd.insertBefore(c,bd.firstChild); } },150);
+  setTimeout(function(){ clearInterval(wait); if(!c.parentNode) bd.appendChild(c); },5000);
+};
+
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();

@@ -699,7 +699,7 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
-    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col
+    global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -720,7 +720,9 @@ async def init_db() -> None:
     tg_logins = db["tg_logins"]
     vids = db["vids"]
     media_col = db["media"]
+    squads = db["squads"]
     await asyncio.gather(
+        squads.create_index("members"),
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
         users.create_index([("ref_count", -1)]),
@@ -856,6 +858,8 @@ async def touch_user(u: User, force: bool = False) -> bool:
         _touched.clear()
     _touched[u.id] = now
     is_new = res.upserted_id is not None
+    if not is_new:
+        spawn(comeback_claim(u.id))
     if is_new:
         queue_new_user(u)  # log channel me batched message
         try:  # admin ne "bina welcome spin" wala delete kiya tha?
@@ -2368,6 +2372,7 @@ async def daily_core(uid: int) -> dict:
             bonus_spin = SPIN_STREAK_DAYS[streak]
     nxt = next((d for d in sorted(STREAK_REWARDS) if d > streak), None)
     site_invalidate(uid)
+    spawn(squad_after_daily(uid))
     return {
         "status": "ok", "freeze_used": used_freeze, "streak": streak, "best": best, "reward": reward, "card": card, "cycle_reset": reset, "spin": bonus_spin,
         "next_day": nxt, "next_reward": STREAK_REWARDS.get(nxt) if nxt else None,
@@ -3008,6 +3013,9 @@ async def cb_admin(cb: CallbackQuery):
         await safe_edit(cb, "✏️ Notification bhejo:\n• <b>Pehli line = Title</b>\n• Neeche jitna chahe likho (poori jankari)\n"
                             "• Photo/video bhi bhej sakte ho — caption me title + text (20MB tak)", admin_cancel_kb())
 
+    elif action == "goalbonus":
+        res = await chgoal_give(cb.from_user.id)
+        await safe_edit(cb, res.get("msg") or ("⚠️ " + str(res.get("error"))), admin_back_kb())
     elif action == "notice_clear":          # purana button — ab poori list saaf karta hai
         await safe_edit(cb, f"⚠️ Saare {len(NOTICE_LOG)} notification sabke app se hata du?",
                         kb([btn("✅ Haan, sab hatao", "adm:nclear_ok")], [btn("❌ Nahi", "adm:notice")]))
@@ -6613,7 +6621,10 @@ async def cb_wd_user_confirm(cb: CallbackQuery):
             {"_id": wid}, {"$set": {"status": "confirmed", "user_confirm": "yes", "confirmed_at": now_utc()}}
         )
         site_invalidate(w["uid"])
-        await safe_edit(cb, f"✅ <b>Shukriya!</b> {rs(w['amount_p'])} mil gaye 🎉\nAise hi kamate raho 💪", back_kb())
+        await safe_edit(cb, f"✅ <b>Shukriya!</b> {rs(w['amount_p'])} mil gaye 🎉\nAise hi kamate raho 💪\n\n"
+                            "📸 Apna <b>payment proof card</b> banao aur WhatsApp Status par lagao — dost judenge to aur kamai!",
+                        kb([btn("📸 " + sc("proof card banao"), web_app=f"{WEBSITE_URL.rstrip('/')}/?proof=1")],
+                           [btn("⬅️ " + sc("back"), "menu")]))
         await notify_admin(f"✅ <b>User ne confirm kiya</b>: paise mil gaye\n\n{who}\n💰 {rs(w['amount_p'])}")
         await safe_log(f"✅ <b>Withdraw Confirmed by user</b>\n\n{who}\n💰 {rs(w['amount_p'])}")
     else:
@@ -7790,7 +7801,7 @@ async def site_notify_admin(text: str) -> None:
     await deliver(ADMIN_ID, lambda cid: bot.send_message(cid, text))
 
 
-async def site_seen(uid: int) -> None:
+async def site_seen(uid: int) -> int:
     """Mini App kholne par last_seen update (30 min me ek baar) — taaki active user ko 'wapas aao' DM na jaye."""
     now = time.monotonic()
     if now - _seen_site.get(uid, -1e9) < 1800:
@@ -7799,6 +7810,7 @@ async def site_seen(uid: int) -> None:
         _seen_site.clear()
     _seen_site[uid] = now
     await users.update_one({"_id": uid}, {"$set": {"last_seen": now_utc(), "nudge_n": 0, "inact_warn": False}})
+    return await comeback_claim(uid)
 
 
 _recent_paid = {"t": 0.0, "v": []}
@@ -7834,6 +7846,26 @@ async def check_ref_fraud(ref: int) -> None:
 
 
 NUDGE_STAGES = ((168, 3), (72, 2), (24, 1))   # (ghante inactive, stage) — bada stage pehle
+COMEBACK_SPINS = int(os.getenv("COMEBACK_SPINS", "2"))      # 7 din baad wapas aane par
+COMEBACK_DAYS = 3                                          # bonus kitne din tak wait karega
+
+
+async def comeback_claim(uid: int) -> int:
+    """'Wapas aao' bonus: 7 din wale message ke baad user aaya to spin do (ek hi baar). Return: kitni spin."""
+    now = now_utc()
+    r = await users.find_one_and_update({"_id": uid, "comeback.at": {"$gte": now - timedelta(days=COMEBACK_DAYS)}},
+                                        {"$unset": {"comeback": ""}})
+    if not r:
+        return 0
+    cb = r.get("comeback") or {}
+    n = int(cb.get("n") or 0)
+    at = cb.get("at")
+    key = f"cbk:{uid}:{at.isoformat() if hasattr(at, 'isoformat') else at}"
+    if n <= 0 or not await grant_spins(uid, n, key, "comeback"):
+        return 0
+    spawn(deliver(uid, lambda cid: bot.send_message(
+        cid, f"🎉 <b>Wapas aane ka bonus!</b> +{n} free spin aapke account me 🎡\nAaj ka Daily Bonus bhi le lo 🎁")))
+    return n
 
 
 def nudge_text(stage: int, extra: str = "") -> str:
@@ -7864,7 +7896,13 @@ async def nudge_once() -> int:
                 continue
             budget -= 1
             extra = ""
-            if stage >= 2 and await grant_spins(uid, 1, f"comeback:{uid}:{stage}", "comeback"):
+            if stage >= 3 and COMEBACK_SPINS > 0:      # 7 din: bonus tabhi jab wapas aaye
+                await users.update_one({"_id": uid}, {"$set": {"comeback": {"n": COMEBACK_SPINS, "at": now}}})
+                extra = (f"\n\n🎁 <b>Wapas aao bonus:</b> aaj app kholo — <b>{COMEBACK_SPINS} free spin</b> turant milegi "
+                         f"({COMEBACK_DAYS} din tak).")
+                if uid < APP_UID_BASE:
+                    app_push("🎁 Wapas aao bonus ready", f"Aaj app kholo — {COMEBACK_SPINS} free spin turant", "/", [uid])
+            elif stage >= 2 and await grant_spins(uid, 1, f"comeback:{uid}:{stage}", "comeback"):
                 extra = "\n\n🎡 <b>+1 free spin</b> aapke account me add ho gayi!"
             await bulk_limiter.wait()
             res = await deliver(uid, lambda cid, st=stage, ex=extra: bot.send_message(cid, nudge_text(st, ex), reply_markup=markup))
@@ -9423,6 +9461,269 @@ async def aa_tg_entry(by: dict, b: dict) -> dict:
 
 APP_ADMIN_API.update(vid_list=aa_vid_list, vid_act=aa_vid_act, tg_entry=aa_tg_entry)
 
+# ======================================================================
+#  👥 SQUAD CHEST  (4 dost ka squad — jis din sab Daily Bonus lein, sabko chest)
+# ======================================================================
+squads = None
+SQUAD_MAX = 4
+SQUAD_MIN = 2
+SQUAD_SPINS = int(os.getenv("SQUAD_SPINS", "1"))
+SQUAD_PTS = int(os.getenv("SQUAD_PTS", "10"))
+SQUAD_REJOIN_DAYS = 3
+_SQ_CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+_sq_nudged: dict = {}
+
+
+def _sq_clean_name(v: str) -> str:
+    v = re.sub(r"[<>\n\r\t]", "", str(v or "")).strip()
+    return v[:20]
+
+
+async def squad_view(uid: int, code: Optional[str]) -> dict:
+    base = {"max": SQUAD_MAX, "min": SQUAD_MIN, "spins": SQUAD_SPINS, "pts": SQUAD_PTS}
+    if not code:
+        return {"ok": True, "squad": None, **base}
+    s = await squads.find_one({"_id": code})
+    if not s:
+        await users.update_one({"_id": uid}, {"$unset": {"squad": ""}})
+        return {"ok": True, "squad": None, **base}
+    today = today_ist()
+    rows = {d["_id"]: d async for d in users.find({"_id": {"$in": s["members"]}}, {"name": 1, "last_claim": 1})}
+    mem = []
+    for i, m in enumerate(s["members"]):
+        d = rows.get(m) or {}
+        mem.append({"i": i, "name": disp_name(d.get("name"), 18) or "Dost", "done": d.get("last_claim") == today,
+                    "me": m == uid, "owner": m == s.get("owner")})
+    ready = len(mem) >= SQUAD_MIN and all(x["done"] for x in mem)
+    opened = bool(await spin_grants.find_one({"_id": f"sq:{code}:{today}:{uid}"}, {"_id": 1}))
+    return {"ok": True, "squad": {"code": code, "name": s.get("name") or "Squad", "members": mem, "ready": ready,
+                                  "opened": opened, "done_n": sum(1 for x in mem if x["done"])}, **base}
+
+
+async def squad_core(uid: int, op: str, code: str = "", name: str = "", idx: int = -1) -> dict:
+    u = await users.find_one({"_id": uid}, {"name": 1, "squad": 1, "squad_left_at": 1, "banned": 1})
+    if not u:
+        return {"ok": False, "error": "Pehle login karo"}
+    if u.get("banned"):
+        return {"ok": False, "error": "Account restricted hai"}
+    mine = u.get("squad")
+    now = now_utc()
+    if op in ("create", "join"):
+        if mine and await squads.find_one({"_id": mine}, {"_id": 1}):
+            return {"ok": False, "error": "Aap pehle se ek squad me ho"}
+        left = u.get("squad_left_at")
+        if left is not None and left.tzinfo is None:
+            left = left.replace(tzinfo=timezone.utc)
+        if left and now - left < timedelta(days=SQUAD_REJOIN_DAYS):
+            days = SQUAD_REJOIN_DAYS - (now - left).days
+            return {"ok": False, "error": f"Squad chhodne ke baad {SQUAD_REJOIN_DAYS} din wait — {days} din baaki"}
+    if op == "create":
+        nm = _sq_clean_name(name) or f"{(disp_name(u.get('name'), 12) or 'Mera').split(' ')[0]} ka squad"
+        for _ in range(6):
+            sc_ = "".join(random.choice(_SQ_CODE_CH) for _ in range(6))
+            try:
+                await squads.insert_one({"_id": sc_, "name": nm, "owner": uid, "members": [uid], "at": now})
+                break
+            except DuplicateKeyError:
+                continue
+        else:
+            return {"ok": False, "error": "Dobara try karo"}
+        await users.update_one({"_id": uid}, {"$set": {"squad": sc_}})
+        return {**(await squad_view(uid, sc_)), "msg": "Squad ban gaya! Code dosto ko bhejo"}
+    if op == "join":
+        sc_ = re.sub(r"[^A-Z0-9]", "", (code or "").upper())[:8]
+        s = await squads.find_one({"_id": sc_}) if sc_ else None
+        if not s:
+            return {"ok": False, "error": "Ye squad code nahi mila"}
+        if len(s["members"]) >= SQUAD_MAX:
+            return {"ok": False, "error": f"Squad full hai ({SQUAD_MAX}/{SQUAD_MAX})"}
+        for m in s["members"]:
+            if await same_phone(uid, m) == "dev":
+                return {"ok": False, "error": "Ek phone se squad me ek hi member ho sakta hai"}
+        r = await squads.update_one({"_id": sc_, f"members.{SQUAD_MAX - 1}": {"$exists": False}, "members": {"$ne": uid}},
+                                    {"$push": {"members": uid}})
+        if not r.modified_count:
+            return {"ok": False, "error": "Squad full ho gaya"}
+        await users.update_one({"_id": uid}, {"$set": {"squad": sc_}})
+        nm = esc(disp_name(u.get("name"), 20) or "Naya dost")
+        for m in s["members"]:
+            spawn(deliver(m, lambda cid: bot.send_message(cid, f"👥 <b>{nm}</b> aapke squad me aa gaya! Ab sab roz Daily Bonus lo — chest khulega 🎁")))
+        return {**(await squad_view(uid, sc_)), "msg": "Squad me aa gaye!"}
+    if op == "leave":
+        if not mine:
+            return {"ok": False, "error": "Aap kisi squad me nahi ho"}
+        s = await squads.find_one_and_update({"_id": mine}, {"$pull": {"members": uid}})
+        await users.update_one({"_id": uid}, {"$unset": {"squad": ""}, "$set": {"squad_left_at": now}})
+        if s:
+            rest = [m for m in s["members"] if m != uid]
+            if not rest:
+                await squads.delete_one({"_id": mine})
+            elif s.get("owner") == uid:
+                await squads.update_one({"_id": mine}, {"$set": {"owner": rest[0]}})
+        return {**(await squad_view(uid, None)), "msg": "Squad chhod diya"}
+    if op == "open":
+        v = await squad_view(uid, mine)
+        sq = v.get("squad")
+        if not sq:
+            return {"ok": False, "error": "Pehle squad banao ya judo"}
+        if not sq["ready"]:
+            return {"ok": False, "error": f"Chest band — sabko aaj Daily Bonus lena hai ({sq['done_n']}/{len(sq['members'])})"}
+        key = f"sq:{mine}:{today_ist()}:{uid}"
+        if not await grant_spins(uid, SQUAD_SPINS, key, "squad"):
+            return {"ok": False, "error": "Aaj ka chest pehle hi khul chuka"}
+        if SQUAD_PTS > 0:
+            await wallet_apply(uid, SQUAD_PTS, "squad", ref=key, note="Squad chest", earned_delta=SQUAD_PTS)
+        site_invalidate(uid)
+        v = await squad_view(uid, mine)
+        return {**v, "got_spins": SQUAD_SPINS, "got_pts": SQUAD_PTS, "msg": f"🎁 +{SQUAD_SPINS} spin · +{SQUAD_PTS} pts"}
+    if op == "nudge":
+        s = await squads.find_one({"_id": mine}) if mine else None
+        if not s or not 0 <= idx < len(s["members"]):
+            return {"ok": False, "error": "Member nahi mila"}
+        to = s["members"][idx]
+        if to == uid:
+            return {"ok": False, "error": "Khud ko nahi 🙂"}
+        key = (uid, to, today_ist())
+        if key in _sq_nudged:
+            return {"ok": True, "msg": "Aaj yaad dila chuke ho"}
+        if len(_sq_nudged) > 20000:
+            _sq_nudged.clear()
+        _sq_nudged[key] = 1
+        who = esc(disp_name(u.get("name"), 20) or "Aapka dost")
+        spawn(deliver(to, lambda cid: bot.send_message(
+            cid, f"👥 <b>{who}</b>: squad wait kar raha hai! Aaj ka <b>Daily Bonus</b> lo — sabka chest khulega 🎁",
+            reply_markup=kb([btn("🎁 Daily Bonus lo", web_app=WEBSITE_URL)]))))
+        if to < APP_UID_BASE:
+            app_push("👥 Squad wait kar raha hai", "Aaj ka Daily Bonus lo — sabka chest khulega", "/", [to])
+        return {"ok": True, "msg": "Yaad dila diya ✅"}
+    return await squad_view(uid, mine)
+
+
+async def squad_after_daily(uid: int) -> None:
+    """Daily Bonus ke baad: agar squad ke sab ne aaj le liya to sabko 'chest khul gaya' (din me ek baar)."""
+    try:
+        u = await users.find_one({"_id": uid}, {"squad": 1})
+        code = (u or {}).get("squad")
+        if not code:
+            return
+        v = await squad_view(uid, code)
+        sq = v.get("squad")
+        if not sq or not sq["ready"]:
+            return
+        today = today_ist()
+        s = await squads.find_one_and_update({"_id": code, "ready_day": {"$ne": today}}, {"$set": {"ready_day": today}})
+        if not s:
+            return
+        for m in s["members"]:
+            spawn(deliver(m, lambda cid: bot.send_message(
+                cid, "🎉 <b>Squad chest khul gaya!</b> Sabne aaj Daily Bonus le liya.\\nApp me <b>Squad → Chest kholo</b> dabao 🎁",
+                reply_markup=kb([btn("🎁 Chest kholo", web_app=WEBSITE_URL)]))))
+            if m < APP_UID_BASE:
+                app_push("🎉 Squad chest khul gaya!", "App kholo aur chest kholo 🎁", "/", [m])
+    except Exception:
+        logger.exception("squad_after_daily")
+
+
+# ======================================================================
+#  📢 CHANNEL GOAL  (har +1000 channel members par admin sabko bonus deta hai)
+# ======================================================================
+CHGOAL = {"n": 0, "base": 0, "step": int(os.getenv("CHGOAL_STEP", "1000")), "spins": int(os.getenv("CHGOAL_SPINS", "5")),
+          "goal": 0, "link": "", "given": 0}
+
+
+async def chgoal_refresh() -> None:
+    try:
+        n = int(await bot.get_chat_member_count(TASK_CHANNEL_ID))
+    except Exception:
+        logger.warning("channel member count nahi mila")
+        return
+    doc = await config.find_one({"_id": "chgoal"})
+    if not doc:
+        doc = {"_id": "chgoal", "base": n, "step": CHGOAL["step"], "spins": CHGOAL["spins"], "given": []}
+        await config.replace_one({"_id": "chgoal"}, doc, upsert=True)
+    base, step = int(doc.get("base") or n), max(10, int(doc.get("step") or CHGOAL["step"]))
+    goal = base + step
+    changed = CHGOAL.get("n") != n or CHGOAL.get("goal") != goal
+    CHGOAL.update(n=n, base=base, step=step, spins=int(doc.get("spins") or CHGOAL["spins"]), goal=goal,
+                  link=TASK_CHANNEL_LINK, given=len(doc.get("given") or []))
+    await config.update_one({"_id": "chgoal"}, {"$set": {"n": n, "n_at": now_utc()}})
+    if changed:
+        live_state["v"] += 1
+    if n >= goal and doc.get("notified") != goal:
+        await config.update_one({"_id": "chgoal"}, {"$set": {"notified": goal}})
+        await notify_admin(f"🎯 <b>Channel {goal:,} members paar!</b> (abhi {n:,})\\n\\nAb sabko bonus do 👇",
+                           kb([btn(f"🎁 Bonus do (+{CHGOAL['spins']} spin sabko)", "adm:goalbonus")]))
+
+
+async def chgoal_loop() -> None:
+    await asyncio.sleep(60)
+    while True:
+        try:
+            await chgoal_refresh()
+        except Exception:
+            logger.exception("chgoal_loop")
+        await asyncio.sleep(900)
+
+
+async def chgoal_give(by_uid: int, force: bool = False) -> dict:
+    doc = await config.find_one({"_id": "chgoal"})
+    if not doc:
+        return {"ok": False, "error": "Channel ginti abhi nahi mili — thodi der baad"}
+    base, step, spins = int(doc["base"]), int(doc.get("step") or 1000), int(doc.get("spins") or 5)
+    goal, n = base + step, int(doc.get("n") or 0)
+    if n < goal and not force:
+        return {"ok": False, "error": f"Abhi {n:,}/{goal:,} — goal poora nahi hua"}
+    now = now_utc()
+    r = await config.find_one_and_update(
+        {"_id": "chgoal", "base": base},
+        {"$set": {"base": goal, "given_at": now}, "$push": {"given": {"goal": goal, "at": now, "spins": spins, "by": by_uid}}})
+    if not r:
+        return {"ok": False, "error": "Ye bonus pehle hi diya ja chuka"}
+    res = await users.update_many({"banned": {"$ne": True}, "junk": {"$ne": True}, "last_seen": {"$gte": now - timedelta(days=30)}},
+                                  {"$inc": {"spins": spins}})
+    CHGOAL.update(base=goal, goal=goal + step, given=CHGOAL.get("given", 0) + 1)
+    live_state["v"] += 1
+    nxt = goal + step
+    spawn(notice_publish(f"🎉 Channel {goal:,} paar!",
+                         f"Shukriya! Sabko +{spins} free spin mil gayi 🎡\\nAgla goal: {nxt:,} members — channel share karo, phir bonus milega.",
+                         push=True))
+    spawn(deliver(TASK_CHANNEL_ID, lambda cid: bot.send_message(
+        cid, f"🎉 <b>{goal:,} members ho gaye!</b>\\n\\nShukriya sabko 💛 Bonus: <b>+{spins} free spin</b> sabke account me 🎡\\n"
+             f"🎯 Agla goal: <b>{nxt:,}</b> — dosto ko channel share karo!",
+        reply_markup=kb([btn("🎡 Spin ghumao", url=f"{WEBSITE_URL.rstrip('/')}/")], [btn("⬇️ App download karo", url=dl_link())]))))
+    return {"ok": True, "msg": f"✅ {res.modified_count:,} users ko +{spins} spin di. Agla goal {nxt:,}", "goal": nxt}
+
+
+async def aa_chgoal(by: dict, b: dict) -> dict:
+    do = str(b.get("do") or "info")
+    if do == "give":
+        return await chgoal_give(by["uid"], force=bool(b.get("force")))
+    if do == "set":
+        upd = {}
+        for k, lo, hi in (("base", 0, 10_000_000), ("step", 10, 1_000_000), ("spins", 1, 50)):
+            if str(b.get(k) or "").strip():
+                try:
+                    v = int(b.get(k))
+                except (TypeError, ValueError):
+                    return _aa_err(f"{k}: sirf number")
+                if not lo <= v <= hi:
+                    return _aa_err(f"{k}: {lo}-{hi} ke beech")
+                upd[k] = v
+        if upd:
+            await config.update_one({"_id": "chgoal"}, {"$set": upd}, upsert=True)
+            await config.update_one({"_id": "chgoal"}, {"$unset": {"notified": ""}})
+        await chgoal_refresh()
+    doc = await config.find_one({"_id": "chgoal"}) or {}
+    return {"ok": True, "n": int(doc.get("n") or CHGOAL["n"]), "base": int(doc.get("base") or 0),
+            "step": int(doc.get("step") or CHGOAL["step"]), "spins": int(doc.get("spins") or CHGOAL["spins"]),
+            "given": [{"goal": g.get("goal"), "spins": g.get("spins"), "at": g["at"].isoformat() if hasattr(g.get("at"), "isoformat") else ""}
+                      for g in (doc.get("given") or [])][-5:],
+            "msg": "Save ho gaya" if do == "set" else ""}
+
+
+APP_ADMIN_API.update(chgoal=aa_chgoal)
+
+
 
 # ======================================================================
 #  MAIN
@@ -9444,7 +9745,8 @@ async def main() -> None:
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API
     site_ctx["hooks"]["credit"] = site_credit
-    site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core)
+    site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core)
+    site_ctx["chgoal"] = CHGOAL
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
     site_ctx["public"].update(
@@ -9490,6 +9792,7 @@ async def main() -> None:
     spawn(weekly_lb_loop())
     spawn(referral_watch_loop())
     spawn(inactive_loop())
+    spawn(chgoal_loop())
     spawn(autopost_loop())
     spawn(newuser_log_loop())
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))

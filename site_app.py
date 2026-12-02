@@ -1036,9 +1036,10 @@ def create_app(ctx: dict) -> web.Application:
             except Exception:
                 logger.exception("note device")
         seen = (ctx.get("hooks") or {}).get("seen")
+        comeback = 0
         if seen:
             try:
-                await seen(uid)
+                comeback = int(await seen(uid) or 0)
             except Exception:
                 logger.exception("seen hook")
         paid_p, paid_n = 0, 0
@@ -1059,7 +1060,10 @@ def create_app(ctx: dict) -> web.Application:
             notices=visible_notices(list(ctx.get("notices") or []), me.get("joined") or ""),
             mis_cfg=ctx.get("mis_cfg") or {},
             levels=ctx.get("levels") or [],
+            chgoal=dict(ctx.get("chgoal") or {}),
         )
+        if comeback and isinstance(me, dict):
+            me["comeback_spins"] = comeback      # 'wapas aao' bonus abhi mila (app ek hi baar dikhata hai)
         for key, name in (("boost", "boost"), ("recent_paid", "recent_paid")):
             h = (ctx.get("hooks") or {}).get(name)
             if h:
@@ -2371,6 +2375,15 @@ def create_app(ctx: dict) -> web.Application:
                                  headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
+    async def api_squad(request):
+        def args(uid, b):
+            try:
+                idx = int(b.get("i", -1))
+            except (TypeError, ValueError):
+                idx = -1
+            return (uid, str(b.get("op") or "me")[:10], str(b.get("code") or "")[:10], str(b.get("name") or "")[:24], idx)
+        return await action(request, "squad", args)
+
     async def api_vid_me(request):
         return await action(request, "vid_me", lambda uid, b: (uid,))
 
@@ -2472,6 +2485,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/adr/start", api_adr_start)
     app.router.add_post("/api/adr/claim", api_adr_claim)
     app.router.add_post("/api/vid/me", api_vid_me)
+    app.router.add_post("/api/squad", api_squad)
     app.router.add_post("/api/vid/submit", api_vid_submit)
     app.router.add_post("/api/vid/claim", api_vid_claim)
     app.router.add_post("/api/profile", api_profile)
