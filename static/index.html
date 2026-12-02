@@ -578,7 +578,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
       <a id="auTgOpen" class="au-tgopen" href="#" target="_blank" rel="noopener" hidden>Telegram nahi khula? Yahan dabao</a>
       <button id="auEmailGo" class="au-btn em" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6"/></svg><span>Email se continue karo</span></button>
       <div id="authErr" class="authErr" role="alert"></div>
-      <p class="au-fine">Aage badhne par aap <a href="/terms" target="_blank">Terms</a> aur <a href="/privacy" target="_blank">Privacy Policy</a> maante ho. Sirf 18+.</p>
+      <label class="au-agree" id="auAgreeL"><input type="checkbox" id="auAgree"><span class="au-box" aria-hidden="true"></span><span>Main <a href="/terms" target="_blank">Terms</a> aur <a href="/privacy" target="_blank">Privacy Policy</a> se sehmat hu, aur meri umar 18 saal ya usse zyada hai.</span></label>
       <div class="au-roles" id="auRole">
         <button type="button" data-r="user" class="on">User login</button>
         <button type="button" data-r="publisher">Publisher login</button>
@@ -1078,7 +1078,7 @@ function renderDrops(d){
     } else { var cb=el("button","claim"+(lucky?" lucky":""),lucky?t("🎲 JOIN LUCKY DRAW"):t("🎁 CLAIM NOW")); cb.addEventListener("click",function(){claimDrop(cur.no,cb,lucky);}); act.appendChild(cb);
       if(lucky){var wp2=el("p","mut mt"); wp2.style.textAlign="center"; wp2.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws2=el("b"); ws2.setAttribute("data-cdw",cur.window_ends); wp2.appendChild(ws2); act.appendChild(wp2);} }
     c2.appendChild(act); b.appendChild(c2);
-    if(!lucky){var wh=el("div","h2"); wh.appendChild(el("span",null,t("🏁 Claim Wall"))); b.appendChild(wh); b.appendChild(wallList(cur.wall));}
+    if(!lucky){var wh=el("div","h2"); wh.appendChild(el("span",null,t("🏁 Claim Wall"))); b.appendChild(wh); b.appendChild(wallList(cur.wall||[]));}
   }
 
   if(d.drops.history.length){
@@ -1299,7 +1299,7 @@ function showDropGuide(){
     sh.appendChild(el("div",null,"⚡")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("❓ Drop kaise lein?")));
     var ol=el("div","steps"); ol.style.textAlign="left";
-    ["1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo","3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"].forEach(function(x){ol.appendChild(el("p",null,t(x)));});
+    [cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo",cfg.drop_app_only?"3️⃣ Drop live hote hi app me 🎁 CLAIM NOW dabao":"3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"].forEach(function(x){ol.appendChild(el("p",null,t(x)));});
     sh.appendChild(ol); sh.appendChild(el("p","mut",t("Pehle wale ko code milta hai. Lucky drop me 10 sec me JOIN karo.")));
     var v=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(v){v.style.marginTop="10px"; sh.appendChild(v);}
     var row=el("div","mt"); row.appendChild(B(t("Close"),"",close)); sh.appendChild(row);
@@ -1696,7 +1696,7 @@ function openDrawer(){
   dr.appendChild(el("div","dr-sep"));
   if(inTG) it("d_megaphone",t("Channel"),t("Proof aur updates"),function(){close();openLink(cfg.channel_link);});
   else it("l_winners",t("Winners proof"),t("Kaun jeeta — app me hi"),function(){close();S.top="winners";S.dirty.top=1;go("top");});
-  it("d_faq","Support "+(cfg.support_username||""),t("Koi dikkat? Yahan likho"),function(){close();openLink(cfg.support_link);});
+  it("d_faq",t("Support se baat karo"),t("Telegram ya Email — koi dikkat ho"),function(){close();contactSheet();});
   it("d_banned",t("Problem report"),inTG?t("Bot me report bhejo"):t("Email se batao"),function(){close(); if(!inTG){ location.href="mailto:arshadbulandshahr@gmail.com?subject=ASB%20Rewards%20problem"; return; } openLink((cfg.bot_link||("https://t.me/"+cfg.bot_username))+"?start=report");});
   if(SESSION){ dr.appendChild(el("div","dr-sep")); it("d_banned",t("🚪 Logout"),t("Account se bahar niklo"),function(){close(); askLogout();}); }
   bg.addEventListener("click",function(e){if(e.target===bg)close();}); document.body.appendChild(bg);
@@ -1879,7 +1879,7 @@ function renderHome(d){
   gr.appendChild(tile(cur&&cur.status==="live"?"d_live":"d_code","Drops",cur&&cur.status==="live"?t("LIVE abhi!"):t("Free codes"),function(){go("drops");},cur&&cur.status==="live"?"LIVE":"",false,cur&&cur.status==="live"));
   gr.appendChild(tile("l_kamai",t("Kamai"),t("Wallet & withdraw"),function(){go("rewards");}));
   gr.appendChild(tile("l_referral",t("Dost bulao"),t("Har dost par")+" "+pts(cfg.ref_reward_p||20),function(){go("refer");}));
-  gr.appendChild(tile("d_live",t("Video do"),t("Points pao"),function(){go("video");},"NEW",true,false));
+  gr.appendChild(tile("d_live",t("Video banao"),t("Points pao"),function(){go("video");},"NEW",true,false));
   gr.appendChild(tile("l_rewards","Rewards",t("Streak & refer cards"),function(){go("cards");},rdy?String(rdy):"",true,rdy>0));
   gr.appendChild(tile("l_winners","Winners",t("Kaun jeeta?"),function(){S.top="winners";S.dirty.top=1;go("top");}));
   gr.appendChild(tile("l_leader","Leaderboard",t("Top refer & streak"),function(){S.top="weekly";S.dirty.top=1;go("top");}));
@@ -1924,7 +1924,7 @@ function renderApp(d){
   var b=$("#t-app"); b.textContent="";
   b.appendChild(subHead(t("ASB Rewards App"),"l_gift",t("Zyada features sirf app me")));
   var c=card("hero"); c.appendChild(el("h3",null,t("📲 Ye sab app me milega")));
-  ["🎁 Giveaway entry + Refer","🎬 Video do, points pao","📅 Daily Bonus + Streak","🎡 Lucky Spin","✅ Tasks — inaam pao","💰 Wallet aur Withdraw","👥 Refer rewards + Leaderboard","🎁 Rewards cards"].forEach(function(x){ var p=el("p",null,x); p.style.margin="6px 0"; c.appendChild(p); });
+  ["🎁 Giveaway entry + Refer","🎬 Video banao, points pao","📅 Daily Bonus + Streak","🎡 Lucky Spin","✅ Tasks — inaam pao","💰 Wallet aur Withdraw","👥 Refer rewards + Leaderboard","🎁 Rewards cards"].forEach(function(x){ var p=el("p",null,x); p.style.margin="6px 0"; c.appendChild(p); });
   var link=(d.links&&d.links.download)||"";
   if(!link){ c.appendChild(el("div","pill warn mt",t("Coming soon 🚀"))); }
   var bt=B(t("📲 App Download karo"),"gold",function(){ if(link) openLink(link); else toast(t("🚀 Coming soon — app jald aa raha hai!")); }); bt.style.marginTop="12px"; c.appendChild(bt);
@@ -1998,8 +1998,8 @@ function renderSettings(d){
     function lb(label,fn){ var x=B(label,"",fn); x.style.marginTop="10px"; lg2.appendChild(x); }
     lb("🔒 Privacy Policy",function(){ window.open(location.origin+"/privacy","_blank"); });
     lb("📄 Terms of Use",function(){ window.open(location.origin+"/terms","_blank"); });
-    lb("✈️ Telegram support: @asbhaibsr",function(){ window.open("https://t.me/asbhaibsr","_blank"); });
-    lb("✉️ Email: arshadbulandshahr@gmail.com",function(){ location.href="mailto:arshadbulandshahr@gmail.com"; });
+    lg2.appendChild(el("p","mut small mt",t("Support se baat karo")));
+    lg2.appendChild(contactRow());
     if(me.is_admin) lb("🛠 Admin Panel",function(){ showAdmin("stats"); });
     b.appendChild(pushStatusCard());
     var dl=B("🗑 Account delete karo","",showDelete); dl.style.marginTop="10px"; dl.style.color="#ff6b6b"; lg2.appendChild(dl);
@@ -2025,23 +2025,25 @@ function renderHelp(d){
     var r=el("div","mis-row"); r.style.marginTop="8px"; r.appendChild(ico(x[1])); var nm=el("div","nm"); nm.appendChild(el("b",null,x[0]+" "+x[2])); nm.appendChild(el("small",null,x[3])); r.appendChild(nm); gc.appendChild(r); });
   b.appendChild(gc);
   var bc=card(); bc.appendChild(el("h3",null,t("🤖 Bot vs 📱 App — kahan jaun?")));
-  [["🔑",t("Giveaway code"),t("App ya Mini App — dono me same entry")],["⚡",t("Drop claim"),t("App me notification sabse pehle aata hai")],["💰",t("Points & Withdraw"),t("Points dono jagah judte hain, withdraw sirf app me")],["🔔",t("Alerts"),t("App notification pehle, phir Telegram")]].forEach(function(x){
+  [["🔑",t("Giveaway code"),t("App ya Mini App — dono me same entry")],["⚡",t("Drop claim"),t("Sirf ASB Rewards app me — Mini App me sirf countdown")],["💰",t("Points & Withdraw"),t("Points dono jagah judte hain, withdraw sirf app me")],["🔔",t("Alerts"),t("App notification pehle, phir Telegram")]].forEach(function(x){
     var r=el("div","mis-row"); r.style.marginTop="8px"; r.appendChild(el("span",null,x[0])).style.fontSize="1.5rem"; var nm=el("div","nm"); nm.appendChild(el("b",null,x[1])); nm.appendChild(el("small",null,x[2])); r.appendChild(nm); bc.appendChild(r); });
   b.appendChild(bc);
   var hc=card(); hc.appendChild(el("h3",null,t("ℹ️ Madad & FAQ")));
-  [[t("Kya sach me free hai?"),t("Haan. Entry, spin, tasks — sab free. Hum kabhi paise, OTP ya UPI PIN nahi maangte. Koi hamare naam se maange to wo fraud hai — @asbhaibsr ko batao.")],
+  [[t("Kya sach me free hai?"),t("Haan. Entry, spin, tasks — sab free. Hum kabhi paise, OTP ya UPI PIN nahi maangte. Koi hamare naam se maange to wo fraud hai — neeche Support button se batao.")],
    [t("Points kya hain?"),t("100 points = ₹1. Points spin, ad, task, refer, video aur badge se milte hain. Withdraw par points rupaye me badal kar UPI par bheje jaate hain.")],
    [t("Chance kya hai?"),t("Winner random chuna jata hai. Jiske paas zyada 🎟 chance, uska naam aane ke mauke zyada.")],
    [t("Refer ka paisa kab milta hai?"),t("Dost 1 giveaway entry + 1 task kare — refer turant pakka. Aapko 200 pts + uski kamai ka 10% hamesha, dost ko +100 pts.")],
    [t("Withdraw kaise hota hai?"),t("5,000 points (₹50) se withdraw. Admin khud UPI par paisa bhejta hai aur har payment ka proof channel par daalta hai — aap khud check kar sakte ho.")],
-   [t("Drop me code kaise milta hai?"),t("Drop live hote hi CLAIM dabao. Sabse pehle tap karne walon ko code milta hai. Lucky mode me 10 sec me JOIN karo — random winners chune jate hain.")],
+   [t("Drop me code kaise milta hai?"),t("Drop sirf ASB Rewards app me claim hota hai. Live hote hi app me CLAIM dabao — sabse pehle tap karne walon ko code milta hai. Lucky mode me 10 sec me JOIN karo, random winners chune jate hain.")],
+   [t("Video se points kaise?"),t("2 program hain: (1) App ki video apne YouTube/Instagram par daalo aur link bhejo — aadhe points approve par, baaki 5 din me views aane par. (2) Free Fire edit video Telegram par ya Drive link se bhejo. Home → Video banao.")],
    [t("Points kab expire hote hain?"),t("Agar")+" "+(cfg.inactive_days||21)+" "+t("din tak app ya bot nahi kholte, to points aur spin expire ho jaate hain. 3 din pehle message aata hai — bas ek baar app khol lo, sab safe.")],
    [t("Kya galat hai?"),t("Fake account ya khud ko refer karna = refer cancel + ban.")]
   ].forEach(function(f){var dt=el("details","faq card"); dt.appendChild(el("summary",null,f[0])); dt.appendChild(el("p",null,f[1])); hc.appendChild(dt);});
   [["entry_video",t("▶️ Entry kaise karein? Video dekho")],["drop_video",t("▶️ Drop kaise claim karein? Video dekho")],["bot_video",t("▶️ Poora bot kaise chalta hai? Video dekho")]].forEach(function(x){
     var vb=vidBtn(x[0],x[1]); if(vb){vb.style.marginTop="10px"; hc.appendChild(vb);}
   });
-  var bb=el("div","row2 mt"); bb.appendChild(B(t("📢 Channel"),"",function(){openLink(cfg.channel_link);})); bb.appendChild(B("🆘 "+(cfg.support_username||t("Support")),"",function(){openLink(cfg.support_link);})); hc.appendChild(bb);
+  hc.appendChild(el("p","mut small mt",t("Ab bhi dikkat? Hamse baat karo:"))); hc.appendChild(contactRow());
+  var bb=B(t("📢 Channel (updates + proof)"),"",function(){openLink(cfg.channel_link);}); bb.style.marginTop="10px"; hc.appendChild(bb);
   var rp=B(t("🆘 Problem report"),"vio",function(){ if(!inTG){ location.href="mailto:arshadbulandshahr@gmail.com?subject=ASB%20Rewards%20problem"; return; } openLink((cfg.bot_link||("https://t.me/"+cfg.bot_username))+"?start=report");}); rp.style.marginTop="10px"; hc.appendChild(rp);
   b.appendChild(hc);
 }
@@ -2155,7 +2157,7 @@ function boostBar(d){
   var p=el("p",null,t("Tasks ka inaam aur 4-kaam bonus ")+bo.mult+"x "); if(bo.until){ p.appendChild(document.createTextNode("· ")); p.appendChild(cdInline(bo.until)); } w.appendChild(p); f.appendChild(w); c.appendChild(f);
   var bt=B(t("📋 Tasks karo"),"gold",function(){go("tasks");}); bt.style.marginTop="10px"; c.appendChild(bt); return c;
 }
-var HINTS={home:"Roz aao: 1 free spin, ad = +1 spin, tasks = points. 100 pts = ₹1.",drops:"Drop LIVE hote hi CLAIM NOW dabao — sabse tez waale ko code milta hai, aur code Profile me save rehta hai.",rewards:"Aapke points yahan hain. 5,000 pts (₹50) + pakke dost hone par withdraw.",top:"Asli winners aur top users — kisi ka bhi naam dabakar profile dekho.",me:"Aapki profile, badge, redeem codes aur logout."};
+var HINTS={home:"Roz aao: 1 free spin, ad = +1 spin, tasks = points. 100 pts = ₹1.",drops:(cfg.drop_app_only&&window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?"Drop ka code sirf ASB Rewards app me milta hai — yahan sirf countdown. App me 'Telegram se continue' karo, wahi account.":"Drop LIVE hote hi CLAIM NOW dabao — sabse tez waale ko code milta hai, aur code Profile me save rehta hai.",rewards:"Aapke points yahan hain. 5,000 pts (₹50) + pakke dost hone par withdraw.",top:"Asli winners aur top users — kisi ka bhi naam dabakar profile dekho.",me:"Aapki profile, badge, redeem codes aur logout."};
 function addHint(x){
   var tabEl=$("#t-"+x); if(!tabEl||!HINTS[x]||tabEl.querySelector(".hintbar")) return;
   var h=el("div","hintbar"); h.appendChild(ico("l_i",18)); h.appendChild(document.createTextNode(" "+t(HINTS[x]))); var ref=tabEl.firstChild; if(ref&&ref.classList&&ref.classList.contains("adtop")) ref=ref.nextSibling; tabEl.insertBefore(h,ref);
@@ -2415,7 +2417,7 @@ function showAuth(){
   function setErr(t,soft){ err.textContent=t||""; err.style.color=soft?"var(--muted)":""; }
   function openView(v,push){
     view=v; A.classList.toggle("form",v==="form"); $("#auStart").hidden=v!=="start"; $("#auForm").hidden=v!=="form";
-    var host=v==="form"?$("#auForm"):$("#auStart"), ref=v==="form"?$("#auNote"):$("#auStart .au-fine"); host.insertBefore(err,ref); setErr("");
+    var host=v==="form"?$("#auForm"):$("#auStart"), ref=v==="form"?$("#auNote"):$("#auAgreeL"); host.insertBefore(err,ref); setErr("");
     if(v==="form"&&push){ try{ history.pushState({au:1},""); }catch(e){} }
     if(v==="start") show(cur);
     paint();
@@ -3229,7 +3231,7 @@ renderHome=function(d){
   var lc=liveCard(d); if(lc) b.appendChild(lc);
   var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length;
   var gr=el("div","bigs");
-  gr.appendChild(bigBtn("d_live",t("Video do"),t("Video bhejo, points pao"),function(){go("video");},"NEW",true));
+  gr.appendChild(bigBtn("d_live",t("Video banao"),t("App ki video ya FF edit"),function(){go("video");},"NEW",true));
   gr.appendChild(bigBtn("l_spin",t("Lucky Spin"),(me.spins||0)+" "+t("spin aapke paas"),function(){openWheel();},(me.spins||0)>0?String(me.spins):"",(me.spins||0)>0));
   gr.appendChild(bigBtn("l_tasks",t("Tasks"),pend?pend+" "+t("naye task"):t("Kaam karo, points pao"),function(){go("tasks");},pend?String(pend):"",pend>0));
   gr.appendChild(bigBtn("l_referral",t("Dost bulao"),t("Har dost par")+" "+pts(cfg.ref_reward_p||20),function(){go("refer");}));
@@ -3258,7 +3260,7 @@ function renderEarn(d){
   b.appendChild(bimg("earn_banner"));
   b.appendChild(adTopCard(d));
   var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length, st=misDone(me);
-  b.appendChild(earnRow("d_live",t("Video do"),t("Gameplay clip / app video — sabse zyada points"),t("Bhejo"),function(){go("video");},true));
+  b.appendChild(earnRow("d_live",t("Video banao"),t("App ki video / Free Fire edit — sabse zyada points"),t("Dekho"),function(){go("video");},true));
   var ow=cfg.offerwall_url||"";
   b.appendChild(earnRow("d_tasks",t("Survey & Offers"),ow?t("Survey bharo, app try karo — bade points"):t("Jaldi aa raha hai 🚀"),ow?t("Kholo"):t("Jaldi"),function(){ if(ow) openLink(ow.replace("{uid}",encodeURIComponent(String(me.uid||"")))); else toast(t("🚀 Survey jald aa raha hai")); }));
   b.appendChild(earnRow("l_tasks",t("Tasks"),pend?pend+" "+t("naye task — turant points"):t("Abhi sab ho gaye — naye jaldi"),t("Karo"),function(){go("tasks");},pend>0));
@@ -3593,6 +3595,315 @@ wdFlow=function(btn){
   _wdFlow16(btn);
 };
 
+/* ================= v17: Terms ka tick, Madad page, contact buttons ================= */
+var SUPPORT_EMAIL="arshadbulandshahr@gmail.com";
+var IC_TG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.2 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.5zM9.3 14.4l8.6-7.7c.4-.3-.1-.5-.6-.2L6.8 13.2"/></svg>';
+var IC_ML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6"/></svg>';
+var IC_BACK='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/></svg>';
+(function(){ var st=document.createElement("style"); st.textContent=
+".ct-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}"+
+".ct-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:14px;font-weight:700;font-size:.92rem;border:0;color:#fff}"+
+".ct-btn svg{width:20px;height:20px;flex:none}"+
+".ct-btn.tg{background:#2aabee}.ct-btn.ml{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}"+
+".au-agree{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:.8rem;line-height:1.45;color:var(--muted);margin:14px 2px 0;cursor:pointer;padding:10px 12px;border-radius:12px;border:1px solid transparent}"+
+".au-agree input{position:absolute;opacity:0;width:1px;height:1px}"+
+".au-agree .au-box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;margin-top:1px;transition:background .15s,border-color .15s}"+
+".au-agree input:checked+.au-box{background:var(--gold);border-color:var(--gold)}"+
+".au-agree input:checked+.au-box::after{content:'';width:6px;height:11px;border:solid #2a1600;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}"+
+".au-agree input:focus-visible+.au-box{outline:2px solid var(--gold);outline-offset:2px}"+
+".au-agree a{color:var(--text);font-weight:600}"+
+".au-agree.shake{animation:auShake .45s;border-color:rgba(251,113,133,.6);background:rgba(251,113,133,.08)}"+
+"@keyframes auShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}"+
+".au-google{position:relative}.au-gate{position:absolute;inset:0;z-index:3;cursor:pointer}"+
+"#auth:not(.agreed) .au-btn.tg,#auth:not(.agreed) .au-btn.em,#auth:not(.agreed) #auGoogle{opacity:.55}"+
+".hp{position:fixed;inset:0;z-index:60;background:#0b0f1f;overflow-y:auto;padding:calc(var(--top) + 10px) 18px calc(var(--bot) + 24px);animation:up .25s}"+
+".hp-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.hp-head h2{font-size:1.3rem;font-weight:700}"+
+".hp-back{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.04);flex:none}.hp-back svg{width:22px;height:22px}"+
+".hp-sec{background:#14122f;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;margin-bottom:12px}"+
+".hp-sec h3{font-size:1rem;margin-bottom:8px}.hp-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.hp-row b{display:block;font-size:.92rem}.hp-row small{display:block;color:var(--muted);font-size:.8rem;line-height:1.4;margin-top:2px}"+
+".hp-dot{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:1.05rem;background:rgba(255,255,255,.06)}"+
+".hp details{border-top:1px solid rgba(255,255,255,.07);padding:12px 0}.hp details:first-of-type{border-top:0}.hp summary{font-weight:600;font-size:.92rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}.hp summary::after{content:'+';color:var(--muted);font-weight:400}.hp details[open] summary::after{content:'–'}.hp details p{color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:8px}";
+document.head.appendChild(st); })();
+function mailSupport(subject){
+  var uid=(SESSION&&SESSION.uid)||((tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||"");
+  var u="mailto:"+SUPPORT_EMAIL+"?subject="+encodeURIComponent(subject||"ASB Rewards — madad chahiye")+(uid?"&body="+encodeURIComponent("Mera ASB ID: "+uid+"\n\nDikkat: "):"");
+  try{ if(inTG&&tg.openLink){ tg.openLink(u); return; } }catch(e){}
+  location.href=u;
+}
+function contactRow(){
+  var r=el("div","ct-row");
+  var a=el("button","ct-btn tg"); a.type="button"; a.innerHTML=IC_TG; a.appendChild(el("span",null,t("Telegram par likho")));
+  a.addEventListener("click",function(){ haptic(); openLink(cfg.support_link||"https://t.me/asbhaibsr"); });
+  var m=el("button","ct-btn ml"); m.type="button"; m.innerHTML=IC_ML; m.appendChild(el("span",null,t("Email bhejo")));
+  m.addEventListener("click",function(){ haptic(); mailSupport(); });
+  r.appendChild(a); r.appendChild(m); return r;
+}
+function contactSheet(){
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,t("Support se baat karo")));
+    sh.appendChild(el("p","mut",t("Apni dikkat likho — hum jaldi jawab dete hain. Hum kabhi OTP, UPI PIN ya paise nahi maangte.")));
+    sh.appendChild(contactRow());
+    var c=B(t("Band karo"),"",close); c.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c);
+  });
+}
+var HELP_FAQ=[
+  [t("ASB Rewards kya hai?"),t("Ek free rewards app: roz spin, tasks aur daily bonus se points jodo, giveaway me free redeem codes jeeto. 100 points = ₹1, aur points UPI par nikal sakte ho.")],
+  [t("Kya isme paise lagte hain?"),t("Nahi, sab kuch free hai. Hum kabhi OTP, UPI PIN, password ya paise nahi maangte. Koi hamare naam se maange to wo fraud hai — turant Support ko batao.")],
+  [t("Kaunsa login chunu?"),t("Google sabse aasan hai — ek tap. Telegram bot pehle se chalate ho to Telegram chuno, purane points saath aayenge. Email me koi bhi email chalega, bas email aur password yaad rakhna.")],
+  [t("Password bhool gaya"),t("Agar account Gmail se bana tha to 'Continue with Google' dabao — wahi account khul jayega. Warna Support ko apni registered email bhejo.")],
+  [t("App install par warning aa rahi hai"),t("App abhi Play Store par nahi hai, isliye phone warning deta hai. 'Unknown apps' me Allow karo; Play Protect aaye to 'More details → Install anyway'. App safe hai.")],
+  [t("Paise kaise nikalte hain?"),t("5,000 points (₹50) hone par Profile → Paise nikalo. Admin khud UPI par bhejta hai aur proof channel par daalta hai.")],
+  [t("Account delete karna hai"),t("App → ⋮ Menu → Settings → Account delete. Ya website par /delete-account dekho.")]
+];
+function helpPage(){
+  var old=$(".hp"); if(old) old.remove();
+  var p=el("div","hp"); p.setAttribute("role","dialog"); p.setAttribute("aria-label",t("Madad"));
+  var hd=el("div","hp-head"); var bk=el("button","hp-back"); bk.type="button"; bk.setAttribute("aria-label",t("Wapas")); bk.innerHTML=IC_BACK;
+  function close(){ p.remove(); } bk.addEventListener("click",close); hd.appendChild(bk); hd.appendChild(el("h2",null,t("Madad"))); p.appendChild(hd);
+  var s1=el("div","hp-sec"); s1.appendChild(el("h3",null,t("Login ke 3 tareeke")));
+  [["G",t("Google se"),t("Sabse aasan — ek tap, password nahi chahiye")],["✈",t("Telegram se"),t("Bot pehle se chalate ho to — purane points saath aayenge")],["✉",t("Email se"),t("Koi bhi email + apna password. Dono yaad rakhna")]].forEach(function(x){
+    var r=el("div","hp-row"); r.appendChild(el("span","hp-dot",x[0])); var w=el("div"); w.appendChild(el("b",null,x[1])); w.appendChild(el("small",null,x[2])); r.appendChild(w); s1.appendChild(r); });
+  p.appendChild(s1);
+  var s2=el("div","hp-sec"); s2.appendChild(el("h3",null,t("Aam sawal")));
+  HELP_FAQ.forEach(function(f){ var d=el("details"); d.appendChild(el("summary",null,f[0])); d.appendChild(el("p",null,f[1])); s2.appendChild(d); });
+  p.appendChild(s2);
+  var s3=el("div","hp-sec"); s3.appendChild(el("h3",null,t("Ab bhi dikkat? Hamse baat karo"))); s3.appendChild(el("small","mut",t("Jawab aam taur par kuch ghante me aata hai.")));
+  s3.appendChild(contactRow()); p.appendChild(s3);
+  var lg=el("p","mut small"); lg.style.textAlign="center";
+  [["/terms",t("Terms")],["/privacy",t("Privacy Policy")],["/delete-account",t("Account delete")]].forEach(function(x,i){ if(i) lg.appendChild(document.createTextNode("  ·  ")); var a=el("a",null,x[1]); a.href=x[0]; a.target="_blank"; a.style.color="var(--text)"; lg.appendChild(a); });
+  p.appendChild(lg);
+  document.body.appendChild(p);
+  try{ history.pushState({hp:1},""); }catch(e){}
+  window.addEventListener("popstate",function onp(){ if(document.body.contains(p)) p.remove(); window.removeEventListener("popstate",onp); });
+}
+/* login: Terms ka tick zaroori */
+function auAgreed(){ var c=$("#auAgree"); return !!(c&&c.checked); }
+function auNeedAgree(){ var l=$("#auAgreeL"); if(l){ l.classList.remove("shake"); void l.offsetWidth; l.classList.add("shake"); } try{ navigator.vibrate&&navigator.vibrate(60); }catch(e){} toast(t("Pehle neeche ✓ lagao — Terms aur Privacy maanna zaroori hai")); }
+var _showAuth17=showAuth;
+showAuth=function(){
+  _showAuth17();
+  var A=$("#auth"), cb=$("#auAgree"); if(!cb) return;
+  try{ cb.checked=lsGet("asb_terms")==="1"; }catch(e){}
+  function sync(){ A.classList.toggle("agreed",cb.checked); var g=$("#auGoogle .au-gate"); if(g) g.hidden=cb.checked; }
+  cb.addEventListener("change",function(){ lsSet("asb_terms",cb.checked?"1":"0"); sync(); });
+  var gh=$("#auGoogle"); if(gh&&!gh.querySelector(".au-gate")){ var gt=el("div","au-gate"); gt.setAttribute("aria-hidden","true"); gt.addEventListener("click",function(e){ e.preventDefault(); auNeedAgree(); }); gh.appendChild(gt); }
+  sync();
+  $("#auStart").addEventListener("click",function(e){
+    if(auAgreed()) return;
+    var x=e.target.closest&&e.target.closest("#auTg,#auEmailGo,#auRole button[data-r=publisher],#auRole button[data-r=admin]");
+    if(x){ e.preventDefault(); e.stopImmediatePropagation(); auNeedAgree(); }
+  },true);
+  var hb=$("#auHelp"); if(hb){ var nb=hb.cloneNode(true); hb.parentNode.replaceChild(nb,hb); nb.addEventListener("click",function(){ haptic(); helpPage(); }); }
+};
+var _gButton17=gButton;
+gButton=function(host,cb){ _gButton17(host,cb); if(host.id==="auGoogle"){ var keep=host.querySelector(".au-gate"); if(!keep){ var gt=el("div","au-gate"); gt.addEventListener("click",function(e){ e.preventDefault(); auNeedAgree(); }); host.appendChild(gt); keep=gt; } keep.hidden=auAgreed(); } };
+var _postJson17=postJson;
+postJson=function(path,body){ if(/^\/api\/auth\/(signup|google)$/.test(path)) body=Object.assign({agree:auAgreed()?1:0},body||{}); return _postJson17(path,body); };
+
+/* ---- 🎬 Video program v17: do saaf program, seedhe steps */
+(function(){ var st=document.createElement("style"); st.textContent=
+".vp-rew{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}"+
+".vp-rew div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 8px;text-align:center}"+
+".vp-rew small{display:block;color:var(--muted);font-size:.72rem;line-height:1.3}.vp-rew b{display:block;font-size:.98rem;margin-top:4px}"+
+".vp-rew div.tot{background:linear-gradient(135deg,rgba(255,200,61,.22),rgba(255,154,31,.12));border-color:rgba(255,200,61,.45)}"+
+".vp-steps{counter-reset:vs;margin:6px 0 4px}.vp-step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;text-align:left}"+
+".vp-step::before{counter-increment:vs;content:counter(vs);flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#2a1600;font-weight:800;font-size:.85rem;display:grid;place-items:center}"+
+".vp-step p{font-size:.88rem;line-height:1.45;margin:2px 0 0}"+
+".vp-rules p{font-size:.84rem;line-height:1.45;margin:5px 0;text-align:left}"+
+".vp-tg{background:#2aabee!important;color:#fff!important}"+
+".vp-st{font-size:.8rem;color:var(--muted);margin-top:6px;line-height:1.4}";
+document.head.appendChild(st); })();
+S.vtab=S.vtab||"promo";
+function vpSteps(list){ var w=el("div","vp-steps"); list.forEach(function(x){ var r=el("div","vp-step"); r.appendChild(el("p",null,x)); w.appendChild(r); }); return w; }
+function vpRules(list){ var w=el("div","vp-rules"); list.forEach(function(x){ w.appendChild(el("p",null,x)); }); return w; }
+function vpRew(a,b,c){ var w=el("div","vp-rew"); [a,b,c].forEach(function(x,i){ var d=el("div",i===2?"tot":""); d.appendChild(el("small",null,x[0])); d.appendChild(el("b",null,x[1])); w.appendChild(d); }); return w; }
+function vidBotLink(){ return (cfg.bot_link||("https://t.me/"+(cfg.bot_username||"ASBFreeCodesBot")))+"?start=video"; }
+function vidStatus(v,days){
+  if(v.status==="pending") return t("⏳ Admin dekh raha hai — aam taur par 1 din");
+  if(v.status==="rejected") return t("❌ Approve nahi hui — rules padh kar nayi bhejo");
+  if(v.done) return "🏁 "+t("Complete")+" · "+t("is video se mila")+": "+pts(v.paid_p);
+  if(v.closed) return "🔒 "+t("Band — views kam the")+" · "+t("aapko mila")+": "+pts(v.paid_p);
+  var s="✅ "+t("Approve")+" · +"+pts(v.paid_p);
+  if(v.check_at){ var dl=Math.max(0,Math.ceil((new Date(v.check_at)-Date.now())/86400000)); s+=" · 👀 "+t("views check")+": "+istTime(v.check_at).split(",")[0]+(dl?" ("+dl+" "+t("din baaki")+")":" ("+t("aaj")+")"); }
+  return s;
+}
+renderVideo=function(d){
+  var b=$("#t-video"); b.textContent="";
+  b.appendChild(subHead(t("Video banao, points pao"),"l_gift",t("2 tarah ki video — dono alag hain")));
+  try{ b.appendChild(bimg("video_banner")); }catch(e){}
+  var seg=el("div","seg g2"); [["promo",t("📢 App ki video")],["clip",t("🎮 Free Fire edit")]].forEach(function(x){ var bt=el("button",S.vtab===x[0]?"on":"",x[1]); bt.type="button"; bt.addEventListener("click",function(){ S.vtab=x[0]; haptic(); renderVideo(d); }); seg.appendChild(bt); }); b.appendChild(seg);
+  var box=el("div"); box.appendChild(empty("Loading…")); b.appendChild(box);
+  api("/api/vid/me").then(function(r){
+    box.textContent=""; if(!r||!r.ok){ box.appendChild(empty((r&&r.error)||"Error")); return; }
+    var cf=r.cfg, days=r.days||5, k=S.vtab, c=cf[k], ml=c.miles[0]||["",0];
+    var pc=card("hero");
+    if(k==="promo"){
+      pc.appendChild(el("h3",null,t("📢 ASB Rewards app ki video banao")));
+      pc.appendChild(el("p","small",t("Apne YouTube / Instagram / Facebook par app ke baare me video daalo. Aadhe points video pasand aate hi, baaki views aane par.")));
+      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)],[days+" "+t("din me")+" "+ml[0],"+"+pts(ml[1])],[t("Total"),rupee(c.approve+ml[1])]));
+      pc.appendChild(el("b",null,t("Kaise karein")));
+      pc.appendChild(vpSteps([t("App kholo aur screen record karo — dikhao login, spin, tasks aur withdraw kaise hota hai. Apni awaaz me samjhao (30 sec se 3 min)."),
+        t("Apne YouTube / Instagram / Facebook par PUBLIC post karo. Caption me #asbfreecodes aur #ad likho, aur app ka link daalo."),
+        t("Post ka link neeche 'Link bhejo' se bhejo."),
+        t("Admin video dekhega — achhi lagi to aadhe points turant."),
+        days+" "+t("din me")+" "+ml[0]+" "+t("paar ho jayein to 'Views ho gaye' dabao — admin check karke baaki points dega.")]));
+      pc.appendChild(vpRules([t("✅ Video aapki apni ho — chehra dikhana zaroori nahi"),t("✅ #ad ya 'Paid partnership' likhna zaroori (ASCI rule)"),
+        t("❌ 'Pakka paisa', 'guaranteed kamai' jaise jhoothe daawe nahi"),t("❌ Private / unlisted video ya kisi aur ki copy nahi"),"ℹ️ "+t("Hafte me")+" "+c.week+" "+t("video tak")]));
+      var lb=B(t("🔗 Video ka link bhejo"),"gold",function(){ vidForm("promo",c.consent); }); lb.style.marginTop="10px"; pc.appendChild(lb);
+      var cp=B(t("📋 Caption ke liye app link copy karo"),"",function(){ copy(dlUrl(),t("✅ App link copy ho gaya")); }); cp.style.marginTop="8px"; pc.appendChild(cp);
+    } else {
+      pc.appendChild(el("h3",null,t("🎮 Free Fire video edit karke bhejo")));
+      pc.appendChild(el("p","small",t("Koi bhi Free Fire video — funny moment, headshot, clutch, montage, kuch bhi. Tagda edit karo aur hamein bhejo. Hum ise apne channel par daalenge.")));
+      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)],[t("Hamari post par")+" "+ml[0],"+"+pts(ml[1])],[t("Total"),rupee(c.approve+ml[1])]));
+      pc.appendChild(el("b",null,t("Kaise karein")));
+      pc.appendChild(vpSteps([t("Free Fire ki koi bhi recording lo aur achha edit karo — music, effects, text, jo marzi."),
+        t("Video me kisi aur channel ka naam ya watermark na ho. Chaho to hamara watermark lagao (neeche)."),
+        t("Bhejo: 'Telegram par bhejo' dabao aur file seedhe bot me daal do. Ya Google Drive par daal kar link bhejo."),
+        t("Video pasand aayi to points turant. Hamari post par views aaye to aur points.")]));
+      pc.appendChild(vpRules([t("✅ Edit aapka ho — 15 se 60 sec, khadi (9:16) video best"),t("❌ Pehle kahin upload ki hui video nahi"),t("❌ Gaali ya galat content nahi"),"ℹ️ "+t("Hafte me")+" "+c.week+" "+t("video")]));
+      var tb=B(t("✈️ Telegram par video bhejo"),"vp-tg",function(){ openLink(vidBotLink()); }); tb.style.marginTop="10px"; pc.appendChild(tb);
+      var db=B(t("🔗 Google Drive link bhejo"),"",function(){ vidForm("clip",c.consent); }); db.style.marginTop="8px"; pc.appendChild(db);
+      var wm=B(t("⬇ Hamara watermark download karo"),"",function(){ openLink(location.origin+"/brand/watermark.png"); }); wm.style.marginTop="8px"; pc.appendChild(wm);
+    }
+    box.appendChild(pc);
+    var mc=card(); mc.appendChild(el("h3",null,t("📋 Meri videos")));
+    var rows=(r.rows||[]).filter(function(v){ return v.kind===k; });
+    if(!rows.length) mc.appendChild(el("p","mut",t("Is program me abhi koi video nahi bheji.")));
+    rows.forEach(function(v){
+      var it=el("div","card"); it.style.padding="12px"; it.style.marginTop="8px";
+      var top=el("div","flex sp"); top.appendChild(el("b",null,(v.kind==="promo"?"📢 ":"🎮 ")+ago(v.at))); it.appendChild(top);
+      it.appendChild(el("p","vp-st",vidStatus(v,days)));
+      if(v.link){ var a=el("small","mut",v.link.length>48?v.link.slice(0,48)+"…":v.link); a.style.cssText="display:block;margin-top:4px;text-decoration:underline;cursor:pointer;word-break:break-all"; a.addEventListener("click",function(){ openLink(v.link); }); it.appendChild(a); }
+      if(v.kind==="promo"&&v.status==="approved"&&!v.done&&!v.closed){
+        var asked=v.claim===0;
+        var bt=B(asked?t("⏳ Admin views check kar raha hai"):"🎯 "+(v.mlabels[0]||"")+" "+t("ho gaye — check karwao"),"gold sm",function(btn){ btn.disabled=true; api("/api/vid/claim",{id:v.id,idx:0}).then(function(x){ toast((x&&(x.msg||x.error))||"OK"); renderVideo(S.data); }); });
+        bt.disabled=asked; bt.style.marginTop="8px"; it.appendChild(bt);
+      }
+      mc.appendChild(it);
+    }); box.appendChild(mc);
+  });
+};
+vidForm=function(kind,consent){
+  sheet(function(sh,close){
+    var promo=kind==="promo";
+    sh.appendChild(el("h3",null,promo?t("🔗 App video ka link bhejo"):t("🔗 Google Drive link bhejo")));
+    sh.appendChild(el("p","mut small",promo?t("Apni public post ka link daalo (YouTube / Instagram / Facebook)."):t("Drive me file par Share → 'Anyone with the link' ON karke link copy karo.")));
+    var li=inpEl(promo?"https://youtube.com/shorts/…":"https://drive.google.com/…","url",300), no=inpEl(t("Kuch kehna ho (optional)"),"text",300);
+    sh.appendChild(li); sh.appendChild(no);
+    var cl=el("label","chk"), cb=document.createElement("input"); cb.type="checkbox"; cl.appendChild(cb); cl.appendChild(document.createTextNode(" "+(consent||""))); cl.style.textAlign="left"; cl.style.fontSize=".8rem"; sh.appendChild(cl);
+    var er=el("div","err"); sh.appendChild(er); var r=el("div","row2 mt");
+    r.appendChild(B(t("📤 Bhejo"),"gold",function(btn){
+      er.textContent=""; var lv=(li.value||"").trim();
+      if(!/^https?:\/\/\S{6,}/.test(lv)){ er.textContent=t("Pura link daalo — https:// se shuru"); return; }
+      if(!cb.checked){ er.textContent=t("Upar wale box par ✓ lagao"); return; }
+      btn.disabled=true;
+      api("/api/vid/submit",{kind:kind,link:lv,note:no.value,consent:cb.checked}).then(function(x){
+        if(x&&x.ok){ close(); notify("success"); toast(t("✅ Mil gaya! Admin dekh kar batayega")); renderVideo(S.data); } else { btn.disabled=false; er.textContent=(x&&x.error)||"Error"; }
+      }).catch(function(){ btn.disabled=false; er.textContent=t("Network error"); }); }));
+    r.appendChild(B(t("Cancel"),"",close)); sh.appendChild(r);
+  });
+};
+admVid=function(st){
+  st=st||"pending"; var bd=admLoading();
+  aop("vid_list",{status:st}).then(function(d){
+    bd.textContent=""; if(!d||!d.ok){ bd.appendChild(empty((d&&d.error)||"Error")); return; }
+    var sg=el("div","seg wrap");
+    [["pending","⏳ Nayi ("+d.counts.pending+")"],["check","👀 Views check ("+d.counts.check+")"],["running","🎬 Chal rahi"],["done","🏁 Poori / band"],["rejected","❌ Reject"]].forEach(function(k){ var x=el("button",k[0]===st?"on":"",k[1]); x.type="button"; x.addEventListener("click",function(){ admVid(k[0]); }); sg.appendChild(x); });
+    bd.appendChild(sg);
+    bd.appendChild(el("p","mut small","💰 Is mahine videos par diya: "+pts(d.spent_p)+" (= "+rupee(d.spent_p)+")"));
+    bd.appendChild(el("p","mut small","ℹ️ Approve = mehnat ke points (App video me aadhe). "+(d.days||5)+" din baad views dekh kar ✅ Complete (baaki points) ya ❌ Band."));
+    if(!d.rows.length) bd.appendChild(empty("Koi video nahi."));
+    d.rows.forEach(function(v){
+      var c=card(); var top=el("div","flex sp"); top.appendChild(el("h3",null,(v.kind_key==="promo"?"📢 ":"🎮 ")+v.kind)); top.appendChild(el("span","pill",v.done?"🏁 Complete":v.closed?"🔒 Band":(VST[v.status]||v.status))); c.appendChild(top);
+      c.appendChild(el("p",null,"👤 "+v.name+" (ID "+v.uid+")"));
+      if(v.link){ var a=el("div","code"); a.appendChild(el("code",null,v.link)); a.style.cursor="pointer"; a.addEventListener("click",function(){ openLink(v.link); }); c.appendChild(a); }
+      else c.appendChild(el("p","mut small","📎 Telegram par aayi hai (admin chat / video channel me)"));
+      if(v.note) c.appendChild(el("p","small","📝 "+v.note));
+      c.appendChild(el("p","mut small","✅ Consent diya · Ab tak diya: "+pts(v.paid_p)));
+      if(v.status==="approved"&&!v.done&&!v.closed){
+        var ln=v.check_at?("⏰ Views check: "+istTime(v.check_at)+(v.days_left?" ("+v.days_left+" din baaki)":" — ab check karo")):"";
+        if(v.claim!==null&&v.claim!==undefined) ln+=(ln?"  ·  ":"")+"🔔 User bola "+(v.mlabels[0]||"")+" ho gaye";
+        if(ln){ var p=el("p","small",ln); p.style.color="var(--gold)"; c.appendChild(p); }
+      }
+      var row=el("div","sbtns");
+      if(v.status==="pending"){
+        row.appendChild(B("✅ Approve (+"+v.approve+(v.kind_key==="promo"?" · aadhe":"")+")","sm",function(btn){ btn.disabled=true; aop("vid_act",{id:v.id,action:"approve"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+        row.appendChild(B("❌ Reject","sm",function(btn){ if(!confirm("Reject karein? User ko kuch nahi milega.")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"reject"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+      }
+      if(v.status==="approved"&&!v.done&&!v.closed){
+        row.appendChild(B("✅ Complete (+"+(v.mpts[0]||0)+")","sm",function(btn){ if(!confirm((v.mlabels[0]||"Views")+" paar ho gaye? +"+(v.mpts[0]||0)+" pts")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"m0"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+        row.appendChild(B("❌ Views kam — band","sm",function(btn){ if(!confirm("Band karein? User ke approve wale points uske paas rahenge.")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"close"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+      }
+      c.appendChild(row); bd.appendChild(c);
+    });
+  });
+};
+
+/* ---- ⚡ Drop: claim sirf ASB Rewards app me (Mini App me countdown + app button) */
+function dropAppOnly(){ return !!cfg.drop_app_only && inTG; }
+function appDropUrl(){ return (cfg.app_url||location.origin).replace(/\/$/,"")+"/?tab=drops"; }
+function dropAppCard(live){
+  var c=card("notice"); c.style.textAlign="center";
+  c.appendChild(el("h3",null,live?t("📲 Claim sirf ASB Rewards app me"):t("📲 Drop ka code app me milega")));
+  c.appendChild(el("p","small",t("Free redeem code ab sirf ASB Rewards app me claim hota hai. App me 'Telegram se continue' karo — wahi points, wahi account.")));
+  var a=B(live?t("🎁 App me CLAIM karo"):t("📲 App kholo"),"gold",function(){ openLink(appDropUrl()); }); a.style.marginTop="10px"; c.appendChild(a);
+  var d=B(t("⬇️ App download karo"),"",function(){ openLink(dlUrl()); }); d.style.marginTop="8px"; c.appendChild(d);
+  return c;
+}
+var _renderDrops17=renderDrops;
+renderDrops=function(d){
+  _renderDrops17(d);
+  if(!dropAppOnly()) return;
+  var b=$("#t-drops"), cur=d.drops&&d.drops.current;
+  [].forEach.call(b.querySelectorAll("button.claim"),function(x){ x.remove(); });
+  var live=!!(cur&&cur.status!=="scheduled");
+  var at=b.querySelector(".card.hero"); var ac=dropAppCard(live);
+  if(at&&at.nextSibling) b.insertBefore(ac,at.nextSibling); else b.appendChild(ac);
+};
+var _claimDrop17=claimDrop;
+claimDrop=function(no,btn,lucky){
+  if(dropAppOnly()){ toast(t("📲 Drop sirf ASB Rewards app me claim hota hai")); openLink(appDropUrl()); return; }
+  return _claimDrop17(no,btn,lucky);
+};
+
+/* ---- 🎁 App khulte hi Daily Bonus (aaj na liya ho to) */
+function dailyAutoSheet(d){
+  var me=d&&d.me; if(!me||me.claimed_today||!me.verified||me.banned||S.dbShown||window.__noDailySheet) return;
+  if(S.data&&S.data.me&&S.data.me.is_admin&&SESSION&&SESSION.mode==="admin") return;
+  S.dbShown=true;
+  var tries=0;
+  (function tryOpen(){
+    if(document.querySelector(".sheet-bg,.hp")||!$("#auth").hidden){ if(++tries<6) setTimeout(tryOpen,2500); return; }
+    if(S.data&&S.data.me&&S.data.me.claimed_today) return;
+    openDailySheet(S.data||d);
+  })();
+}
+function openDailySheet(d){
+  var me=d.me, nc=null; try{ nc=nextCard(d,"streak",me.streak); }catch(e){}
+  sheet(function(sh,close){
+    var ic=ico("l_chest",96); ic.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(ic);
+    sh.appendChild(el("h3",null,t("🎁 Aaj ka Daily Bonus")));
+    sh.appendChild(el("p","mut",me.streak?("🔥 "+t("Aapki")+" "+me.streak+" "+t("din ki streak hai — aaj lo to")+" "+(me.streak+1)+" "+t("din!")):t("🔥 Aaj se streak shuru karo — roz aao, inaam badhta jayega")));
+    var ls=el("div"); ls.style.cssText="text-align:left;margin:12px 0 4px";
+    [["🎟",t("Giveaway me zyada chance"),t("Streak ke khaas din par extra chance")],
+     ["🎯",nc?(t("Agla card")+": "+nc.target+" "+t("din")+" → "+rsPts(nc.amount)):t("Streak cards"),nc?(me.streak+"/"+nc.target+" "+t("din ho gaye")):t("Bade din par code card")],
+     ["🎡",t("Bonus spin"),t("Kuch din par free spin bhi")],
+     ["🧊",t("Freeze"),t("Har 7 din par 1 — ek din miss maaf")]].forEach(function(x){
+      var r=el("div","mis-row"); r.style.marginTop="6px"; r.appendChild(el("span",null,x[0])).style.fontSize="1.4rem"; var nm=el("div","nm"); nm.appendChild(el("b",null,x[1])); nm.appendChild(el("small",null,x[2])); r.appendChild(nm); ls.appendChild(r); });
+    sh.appendChild(ls);
+    var go_=B(t("🎁 Abhi claim karo"),"gold",function(btn){ claimDaily(btn); setTimeout(close,400); }); go_.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(go_);
+    var lt=B(t("Baad me"),"",close); lt.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(lt);
+  });
+}
+
+/* ---- 👥 Refer list: sirf 30 din / pichhle withdraw ke baad wale */
+var _friendsCard17=friendsCard;
+friendsCard=function(me){
+  var c=_friendsCard17(me);
+  var n=el("p","mut small",t("Yahan pichhle 30 din ke dost dikhte hain — aur pichhle withdraw ke baad wale. Purane dost ka paisa mil chuka hai.")+" "+t("Kul pakke dost")+": "+(me.refs||0));
+  n.style.marginTop="10px"; c.appendChild(n); return c;
+};
+
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
@@ -3610,7 +3921,7 @@ function boot(){
   var u=tg.initDataUnsafe&&tg.initDataUnsafe.user; if(u){$("#hdrName").textContent=u.first_name||t("Dost");}
   var snap=loadSnap(); if(snap){ S.data=snap; S.offset=0; render(); }   // pichla data turant dikhao, fresh peeche se aayega
   if(!navigator.onLine) setTimeout(function(){ netBar("net"); },300);
-  load().then(function(){stateLoop();fullLoop(); setTimeout(loadInpage,4000); startInApp(); if(S.data) applyPendingRef(S.data.me); if(S.openSpin){S.openSpin=false; openWheel();}
+  load().then(function(){stateLoop();fullLoop(); setTimeout(function(){ try{ dailyAutoSheet(S.data); }catch(e){} },1500); setTimeout(loadInpage,4000); startInApp(); if(S.data) applyPendingRef(S.data.me); if(S.openSpin){S.openSpin=false; openWheel();}
     if(pushSupported()&&Notification.permission==="granted") pushSubscribe();   /* subscription taaza rakho */
     setTimeout(function(){ pushAutoAsk(); },1200);
     openFromUrl(); });

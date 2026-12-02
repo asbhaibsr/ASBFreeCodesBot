@@ -123,7 +123,7 @@ def link_label(label, url) -> str:
 
 
 def link_text(link: dict) -> str:
-    """Button ka text: admin ne jo likha bilkul wahi. Kuch na likha ho tabhi '📸 Instagram par dekho' jaisa."""
+    """Button ka text: admin ne jo likha bilkul wahi. Kuch na likha ho tabhi platform ka naam ('📸 Instagram')."""
     own = (link.get("label") or "").strip()
     if own:
         return own
@@ -141,7 +141,7 @@ def link_text(link: dict) -> str:
         emoji = "💬"
     else:
         emoji = "🔗"
-    return f"{emoji} {label} par dekho"
+    return f"{emoji} {label}"
 
 
 def gw_links(gw) -> list:
@@ -607,12 +607,48 @@ def personalize(sh: dict, uid: int) -> dict:
     }
 
 
+def eff_streak(u: dict, today: str, grace: int = 0) -> int:
+    """Asli streak: aaj ya kal claim kiya ho tabhi (🧊 freeze ho to ek din miss maaf). Warna toot chuki = 0."""
+    s = int(u.get("streak") or 0)
+    last = u.get("last_claim")
+    if s <= 0 or not last:
+        return 0
+    try:
+        from datetime import date as _date
+        gap = (_date.fromisoformat(today) - _date.fromisoformat(str(last))).days
+    except ValueError:
+        return s
+    if gap <= 1 + max(0, grace):
+        return s
+    if gap == 2 and grace < 1 and int(u.get("freezes") or 0) > 0:
+        return s
+    return 0
+
+
+async def ref_window_start(db: dict, uid: int):
+    """Refer list kab se dikhe: pichhle 30 din, aur pichhle withdraw ke baad wale hi (purane ka paisa mil chuka)."""
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    wdc = db.get("withdrawals")
+    if wdc is not None:
+        w = await wdc.find_one({"uid": uid, "status": {"$in": ["pending", "paid", "confirmed", "disputed"]}},
+                               {"created_at": 1}, sort=[("created_at", -1)])
+        wa = (w or {}).get("created_at")
+        if wa is not None:
+            if wa.tzinfo is None:
+                wa = wa.replace(tzinfo=timezone.utc)
+            since = max(since, wa)
+    return since
+
+
 async def friend_rows(db: dict, uid: int, limit: int = 15) -> list:
     """Mere dost + unka refer status (verify baaki / join baaki / pending / pakka / cancel)."""
     users, refs = db["users"], db.get("referrals")
+    since = await ref_window_start(db, uid)
     fr = [
         d async for d in users.find(
-            {"ref_by": uid}, {"name": 1, "verified": 1, "ref_credited": 1, "banned": 1, "ref_at": 1, "joined_at": 1}
+            {"ref_by": uid, "$or": [{"ref_at": {"$gte": since}},
+                                    {"ref_at": {"$exists": False}, "joined_at": {"$gte": since}}]},
+            {"name": 1, "verified": 1, "ref_credited": 1, "banned": 1, "ref_at": 1, "joined_at": 1}
         ).sort("ref_at", -1).limit(limit)
     ]
     rmap = {}
@@ -742,7 +778,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "has_referrer": bool(u.get("ref_by")),
         "withdrawals": wds,
         "rank_streak": (rank_streak + 1) if best > 0 else None,
-        "streak": int(u.get("streak", 0)),
+        "streak": eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)),
         "streak_cycle": int(u.get("streak_cycle", 1)),
         "best_streak": best,
         "claimed_today": u.get("last_claim") == today,
@@ -1095,6 +1131,13 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
 
     async def api_claim(request):
+        if ctx["public"].get("drop_app_only"):
+            try:
+                b0 = await request.json()
+            except Exception:
+                b0 = {}
+            if not (isinstance(b0, dict) and b0.get("token")):      # Telegram Mini App = sirf countdown, claim app me
+                return web.json_response({"ok": True, "status": "app_only"}, headers={"Cache-Control": "no-store"})
         return await action(request, "claim", lambda uid, b: None if drop_no(b) is None else (uid, drop_no(b)))
 
     async def api_daily(request):
@@ -1309,6 +1352,8 @@ def create_app(ctx: dict) -> web.Application:
         uid = APP_UID_BASE + int(seq["n"])
         acc_doc = {"_id": uid, "email": email, "pw": pw_hash, "name": name,
                    "device": device, "fp": fp, "ip": ip, "created": datetime.now(timezone.utc)}
+        if body.get("agree"):
+            acc_doc["terms_at"] = datetime.now(timezone.utc)      # Terms + 18+ par tick kiya
         acc_doc["role"] = role
         if role == "publisher":
             acc_doc["company"] = company
@@ -1342,6 +1387,14 @@ def create_app(ctx: dict) -> web.Application:
             await note_device(uid, device, fp, ip)
         except Exception:
             logger.exception("signup user doc")      # login par dobara ban jayega
+        hj = (ctx.get("hooks") or {}).get("ref_joined")
+        if ref_by and hj:
+            try:
+                tk = asyncio.ensure_future(hj(int(ref_by), uid, name))
+                app["bg_tasks"].add(tk)
+                tk.add_done_callback(app["bg_tasks"].discard)
+            except Exception:
+                logger.exception("ref joined notify")
         try:
             inbox = ctx["db"].get("inbox")
             if inbox is not None:
@@ -1471,6 +1524,8 @@ def create_app(ctx: dict) -> web.Application:
         uid = APP_UID_BASE + int(seq["n"])
         acc_doc = {"_id": uid, "email": g["email"], "pw": "", "name": g["name"], "google_sub": g["sub"], "gmail": g["email"],
                    "device": device, "fp": fp, "ip": ip, "role": "user", "created": datetime.now(timezone.utc)}
+        if body.get("agree"):
+            acc_doc["terms_at"] = datetime.now(timezone.utc)
         code = await new_refcode()
         if code:
             acc_doc["refcode"] = code
@@ -2342,7 +2397,8 @@ def create_app(ctx: dict) -> web.Application:
         if not target:
             return jerr("profile nahi mili", 404)
         u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1, "lv_base": 1,
-                                                                 "lv_cyc": 1, "streak": 1, "verified": 1, "app_user": 1, "banned": 1}) or {}
+                                                                 "lv_cyc": 1, "streak": 1, "last_claim": 1, "freezes": 1,
+                                                                 "verified": 1, "app_user": 1, "banned": 1}) or {}
         if not u or u.get("banned"):
             return jerr("profile nahi mili", 404)
         lv, idx = ctx.get("levels") or [], 0
@@ -2352,7 +2408,9 @@ def create_app(ctx: dict) -> web.Application:
         ja = u.get("joined_at")
         return web.json_response({"ok": True, "name": clean_name(u.get("name")) or "User", "level": idx + 1,
                                   "level_name": (lv[idx]["n"] if lv else "Bronze"), "round": int(u.get("lv_cyc") or 1), "refs": int(u.get("ref_count") or 0),
-                                  "streak": int(u.get("streak") or 0), "verified": bool(u.get("verified")),
+                                  "streak": eff_streak(u, datetime.now(IST).date().isoformat(),
+                                                       int(ctx["public"].get("streak_grace") or 0)),
+                                  "verified": bool(u.get("verified")),
                                   "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid},
                                  headers={"Cache-Control": "no-store"})
 

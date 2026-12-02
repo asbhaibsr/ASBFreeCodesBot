@@ -24,6 +24,7 @@ v6.1: naya Mini App (icon grid, alag tabs, notification), code bot + app dono me
 
 import asyncio
 import hashlib
+import math
 import html
 import inspect
 import logging
@@ -71,7 +72,7 @@ from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailu
 
 import site_app
 from site_app import (
-    APP_UID_BASE, disp_name, fmt_when, friend_rows, gw_links, link_label, link_text, ref_pending, short_name,
+    APP_UID_BASE, disp_name, eff_streak, fmt_when, friend_rows, gw_links, link_label, link_text, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
 
@@ -123,6 +124,7 @@ DROP_TIMEOUT_MIN = float(os.getenv("DROP_TIMEOUT_MIN", "10"))     # live drop ma
 DROP_MAX_CODES = int(os.getenv("DROP_MAX_CODES", "50"))
 BULK_RATE = float(os.getenv("BULK_RATE", "12"))                    # broadcast/DM fan-out speed (msg/sec)
 LUCKY_WINDOW = int(os.getenv("LUCKY_WINDOW", "10"))                 # lucky drop join window (sec)
+DROP_APP_ONLY = os.getenv("DROP_APP_ONLY", "1").strip().lower() not in ("0", "no", "off", "false")
 STREAK_GRACE_DAYS = int(os.getenv("STREAK_GRACE_DAYS", "0"))        # 0 = sakht (ek din miss = streak reset)
 REFERRAL_REQUIRE_JOIN = False      # ab refer ke liye channel join zaroori nahi — dost ki giveaway entries se qualify hota hai
 STREAK_REMIND_HOUR = int(os.getenv("STREAK_REMIND_HOUR", "20"))     # IST
@@ -330,6 +332,8 @@ site_ctx = {
         "inpage": os.getenv("INPAGE_AD", "off"),
         "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
         "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
+        "streak_grace": STREAK_GRACE_DAYS,
+        "drop_app_only": DROP_APP_ONLY,       # drop claim sirf ASB Rewards app me (Mini App me sirf countdown)
         "google_client_id": (lambda v: "" if v.lower() in ("off", "0", "no") else v)(os.getenv("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID_DEFAULT).strip()),   # Google login (env "off" = band)
     },
 }
@@ -372,6 +376,11 @@ def now_utc() -> datetime:
 
 def today_ist() -> str:
     return datetime.now(IST).date().isoformat()
+
+
+def live_streak(u: dict) -> int:
+    """Toot chuki streak 0 dikhe (DB me agla claim hone par reset hoti hai)."""
+    return eff_streak(u or {}, today_ist(), STREAK_GRACE_DAYS)
 
 
 def fmt_ist(dt: datetime) -> str:
@@ -486,8 +495,8 @@ def giveaway_post_text(gw: dict) -> str:
         "<b>Bhaag kaise lein? (1 minute)</b>",
         "<blockquote>"
         "1️⃣ Neeche ke button se video / post kholo, usme chhupa <b>code</b> dhundo\n"
-        "2️⃣ <b>Enter Code</b> dabao aur wo code bot me bhejo\n"
-        "3️⃣ Winner ko redeem code seedha DM me milega 🏆"
+        "2️⃣ Code daalo — <b>ASB Rewards app</b>, Mini App ya bot (<b>Enter Code</b>) kahin bhi\n"
+        "3️⃣ Winner ko redeem code app aur DM me milega 🏆"
         "</blockquote>",
         "",
         f"✅ <b>100% FREE</b>  ·  ⚠️ Galat code baar-baar = {LOCK_HOURS} ghante lock",
@@ -496,7 +505,7 @@ def giveaway_post_text(gw: dict) -> str:
 
 
 def giveaway_post_kb(gw: dict) -> InlineKeyboardMarkup:
-    rows = ([[btn("📲 App Download karo", url=LINKS["download"])]] if LINKS.get("download") else []) + list(code_links_rows(gw))
+    rows = [[btn("📲 App Download karo", url=dl_link())]] + list(code_links_rows(gw))
     rows.append([btn("🔑 Enter Code", url=f"https://t.me/{BOT_USERNAME}?start=code")])
     rows += entry_video_row()
     return kb(*rows)
@@ -510,6 +519,11 @@ def dl_link() -> str:
 APP_INSTALL_NOTE = ("📲 <b>ASB Rewards app</b> (Android) — withdraw sirf app me.\n"
                     "<i>Abhi Play Store par nahi hai, isliye install par phone warning dega: "
                     "'Unknown apps' me <b>Allow</b> karo, Play Protect aaye to <b>More details → Install anyway</b>. App 100% safe hai.</i>")
+
+
+def app_drop_url() -> str:
+    """ASB Rewards app ka Drops page (app installed ho to app me khulta hai, warna website)."""
+    return f"{WEBSITE_URL.rstrip('/')}/?tab=drops"
 
 
 def app_link() -> str:
@@ -636,12 +650,14 @@ def help_text() -> str:
         "❓ <b>Madad</b>\n\n"
         "<b>🔑 Entry:</b> Verify → channel join → video / post me chhupa code dhundo → code bhejo "
         "(bot ya app, dono me chalega).\n\n"
-        "<b>⚡ Drop:</b> Channel par announce hote hi <b>Remind Me</b> dabao, live hone par <b>CLAIM NOW</b>.\n\n"
+        "<b>⚡ Drop:</b> Free redeem code ab sirf <b>ASB Rewards app</b> me claim hota hai. Channel par announce hote hi "
+        "<b>Remind Me</b> dabao, live hone par app me <b>CLAIM NOW</b>.\n\n"
+        "<b>🎬 Video:</b> App ki video apne YouTube/Instagram par daalo (link bhejo) ya Free Fire edit video /video se bhejo — points milte hain.\n\n"
         f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
         f"(dost {REF_RULE_TEXT} kare tab pakka). Uske baad har withdraw par {WD_NEXT_REFS} naya dost. Payment {WD_ETA_TEXT} me.\n\n"
         f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n\n"
         f"{APP_INSTALL_NOTE}\nDownload: {dl_link()}\n\n"
-        f"🆘 Dikkat? {esc(SUPPORT_USERNAME)}"
+        "🆘 Dikkat? Neeche <b>Support</b> button dabao."
     )
 
 
@@ -665,7 +681,7 @@ def winner_dm_text(code: str) -> str:
         f"🎁 Redeem Code: <code>{esc(code)}</code>\n"
         "<i>(tap karke copy karo)</i>\n\n"
         "Play Store → Profile → Payments → <b>Redeem code</b>\n"
-        f"Help: {esc(SUPPORT_USERNAME)}"
+        "Code app me <b>Profile → Mere Redeem Codes</b> me bhi save hai."
     )
 
 
@@ -1563,14 +1579,14 @@ async def credit_referral(uid: int) -> None:
             cooldown=1800,
         ))
     ru = await users.find_one({"_id": ref}, {"banned": 1})
-    if ru and not ru.get("banned"):
+    if ru and not ru.get("banned") and REF_MATURE_DAYS > 0:      # 0 din = turant pakka, alag "pakka" message jata hai
         days = f"{REF_MATURE_DAYS:g}"
         await deliver(
             ref,
             lambda cid: bot.send_message(
                 cid,
                 f"👋 <b>{esc(disp_name(doc.get('name'), 28))}</b> aapke invite se aaya aur verify ho gaya!\n\n"
-                f"⏳ <b>{days} din</b> baad aapka <b>{rs(REF_REWARD_PAISE)}</b> pakka ho jayega.",
+                f"⏳ <b>{days} din</b> baad aapke <b>{REF_REWARD_PAISE:,} pts</b> pakke ho jayenge.",
                 reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]),
             ),
         )
@@ -1686,6 +1702,22 @@ async def settle_referral(friend: int, force: bool = False) -> str:
         ),
     )
     return "credited"
+
+
+async def notify_ref_joined(ref: int, friend: int, friend_name) -> None:
+    """Dost ne invite se account banaya — referrer ko batao kya baaki hai (tabhi wo dost ko yaad dilayega)."""
+    if not ref or ref == friend:
+        return
+    await deliver(
+        ref,
+        lambda cid: bot.send_message(
+            cid,
+            f"👋 <b>{esc(disp_name(friend_name, 28))}</b> aapke invite se juda!\n\n"
+            f"Jab wo <b>{REF_RULE_TEXT}</b> karega, refer pakka — aapko <b>{REF_REWARD_PAISE:,} pts</b> "
+            f"aur use <b>+{REF_FRIEND_BONUS_P} pts</b>. Use yaad dila do 🙂",
+            reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]),
+        ),
+    )
 
 
 async def notify_ref_cancelled(ref: int, friend_name) -> None:
@@ -1860,15 +1892,25 @@ async def cmd_start(m: Message, command: CommandObject):
             await users.update_one({"_id": uid}, {"$set": {"ref_by": ref, "ref_at": now_utc(), "ref_via": "link"}})
             invalidate_user(uid)
             spawn(check_ref_fraud(ref))
+            spawn(notify_ref_joined(ref, uid, m.from_user.first_name))
 
+    if args == "video":
+        await cmd_video(m)
+        return
     await send_welcome(m, m.from_user.first_name, await user_menu(uid))
     if args == "report":
         await start_report(uid)
     if args in ("drop", "app"):
-        await m.answer(
-            "⚡ <b>Free Code Drops</b> aur baaki sab features ke liye App kholein 👇",
-            reply_markup=kb([btn("📱 Open App", web_app=WEBSITE_URL)]),
-        )
+        if DROP_APP_ONLY:
+            await m.answer(
+                "⚡ <b>Free Code Drops</b> ab sirf <b>ASB Rewards app</b> me claim hote hain.\n" + APP_INSTALL_NOTE,
+                reply_markup=kb([btn("📲 App kholo", url=app_drop_url())], [btn("⬇️ App download karo", url=dl_link())]),
+            )
+        else:
+            await m.answer(
+                "⚡ <b>Free Code Drops</b> aur baaki sab features ke liye App kholein 👇",
+                reply_markup=kb([btn("📱 Open App", web_app=WEBSITE_URL)]),
+            )
     if args == "code":
         await enter_code_flow(m.from_user)
 
@@ -3099,10 +3141,11 @@ MONTHS = {
 
 ADD_LINKS_PROMPT = (
     "Step 2/5 — 📍 <b>Code kahan milega?</b>\n"
-    "Link bhejein, <b>har line me: platform - link</b>\n\n"
-    "<code>Instagram - https://instagram.com/reel/xxxx\n"
-    "YouTube - https://youtu.be/xxxx</code>\n\n"
-    "• 1 se 4 link tak\n"
+    "Link bhejein, <b>har line me: button ka naam - link</b>\n\n"
+    "<code>Instagram reel dekho - https://instagram.com/reel/xxxx\n"
+    "YouTube video - https://youtu.be/xxxx</code>\n\n"
+    "• Button par <b>bilkul wahi naam</b> aayega jo aap likhoge (max 40 akshar)\n"
+    "• 1 se 4 link tak · App download ka button apne aap lagega\n"
     "• Dono platform par video hai to dono line bhejein — user kisi par bhi ja sakta hai\n"
     "• Link nahi hai (code kisi aur jagah hai) to <b>Skip</b> dabayein"
 )
@@ -3147,7 +3190,8 @@ EDIT_PROMPTS = {
 def add_note_prompt(has_links: bool) -> str:
     if has_links:
         return (
-            "Step 3/5 — 📝 <b>Extra note</b> (optional): code kahan / kaise milega, jaise <i>video ke last me</i>.\n"
+            "Step 3/5 — 📝 <b>Note</b> (optional): users ko kya karna hai / code kaise milega, jaise "
+            "<i>Reel poori dekho, code last me hai — app ya bot me daalo</i>.\n"
             f"Bold/italic chalega (max {MAX_NOTE} characters). Nahi dena to <b>Skip</b>."
         )
     return (
@@ -3158,21 +3202,31 @@ def add_note_prompt(has_links: bool) -> str:
 
 # ---------------------------------------------------------------- giveaway: parsing
 def parse_links(text: str) -> tuple:
-    """'Instagram - https://..' (har line me) -> ([{'label','url'}], galat_links_ki_ginti)."""
-    text = text or ""
-    out, bad, pos = [], 0, 0
-    for mt in URL_RE.finditer(text):
-        seg = text[pos:mt.start()]
-        pos = mt.end()
-        url = mt.group(0).rstrip(".,;)>")
-        if not URL_OK_RE.match(url) or len(url) > 300:
-            bad += 1
+    """Har line: 'Button ka naam - https://..' (naam link ke pehle ya baad, ya upar wali line me).
+    Button par bilkul wahi naam jo admin ne likha. -> ([{'label','url'}], galat_links_ki_ginti)."""
+    out, bad, pending = [], 0, ""
+    strip = re.compile(r"^[\s\-–—|:=>•*,]+|[\s\-–—|:=<•*,]+$")
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
             continue
-        lines = [x for x in seg.splitlines() if x.strip()]
-        label = lines[-1].strip() if lines else ""
-        label = re.sub(r"[\s\-–—|:=>•*]+$", "", label)
-        label = re.sub(r"^[\s\-–—|:=>•*]+", "", label)
-        out.append({"label": label[:20], "url": url})
+        ms = list(URL_RE.finditer(line))
+        if not ms:
+            pending = strip.sub("", line)       # agli link ka naam
+            continue
+        prev = 0
+        for k, mt in enumerate(ms):
+            url = mt.group(0).rstrip(".,;)>")
+            seg = line[prev:mt.start()]
+            prev = mt.end()
+            if k == len(ms) - 1 and not strip.sub("", seg):
+                seg = line[mt.end():]           # naam link ke baad likha ho
+            if not URL_OK_RE.match(url) or len(url) > 300:
+                bad += 1
+                continue
+            label = strip.sub("", seg) or pending
+            out.append({"label": label[:40], "url": url})
+            pending = ""
     return out[:MAX_LINKS], bad
 
 
@@ -4168,7 +4222,7 @@ def _medal(i: int) -> str:
 
 def _post_rows(videos: tuple = ("entry",), first: str = "🤖 Bot kholo — Shuru karo") -> InlineKeyboardMarkup:
     """Har post ke neeche buttons: Bot, Mini App, aur jo videos is topic ke liye (agar link set hai)."""
-    rows = ([[btn("📲 App Download karo", url=LINKS["download"])]] if LINKS.get("download") else []) + [[btn(first, url=BOT_LINK)], [btn("📱 Mini App kholo", url=app_link())]]
+    rows = [[btn("📲 App Download karo", url=dl_link())], [btn(first, url=BOT_LINK)], [btn("📱 Mini App kholo", url=app_link())]]
     for v in videos:
         rows += {"entry": entry_video_row, "drop": drop_video_row, "bot": bot_video_row}[v]()
     return kb(*rows)
@@ -4261,7 +4315,8 @@ async def post_leaderboard():
 
 async def post_streak():
     cards = REWARD_CFG.get("streak") or []
-    cur = users.find({"streak": {"$gt": 0}, "banned": {"$ne": True}}).sort("streak", -1).limit(3)
+    y = (datetime.now(IST).date() - timedelta(days=1)).isoformat()
+    cur = users.find({"streak": {"$gt": 0}, "banned": {"$ne": True}, "last_claim": {"$in": [today_ist(), y]}}).sort("streak", -1).limit(3)
     top = [d async for d in cur]
     cards_line = "  ·  ".join(f"{d} din = <b>₹{a}</b>" for d, a in cards)
     tops = "\n".join(f"{_medal(i)} {pub_name(u.get('_id'), u.get('name'))} — 🔥 {u.get('streak', 0)} din" for i, u in enumerate(top))
@@ -4286,8 +4341,8 @@ async def post_refer():
         + (f"💸 <b>{rs(paid_p)}</b> ({paid_n} payments) users ko bheje ja chuke hain\n" if paid_p else "")
         + (f"\n🏅 <b>Top referrers</b>\n{tops}\n" if top else "")
         + "\n<b>👉 Kaise karein</b>\n"
-        + _steps("Mini App → <b>Dost bulao</b> kholo", "Apna <b>Invite Code / Link</b> dost ko bhejo",
-                 f"Dost verify + channel join kare, {REF_MATURE_DAYS:g} din rahe → paisa pakka ✅")
+        + _steps("App / Mini App → <b>Dost bulao</b> kholo", "Apna <b>Invite Code / Link</b> dost ko bhejo",
+                 f"Dost {REF_RULE_TEXT} kare → refer turant pakka ✅ (dost ko bhi bonus)")
         + f"\n\n💸 Withdraw {rs(MIN_WITHDRAW_PAISE)} se · har payment ka proof isi channel par"
     )
     return text, _post_rows(("bot",), "👥 Refer karo — Bot kholo")
@@ -4303,7 +4358,7 @@ async def post_drop():
             _head("⚡", f"DROP #{d['_id']} LIVE HAI!", esc(d.get("label", "Google Play Redeem Code")))
             + f"📦 Total <b>{n['drop_total']}</b>  ·  ✅ Claim hue <b>{n['drop_claimed']}</b>  ·  🔥 Bache <b>{n['drop_left']}</b>\n\n"
             "<b>👉 Claim kaise karein</b>\n"
-            + _steps("Bot / Mini App kholo", "<b>CLAIM NOW</b> dabao", "Code DM me aayega — Google Play me <b>Redeem</b> karo")
+            + _steps("<b>ASB Rewards app</b> kholo → Drops", "<b>CLAIM NOW</b> dabao", "Code app me dikhega — Google Play me <b>Redeem</b> karo")
             + "\n\n🏃 Jaldi karo — pehle aane walon ko milta hai"
         )
     else:
@@ -4311,9 +4366,9 @@ async def post_drop():
         text = (
             _head("⚡", "NAYA DROP AA RAHA HAI!", esc(d.get("label", "Google Play Redeem Code")))
             + f"📦 Codes: <b>{n['drop_total']}</b>\n⏰ Live: <b>{when}</b>\n\n"
-            "Bot me <b>Remind Me</b> dabao 🔔 — live hote hi CLAIM NOW dabana!"
+            "Bot me <b>Remind Me</b> dabao 🔔 — live hote hi app me CLAIM NOW dabana!"
         )
-    return text, _post_rows(("drop",), "⚡ Drop claim karo")
+    return text, kb([btn("⚡ App me drop dekho", url=app_drop_url())], [btn("⬇️ App download karo", url=dl_link())])
 
 
 async def post_drop_info():
@@ -4321,11 +4376,11 @@ async def post_drop_info():
         _head("⚡", "FREE GOOGLE PLAY CODE KAISE MILTA HAI?", "Channel par kabhi kabhi 'Drop' aata hai")
         + "Kuch codes thodi der ke liye live hote hain — jo pehle dabata hai use milta hai.\n\n"
         "<b>👉 Kaise lein</b>\n"
-        + _steps("Drop announce hote hi bot me <b>Remind Me</b> dabao 🔔", "Live hote hi <b>CLAIM NOW</b> dabao",
+        + _steps("<b>ASB Rewards app</b> install karo aur notification ON rakho 🔔", "Drop live hote hi app me <b>CLAIM NOW</b> dabao",
                  "Code copy karo → Google Play → <b>Redeem</b> ✅")
-        + "\n\n💡 Notification ON rakho, tabhi pata chalega"
+        + "\n\n💡 Drop sirf app me claim hota hai — app ka notification sabse pehle aata hai"
     )
-    return text, _post_rows(("drop",), "🔔 Bot kholo — Remind Me")
+    return text, kb([btn("⬇️ App download karo", url=dl_link())], [btn("📲 App kholo", url=app_drop_url())])
 
 
 async def post_earn_ways():
@@ -4347,7 +4402,7 @@ async def post_chance():
         + "Jiske paas <b>zyada 🎟 chance</b>, uska naam aane ke <b>zyada mauke</b>.\n\n"
         "<b>👉 Chance kaise badhayein</b>\n"
         + _steps("Entry karo — 1 chance", "Dost bulao — har pakke dost par +1", "Roz Daily Bonus lo — milestone par extra")
-        + "\n\n<i>Entry free hai — bas bot me code bhejna hai 🔑</i>"
+        + "\n\n<i>Entry free hai — app, Mini App ya bot me code daalo 🔑</i>"
     )
     return text, _post_rows(("entry",), "🔑 Entry karo")
 
@@ -4525,7 +4580,7 @@ async def user_card(uid: int) -> tuple:
         f"📅 Join: {esc(fmt_ist(u['joined_at'])) if u.get('joined_at') else '—'}\\n"
         f"👀 Last seen: {esc(fmt_ist(ls)) if ls else '—'}\\n\\n"
         f"💰 Balance: <b>{rs(u.get('balance_p', 0))}</b>  ·  Kamai: {rs(u.get('earned_p', 0))}  ·  Withdraw: {rs(u.get('withdrawn_p', 0))}\\n"
-        f"🏅 Level: <b>{LEVELS[lvl]['n']}</b>  ·  🔥 Streak: {u.get('streak', 0)}  ·  🎡 Spin: {u.get('spins', 0)}\\n"
+        f"🏅 Level: <b>{LEVELS[lvl]['n']}</b>  ·  🔥 Streak: {live_streak(u)}  ·  🎡 Spin: {u.get('spins', 0)}\\n"
         f"👥 Pakke dost: <b>{u.get('ref_count', 0)}</b>  ·  ⏳ Pending: {pend}\\n"
         f"🎟 Entry: {('haan — ' + str(ent.get('tickets', 1)) + ' chance') if ent else 'nahi'}  ·  📢 Tasks done: {ads_n}\\n"
         f"❌ Galat code: {u.get('wrong_count', 0)}"
@@ -5326,7 +5381,7 @@ async def send_reward_card(r: dict, reminder: bool = False) -> None:
         f"{head}\n\n"
         f"👤 {mention(uid, u.get('name'))}  (<code>{uid}</code>)\n"
         f"🏷 {label}: <b>{r['target']} {unit}</b> → <b>₹{r['amount']}</b> code\n"
-        f"📊 Streak: {u.get('streak', 0)} (best {u.get('best_streak', 0)}) · "
+        f"📊 Streak: {live_streak(u)} (best {u.get('best_streak', 0)}) · "
         f"Refers: {u.get('ref_count', 0)} (blocked friends: {junk_friends})\n"
         f"⏳ Deadline: <b>{fmt_ist(r['deadline'])}</b> ({left_txt}){flag}"
     )
@@ -5920,9 +5975,10 @@ async def cb_about(cb: CallbackQuery):
         f"🎁 <b>{BOT_NAME}</b> par free Google Play codes ke giveaway aur drops hote hain.\n\n"
         "✅ 100% FREE — OTP, password ya card detail kabhi nahi maangte.\n"
         "🏆 Har winner aur har payment ka proof channel par aata hai.\n\n"
-        f"👤 Support: {esc(SUPPORT_USERNAME)}",
+        "📲 Withdraw aur free code drops <b>ASB Rewards app</b> me.",
         kb(
-            [btn("👤 " + sc("contact") + f" {SUPPORT_USERNAME}", url=SUPPORT_LINK)],
+            [btn("🆘 " + sc("support se baat karo"), url=SUPPORT_LINK)],
+            [btn("📲 " + sc("app download"), url=dl_link())],
             [btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK), btn("👥 " + sc("group"), url=GROUP_LINK)],
             [btn("🏆 " + sc("pichhle winners"), "winners"), btn("📋 " + sc("rules & faq"), "faq")],
             *bot_video_row(),
@@ -5943,8 +5999,13 @@ FAQ_TEXT = (
     "<b>Withdraw kaise?</b>\n"
     f"Balance <b>{rs(MIN_WITHDRAW_PAISE)}</b> se. Admin khud paisa bhejta hai, <b>{esc(WD_ETA_TEXT)}</b> me. "
     "Bhejte hi proof channel par aata hai.\n\n"
+    "<b>Points kya hain?</b>\n100 points = ₹1. Spin, tasks, daily bonus, refer aur video se points milte hain.\n\n"
+    "<b>Free code drop kahan milega?</b>\nDrop ka code ab sirf <b>ASB Rewards app</b> me claim hota hai. "
+    "App me 'Telegram se continue' karo — wahi account, wahi points.\n\n"
+    "<b>Video se points?</b>\n2 tarah: (1) app ki video apne YouTube/Instagram par daalo aur link bhejo — aadhe points approve par, "
+    "baaki 5 din me views aane par. (2) Free Fire edit video /video se bhejo.\n\n"
     "<b>Kya galat hai?</b>\n"
-    "Fake account, khud ko refer, doosre ka code chura kar lagana = refer cancel, ban. "
+    "Fake account, apne hi phone se naya account bana kar khud ko refer, ek UPI se kai account, doosre ka code chura kar lagana = refer cancel, ban. "
     "Paisa kabhi bina message aur record ke nahi katta.\n\n"
     "🆘 Dikkat ho to <b>Problem batao</b> dabao."
 )
@@ -6756,7 +6817,8 @@ def render_teaser(drop: dict) -> str:
         f"⚡ <b>FREE CODE DROP</b> — {esc(drop['label'])}\n\n"
         f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST  ·  👥 {drop['total']} codes\n"
         + (f"🎲 Lucky: {LUCKY_WINDOW} sec me JOIN karo, random winners\n" if lucky else "")
-        + "\n📲 Claim sirf <b>App / Mini App</b> me 👇"
+        + ("\n📲 Claim sirf <b>ASB Rewards app</b> me — abhi app install karke login kar lo 👇" if DROP_APP_ONLY
+           else "\n📲 Claim sirf <b>App / Mini App</b> me 👇")
     )
 
 
@@ -6765,10 +6827,12 @@ def render_live(drop: dict) -> str:
         return (
             f"🎲 <b>LUCKY DROP LIVE!</b> — {esc(drop['label'])}\n\n"
             f"⏱ {LUCKY_WINDOW} sec me <b>JOIN</b> karo · {drop['total']} random winners"
+            + ("\n📲 <b>ASB Rewards app</b> me 👇" if DROP_APP_ONLY else "")
         )
     return (
         f"🔥 <b>DROP LIVE!</b> — {esc(drop['label'])}\n\n"
         f"📦 {drop['total']} codes · jo pehle claim kare 👇"
+        + ("\n📲 Claim sirf <b>ASB Rewards app</b> me" if DROP_APP_ONLY else "")
     )
 
 
@@ -6793,14 +6857,22 @@ def render_done(drop: dict, wall: list, reason: str) -> str:
 
 
 def teaser_kb(no: int) -> InlineKeyboardMarkup:
+    if DROP_APP_ONLY:
+        return kb([btn("🔔 Remind Me", f"drop:remind:{no}")], [btn("📲 ASB Rewards app kholo", url=app_drop_url())],
+                  [btn("⬇️ App download karo", url=dl_link())], *drop_video_row())
     return kb([btn("🔔 Remind Me", f"drop:remind:{no}")], [btn("📱 Open App", url=app_link())], *drop_video_row())
 
 
 def live_kb(no: int, lucky: bool = False) -> InlineKeyboardMarkup:
+    if DROP_APP_ONLY:
+        return kb([btn("🎲 App me JOIN karo" if lucky else "🎁 App me CLAIM karo", url=app_drop_url())],
+                  [btn("⬇️ App download karo", url=dl_link())], *drop_video_row())
     return kb([btn("🎲 JOIN LUCKY DRAW" if lucky else "🎁 CLAIM NOW", f"drop:claim:{no}")], [btn("📱 Open App", url=app_link())], *drop_video_row())
 
 
 def done_kb() -> InlineKeyboardMarkup:
+    if DROP_APP_ONLY:
+        return kb([btn("📲 ASB Rewards app kholo", url=app_drop_url())], *drop_video_row())
     return kb([btn("📱 Open App", url=app_link())], *drop_video_row())
 
 
@@ -6926,7 +6998,8 @@ async def go_live(no: int, drop: dict) -> bool:
         dm_subscribers(
             no,
             f"🔥 <b>DROP #{no} LIVE HO GAYA!</b>\n\nAbhi {'JOIN' if lucky else 'CLAIM'} karo!",
-            kb([btn("🎁 App me kholo", web_app=WEBSITE_URL)], [btn("📢 Channel Post", url=post_link(msg.message_id))]),
+            kb([btn("🎁 App me kholo", url=app_drop_url()) if DROP_APP_ONLY else btn("🎁 App me kholo", web_app=WEBSITE_URL)],
+               [btn("📢 Channel Post", url=post_link(msg.message_id))]),
         )
     )
     return True
@@ -6954,7 +7027,8 @@ async def _run_drop(no: int) -> None:
                         no,
                         f"⏰ <b>Drop #{no} sirf 1 minute me live hoga!</b>\n\n"
                         "📲 Abhi Google Play Store ka <b>Redeem screen</b> kholkar ready ho jao!",
-                        kb([btn("📱 App kholo", web_app=WEBSITE_URL)], [btn("📢 Channel Post", url=tl)]),
+                        kb([btn("📱 App kholo", url=app_drop_url()) if DROP_APP_ONLY else btn("📱 App kholo", web_app=WEBSITE_URL)],
+                           [btn("📢 Channel Post", url=tl)]),
                     )
                 )
             wait = min(remaining, 30.0 if remaining > 70 else 1.0)
@@ -7222,6 +7296,10 @@ async def cb_drop(cb: CallbackQuery):
     uid = cb.from_user.id
     start_url = f"https://t.me/{BOT_USERNAME}?start=drop"
     try:
+        if action == "claim" and DROP_APP_ONLY:
+            await cb.answer("📲 Drop ab sirf ASB Rewards app me claim hota hai.\n\nChannel post ke 'App me CLAIM karo' "
+                            "button se app kholo (app nahi hai to 'App download karo').", show_alert=True)
+            return
         if action == "claim":
             r = await claim_drop_core(uid, no)
             st = r["status"]
@@ -8633,6 +8711,9 @@ async def inactive_run() -> dict:
     return {"warned": warned, "expired": expired}
 
 
+_VID_NOTE = {"t": 0.0}
+
+
 async def inactive_loop() -> None:
     await asyncio.sleep(300)
     while True:
@@ -8640,6 +8721,12 @@ async def inactive_loop() -> None:
             await inactive_run()
         except Exception:
             logger.exception("inactive_loop")
+        if time.time() - _VID_NOTE["t"] > 20 * 3600:      # din me ek baar video check ki yaad
+            _VID_NOTE["t"] = time.time()
+            try:
+                await video_due_notify()
+            except Exception:
+                logger.exception("video_due_notify")
         await asyncio.sleep(6 * 3600)
 
 
@@ -9024,17 +9111,25 @@ APP_ADMIN_API = {
 #  🎬 VIDEO PROGRAM  (promo video about the app + gameplay clips for ASB channel)
 # ======================================================================
 VIDEO_CHAT_ID = int(os.getenv("VIDEO_CHAT_ID", "0") or 0)          # private channel/group jahan clips aayengi (0 = ADMIN_ID)
+VIDEO_CHECK_DAYS = int(os.getenv("VIDEO_CHECK_DAYS", "5"))          # approve ke itne din baad views check
 VIDEO_CFG = {
-    # kind: approve points, milestones [(label, points)], per-week limit
-    "clip": {"name": "Gameplay clip", "approve": 500, "miles": [("500 views", 500)], "week": 1},
-    "promo": {"name": "App promo video", "approve": 1000, "miles": [("1,000 views", 2000), ("10,000 views", 7000)], "week": 3},
+    # kind: approve points (mehnat ke), milestones [(label, points)] (views paar hone par), per-week limit
+    # promo = user apne YouTube/Instagram par app ki video daale: aadhe approve par, baaki 5 din me views paar hone par
+    "clip": {"name": "Free Fire edit video", "approve": 500, "miles": [("500 views", 500)], "week": 1},
+    "promo": {"name": "App ki video (apne channel par)", "approve": 1500, "miles": [("1,000 views", 1500)], "week": 3},
 }
 CONSENT_TEXT = (
-    "Main confirm karta/karti hu ki ye video meri apni recording/edit hai, kisi aur ki chori ki ya pehle "
-    "kahin upload ki hui nahi hai, isme sirf @asbfreecodes ka watermark hai, aur main ASB ko ise YouTube, "
+    "Main confirm karta/karti hu ki ye Free Fire video maine khud record/edit ki hai, kisi aur ki chori ki ya pehle "
+    "kahin upload ki hui nahi hai, isme kisi aur channel ka naam/watermark nahi hai (sirf @asbfreecodes), aur main ASB ko ise YouTube, "
     "Instagram aur Telegram par post, edit aur use karne ki apni marzi se permission deta/deti hu. "
     "Iske baad main is video par copyright claim nahi karunga/karungi."
 )
+CONSENT_PROMO = (
+    "Main confirm karta/karti hu ki ye ASB Rewards app ki video maine khud banayi hai aur apne YouTube / Instagram / "
+    "Facebook account par public post ki hai. Isme #ad ya 'Paid partnership' likha hai aur koi jhootha daawa "
+    "(jaise pakka paisa ya guaranteed kamai) nahi hai. ASB is video ka link aur views check kar sakta hai aur ise share kar sakta hai."
+)
+CONSENTS = {"clip": CONSENT_TEXT, "promo": CONSENT_PROMO}
 TG_ENTRY = {"on": True}          # Telegram bot me giveaway entry (OFF = sirf app me)
 vids = None
 vrouter.message.filter(F.chat.type == "private")
@@ -9061,7 +9156,7 @@ async def vid_create(uid: int, kind: str, src: str, link: str = "", chat: int = 
         return {"ok": False, "error": "Ye video pehle hi bheji ja chuki hai"}
     vid = "v" + format(int(time.time() * 1000), "x") + format(random.randint(0, 255), "02x")
     doc = {"_id": vid, "uid": uid, "name": disp_name(u.get("name"), 30), "kind": kind, "src": src, "link": link[:300],
-           "chat": chat, "msg": msg, "note": note[:300], "consent": CONSENT_TEXT, "consent_at": now_utc(),
+           "chat": chat, "msg": msg, "note": note[:300], "consent": CONSENTS.get(kind, CONSENT_TEXT), "consent_at": now_utc(),
            "status": "pending", "paid_p": 0, "miles": [], "claim": None, "at": now_utc()}
     await vids.insert_one(doc)
     spawn(notify_admin(
@@ -9073,43 +9168,80 @@ async def vid_create(uid: int, kind: str, src: str, link: str = "", chat: int = 
     return {"ok": True, "id": vid}
 
 
+def _rs_pts(p: int) -> str:
+    return f"{p:,} points (₹{p / 100:g})"
+
+
 async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
+    """approve (aadhe/mehnat ke points) -> 5 din -> m0 = Complete (views paar, baaki points) ya close = views kam (band)."""
     v = await vids.find_one({"_id": vid})
     if not v:
         return {"ok": False, "error": "video nahi mili"}
     cfg = VIDEO_CFG.get(v["kind"]) or VIDEO_CFG["clip"]
+    promo = v["kind"] == "promo"
     if action == "reject":
         if v["status"] != "pending":
             return {"ok": False, "error": "pehle hi process ho chuki"}
         await vids.update_one({"_id": vid}, {"$set": {"status": "rejected", "by": by_uid, "done_at": now_utc()}})
+        why = ("link nahi khula / video public nahi / app ke baare me nahi / #ad nahi likha" if promo
+               else "video apni nahi lagi / dusre channel ka watermark / quality kam")
         await deliver(v["uid"], lambda cid: bot.send_message(
-            cid, "❌ Aapki video approve nahi hui (rules poore nahi the). Nayi original video bhej sakte ho."))
+            cid, f"❌ Aapki video approve nahi hui.\nAam wajah: {why}.\n\nRules padh kar nayi video bhej sakte ho 🙂"))
         return {"ok": True, "msg": "Reject ho gayi"}
     if action == "approve":
+        check_at = now_utc() + timedelta(days=VIDEO_CHECK_DAYS)
         got = await vids.find_one_and_update({"_id": vid, "status": "pending"},
-                                             {"$set": {"status": "approved", "by": by_uid, "done_at": now_utc()}})
+                                             {"$set": {"status": "approved", "by": by_uid, "done_at": now_utc(),
+                                                       "check_at": check_at}})
         if not got:
             return {"ok": False, "error": "pehle hi process ho chuki"}
         pts = cfg["approve"]
         await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:ok", note=cfg["name"], earned_delta=pts)
         await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
         site_invalidate(v["uid"])
-        await deliver(v["uid"], lambda cid: bot.send_message(
-            cid, f"✅ Video approve! +{pts} points (₹{pts / 100:g}). Views badhne par aur milenge."))
+        label, mp = cfg["miles"][0]
+        when = esc(fmt_when(check_at))
+        if promo:
+            txt = (f"✅ <b>Aapki app wali video approve ho gayi!</b>\n+{_rs_pts(pts)} — ye aapki mehnat ke aadhe points hain.\n\n"
+                   f"👀 Agle {VIDEO_CHECK_DAYS} din me video par <b>{label}</b> paar ho gaye to baaki <b>+{_rs_pts(mp)}</b> bhi milenge.\n"
+                   f"Admin <b>{when}</b> tak views check karega. Pehle ho jayein to app me <b>Views ho gaye</b> dabao.")
+        else:
+            txt = (f"✅ <b>Aapki Free Fire video approve!</b> +{_rs_pts(pts)}\n\n"
+                   f"Hum ise apne channel par daalenge. {VIDEO_CHECK_DAYS} din me hamari post par <b>{label}</b> paar hue to <b>+{_rs_pts(mp)}</b> aur.")
+        await deliver(v["uid"], lambda cid: bot.send_message(cid, txt))
         return {"ok": True, "msg": f"Approve, +{pts} points diye"}
+    if action == "close":
+        got = await vids.find_one_and_update({"_id": vid, "status": "approved", "done": {"$ne": True}, "closed": {"$ne": True}},
+                                             {"$set": {"closed": True, "claim": None, "closed_at": now_utc(), "by": by_uid}})
+        if not got:
+            return {"ok": False, "error": "pehle hi band / complete ho chuki"}
+        label = cfg["miles"][0][0]
+        txt = (f"ℹ️ Aapki video par {VIDEO_CHECK_DAYS} din me <b>{label}</b> nahi aaye, isliye bonus nahi mila. "
+               f"Approve wale +{_rs_pts(cfg['approve'])} aapke paas hi hain.\n\n"
+               "💡 Agli baar: pehle 3 second me dhamakedar shuruaat, saaf awaaz, trending gaana / hashtag.") if promo else (
+               f"ℹ️ Hamari post par {label} nahi aaye, isliye bonus nahi. Approve wale points aapke paas hain. Agli video bhejo 💪")
+        await deliver(v["uid"], lambda cid: bot.send_message(cid, txt))
+        return {"ok": True, "msg": "Band kar di (views kam)"}
     if action.startswith("m") and action[1:].isdigit():
         i = int(action[1:])
         if v["status"] != "approved" or not 0 <= i < len(cfg["miles"]):
             return {"ok": False, "error": "pehle approve karo"}
+        if v.get("closed"):
+            return {"ok": False, "error": "ye video band ho chuki"}
         label, pts = cfg["miles"][i]
-        got = await vids.find_one_and_update({"_id": vid, "miles": {"$ne": i}}, {"$addToSet": {"miles": i}, "$set": {"claim": None}})
+        done = i >= len(cfg["miles"]) - 1
+        got = await vids.find_one_and_update({"_id": vid, "miles": {"$ne": i}},
+                                             {"$addToSet": {"miles": i}, "$set": {"claim": None, "done": done, "done2_at": now_utc()}})
         if not got:
             return {"ok": False, "error": "ye milestone pehle hi diya ja chuka"}
         await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:m{i}", note=f"{cfg['name']} {label}", earned_delta=pts)
         await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
         site_invalidate(v["uid"])
-        await deliver(v["uid"], lambda cid: bot.send_message(cid, f"🎉 Video {label} paar! +{pts} points (₹{pts / 100:g})."))
-        return {"ok": True, "msg": f"{label}: +{pts} points diye"}
+        total = int(v.get("paid_p") or 0) + pts
+        await deliver(v["uid"], lambda cid: bot.send_message(
+            cid, f"🎉 <b>Video complete!</b> {label} paar — <b>+{_rs_pts(pts)}</b> mil gaye.\n"
+                 f"Is video se total: <b>{_rs_pts(total)}</b>. Shabash, agli video bhejo! 🚀"))
+        return {"ok": True, "msg": f"Complete: +{pts} points diye"}
     return {"ok": False, "error": "galat action"}
 
 
@@ -9119,7 +9251,8 @@ async def cb_vid_admin(cb: CallbackQuery):
         await cb.answer("⛔ Sirf admin", show_alert=True)
         return
     _, act, vid = (cb.data.split(":", 2) + ["", ""])[:3]
-    res = await vid_action(vid, "approve" if act == "ok" else "reject", cb.from_user.id, cb.from_user.full_name)
+    action = {"ok": "approve", "no": "reject", "cl": "close"}.get(act, act if re.fullmatch(r"m\d", act) else "")
+    res = await vid_action(vid, action, cb.from_user.id, cb.from_user.full_name)
     await cb.answer(res.get("msg") or res.get("error") or "OK", show_alert=True)
 
 
@@ -9130,13 +9263,15 @@ async def cmd_video(m: Message):
     if await vid_week_count(uid, "clip") >= VIDEO_CFG["clip"]["week"]:
         await m.answer("⏳ Is hafte ki video aa chuki hai. Agle hafte nayi bhejo 🙏")
         return
+    c = VIDEO_CFG["clip"]
     await m.answer(
-        "🎬 <b>Free Fire gameplay video do, points pao</b>\n\n"
-        f"✅ Approve: +{VIDEO_CFG['clip']['approve']} points (₹{VIDEO_CFG['clip']['approve'] / 100:g})\n"
-        f"👀 Hamari post 500 views paar: +{VIDEO_CFG['clip']['miles'][0][1]} points\n\n"
-        "<b>Rules:</b> apni recording/edit ho · pehle kahin upload na ho · koi aur watermark nahi, "
-        "sirf <b>@asbfreecodes</b> · hafte me 1 video\n\n"
-        f"<blockquote>{esc(CONSENT_TEXT)}</blockquote>",
+        "🎮 <b>Free Fire edit video bhejo, points pao</b>\n\n"
+        "Koi bhi Free Fire video edit karke bhejo — funny moment, headshot, clutch, montage, kuch bhi. "
+        "Tagda aur saaf edit ho. Hum ise apne YouTube / Instagram par daalenge.\n\n"
+        f"✅ Video pasand aayi: <b>+{c['approve']} points</b>\n"
+        f"👀 Hamari post par {c['miles'][0][0]}: <b>+{c['miles'][0][1]} points</b> aur\n\n"
+        "<b>Rules:</b> edit aapka ho · pehle kahin upload na ho · kisi aur channel ka naam/watermark nahi · hafte me 1 video\n\n"
+        f"<blockquote expandable>{esc(CONSENT_TEXT)}</blockquote>",
         reply_markup=kb([btn("✅ Haan, main permission deta hu", "vid:ok")], [btn("❌ Cancel", "menu")]),
     )
 
@@ -9145,7 +9280,8 @@ async def cmd_video(m: Message):
 async def cb_vid_ok(cb: CallbackQuery):
     await cb.answer()
     await set_state(cb.from_user.id, "video_wait", {"consent_at": now_utc().isoformat()}, ttl_min=30)
-    await bot.send_message(cb.from_user.id, "👍 Ab apni video yahan bhejo (video file). 30 minute ke andar.")
+    await bot.send_message(cb.from_user.id, "👍 Ab apni video <b>yahin bhejo</b> (video file, 📎 se). 30 minute ke andar.\n\n"
+                                              "<i>Video 20MB se badi ho to Google Drive par daal kar uska link app me bhejo.</i>")
 
 
 async def _video_waiting(m: Message) -> bool:
@@ -9185,11 +9321,15 @@ async def video_me_core(uid: int) -> dict:
     rows = []
     async for v in vids.find({"uid": uid}).sort("at", -1).limit(20):
         cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
+        ca = v.get("check_at")
         rows.append({"id": v["_id"], "kind": v["kind"], "status": v["status"], "link": v.get("link") or "",
                      "paid_p": int(v.get("paid_p") or 0), "miles": v.get("miles") or [], "claim": v.get("claim"),
+                     "done": bool(v.get("done")), "closed": bool(v.get("closed")),
+                     "check_at": ca.isoformat() if hasattr(ca, "isoformat") else "",
                      "mlabels": [x[0] for x in cfg["miles"]], "at": v["at"].isoformat() if hasattr(v.get("at"), "isoformat") else ""})
-    cfg = {k: {"name": c["name"], "approve": c["approve"], "miles": c["miles"], "week": c["week"]} for k, c in VIDEO_CFG.items()}
-    return {"ok": True, "rows": rows, "cfg": cfg, "consent": CONSENT_TEXT}
+    cfg = {k: {"name": c["name"], "approve": c["approve"], "miles": c["miles"], "week": c["week"],
+               "consent": CONSENTS.get(k, CONSENT_TEXT)} for k, c in VIDEO_CFG.items()}
+    return {"ok": True, "rows": rows, "cfg": cfg, "consent": CONSENT_TEXT, "days": VIDEO_CHECK_DAYS}
 
 
 async def video_claim_core(uid: int, vid: str, idx: int) -> dict:
@@ -9197,11 +9337,21 @@ async def video_claim_core(uid: int, vid: str, idx: int) -> dict:
     if not v or v["status"] != "approved":
         return {"ok": False, "error": "Video abhi approved nahi hai"}
     cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
+    if v["kind"] != "promo":
+        return {"ok": False, "error": "Is video ke views hum khud dekhte hain — aapko kuch nahi karna"}
+    if v.get("closed") or v.get("done"):
+        return {"ok": False, "error": "Ye video pehle hi poori ho chuki"}
     if not 0 <= idx < len(cfg["miles"]) or idx in (v.get("miles") or []):
         return {"ok": False, "error": "Ye milestone available nahi"}
+    if v.get("claim") == idx:
+        return {"ok": True, "msg": "Request pehle hi bheji hai — admin jaldi check karega"}
     await vids.update_one({"_id": vid}, {"$set": {"claim": idx, "claim_at": now_utc()}})
-    spawn(notify_admin(f"👀 Views claim: {esc(v.get('name'))} — {esc(cfg['name'])} {esc(cfg['miles'][idx][0])}\nApp → Admin → 🎬 Videos me check karke pay karo."))
-    return {"ok": True, "msg": "Request bhej di — admin views check karke points dega"}
+    lab, mp = cfg["miles"][idx]
+    spawn(notify_admin(
+        f"👀 <b>Views ho gaye — check karo</b>\n👤 {esc(v.get('name'))} (<code>{v['uid']}</code>) · {esc(cfg['name'])}\n"
+        f"🎯 {esc(lab)} ka daawa\n🔗 {esc(v.get('link') or '-')}",
+        kb([btn(f"✅ Complete +{mp}", f"va:m{idx}:{vid}"), btn("❌ Views kam — band", f"va:cl:{vid}")])))
+    return {"ok": True, "msg": "Request bhej di — admin views check karke baaki points dega"}
 
 
 async def site_credit(uid: int, p: int, kind: str, ref: str, note: str) -> bool:
@@ -9211,23 +9361,53 @@ async def site_credit(uid: int, p: int, kind: str, ref: str, note: str) -> bool:
     return bool(res.get("ok") or res.get("reason") == "dup")
 
 
+def _vid_q(st: str) -> dict:
+    live = {"status": "approved", "done": {"$ne": True}, "closed": {"$ne": True}}
+    if st == "check":        # user ne bola views ho gaye, ya 5 din poore
+        return {**live, "$or": [{"claim": {"$ne": None}}, {"check_at": {"$lte": now_utc()}}]}
+    if st == "running":
+        return live
+    if st == "done":
+        return {"status": "approved", "$or": [{"done": True}, {"closed": True}]}
+    return {"status": st if st in ("pending", "rejected") else "pending"}
+
+
 async def aa_vid_list(by: dict, b: dict) -> dict:
-    st = b.get("status") if b.get("status") in ("pending", "approved", "rejected", "claims") else "pending"
-    q = {"status": "approved", "claim": {"$ne": None}} if st == "claims" else {"status": st}
+    st = str(b.get("status") or "pending")
+    if st == "claims":
+        st = "check"
+    if st not in ("pending", "check", "running", "done", "rejected"):
+        st = "pending"
     rows = []
-    async for v in vids.find(q).sort("at", -1).limit(40):
+    now = now_utc()
+    async for v in vids.find(_vid_q(st)).sort("at", -1).limit(40):
         cfg = VIDEO_CFG.get(v["kind"], VIDEO_CFG["clip"])
-        rows.append({"id": v["_id"], "uid": v["uid"], "name": v.get("name"), "kind": cfg["name"], "src": v.get("src"),
-                     "link": v.get("link") or "", "msg": v.get("msg"), "note": v.get("note") or "", "status": v["status"],
-                     "paid_p": int(v.get("paid_p") or 0), "miles": v.get("miles") or [], "claim": v.get("claim"),
+        ca = v.get("check_at")
+        if ca is not None and ca.tzinfo is None:
+            ca = ca.replace(tzinfo=timezone.utc)
+        rows.append({"id": v["_id"], "uid": v["uid"], "name": v.get("name"), "kind": cfg["name"], "kind_key": v["kind"],
+                     "src": v.get("src"), "link": v.get("link") or "", "msg": v.get("msg"), "note": v.get("note") or "",
+                     "status": v["status"], "paid_p": int(v.get("paid_p") or 0), "miles": v.get("miles") or [],
+                     "claim": v.get("claim"), "done": bool(v.get("done")), "closed": bool(v.get("closed")),
+                     "check_at": ca.isoformat() if ca else "",
+                     "days_left": max(0, math.ceil((ca - now).total_seconds() / 86400)) if ca else None,
                      "mlabels": [x[0] for x in cfg["miles"]], "mpts": [x[1] for x in cfg["miles"]], "approve": cfg["approve"]})
-    month0 = now_utc().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month0 = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     spent = 0
     async for v in vids.find({"done_at": {"$gte": month0}}, {"paid_p": 1}):
         spent += int(v.get("paid_p") or 0)
-    counts = {s: await vids.count_documents({"status": s}) for s in ("pending",)}
-    counts["claims"] = await vids.count_documents({"status": "approved", "claim": {"$ne": None}})
-    return {"ok": True, "rows": rows, "spent_p": spent, "counts": counts}
+    counts = {"pending": await vids.count_documents({"status": "pending"}),
+              "check": await vids.count_documents(_vid_q("check"))}
+    counts["claims"] = counts["check"]
+    return {"ok": True, "rows": rows, "spent_p": spent, "counts": counts, "days": VIDEO_CHECK_DAYS}
+
+
+async def video_due_notify() -> None:
+    """Din me ek baar: jin videos ke 5 din poore ho gaye unki yaad admin ko."""
+    n = await vids.count_documents(_vid_q("check"))
+    if n:
+        await notify_admin(f"🎬 <b>{n} video ke views check karne hain</b> (5 din poore / user ne bola).\n"
+                           "App → Admin → 🎬 Videos → 👀 Views check — Complete ya Band dabao.")
 
 
 async def aa_vid_act(by: dict, b: dict) -> dict:
@@ -9280,6 +9460,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_save"] = media_from_upload
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral
+    site_ctx["hooks"]["ref_joined"] = notify_ref_joined
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
