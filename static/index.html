@@ -2676,6 +2676,9 @@ function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
     c.appendChild(el("p","mut small mt","🔁 Postback URL (partner ki site par daalo; NAAM = timewall / mylead / cpx, aur {…} ki jagah us site ke macros):"));
     var pv=el("div","code-box",pu); pv.style.cssText="word-break:break-all;font-size:.72rem;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);user-select:all"; c.appendChild(pv);
     c.appendChild(B("📋 Copy postback","",function(){ try{ navigator.clipboard.writeText(pu); toast("✅ Copy ho gaya"); }catch(e){ toast(pu); } }));
+    var ml=location.origin+"/api/postback/mylead?key="+PB.key+"&uid=[ml_sub1]&tx=[transaction_id]&payout=[payout_decimal]&status=[status]";
+    c.appendChild(B("📋 MyLead postback copy","",function(){ try{ navigator.clipboard.writeText(ml); toast("✅ MyLead postback copy ho gaya"); }catch(e){ toast(ml); } }));
+    c.appendChild(el("p","mut small","MyLead offer link ke end me lagao: &ml_sub1={uid}  (link me ? na ho to ?ml_sub1={uid})"));
     c.appendChild(el("p","mut small","$1 partner kamai = "+(PB.pts_per_usd||4000)+" pts user ko · ek offer max "+(PB.max||50000)+" pts · ye key kisi ko mat dikhao")); }
   c.appendChild(B("💾 Ads save karo","gold",function(btn){ btn.disabled=true;
     aop("settings",{set:"ads",inapp:st.inapp,banner:st.banner,tag:tgc.value.trim(),direct:dl.value,walls:wa.value}).then(function(q){ btn.disabled=false; aRes(q,admSettings); }); }));

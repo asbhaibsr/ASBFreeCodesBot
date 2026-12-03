@@ -2193,6 +2193,8 @@ def create_app(ctx: dict) -> web.Application:
         except ValueError:
             return web.Response(text="0 amount", status=400)
         st = str(first(("status", "type", "state", "event")) or "1").lower()
+        if st in ("pending", "hold", "on_hold", "waiting", "processing"):
+            return web.Response(text="1")        # abhi pakka nahi — approve wala postback aane par points
         reverse = st in PB_REV or (pts_v is not None and pts_v < 0) or usd < 0
         try:
             r = await hooks["offer_postback"](request.match_info.get("net", "partner"), uid, first(PB_TX) or "",
