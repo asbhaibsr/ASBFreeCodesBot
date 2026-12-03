@@ -5,6 +5,11 @@ Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
+## 🆕 v6.7 (₹10 balance card me, naye user ko ₹5 welcome spin)
+
+- ₹10 ka alag card hata — ab **balance card** (Home) aur **Redeem karo** card (Profile) ke andar: bar, "₹10 redeem ready ✅", "₹10 Redeem karo" button. Baad ke rule ki baat user ko nahi dikhayi jaati.
+- Naye user ki pehli 3 spin me se **kisi ek** par ₹5 (500 pts) — har user ke liye alag (1st / 2nd / 3rd). `WELCOME_BONUS_RS`, `WELCOME_BONUS_IN`.
+
 ## 🆕 v6.6 (₹40 special spin, ads 10, Daily Bonus ad)
 
 - Naye user ki 3 welcome spin ab **normal loop** se (pehle 0.50 → 42 → 0.10 fixed tha). `SPIN_WELCOME_SEQ` khaali = loop.

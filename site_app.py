@@ -2506,6 +2506,8 @@ def create_app(ctx: dict) -> web.Application:
             "{{HIGH}}": str(int(pub.get("spin_high_chance") or 20)),
             "{{LOOP}}": htmllib.escape(" → ".join(name(int(x)) for x in (pub.get("spin_loop") or []))) or "—",
             "{{BIG}}": f"{int(pub.get('big_spin_p') or 4000):,} points",
+            "{{WB}}": f"{int(pub.get('welcome_bonus_p') or 500):,} points",
+            "{{WIN}}": str(int(pub.get('welcome_bonus_in') or 3)),
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",

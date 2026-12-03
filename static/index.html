@@ -1339,10 +1339,10 @@ function showInvite(){
 function billBox(b,gp){
   var lv=(S.data&&S.data.levels)||[], me=(S.data&&S.data.me)||{}, box=el("div","bill");
   if(!b){ box.appendChild(el("p","mut small",t("Bill abhi nahi bana — dobara try karo"))); return box; }
-  if(b.starter){ var r0=el("div","bl"); r0.appendChild(el("span",null,"🎁 "+t("Pehla withdraw"))); r0.appendChild(el("b",null,rupee(b.net_p))); box.appendChild(r0);
+  if(b.starter){ var r0=el("div","bl"); r0.appendChild(el("span",null,"🎁 "+t("Redeem"))); r0.appendChild(el("b",null,rupee(b.net_p))); box.appendChild(r0);
     var r1=el("div","bl"); r1.appendChild(el("span",null,t("Charges"))); r1.appendChild(el("b",null,t("₹0 — koi charge nahi 🎉"))); box.appendChild(r1);
     var r2=el("div","bl tot"); r2.appendChild(el("span",null,t("Aapko milenge"))); r2.appendChild(el("b",null,rupee(b.net_p))); box.appendChild(r2);
-    box.appendChild(el("small","mut",t("Iske baad normal rule: ₹50 se withdraw + 1 pakka dost"))); return box; }
+    box.appendChild(el("small","mut",t("Balance se")+" "+num(b.net_p)+" pts "+t("katenge"))); return box; }
   function ln(a,v,cls){ var r=el("div","bl"+(cls?" "+cls:"")); r.appendChild(el("span",null,a)); r.appendChild(el("b",null,v)); box.appendChild(r); }
   ln(gp?t("🎁 Google Play code"):t("💼 Aapka balance"),rupee(gp?b.net_p:b.gross_p));
   var pc=b.pct||cfg.wd_fees||[5,2,3], base=(cfg.wd_fees||[5,2,3])[1], cut=pc[1]<base;
@@ -1358,7 +1358,7 @@ function showWithdraw(me,chk){
   var method="upi", min=cfg.min_withdraw_p||5000; chk=chk||{};
   sheet(function(sh,close){
     var _i=ico("d_upi",96); _i.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(_i);
-    if(chk.starter){ sh.appendChild(el("h3",null,"🎁 "+t("Pehla withdraw")+" "+rupee(chk.bill.net_p))); sh.appendChild(el("p","mut",t("Sirf ek baar · bina dost · koi charge nahi")+" · 🕒 "+(cfg.wd_eta||"24-48 ghante"))); }
+    if(chk.starter){ sh.appendChild(el("h3",null,"🎁 "+rupee(chk.bill.net_p)+" "+t("Redeem"))); sh.appendChild(el("p","mut",t("Koi charge nahi")+" 🎉 · 🕒 "+(cfg.wd_eta||"24-48 ghante"))); }
     else { sh.appendChild(el("h3",null,t("💸 Withdraw")+" "+money(me.balance_p)+" = "+rupee(me.balance_p)));
     sh.appendChild(el("p","mut","🕒 "+(cfg.wd_eta||"24-48 ghante")+(chk.free_left?" · 🔁 "+t("Is baar dost ki zaroorat nahi"):""))); }
     var seg=el("div","seg"); var info=el("p","mut"); var inp=el("input","inp"); var nm=el("input","inp"); var err=el("div","err"); var bw=el("div"); var can=el("p","bill-ok");
@@ -1390,7 +1390,7 @@ function showWithdraw(me,chk){
         else if(x.status==="banned") err.textContent=t("🚫 Account restricted hai");
         else if(x.status==="need_refs"){ close(); showNeedRefs(x); }
         else if(x.status==="starter_need"){ close(); starterSheet(x); }
-        else if(x.status==="starter_used") err.textContent=t("Pehla ₹10 aap le chuke ho — ab normal withdraw (₹50 + 1 dost)");
+        else if(x.status==="starter_used") err.textContent=t("Ye redeem aap pehle hi le chuke ho");
         else err.textContent=t("Kuch gadbad hui, dobara try karein");
       }).catch(function(){btn.disabled=false;err.textContent=t("Network error");});
     }));
@@ -2399,7 +2399,8 @@ function oddsSheet(){
         var nd=[]; if(o.streak) nd.push(o.streak+"+ "+t("din streak")); if(o.refs) nd.push(o.refs+"+ "+t("pakke dost")); r.appendChild(el("span",null,nd.join(" + ")||t("Sab"))); tb.appendChild(r); });
       sh.appendChild(tb);
     }
-    if(cfg.big_spin_p) sh.appendChild(el("p","small mt","🎁 "+t("Pehla ₹10 withdraw milne ke baad ek SPECIAL spin")+": "+num(cfg.big_spin_p)+" pts ("+t("sirf ek baar")+")"));
+    if(cfg.welcome_bonus_p) sh.appendChild(el("p","small mt","🎉 "+t("Naye user: pehli")+" "+(cfg.welcome_bonus_in||3)+" "+t("spin me se kisi ek par")+" "+num(cfg.welcome_bonus_p)+" pts"));
+    if(cfg.big_spin_p) sh.appendChild(el("p","small mt","🎁 "+t("Pehla ₹10 redeem milne ke baad ek SPECIAL spin")+": "+num(cfg.big_spin_p)+" pts ("+t("sirf ek baar")+")"));
     var p2=el("p","small mt","• "+t("Roz ki ek seema (limit) poori hone par us din bada inaam nahi aata.")); sh.appendChild(p2);
     var rl=B(t("📜 Poore rules padho"),"",function(){ openLink(location.origin+"/rules"); }); rl.style.marginTop="12px"; sh.appendChild(rl);
     var cb=B(t("Close"),"",close); cb.style.marginTop="8px"; sh.appendChild(cb);
@@ -4837,18 +4838,55 @@ function starterWdCard(d){
 function starterSheet(x){
   sheet(function(sh,close){
     sh.appendChild(el("div",null,"🎁")).style.fontSize="3rem";
-    sh.appendChild(el("h3",null,t("Pehla")+" "+rupee(x.amount_p||1000)+" — "+t("bas ye poora karo")));
-    sh.appendChild(el("p","mut small",t("Bina dost · koi charge nahi · sirf ek baar")));
+    sh.appendChild(el("h3",null,rupee(x.amount_p||1000)+" "+t("redeem — bas ye poora karo")));
+    sh.appendChild(el("p","mut small",t("Koi charge nahi · UPI / Bank / Mobile / Google Play")));
     var w=el("div"); w.style.textAlign="left"; starterRows(w,null,x); sh.appendChild(w);
     var r=el("div","row2 mt"); r.appendChild(B(t("📋 Task karo"),"gold",function(){ close(); go("tasks"); })); r.appendChild(B(t("Close"),"",close)); sh.appendChild(r);
   });
 }
-var _renderHome35=renderHome;
-renderHome=function(d){ _renderHome35(d); try{ var b=$("#t-home"); if(b.querySelector(".stc")) return; var sc=starterWdCard(d); if(!sc) return;
-  var gr=b.querySelector(":scope > .bigs"); if(gr) b.insertBefore(sc,gr); else b.appendChild(sc); }catch(e){} };
-var _renderMe35=renderMe;
-renderMe=function(d){ _renderMe35(d); try{ var b=$("#t-me"); if(b.querySelector(".stc")) return; var sc=starterWdCard(d); if(!sc) return; var cards=b.querySelectorAll(":scope > .card"); if(cards[0]) b.insertBefore(sc,cards[0].nextSibling); else b.appendChild(sc); }catch(e){} };
-HINTS.rewards="Pehla ₹10 sirf 5 din me (bina dost, bina charge). Uske baad 5,000 pts (₹50) + pakke dost par withdraw.";
+/* ₹10 ab alag card me nahi — seedha balance card (Home) aur Redeem card (Profile) ke andar */
+function stPct(s,me){ if(s.ready) return 100; return Math.round(((s.days/s.nd)+(s.tasks/s.nt)+(s.bal?1:Math.min(1,(me.balance_p||0)/s.amount)))/3*100); }
+function stLine(s){ return s.ready?("🎁 "+rupee(s.amount)+" "+t("redeem ready")+" ✅"):("🎁 "+rupee(s.amount)+" · 📅 "+s.days+"/"+s.nd+" "+t("din")+" · 📋 "+s.tasks+"/"+s.nt+" "+t("task")+((!s.google&&!inTG)?" · 🔗 Google":"")); }
+var _balanceCard37=balanceCard;
+balanceCard=function(d){
+  var h=_balanceCard37(d), me=d.me, s=starterState(me); if(!s||!me.registered||!me.verified||me.banned) return h;
+  try{
+    var l=h.querySelector(".lft"), bar=l&&l.querySelector(".bar"), lab=bar&&bar.nextElementSibling;
+    if(bar){ bar.classList.add("stbar"); bar.querySelector("i").style.width=stPct(s,me)+"%"; }
+    if(lab){ lab.textContent=stLine(s); lab.className="stlab"+(s.ready?" ok":""); }
+    var ob=h.querySelector(".bigbtn"), nb=el("button","bigbtn"+(s.ready?" stgo":""),s.ready?("🎁 "+rupee(s.amount)+" "+t("Redeem karo")):("🎁 "+t("Redeem karo")));
+    nb.addEventListener("click",function(){ haptic(); wdFlow(nb); }); if(ob) ob.replaceWith(nb); else h.appendChild(nb);
+  }catch(e){}
+  return h;
+};
+var _wdSimple37=wdSimple;
+wdSimple=function(d){
+  var me=d.me, s=starterState(me); if(!s) return _wdSimple37(d);
+  var c=card("hero"); c.appendChild(bimg("withdraw_banner"));
+  var hd=el("div","flex sp"); hd.appendChild(el("h3",null,"🎁 "+t("Redeem karo"))); hd.appendChild(el("span","pill "+(s.ready?"ok":"warn"),s.ready?t("READY ✅"):(stPct(s,me)+"%"))); c.appendChild(hd);
+  c.appendChild(el("div","big",rupee(s.amount))); c.appendChild(el("small","mut",t("Balance")+" "+pts(me.balance_p)+" "+t("me se")+" "+num(s.amount)+" pts · "+t("koi charge nahi")));
+  var bar=el("div","bar mt stbar"); var bi=el("i"); bi.style.width=stPct(s,me)+"%"; bar.appendChild(bi); c.appendChild(bar);
+  starterRows(c,s,null);
+  var bb;
+  if(s.ready) bb=el("button","bigbtn stgo","🎁 "+rupee(s.amount)+" "+t("Redeem karo (UPI / Google Play)"));
+  else if(s.days<s.nd&&!me.claimed_today) bb=el("button","bigbtn","📅 "+t("Aaj ka Daily Bonus lo"));
+  else if(s.tasks<s.nt) bb=el("button","bigbtn","📋 "+t("Task karo"));
+  else if(!s.google&&!inTG) bb=el("button","bigbtn","🔗 "+t("Google jodo"));
+  else if(!s.bal) bb=el("button","bigbtn","🎡 "+t("Points kamao"));
+  else { bb=el("button","bigbtn","⏳ "+t("Kal phir aao")+" — "+(s.nd-s.days)+" "+t("din baaki")); bb.disabled=true; }
+  bb.style.marginTop="14px";
+  bb.addEventListener("click",function(){ haptic(); if(s.ready) wdFlow(bb); else if(s.days<s.nd&&!me.claimed_today) go("daily"); else if(s.tasks<s.nt) go("tasks"); else if(!s.google&&!inTG) googleLinkSheet("wd"); else go("earn"); });
+  c.appendChild(bb);
+  var r2=el("div","row2 mt"); r2.appendChild(B(t("📜 Hisaab"),"",function(){showLedger(me);})); r2.appendChild(B(t("📢 Payment proof"),"",function(){openLink(cfg.channel_link);})); c.appendChild(r2);
+  return c;
+};
+(function(){ var st=document.createElement("style"); st.textContent=
+".balc .bar.stbar i,.bar.stbar i{background:linear-gradient(90deg,#34d399,#ffc83d)}"+
+".balc .stlab{display:block;margin-top:6px;font-size:.8rem;font-weight:700;color:var(--muted)}.balc .stlab.ok{color:var(--ok)}"+
+".bigbtn.stgo{box-shadow:0 0 0 3px rgba(52,211,153,.35),0 10px 26px rgba(255,154,31,.35);animation:stPulse 1.8s ease-in-out infinite}"+
+"@keyframes stPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}";
+document.head.appendChild(st); })();
+HINTS.rewards="Pehla ₹10 sirf 5 din me — koi charge nahi. 100 pts = ₹1.";
 /* ---- v6.6: Daily Bonus lene ke baad ek ad (din me ek baar, game khula ho to nahi) */
 function dailyAd(){
   setTimeout(function(){

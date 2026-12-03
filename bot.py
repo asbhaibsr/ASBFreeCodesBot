@@ -390,6 +390,14 @@ def _parse_welcome_seq(raw: str) -> list:
 SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", ""))  # khaali = welcome spin bhi loop se
 # 🎁 Pehla ₹10 nikalne (Paid) ke baad ek SPECIAL spin = ₹40 (sirf ek baar, jinhe pehle 42 wala nahi mila)
 BIG_SPIN_P = int(round(float(os.getenv("BIG_SPIN_RS", "40")) * 100))
+# 🎉 Naye user ki pehli 3 spin me se KISI EK par (user ke hisaab se alag — 1st, 2nd ya 3rd) ₹5 = 500 pts
+WELCOME_BONUS_P = int(round(float(os.getenv("WELCOME_BONUS_RS", "5")) * 100))
+WELCOME_BONUS_IN = max(1, int(os.getenv("WELCOME_BONUS_IN", "3")))
+
+
+def welcome_bonus_at(uid: int) -> int:
+    """Is user ko 500 wala inaam kaunsi spin par (0, 1 ya 2) — har user ka alag, par hamesha wahi."""
+    return ((int(uid) * 2654435761) >> 7) % WELCOME_BONUS_IN
 
 # withdraw rule (chhupa hua): itne pakke (3 din channel me ruke) dost chahiye — sirf withdraw dabane par dikhta hai
 WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "1"))      # pehle withdraw ke liye pakke dost
@@ -536,7 +544,7 @@ site_ctx = {
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
-        "big_spin_p": BIG_SPIN_P,
+        "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
@@ -8782,6 +8790,8 @@ async def spin_core(uid: int) -> dict:
     try:
         if big:                  # 🎁 pehle ₹10 ke baad wali special spin
             prize = BIG_SPIN_P
+        elif n < WELCOME_BONUS_IN and WELCOME_BONUS_P in SPIN_IDX and n == welcome_bonus_at(uid):
+            prize = WELCOME_BONUS_P          # 🎉 naye user ki pehli 3 me se ek spin par ₹5
         elif scripted:
             prize = SPIN_WELCOME_SEQ[n]
         else:
