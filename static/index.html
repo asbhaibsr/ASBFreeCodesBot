@@ -4762,6 +4762,35 @@ render=function(){ var r=_render31.apply(this,arguments); try{ gamesFab(); }catc
 /* Top tab ke upar banner */
 var _renderTop31=renderTop;
 renderTop=function(d){ _renderTop31(d); try{ var b=$("#t-top"); if(b&&!b.querySelector(".topb")){ var i=bimg("top_banner"); i.classList.add("topb"); b.insertBefore(i,b.firstChild); } }catch(e){} };
+/* ---- v6.4: Mini App me apne interstitial ad hum khud chalate hain — game / popup / wheel ke beech kabhi nahi.
+   (Monetag ka auto inApp mode game ke upar bhi ad dikha deta tha.) App (Android) me pehle jaisa. */
+var _startInApp32=startInApp;
+startInApp=function(){
+  if(!inTG) return _startInApp32();
+  if(startInApp.d||AD().inapp==="off") return; startInApp.d=1;
+  var IA={gap:120000,first:25000,max:2,win:1800000,shown:[],t0:Date.now(),busy:false,quietUntil:0};
+  function blocked(){
+    if(document.hidden) return true;
+    if(document.querySelector(".gmw,.gmp")){ IA.quietUntil=Date.now()+45000; return true; }   /* game khula = koi ad nahi, band karne ke 45 sec baad tak bhi */
+    if(Date.now()<IA.quietUntil) return true;
+    if(S.sp&&S.sp.open) return true;                                  /* Bonus Wheel */
+    if(document.querySelector(".sheet-bg,.hp,.drawer-bg,.wbg")) return true;
+    var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)) return true;
+    return false;
+  }
+  waitSdk(15000).then(function(ok){ if(!ok) return;
+    setInterval(function(){
+      var now=Date.now(); IA.shown=IA.shown.filter(function(x){ return now-x<IA.win; });
+      if(IA.busy||now-IA.t0<IA.first||IA.shown.length>=IA.max) return;
+      if(IA.shown.length&&now-IA.shown[IA.shown.length-1]<IA.gap) return;
+      if(blocked()) return;
+      IA.busy=true; IA.shown.push(now);
+      var pr; try{ pr=window.show_12395325(); }catch(e){ pr=null; }
+      Promise.resolve(pr).catch(function(){}).then(function(){ IA.busy=false; });
+      setTimeout(function(){ IA.busy=false; },60000);
+    },10000);
+  });
+};
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
