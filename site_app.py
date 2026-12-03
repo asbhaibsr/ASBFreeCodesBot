@@ -1038,6 +1038,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "pid": _pid(uid),
         "av": (f"/av/{_pid(uid)}.jpg?v={_int(u.get('avatar_v'), 0)}" if u.get("avatar_v") else ""),
         "has_referrer": bool(u.get("ref_by")),
+        "ref_done": bool(u.get("ref_credited")),
+        "game_s": _int(u.get("game_s"), 0),
         "withdrawals": wds,
         "rank_streak": None,
         "streak": _safe("eff_streak", lambda: eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)), 0),
@@ -1214,6 +1216,13 @@ def create_app(ctx: dict) -> web.Application:
         live_v = (ctx.get("live") or {}).get("v", 0)
         await avatars_load(ctx["db"])
         await levels_load(ctx["db"])
+        try:      # games list peeche se taaza rakho (refer ki game wali shart ko pata rahe games chal rahe hain)
+            if time.time() - games_cache["t"] > 6 * 3600 and not games_cache["busy"]:
+                tk = asyncio.create_task(games_refresh())
+                app["bg_tasks"].add(tk)
+                tk.add_done_callback(app["bg_tasks"].discard)
+        except Exception:
+            pass
         data = await build_shared(ctx["db"], ctx)
         cache["data"], cache["t"], cache["v"] = data, time.time(), live_v
         cache["pack"] = None             # naya shared data = naya pack (pehli request par banega)
@@ -2048,6 +2057,7 @@ def create_app(ctx: dict) -> web.Application:
                     break
             if rows:
                 games_cache["v"] = rows
+            ctx["games_n"] = len(games_cache["v"])          # bot: refer ki "5 min game" shart tabhi jab games chal rahe hon
             games_cache["t"] = time.time()
         except Exception:
             logger.exception("games feed")
@@ -2065,6 +2075,14 @@ def create_app(ctx: dict) -> web.Application:
                 await games_refresh()
         return web.json_response({"ok": True, "games": games_cache["v"]},
                                  headers={"Cache-Control": "public, max-age=600"})
+
+    async def api_game_ping(request):
+        def build(uid, b):
+            try:
+                return (uid, int(b.get("s") or 0))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "gameping", build)
 
     async def apk_file(_request):
         f = static_dir / "ASB-FreeCodes.apk"
@@ -2473,15 +2491,19 @@ def create_app(ctx: dict) -> web.Application:
             return "Agli baar (no points)" if p == 0 else f"{p:,} pts"
 
         rows = []
-        for o in sorted(spin_odds(scfg.get("w") or {}, pub), key=lambda x: x["p"]):
-            if o["p"] == 4200:
-                continue
-            rows.append(f'<tr><td>{htmllib.escape(name(o["p"]))}</td>'
-                        f'<td class="n">{o["normal"]:g}%</td><td class="n">{o["high"]:g}%</td></tr>')
+        for o in sorted(pub.get("spin_bonus") or [], key=lambda x: x["p"]):
+            need = []
+            if o.get("streak"):
+                need.append(f'{int(o["streak"])}+ day streak')
+            if o.get("refs"):
+                need.append(f'{int(o["refs"])}+ confirmed friends')
+            rows.append(f'<tr><td>{htmllib.escape(name(int(o["p"])))}</td><td class="n">{float(o["pct"]):g}%</td>'
+                        f'<td>{htmllib.escape(" and ".join(need) or "everyone")}</td></tr>')
         mp = int(pub.get("min_withdraw_p") or 5000)
         fill = {
             "{{ODDS}}": "\n".join(rows) or '<tr><td colspan="3">—</td></tr>',
             "{{HIGH}}": str(int(pub.get("spin_high_chance") or 20)),
+            "{{LOOP}}": htmllib.escape(" → ".join(name(int(x)) for x in (pub.get("spin_loop") or []))) or "—",
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",
@@ -3027,6 +3049,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/ASB-FreeCodes.apk", apk_file)
     app.router.add_get("/ads.txt", ads_txt)
     app.router.add_get("/api/games", api_games)
+    app.router.add_post("/api/game/ping", api_game_ping)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

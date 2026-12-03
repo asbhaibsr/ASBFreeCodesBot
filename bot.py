@@ -177,7 +177,9 @@ REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))              
 REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
 REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
 REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
-REF_RULE_TEXT = f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
+REF_GAME_SEC = max(0, int(float(os.getenv("REF_GAME_MIN", "5")) * 60))  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
+REF_RULE_TEXT = (f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
+                 + (f" + {REF_GAME_SEC // 60} min game" if REF_GAME_SEC else ""))
 MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
 LB_MIN_REFS = int(os.getenv("LB_MIN_REFS", "10"))                                    # prize ke liye us hafte ke min refers
@@ -358,6 +360,15 @@ SPIN_PER_WIN = int(os.getenv("SPIN_PER_WIN", "1"))                # giveaway win
 SPIN_STREAK_DAYS = {7: 1, 14: 1, 30: 2}                           # daily streak milestone par bonus spin
 # random spin ke weights (paise -> weight). 4200 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
 SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "500": 1.5, "1000": 0.5}
+# 🔁 v6.3: har user ka spin ek tay loop me chalta hai (welcome spin ke baad). 0 = "Agli baar"
+SPIN_LOOP = [int(x) for x in os.getenv("SPIN_LOOP", "5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0").split(",") if x.strip().lstrip("-").isdigit()]
+SPIN_LOOP = [p for p in SPIN_LOOP if p in SPIN_IDX] or [5, 0, 10]
+# Kabhi kabhi bada inaam (har spin par % chance): (inaam, chance %, min streak, min pakke dost)
+SPIN_BONUS = [
+    (4200, float(os.getenv("SPIN_B4200_PCT", "1")), int(os.getenv("SPIN_B4200_STREAK", "200")), int(os.getenv("SPIN_B4200_REFS", "100"))),
+    (1000, float(os.getenv("SPIN_B1000_PCT", "1")), 0, int(os.getenv("SPIN_B1000_REFS", "20"))),
+    (500, float(os.getenv("SPIN_B500_PCT", "2")), int(os.getenv("SPIN_B500_STREAK", "20")), 0),
+]
 
 
 def _parse_welcome_seq(raw: str) -> list:
@@ -514,6 +525,7 @@ site_ctx = {
         "ref_tasks": REF_TASKS_NEEDED,
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
+        "ref_game_s": REF_GAME_SEC,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
@@ -521,6 +533,7 @@ site_ctx = {
         "spin_slices": [x["label"] for x in SPIN_SLICES],
         "spin_points": [x["p"] for x in SPIN_SLICES],
         "spin_high_chance": SPIN_HIGH_CHANCE,
+        "spin_loop": SPIN_LOOP, "spin_bonus": [{"p": p, "pct": c, "streak": st, "refs": rf} for p, c, st, rf in SPIN_BONUS],
         "spin_welcome_seq": SPIN_WELCOME_SEQ,
         "inpage": os.getenv("INPAGE_AD", "off"),
         "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
@@ -2026,13 +2039,15 @@ async def maybe_credit_referral(uid: int) -> str:
         invalidate_user(uid)
         return "none"
     if REF_TASKS_NEEDED > 0:      # dost 1 giveaway entry (code daal kar) + pehle REF_FRIEND_TASKS task kare tabhi refer pakka
-        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1}) or {}
+        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1, "game_s": 1}) or {}
         if int(du.get("entry_n") or 0) < 1:
             return "need_tasks"
         done_t = max(int(du.get("task_n") or 0),
                      await ad_done.count_documents({"uid": uid}, limit=REF_FRIEND_TASKS))
         if done_t < REF_FRIEND_TASKS:
             return "need_tasks"
+        if REF_GAME_SEC and int(site_ctx.get("games_n") or 0) > 0 and int(du.get("game_s") or 0) < REF_GAME_SEC:
+            return "need_game"            # 🎮 dost 5 min game bhi khele (games chal rahe hon tabhi)
     if not await google_ok(uid):   # fake email wale account se refer nahi — Google se juda ho
         return "need_google"
     if REFERRAL_REQUIRE_JOIN and await is_member(TASK_CHANNEL_ID, uid) is False:
@@ -8638,6 +8653,20 @@ async def ensure_welcome(uid: int) -> int:
     return SPIN_WELCOME_SPINS
 
 
+def spin_loop_pick(pos: int, streak: int, refs: int, cap_left: Optional[int]) -> int:
+    """Loop ka agla inaam; kabhi kabhi bada bonus (sirf jo shart poori kare). Roz ki limit poori to 'Agli baar'."""
+    prize = SPIN_LOOP[max(0, pos) % len(SPIN_LOOP)]
+    for p, pct, min_st, min_rf in SPIN_BONUS:
+        if pct > 0 and streak >= min_st and refs >= min_rf and p in SPIN_IDX and random.random() * 100 < pct:
+            prize = p
+            break
+    if cap_left is not None and prize > cap_left:
+        prize = SPIN_LOOP[max(0, pos) % len(SPIN_LOOP)]
+        if prize > cap_left:
+            prize = 0
+    return prize
+
+
 async def spin_core(uid: int) -> dict:
     """Ek spin chalao. Result sirf yahan decide hota hai (client sirf animation dikhata hai)."""
     if not SPIN_CFG["on"]:
@@ -8662,11 +8691,10 @@ async def spin_core(uid: int) -> dict:
         if scripted:
             prize = SPIN_WELCOME_SEQ[n]
         else:
-            chance = await user_chances(uid)
             cap_left = None
             if SPIN_CFG["cap_p"] > 0:
                 cap_left = max(0, SPIN_CFG["cap_p"] - await spin_day_paid())
-            prize = spin_pick(chance, cap_left)
+            prize = spin_loop_pick(n - len(SPIN_WELCOME_SEQ), live_streak(u0), int(u0.get("ref_count") or 0), cap_left)
         label = spin_label(prize)
         if prize > 0:
             res = await wallet_apply(
@@ -8805,6 +8833,30 @@ async def weekly_core(uid: int) -> dict:
         await grant_spins(uid, spins, f"wk:{uid}:{wk_now}", "weekly")
     site_invalidate(uid)
     return {"status": "ok", "spins": spins}
+
+
+_game_ping_at: dict = {}
+
+
+async def game_ping_core(uid: int, sec: int) -> dict:
+    """🎮 Game khelne ka time (sirf refer ki shart ke liye — iske points nahi). Har ~1 min me ek ping, max 60 sec."""
+    now = time.monotonic()
+    last = _game_ping_at.get(uid, -1e9)
+    if now - last < 45:
+        return {"status": "wait"}
+    if len(_game_ping_at) > 50000:
+        _game_ping_at.clear()
+    _game_ping_at[uid] = now
+    sec = max(0, min(60, int(sec or 0)))
+    if sec < 10:
+        return {"status": "short"}
+    before = await users.find_one_and_update({"_id": uid}, {"$inc": {"game_s": sec}}, {"game_s": 1, "ref_by": 1, "ref_credited": 1})
+    if not before:
+        return {"status": "unregistered"}
+    total = int(before.get("game_s") or 0) + sec
+    if REF_GAME_SEC and before.get("ref_by") and not before.get("ref_credited") and total >= REF_GAME_SEC > total - sec:
+        spawn(maybe_credit_referral(uid))        # 5 min poore — refer pakka ho sakta hai
+    return {"status": "ok", "game_s": total, "need_s": REF_GAME_SEC}
 
 
 def level_best(u: dict) -> int:
@@ -11200,6 +11252,7 @@ async def main() -> None:
         "spin": spin_core, "adopen": ad_open_core, "addone": ad_done_core, "wdcheck": wdcheck_core,
         "mis_share": mis_share_core, "mis_claim": mis_claim_core,
         "entercode": entry_web_core, "buyticket": buy_ticket_core, "lvclaim": level_core, "weekly": weekly_core,
+        "gameping": game_ping_core,
     }
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin

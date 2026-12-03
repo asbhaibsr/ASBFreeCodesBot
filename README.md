@@ -5,7 +5,14 @@ Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
-## 🆕 Latest update — v6.2 (levels ki shartein, withdraw bill, refer loop, games)
+## 🆕 v6.3 (wheel loop, floating Games button, nayi images)
+
+- **Bonus Wheel loop** (`SPIN_LOOP`): welcome spin ke baad har user ka kram `5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0` (0 = Agli baar), phir dobara. Kabhi kabhi bonus: 500 (`SPIN_B500_PCT`=2%, 20+ din streak), 1000 (`SPIN_B1000_PCT`=1%, 20+ pakke dost), 4200 (`SPIN_B4200_PCT`=1%, 100+ dost **aur** 200 din streak). Roz ki limit poori ho to bonus nahi. Rules & Odds aur /rules page par yahi dikhta hai.
+- **🎮 Games:** Home ka bada card hata — ab neeche kone me tairta (floating) button, scroll par bhi wahin. Games page par banner. Games ke points **band** hain.
+- **Refer:** dost ko 5 min game bhi khelna hoga (`REF_GAME_MIN`=5, 0 = band). Ye shart tabhi lagti hai jab games list chal rahi ho. Time tabhi ginta hai jab game khula ho, screen on ho aur game ko chhua ho.
+- **Images:** `brand/ic_games.webp`, `ic_gametime.webp`, `games_banner.webp`, `top_banner.webp`, `splash.webp`, `ach_1..10.webp` (achievements).
+
+## (purana) v6.2 (levels ki shartein, withdraw bill, refer loop, games)
 
 **Badli files:** `bot.py`, `site_app.py`, `static/index.html`, naya `static/ads.txt`.
 
