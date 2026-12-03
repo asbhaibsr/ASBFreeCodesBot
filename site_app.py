@@ -27,6 +27,7 @@ import asyncio
 from collections import deque
 import base64
 import gzip
+import zlib
 import hashlib
 import traceback
 import hmac
@@ -680,17 +681,63 @@ _PID_KEY = hashlib.sha256(("pid|" + (os.getenv("APP_SECRET") or os.getenv("BOT_T
 PID_MAP: dict = {}
 
 
+_PID_OF: dict = {}
+
+
 def _pid(u) -> str:
-    """Public profile id (asli Telegram/app ID chhupa rehta hai)."""
+    """Public profile id (asli Telegram/app ID chhupa rehta hai). Har uid ka ek baar hi HMAC (payload me 100s rows)."""
     try:
         u = int(u)
     except (TypeError, ValueError):
         return ""
+    p = _PID_OF.get(u)
+    if p:
+        return p
     p = hmac.new(_PID_KEY, str(u).encode(), hashlib.sha256).hexdigest()[:12]
     if len(PID_MAP) > 100000:
         PID_MAP.clear()
+        _PID_OF.clear()
     PID_MAP[p] = u
+    _PID_OF[u] = p
     return p
+
+
+# ---- 🖼 profile photo: kis user ki photo hai (uid -> version). DB me sirf photo wale users — chhota sa map.
+AV: dict = {}
+AV_STATE = {"loaded": False}
+
+
+def avatar_changed(uid: int, v) -> None:
+    if v:
+        AV[int(uid)] = int(v)
+    else:
+        AV.pop(int(uid), None)
+
+
+def avatar_url(uid) -> str:
+    try:
+        v = AV.get(int(uid))
+    except (TypeError, ValueError):
+        return ""
+    return f"/av/{_pid(uid)}.jpg?v={v}" if v else ""
+
+
+def _av(uid) -> dict:
+    u = avatar_url(uid) if AV else ""
+    return {"av": u} if u else {}
+
+
+async def avatars_load(db) -> None:
+    if AV_STATE["loaded"] or not db or db.get("avatars") is None:
+        return
+    AV_STATE["loaded"] = True
+    try:
+        async for d in db["avatars"].find({}, {"uid": 1, "v": 1}):
+            if d.get("uid") and d.get("v"):
+                AV[int(d["uid"])] = int(d["v"])
+    except Exception:
+        AV_STATE["loaded"] = False
+        logger.exception("avatars_load")
 
 
 def drop_public(v: dict, uid: int) -> dict:
@@ -699,7 +746,7 @@ def drop_public(v: dict, uid: int) -> dict:
         "claimed": v["claimed"], "queued": v["queued"], "go_live_at": v["go_live_at"], "live_at": v["live_at"],
         "window_ends": v["window_ends"], "lucky_closed": v["lucky_closed"], "ended_at": v["ended_at"],
         "end_reason": v["end_reason"], "reminded": uid in v["_reminders"],
-        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid, "pid": _pid(w["uid"])}
+        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid, "pid": _pid(w["uid"]), **_av(w["uid"])}
                  for w in v["wall"]],
     }
 
@@ -711,12 +758,12 @@ def personalize(sh: dict, uid: int) -> dict:
         "totals": sh["totals"],
         "sponsors": sh["sponsors"],
         "entries_total": sh["entries_total"],
-        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid, "pid": _pid(e["uid"])}
+        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid, "pid": _pid(e["uid"]), **_av(e["uid"])}
                     for e in sh["entries"]],
         "winners": [{"name": w["name"], "uname": w["uname"], "at": w["at"], "no": w["no"], "entries": w["entries"],
-                     "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0])} for w in sh["winners"]],
+                     "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0]), **_av((w["uids"] or [0])[0])} for w in sh["winners"]],
         "board": {
-            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in sh["board"][k]]
+            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"])} for x in sh["board"][k]]
             for k in ("refs", "streaks", "weekly")
         },
         "week": sh["week"],
@@ -725,7 +772,7 @@ def personalize(sh: dict, uid: int) -> dict:
         "results": [
             {
                 "no": r["no"], "at": r["at"], "total": r["total"], "losers_total": r["losers_total"],
-                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in r["winners"]],
+                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"])} for x in r["winners"]],
                 "losers": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in r["losers"]],
             }
             for r in sh["results"]
@@ -735,6 +782,50 @@ def personalize(sh: dict, uid: int) -> dict:
             "history": [drop_public(h, uid) for h in sh["drops"]["history"]],
         },
     }
+
+
+def list_uids(sh: dict) -> tuple:
+    """Shared data me jin users ke naam hain (unke liye 'me' flag alag) + drop reminder wale users."""
+    ids, rem = set(), set()
+    for e in sh.get("entries") or []:
+        ids.add(e.get("uid"))
+    for w in sh.get("winners") or []:
+        ids.update(w.get("uids") or [])
+    for k in ("refs", "streaks", "weekly"):
+        for x in (sh.get("board") or {}).get(k) or []:
+            ids.add(x.get("uid"))
+    for r in sh.get("results") or []:
+        for x in (r.get("winners") or []) + (r.get("losers") or []):
+            ids.add(x.get("uid"))
+    d = sh.get("drops") or {}
+    for v in ([d.get("current")] if d.get("current") else []) + list(d.get("history") or []):
+        for w in v.get("wall") or []:
+            ids.add(w.get("uid"))
+        rem.update(v.get("_reminders") or ())
+    return ids, rem
+
+
+class SharedPack:
+    """v22 (10,000 users): shared hissa ek baar JSON + gzip; har request par sirf user ka chhota hissa banta hai."""
+
+    __slots__ = ("ids", "rem", "raw", "gz_head", "zc")
+
+    def __init__(self, sh: dict):
+        self.ids, self.rem = list_uids(sh)
+        base = json.dumps(personalize(sh, 0), separators=(",", ":")).encode()
+        self.raw = b"{" + base[1:-1] + b","          # '{...shared...,'  (aage user ka hissa judega)
+        self.zc = zlib.compressobj(6, zlib.DEFLATED, 31)
+        self.gz_head = self.zc.compress(self.raw) + self.zc.flush(zlib.Z_SYNC_FLUSH)
+
+    def fits(self, uid: int) -> bool:
+        return uid not in self.ids and uid not in self.rem
+
+    def body(self, extra: dict, gz: bool) -> bytes:
+        tail = json.dumps(extra, separators=(",", ":")).encode()[1:]     # 'key:val,...}'
+        if not gz:
+            return self.raw + tail
+        c = self.zc.copy()
+        return self.gz_head + c.compress(tail) + c.flush()
 
 
 def eff_streak(u: dict, today: str, grace: int = 0) -> int:
@@ -907,6 +998,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "withdrawn_p": _int(u.get("withdrawn_p"), 0),
         "invite_code": str(uid),
         "uid": uid,
+        "pid": _pid(uid),
+        "av": (f"/av/{_pid(uid)}.jpg?v={_int(u.get('avatar_v'), 0)}" if u.get("avatar_v") else ""),
         "has_referrer": bool(u.get("ref_by")),
         "withdrawals": wds,
         "rank_streak": None,
@@ -977,7 +1070,10 @@ def create_app(ctx: dict) -> web.Application:
     ctx.setdefault("hooks", {})["invalidate"] = _invalidate
 
     html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
-    cfg_json = json.dumps(ctx["public"], ensure_ascii=False).replace("</", "<\\/")
+    sfx_dir = BASE_DIR / "static" / "sfx"           # v22: ElevenLabs wali awaazein yahan daalo (coin.mp3, win.mp3 ...)
+    sfx_files = {f.stem: f"/sfx/{f.name}?v={int(f.stat().st_mtime)}" for f in sorted(sfx_dir.glob("*"))
+                 if f.suffix in (".mp3", ".ogg", ".m4a", ".wav") and re.fullmatch(r"[a-z0-9_]+", f.stem)} if sfx_dir.is_dir() else {}
+    cfg_json = json.dumps({**ctx["public"], "sfx": sfx_files}, ensure_ascii=False).replace("</", "<\\/")
     page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
     page_bytes = page.encode("utf-8")
     page_gz = gzip.compress(page_bytes, 9)           # 85KB -> ~20KB (ek baar bana kar rakha)
@@ -1005,6 +1101,13 @@ def create_app(ctx: dict) -> web.Application:
         return web.Response(status=404)
 
     brand_dir = BASE_DIR / "static" / "brand"
+
+    async def sfx_asset(request):
+        name = request.match_info.get("name", "")
+        f = sfx_dir / name
+        if not re.fullmatch(r"[a-z0-9_]+\.(mp3|ogg|m4a|wav)", name) or not f.is_file():
+            return web.Response(status=404)
+        return web.FileResponse(f, headers={"Cache-Control": "public, max-age=2592000, immutable"})
 
     async def brand_asset(request):
         name = request.match_info.get("name", "")
@@ -1065,8 +1168,10 @@ def create_app(ctx: dict) -> web.Application:
     async def refresh_shared():
         cache = app["shared"]
         live_v = (ctx.get("live") or {}).get("v", 0)
+        await avatars_load(ctx["db"])
         data = await build_shared(ctx["db"], ctx)
         cache["data"], cache["t"], cache["v"] = data, time.time(), live_v
+        cache["pack"] = None             # naya shared data = naya pack (pehli request par banega)
 
     async def refresh_bg():
         try:
@@ -1155,7 +1260,18 @@ def create_app(ctx: dict) -> web.Application:
                                      headers={"Cache-Control": "no-store"})
         finally:
             app["waiting"] -= 1
-        payload = personalize(shared, uid)
+        pack = None
+        try:
+            if app["shared"].get("data") is shared:
+                pack = app["shared"].get("pack")
+                if pack is None:
+                    pack = app["shared"]["pack"] = SharedPack(shared)
+            if pack is not None and not pack.fits(uid):
+                pack = None
+        except Exception:
+            logger.exception("shared pack")
+            pack = None
+        payload = {} if pack is not None else personalize(shared, uid)
         dv, fpv, ipv = (re.sub(r"[^a-zA-Z0-9]", "", str(_body.get("dev") or ""))[:64], clean_fp(_body.get("fp")),
                         client_ip(request))
         if (dv or fpv) and app["dev_seen"].get(uid) != (dv, fpv, ipv):
@@ -1240,6 +1356,12 @@ def create_app(ctx: dict) -> web.Application:
                 me["wdg"] = ex["wdg"]
         if daily_spin:
             payload["daily_spin"] = daily_spin
+        if pack is not None:
+            gz = "gzip" in request.headers.get("Accept-Encoding", "")
+            h = {"Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", "Vary": "Accept-Encoding"}
+            if gz:
+                h["Content-Encoding"] = "gzip"
+            return web.Response(body=pack.body(payload, gz), headers=h)
         resp = web.json_response(payload, headers={"Cache-Control": "no-store"})
         resp.enable_compression()   # JSON gzip — mobile data kam, load tez
         return resp
@@ -2614,6 +2736,54 @@ def create_app(ctx: dict) -> web.Application:
                                  headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
+    # ---- 🖼 profile photo
+    av_cache: dict = {}
+
+    async def av_img(request):
+        m = re.fullmatch(r"([0-9a-f]{12})\.jpg", request.match_info.get("name", ""))
+        col = (ctx.get("db") or {}).get("avatars") if ctx.get("db") else None
+        if not m or col is None:
+            return web.Response(status=404)
+        pid, v = m.group(1), request.query.get("v", "")
+        hit = av_cache.get(pid)
+        if hit and (not v or hit[0] == v):
+            data = hit[1]
+        else:
+            d = await col.find_one({"_id": pid}, {"img": 1, "v": 1})
+            if not d or not d.get("img"):
+                return web.Response(status=404, headers={"Cache-Control": "public, max-age=120"})
+            data = bytes(d["img"])
+            if len(av_cache) > 400:
+                av_cache.clear()
+            av_cache[pid] = (str(d.get("v") or ""), data)
+        ctype = "image/png" if data[:4] == b"\x89PNG" else ("image/webp" if data[:4] == b"RIFF" else "image/jpeg")
+        return web.Response(body=data, headers={"Content-Type": ctype,
+                                                "Cache-Control": "public, max-age=2592000, immutable" if v else "public, max-age=300"})
+
+    async def api_avatar(request):
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        fn = ctx.get("actions", {}).get("avatar")
+        if not fn:
+            return jerr("starting", 503)
+        op = "del" if body.get("op") == "del" else "set"
+        data = b""
+        if op == "set":
+            m = re.fullmatch(r"data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", str(body.get("img") or ""))
+            try:
+                data = base64.b64decode(m.group(1), validate=True) if m else b""
+            except (ValueError, TypeError):
+                data = b""
+            if not data:
+                return web.json_response({"ok": True, "status": "bad", "msg": "Photo sahi nahi hai — dobara chuno"},
+                                         headers={"Cache-Control": "no-store"})
+        res = await fn(uid, op, data)
+        _invalidate(uid)
+        app["shared"]["t"] = 0.0          # leaderboard / winners me nayi photo jaldi dikhe
+        av_cache.pop(_pid(uid), None)
+        return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
+
     async def api_squad(request):
         def args(uid, b):
             try:
@@ -2663,7 +2833,8 @@ def create_app(ctx: dict) -> web.Application:
                                   "streak": eff_streak(u, datetime.now(IST).date().isoformat(),
                                                        int(ctx["public"].get("streak_grace") or 0)),
                                   "verified": bool(u.get("verified")),
-                                  "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid},
+                                  "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid,
+                                  "av": avatar_url(target)},
                                  headers={"Cache-Control": "no-store"})
 
     async def on_prepare(_request, response):
@@ -2688,6 +2859,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/wdcheck", api_wdcheck)
     app.router.add_get("/spin/{name}", spin_asset)
     app.router.add_get("/brand/{name}", brand_asset)
+    app.router.add_get("/sfx/{name}", sfx_asset)
     app.router.add_get("/icons/{name}", icon_asset)
     app.router.add_post("/api/entercode", api_entercode)
     app.router.add_post("/api/buyticket", api_buyticket)
@@ -2725,6 +2897,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/adr/claim", api_adr_claim)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)
+    app.router.add_post("/api/avatar", api_avatar)
+    app.router.add_get("/av/{name}", av_img)
     app.router.add_post("/api/vid/submit", api_vid_submit)
     app.router.add_post("/api/vid/claim", api_vid_claim)
     app.router.add_post("/api/profile", api_profile)

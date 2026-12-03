@@ -766,6 +766,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
         [btn("📣 Update Message Bhejo", "adx:upd")],
+        [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
 
@@ -797,10 +798,6 @@ def drop_video_row() -> list:
 
 def bot_video_row() -> list:
     return _video_row("bot_video", "▶️ Poora bot kaise chalta hai? Video dekho")
-
-
-def video_hint() -> str:
-    return "\n▶️ <i>Samajh na aaye to neeche <b>video</b> dekho.</i>" if (LINKS.get("entry_video") or "").strip() else ""
 
 
 def _gw_status_line(c: Optional[dict]) -> str:
@@ -1008,7 +1005,7 @@ async def init_db() -> None:
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
-        ad_rewards=db["ad_rewards"], media=db["media"],
+        ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"],
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1686,7 +1683,7 @@ async def wallet_apply(
             amt = delta_p * REF_COMMISSION_PCT // 100
             if amt >= 1:
                 spawn(wallet_apply(int(au["ref_by"]), amt, "commission", ref=f"cm:{eid}",
-                                   note=f"{disp_name(au.get('name'), 18)} ki kamai ka {REF_COMMISSION_PCT}%", earned_delta=amt))
+                                   note=f"{disp_name(au.get('name'), 18)} ke points ka {REF_COMMISSION_PCT}%", earned_delta=amt))
         if delta_p > 0 and res["before_p"] < MIN_WITHDRAW_PAISE <= res["balance_p"]:
             spawn(notify_min_reached(uid, res["balance_p"]))
     return res
@@ -1915,7 +1912,7 @@ async def settle_referral(friend: int, force: bool = False) -> str:
             cid,
             f"✅ <b>{esc(disp_name(r.get('name'), 28))}</b> ka refer <b>pakka</b> ho gaya!\n\n"
             f"💰 <b>+{REF_REWARD_PAISE:,} pts</b> balance me add\n"
-            f"♾ Ab is dost ki kamai ka <b>{REF_COMMISSION_PCT}%</b> aapko hamesha milega\n"
+            f"♾ Ab is dost ke points ka <b>{REF_COMMISSION_PCT}%</b> aapko hamesha milega\n"
             f"🎟 <b>+{REFERRAL_TICKETS} giveaway entry</b> bhi mili\n"
             + (f"🎡 <b>+{SPIN_PER_REFER} spin</b> bhi mili!\n" if got_spin else "")
             + f"💼 Balance: <b>{int(res.get('balance_p', 0)):,} pts</b>",
@@ -6656,7 +6653,7 @@ async def send_invite_result(uid: int, res: dict, send) -> None:
     elif st == "too_old":
         await send(
             f"⌛ Invite code sirf naye users ke liye hai (pehle <b>{res.get('hours', 48)} ghante</b>). "
-            "Ab ye lag nahi sakta.\nAap apna code dost ko dekar kamai kar sakte ho 💰",
+            "Ab ye lag nahi sakta.\nAap apna code dost ko dekar points pa sakte ho 🎁",
             reply_markup=kb([btn("👥 " + sc("aur dost bulao"), "refer")]),
         )
     elif st == "already":
@@ -6722,7 +6719,7 @@ async def cb_refer(cb: CallbackQuery):
     text = (
         f"👥 <b>{sc('friend invite bonus')}</b>\n"
         "━━━━━━━━━━━━━━━\n"
-        f"Dost ko bulao — har <b>pakke dost</b> par <b>{REF_REWARD_PAISE:,} pts</b> 🎁 + uski kamai ka <b>{REF_COMMISSION_PCT}%</b> hamesha\n"
+        f"Dost ko bulao — har <b>pakke dost</b> par <b>{REF_REWARD_PAISE:,} pts</b> 🎁 + uske points ka <b>{REF_COMMISSION_PCT}%</b> hamesha\n"
         f"<i>(dost {REF_RULE_TEXT} kare tab pakka · dost ko bhi +{REF_FRIEND_BONUS_P} pts)</i>\n\n"
         f"🎟 <b>Aapka Invite Code:</b>\n<code>{uid}</code>\n\n"
         f"🔗 <b>Aapka Link:</b>\n<code>{link}</code>\n\n"
@@ -6731,7 +6728,7 @@ async def cb_refer(cb: CallbackQuery):
         f"🏅 Weekly top 3 ko extra {prizes_line()} ({LB_MIN_REFS}+ refers) — is hafte aapke: <b>{wk_count(u, wk)}</b>"
     )
     rows = [[btn("📤 " + sc("share link"), url=f"https://t.me/share/url?url={quote(link)}&text={quote(share_text)}")]]
-    rows.append([btn("👥 " + sc("mere dost"), "friends"), btn("💳 " + sc("meri kamai"), "earn")])
+    rows.append([btn("👥 " + sc("mere dost"), "friends"), btn("💳 " + sc("mera wallet"), "earn")])
     row3 = [btn("💸 " + sc("withdraw"), "w:start"), btn("📋 " + sc("status"), "wstat")]
     rows.append(row3)
     row4 = []
@@ -6952,7 +6949,7 @@ async def cb_report(cb: CallbackQuery):
 FAQ_RULES = [
     (("withdraw", "nikal", "payment", "paisa nahi", "upi", "paid"),
      f"💸 Pehle withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_RULE_TEXT} kare), uske baad har baar {WD_NEXT_REFS} naya dost. "
-     f"Request ke baad payment {WD_ETA_TEXT} me aata hai. Status: App → Kamai."),
+     f"Request ke baad payment {WD_ETA_TEXT} me aata hai. Status: App → Wallet."),
     (("code", "galat", "lock", "entry", "wrong"),
      f"🔑 Code channel ke video / post me chhupa hota hai. Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock, aur ek giveaway me ek hi entry. "
      "Entry bot ya app dono me ho sakti hai."),
@@ -7210,9 +7207,9 @@ async def post_proof(w: dict) -> None:
         f"🕒 {fmt_ist(now_utc())}\n"
         f"{POST_LINE}\n"
         f"📊 Ab tak total paid: <b>{rs(total_p)}</b> ({n} payments)\n"
-        "<i>Aap bhi kamao — free hai 👇</i>"
+        "<i>Aap bhi points jodo — free hai 👇</i>"
     )
-    res, msg = await deliver_result(PROOF_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=_post_rows(("bot",), "💰 Kamai shuru karo")))
+    res, msg = await deliver_result(PROOF_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=_post_rows(("bot",), "🎁 Shuru karo — FREE")))
     if res == OK and msg is not None:
         await withdrawals.update_one({"_id": w["_id"]}, {"$set": {"proof_msg_id": msg.message_id}})
     else:
@@ -7295,7 +7292,7 @@ async def cb_wd_start(cb: CallbackQuery):
         await safe_edit(
             cb,
             f"💼 Aapka balance: <b>{rs(bal)}</b>\n\n"
-            f"Withdraw ke liye kam se kam <b>{rs(MIN_WITHDRAW_PAISE)}</b> chahiye — abhi <b>{rs(need)}</b> aur kamao 💪\n"
+            f"Withdraw ke liye kam se kam <b>{rs(MIN_WITHDRAW_PAISE)}</b> chahiye — abhi <b>{rs(need)}</b> aur points jodo 💪\n"
             "Dost bulao, Daily Bonus lo, tasks karo aur reward cards claim karo!",
             back,
         )
@@ -7565,7 +7562,7 @@ async def cb_wd_user_confirm(cb: CallbackQuery):
         )
         site_invalidate(w["uid"])
         await safe_edit(cb, f"✅ <b>Shukriya!</b> {rs(w['amount_p'])} mil gaye 🎉\nAise hi kamate raho 💪\n\n"
-                            "📸 Apna <b>payment proof card</b> banao aur WhatsApp Status par lagao — dost judenge to aur kamai!",
+                            "📸 Apna <b>payment proof card</b> banao aur WhatsApp Status par lagao — dost judenge to aur points!",
                         kb([btn("📸 " + sc("proof card banao"), web_app=f"{WEBSITE_URL.rstrip('/')}/?proof=1")],
                            [btn("⬅️ " + sc("back"), "menu")]))
         await notify_admin(f"✅ <b>User ne confirm kiya</b>: paise mil gaye\n\n{who}\n💰 {rs(w['amount_p'])}")
@@ -9735,13 +9732,14 @@ async def aa_user_find(by: dict, b: dict) -> dict:
         flt = {"name": {"$regex": re.escape(q[:30]), "$options": "i"}}
     rows = []
     async for u in users.find(flt, {"name": 1, "balance_p": 1, "spins": 1, "ref_count": 1, "banned": 1, "verified": 1,
-                                    "last_seen": 1, "earned_p": 1, "withdrawn_p": 1}).limit(10):
+                                    "last_seen": 1, "earned_p": 1, "withdrawn_p": 1, "avatar_v": 1}).limit(10):
         ls = u.get("last_seen")
         rows.append({"uid": int(u["_id"]), "name": u.get("name") or "User", "balance_p": int(u.get("balance_p") or 0),
                      "spins": int(u.get("spins") or 0), "refs": int(u.get("ref_count") or 0), "banned": bool(u.get("banned")),
                      "verified": bool(u.get("verified")), "earned_p": int(u.get("earned_p") or 0),
                      "withdrawn_p": int(u.get("withdrawn_p") or 0), "app": int(u["_id"]) >= APP_UID_BASE,
-                     "last_seen": ls.isoformat() if hasattr(ls, "isoformat") else ""})
+                     "last_seen": ls.isoformat() if hasattr(ls, "isoformat") else "",
+                     "av": (f"/av/{site_app._pid(u['_id'])}.jpg?v={int(u['avatar_v'])}" if u.get("avatar_v") else "")})
     return {"ok": True, "rows": rows}
 
 
@@ -9778,7 +9776,60 @@ async def aa_user_act(by: dict, b: dict) -> dict:
             return _aa_err("1 se 100 spin")
         await grant_spins(uid, n, f"adm:{uid}:{int(time.time())}", "admin")
         return {"ok": True, "msg": f"🎡 +{n} spin de diye"}
+    if act == "avatar_del":
+        r = await avatar_core(uid, "del", b"", by_admin=True)
+        return {"ok": True, "msg": "🖼 Photo hata di" if r.get("status") == "ok" else "Is user ki photo nahi hai"}
     return _aa_err("Galat action")
+
+
+# ======================================================================
+#  🖼 PROFILE PHOTO  (user apni photo lagata hai — AVATAR_PTS points lagte hain)
+# ======================================================================
+AVATAR_PTS = int(os.getenv("AVATAR_PTS", "500"))
+AVATAR_MAX_BYTES = 48 * 1024
+
+
+def _img_ok(data: bytes) -> bool:
+    """Sirf JPEG / PNG / WebP (app 256x256 JPEG bhejta hai)."""
+    return bool(data) and len(data) <= AVATAR_MAX_BYTES and (
+        data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"))
+
+
+async def avatar_core(uid: int, op: str, data: bytes = b"", by_admin: bool = False) -> dict:
+    """op=set: AVATAR_PTS kaat kar photo lagao · op=del: photo hatao (free, points wapas nahi)."""
+    col = site_ctx["db"].get("avatars")
+    if col is None:
+        return {"status": "error", "msg": "Thodi der baad try karo"}
+    pid = site_app._pid(uid)
+    if op == "del":
+        r = await col.delete_one({"_id": pid})
+        await users.update_one({"_id": uid}, {"$unset": {"avatar_v": ""}})
+        site_app.avatar_changed(uid, None)
+        site_invalidate(uid)
+        if by_admin and r.deleted_count:
+            spawn(deliver(uid, lambda cid: bot.send_message(
+                cid, "🖼 Aapki profile photo rules ke hisaab se hata di gayi. Nayi photo app me laga sakte ho.")))
+        return {"status": "ok" if r.deleted_count else "none"}
+    if op != "set":
+        return {"status": "error", "msg": "Galat kaam"}
+    if not _img_ok(data):
+        return {"status": "bad", "msg": "Photo sahi nahi hai — dobara chuno (JPG / PNG)"}
+    u = await users.find_one({"_id": uid}, {"banned": 1, "verified": 1})
+    if not u:
+        return {"status": "error", "msg": "Pehle login karo"}
+    if u.get("banned"):
+        return {"status": "banned", "msg": "Account restricted hai"}
+    v = int(time.time())
+    res = await wallet_apply(uid, -AVATAR_PTS, "avatar", ref=f"{uid}:{v}", note="Profile photo")
+    if not res.get("ok"):
+        if res.get("reason") == "low":
+            return {"status": "low", "need": AVATAR_PTS, "msg": f"Photo lagane ke liye {AVATAR_PTS:,} points chahiye"}
+        return {"status": "error", "msg": "Dobara try karo"}
+    await col.replace_one({"_id": pid}, {"_id": pid, "uid": uid, "img": bytes(data), "v": v, "at": now_utc()}, upsert=True)
+    await users.update_one({"_id": uid}, {"$set": {"avatar_v": v}})
+    site_app.avatar_changed(uid, v)
+    site_invalidate(uid)
+    return {"status": "ok", "av": site_app.avatar_url(uid), "balance_p": int(res.get("balance_p") or 0), "cost": AVATAR_PTS}
 
 
 async def aa_settings(by: dict, b: dict) -> dict:
@@ -10838,6 +10889,74 @@ async def aa_chgoal(by: dict, b: dict) -> dict:
 APP_ADMIN_API.update(chgoal=aa_chgoal)
 
 
+# ---- v22: bot admin ke baaki kaam bhi app / Mini App admin panel me (dono jagah same)
+async def aa_autopost(by: dict, b: dict) -> dict:
+    do = str(b.get("do") or "info")
+    if do in ("on", "off"):
+        await config.update_one({"_id": "autopost"}, {"$set": {"enabled": do == "on"}}, upsert=True)
+    elif do == "hours":
+        try:
+            h = float(b.get("hours"))
+            assert 1 <= h <= 72
+        except (TypeError, ValueError, AssertionError):
+            return _aa_err("Ghante 1 se 72 ke beech likho")
+        await config.update_one({"_id": "autopost"}, {"$set": {"hours": h}}, upsert=True)
+    out = ""
+    if do == "now":
+        out = await autopost_once(force=True)
+    c = await autopost_cfg()
+    la = c["last_at"]
+    return {"ok": True, "enabled": bool(c["enabled"]), "hours": c["hours"], "last_at": la.isoformat() if hasattr(la, "isoformat") else "",
+            "topics": len(AUTOPOST_TOPICS),
+            "msg": {"on": "✅ Auto post ON", "off": "⏸ Auto post OFF", "hours": "✅ Time save ho gaya",
+                    "now": ("✅ Channel par post ho gaya" if str(out).startswith("posted") else f"⚠️ Post nahi hua ({out})")}.get(do, "")}
+
+
+async def aa_funnel(by: dict, b: dict) -> dict:
+    t = re.sub(r"<[^>]+>", "", re.sub(r"<br\s*/?>", "\n", await funnel_text()))
+    return {"ok": True, "text": html.unescape(t).strip()}
+
+
+async def aa_junk(by: dict, b: dict) -> dict:
+    if b.get("go") is not True:
+        return {"ok": True, "n": await users.count_documents({"junk": True})}
+    ids = [d["_id"] async for d in users.find({"junk": True}, {"_id": 1})]
+    if ids:
+        await users.delete_many({"_id": {"$in": ids}})
+        await entries.delete_many({"_id": {"$in": ids}})
+        await states.delete_many({"_id": {"$in": ids}})
+        for i in ids:
+            invalidate_user(i)
+    return {"ok": True, "n": 0, "msg": f"✅ {len(ids)} junk users hata diye"}
+
+
+async def aa_user_wipe(by: dict, b: dict) -> dict:
+    try:
+        uid = int(b.get("uid"))
+    except (TypeError, ValueError):
+        return _aa_err("User ID galat")
+    if uid == ADMIN_ID or is_staff(uid):
+        return _aa_err("Admin ka data delete nahi hota")
+    res = await delete_user_data(uid, int(by.get("uid") or 0), block_welcome=True)
+    if not res.get("ok"):
+        return _aa_err({"nouser": "Ye ID nahi mili", "pending_wd": "Is user ka withdraw pending hai — pehle pay / reject karo"}
+                       .get(res.get("reason"), "Nahi hua"))
+    await safe_log(f"🗑 <b>User data deleted (app)</b> — <code>{uid}</code> by <code>{by.get('uid')}</code>")
+    return {"ok": True, "msg": "✅ User ka poora data delete ho gaya"}
+
+
+async def aa_updmsg(by: dict, b: dict) -> dict:
+    """Bot wala 'Update Message Bhejo': preview admin ke Telegram par, wahan audience chuno."""
+    try:
+        await start_update_broadcast(ADMIN_ID)
+    except TelegramAPIError:
+        return _aa_err("Telegram par preview nahi gaya — bot me /start karke dobara try karo")
+    return {"ok": True, "msg": "✅ Preview aapke Telegram (bot) me bheja — wahan audience chuno"}
+
+
+APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg)
+
+
 
 # ======================================================================
 #  MAIN
@@ -10861,13 +10980,15 @@ async def main() -> None:
     site_ctx["hooks"]["credit"] = site_credit
     site_ctx["hooks"]["offer_postback"] = offer_postback
     site_ctx["hooks"]["postback_key"] = postback_key
-    site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core)
+    site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core,
+                               avatar=avatar_core)
     site_ctx["chgoal"] = CHGOAL
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
     site_ctx["public"].update(
         wd_min_refs=WD_MIN_ACTIVE_REFS, lock_hours=LOCK_HOURS, max_wrong=MAX_WRONG_ATTEMPTS,
         shop_spins=SHOP_SPINS_PER_TICKET, shop_max=SHOP_MAX_PER_DAY, weekly_days=WEEKLY_DAYS, weekly_spins=WEEKLY_SPINS,
+        avatar_pts=AVATAR_PTS,
     )
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome
