@@ -194,6 +194,74 @@ def _id_set(text: str) -> set:
     return out
 
 
+# ---- 📺 Ads (Monetag) — Admin Panel → Settings ya /ads se badlo (Koyeb env ki zarurat nahi)
+DEFAULT_DIRECT_LINK = "https://uplcm.com/4/12394688"
+ADS_CFG = {
+    "direct": [],                                    # Direct Links (ek se zyada = baari baari / random)
+    "inapp": os.getenv("INAPP_AD", "on"),            # In-App Interstitial: on / off
+    "banner": os.getenv("INPAGE_AD", "off"),         # Banner (In-Page Push / Vignette): off / tg / all
+    "banner_src": "https://nap5k.com/tag.min.js",
+    "banner_zone": "12396616",
+}
+
+
+def ads_public() -> dict:
+    return {"direct": list(ADS_CFG["direct"]) or [DEFAULT_DIRECT_LINK], "inapp": ADS_CFG["inapp"], "banner": ADS_CFG["banner"],
+            "banner_src": ADS_CFG["banner_src"], "banner_zone": ADS_CFG["banner_zone"]}
+
+
+def parse_direct_links(text) -> tuple:
+    """Har line me ek link. (links, galat_lines)"""
+    raw = text if isinstance(text, list) else re.split(r"[\s,]+", str(text or ""))
+    good, bad = [], []
+    for x in raw:
+        x = str(x).strip()
+        if not x or x in good:
+            continue
+        if re.match(r"^https://[\w.-]+\.[a-z]{2,}(/\S{0,300})?$", x, re.I):
+            good.append(x)
+        else:
+            bad.append(x[:60])
+    return good[:10], bad
+
+
+def parse_ad_tag(text: str):
+    """Monetag ka banner code (In-Page Push / Vignette) paste karo -> (src, zone). Sirf zone number bhi chalega."""
+    t = str(text or "").strip()
+    if re.fullmatch(r"\d{5,10}", t):
+        return ADS_CFG["banner_src"], t
+    m = re.search(r'src=["\'](https://[\w.-]+\.[a-z]{2,}/[\w./-]{1,80})["\']', t, re.I)
+    z = re.search(r'data-zone=["\']?(\d{5,10})', t)
+    if m and z:
+        return m.group(1), z.group(1)
+    v = re.search(r"s\.src\s*=\s*'https://'\s*\+\s*d\s*\+\s*'(/\d{1,4}/)'\s*\+\s*z.*?\}\)\(\s*'([\w.-]+\.[a-z]{2,})'\s*,\s*(\d{5,10})", t, re.S | re.I)
+    if v:
+        return f"https://{v.group(2)}{v.group(1)}{v.group(3)}", v.group(3)
+    return None
+
+
+async def ads_save() -> None:
+    await config.replace_one({"_id": "ads"}, {"_id": "ads", **ADS_CFG}, upsert=True)
+    site_ctx["ads_cfg"] = ads_public()
+    live_state["v"] += 1
+
+
+def ads_status_text() -> str:
+    b = {"off": "⛔ Band", "tg": "📱 Sirf Mini App", "all": "✅ App + Mini App"}.get(ADS_CFG["banner"], ADS_CFG["banner"])
+    links = ads_public()["direct"]
+    return ("📺 <b>Ads (Monetag)</b>\n\n"
+            "🎁 <b>Reward ad</b> (Ad dekh kar +1 Spin) — hamesha chalu (zone 12395325)\n"
+            f"⏱ <b>In-App ad</b> (apne aap ~2 min me): <b>{'✅ ON' if ADS_CFG['inapp'] != 'off' else '⛔ OFF'}</b>\n"
+            f"🖼 <b>Banner</b>: <b>{b}</b> · zone {esc(ADS_CFG['banner_zone'])}\n"
+            f"🔗 <b>Direct Links</b> ({len(links)}) — reward ad na chale to + 'Sponsored' link:\n"
+            + "\n".join(f"  {i + 1}. <code>{esc(x)}</code>" for i, x in enumerate(links)) + "\n\n"
+            "<b>Badlo:</b>\n<code>/ads inapp on</code> · <code>/ads inapp off</code>\n"
+            "<code>/ads banner off</code> · <code>/ads banner tg</code> · <code>/ads banner all</code>\n"
+            "<code>/ads links</code> — phir saare Direct Links bhejo (har line me ek)\n"
+            "<code>/ads tag</code> — phir Monetag ka banner code paste karo\n\n"
+            "📋 Surveys: PubScale approve hone par judenge.")
+
+
 STAFF = {ADMIN_ID} | _id_set(os.getenv("ADMINS", ""))                               # sab admin (withdraw / wallet kaam)
 INVITE_MAX_AGE_HOURS = float(os.getenv("INVITE_MAX_AGE_HOURS", "48"))                # invite code sirf itne ghante tak naye user
 INVITE_MAX_WRONG = int(os.getenv("INVITE_MAX_WRONG", "5"))                           # ek din me max galat invite code
@@ -815,6 +883,11 @@ async def init_db() -> None:
     TG_ENTRY["on"] = bool((_te or {}).get("on", True))
     _dl = await config.find_one({"_id": "dlink"})
     LINKS["download"] = (_dl or {}).get("url") or ""
+    _ads = await config.find_one({"_id": "ads"}) or {}
+    for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone"):
+        if _ads.get(_k) not in (None, ""):
+            ADS_CFG[_k] = _ads[_k]
+    site_ctx["ads_cfg"] = ads_public()
     _tl = await config.find_one({"_id": "tut_links"}) or {}
     for _k in ("entry_video", "drop_video", "bot_video", "welcome_image"):
         if _k in _tl:
@@ -2110,6 +2183,7 @@ OWNER_COMMANDS = [
     ("unban", "👑 Unban: /unban ID"),
     ("deleteuser", "👑 User data delete: /deleteuser ID"),
     ("boost", "👑 Bonus Points Hour: /boost 2 3 ya /boost off"),
+    ("ads", "👑 Ads (Monetag): /ads"),
     ("autopost", "👑 Channel auto-post on/off"),
     ("updatemsg", "👑 Update message sabko bhejo"),
     ("funnel", "👑 Funnel report"),
@@ -3889,6 +3963,27 @@ async def handle_admin_state(m: Message, st: dict) -> None:
     if name.startswith(("admin_ad_", "admin_spin_")):
         await handle_admin_v5(m, st)
         return
+    if name in ("admin_monetag_links", "admin_monetag_tag"):
+        txt = (m.text or "").strip()
+        if name == "admin_monetag_links":
+            if txt.lower() == "reset":
+                links, bad = [], []
+            else:
+                links, bad = parse_direct_links(txt)
+                if bad or not links:
+                    await m.answer("❌ Ye link sahi nahi: " + esc(", ".join(bad[:3]) or "—") + "\nHar line me ek <code>https://</code> link bhejo.")
+                    return
+            ADS_CFG["direct"] = links
+        else:
+            pt = parse_ad_tag(txt)
+            if not pt:
+                await m.answer("❌ Code samajh nahi aaya — Monetag se poora banner code copy karke paste karo (ya sirf zone number).")
+                return
+            ADS_CFG["banner_src"], ADS_CFG["banner_zone"] = pt
+        await clear_state(ADMIN_ID)
+        await ads_save()
+        await m.answer("✅ Save ho gaya\n\n" + ads_status_text(), disable_web_page_preview=True)
+        return
 
     # ---- Add Giveaway: step 1 (code)
     if name == "admin_add_code":
@@ -5132,6 +5227,32 @@ async def bc_sched_loop() -> None:
                 spawn(run_admin_broadcast(x["chat_id"], x["message_id"], x.get("btn_text"), x.get("btn_url"), x.get("seg")))
         except Exception:
             logger.exception("bc_sched_loop")
+
+
+@router.message(Command("ads"))
+async def cmd_ads(m: Message, command: CommandObject):
+    """📺 Monetag ads — Telegram se bhi wahi jo app ke Admin Panel → Settings me hai."""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").lower().split()
+    if len(a) == 2 and a[0] == "inapp" and a[1] in ("on", "off"):
+        ADS_CFG["inapp"] = a[1]; await ads_save()
+    elif len(a) == 2 and a[0] == "banner" and a[1] in ("off", "tg", "all"):
+        ADS_CFG["banner"] = a[1]; await ads_save()
+    elif a[:1] == ["links"]:
+        await set_state(ADMIN_ID, "admin_monetag_links", {}, ttl_min=30)
+        await m.answer("🔗 Saare <b>Direct Links</b> ek message me bhejo — har line me ek (max 10).\n"
+                       "Purane hat jayenge. Sirf default rakhna ho to <code>reset</code> bhejo.", reply_markup=admin_cancel_kb())
+        return
+    elif a[:1] == ["tag"]:
+        await set_state(ADMIN_ID, "admin_monetag_tag", {}, ttl_min=30)
+        await m.answer("🖼 Monetag ka <b>banner code</b> (In-Page Push / Vignette) poora paste karo — ya sirf zone number.",
+                       reply_markup=admin_cancel_kb())
+        return
+    elif a:
+        await m.answer("❓ Samjha nahi. Sirf <code>/ads</code> bhejo — saare options dikh jayenge.")
+        return
+    await m.answer(ads_status_text(), disable_web_page_preview=True)
 
 
 @router.message(Command("boost"))
@@ -9228,8 +9349,24 @@ async def aa_settings(by: dict, b: dict) -> dict:
             LINKS[k] = v
         await config.replace_one({"_id": "tut_links"}, doc, upsert=True)
         live_state["v"] += 1
+    elif b.get("set") == "ads":
+        links, bad = parse_direct_links(b.get("direct") or "")
+        if bad:
+            return _aa_err("Ye link sahi nahi (https:// se shuru ho): " + ", ".join(bad[:3]))
+        if b.get("inapp") in ("on", "off"):
+            ADS_CFG["inapp"] = b["inapp"]
+        if b.get("banner") in ("off", "tg", "all"):
+            ADS_CFG["banner"] = b["banner"]
+        tag = str(b.get("tag") or "").strip()
+        if tag:
+            pt = parse_ad_tag(tag)
+            if not pt:
+                return _aa_err("Banner code samajh nahi aaya — Monetag se poora code copy karke paste karo (ya sirf zone number)")
+            ADS_CFG["banner_src"], ADS_CFG["banner_zone"] = pt
+        ADS_CFG["direct"] = links
+        await ads_save()
     bi = boost_info() if BOOST.get("until") else None
-    return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "",
+    return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "", "ads": dict(ADS_CFG, default_direct=DEFAULT_DIRECT_LINK),
             "spin_on": bool(SPIN_CFG.get("on")), "boost": ({"mult": bi["mult"], "until": bi["until"]} if bi else None),
             "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image")},
             "inactive_days": INACTIVE_DAYS, "media_chat": MEDIA_CHAT_ID or video_chat()}

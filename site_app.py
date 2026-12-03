@@ -156,7 +156,7 @@ def fmt_when(dt) -> str:
     return dt.astimezone(IST).strftime("%d %b, %I:%M %p") + " IST"
 
 
-def verify_init_data(init_data: str, bot_token: str, max_age: int = 86400):
+def verify_init_data(init_data: str, bot_token: str, max_age: int = 7 * 86400):   # Mini App minimize karke din bhar khula rahe to bhi chale
     """Telegram Mini App initData verify karta hai. Valid ho to user dict, warna None."""
     if not init_data or len(init_data) > 4096:
         return None
@@ -762,6 +762,14 @@ async def ref_pending(db: dict, uid: int, reward_p: int) -> tuple:
     return n, n * int(reward_p)
 
 
+def _int(v, d: int = 0) -> int:
+    """None / galat value par crash nahi — default."""
+    try:
+        return int(v if v is not None else d)
+    except (TypeError, ValueError):
+        return d
+
+
 async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> dict:
     users, entries, drop_claims, rewards = db["users"], db["entries"], db["drop_claims"], db["rewards"]
     ref_link = f"https://t.me/{ctx['public']['bot_username']}?start=ref_{uid}"
@@ -779,8 +787,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         except Exception:
             logger.exception("welcome spin")
 
-    refs = int(u.get("ref_count", 0))
-    best = int(u.get("best_streak", 0))
+    refs = _int(u.get("ref_count"), 0)
+    best = _int(u.get("best_streak"), 0)
     today = datetime.now(IST).date().isoformat()
     wk = week_key()
     week_refs = int((u.get("wkc") or {}).get(wk, 0))
@@ -835,23 +843,23 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "verified": bool(u.get("verified")),
         "banned": bool(u.get("banned")),
         "entered": entry is not None,
-        "tickets": int(entry.get("tickets", 1)) if entry else int(u.get("bonus_tickets", 0)),
+        "tickets": _int(entry.get("tickets"), 1) if entry else _int(u.get("bonus_tickets"), 0),
         "refs": refs,
-        "ref_cycle": int(u.get("ref_cycle", 1)),
-        "ref_cycle_count": int(u.get("ref_cycle_count", 0)),
+        "ref_cycle": _int(u.get("ref_cycle"), 1),
+        "ref_cycle_count": _int(u.get("ref_cycle_count"), 0),
         "rank_refs": None,
         "week_refs": week_refs,
         "rank_week": (rank_week + 1) if week_refs > 0 else None,
-        "balance_p": int(u.get("balance_p", 0)),
-        "earned_p": int(u.get("earned_p", 0)),
-        "withdrawn_p": int(u.get("withdrawn_p", 0)),
+        "balance_p": _int(u.get("balance_p"), 0),
+        "earned_p": _int(u.get("earned_p"), 0),
+        "withdrawn_p": _int(u.get("withdrawn_p"), 0),
         "invite_code": str(uid),
         "uid": uid,
         "has_referrer": bool(u.get("ref_by")),
         "withdrawals": wds,
         "rank_streak": None,
         "streak": eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)),
-        "streak_cycle": int(u.get("streak_cycle", 1)),
+        "streak_cycle": _int(u.get("streak_cycle"), 1),
         "best_streak": best,
         "claimed_today": u.get("last_claim") == today,
         "streak_remind": u.get("streak_remind") is not False,
@@ -859,15 +867,15 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "my_claims": my_claims,
         "my_drop": my_drop,
         "rewards": rw,
-        "spins": int(u.get("spins", 0)),
-        "spin_n": int(u.get("spin_n", 0)),
-        "spin_won_p": int(u.get("spin_won_p", 0)),
+        "spins": _int(u.get("spins"), 0),
+        "spin_n": _int(u.get("spin_n"), 0),
+        "spin_won_p": _int(u.get("spin_won_p"), 0),
         "ads_done": [d.get("ad") for d in (ad_rows or [])],
         "today": today,
         "lv_done": list(u.get("lv_done") or []),
         "lv_base": int(u.get("lv_base") or 0),
         "lv_cyc": int(u.get("lv_cyc") or 1),
-        "freezes": int(u.get("freezes", 0)),
+        "freezes": _int(u.get("freezes"), 0),
         "wk": ({"n": int((u.get("wk") or {}).get("n", 0)), "c": bool((u.get("wk") or {}).get("c"))}
                if (u.get("wk") or {}).get("k") == week_key() else {"n": 0, "c": False}),
         "shop_n": int((u.get("shop") or {}).get("n", 0)) if (u.get("shop") or {}).get("d") == today else 0,
@@ -991,6 +999,8 @@ def create_app(ctx: dict) -> web.Application:
             tg_user = verify_token(app_secret, str(body.get("token")))
         if not tg_user:
             tg_user = verify_init_data(str(body.get("initData", "")), ctx["bot_token"])
+        if tg_user and tg_user.get("role", "user") not in allow_roles and body.get("initData"):
+            tg_user = verify_init_data(str(body.get("initData", "")), ctx["bot_token"])   # Mini App me purana admin token pada ho -> Telegram se khulo
         if not tg_user:
             return None, None, None, jerr("unauthorized", 401)
         if tg_user.get("role", "user") not in allow_roles:
@@ -1087,9 +1097,10 @@ def create_app(ctx: dict) -> web.Application:
                 shared, me = await compute(uid, tg_user)
                 me["is_admin"] = await is_admin(uid)
                 me["app_user"] = uid >= APP_UID_BASE
-        except Exception:
+        except Exception as e:
             logger.exception("api_app failed")
-            return jerr("server error", 500)
+            return web.json_response({"ok": False, "error": "server error", "code": type(e).__name__[:40]}, status=500,
+                                     headers={"Cache-Control": "no-store"})
         finally:
             app["waiting"] -= 1
         payload = personalize(shared, uid)
@@ -1129,6 +1140,7 @@ def create_app(ctx: dict) -> web.Application:
             mis_cfg=ctx.get("mis_cfg") or {},
             levels=ctx.get("levels") or [],
             chgoal=dict(ctx.get("chgoal") or {}),
+            ads_cfg=dict(ctx.get("ads_cfg") or {}),
         )
         if comeback and isinstance(me, dict):
             me["comeback_spins"] = comeback      # 'wapas aao' bonus abhi mila (app ek hi baar dikhata hai)

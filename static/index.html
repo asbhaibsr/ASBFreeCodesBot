@@ -30,7 +30,7 @@
 html{-webkit-text-size-adjust:100%}
 body{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;overflow-x:hidden;user-select:none;-webkit-user-select:none}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
-  background:linear-gradient(rgba(11,15,31,.6),rgba(11,15,31,.86)),url(/brand/bg.webp) center top/cover no-repeat,#0b0f1f}
+  background:linear-gradient(rgba(11,15,31,.6),rgba(11,15,31,.86)),url(/brand/bg.webp?v=21) center top/cover no-repeat,#0b0f1f}
 button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
 input{font-family:inherit}
 [hidden]{display:none!important}
@@ -417,6 +417,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 .gw-note p{margin:0;white-space:pre-wrap;font-size:.9rem;line-height:1.45}
 .risky-hint{margin:6px 0 10px;padding:9px 12px;border-radius:12px;font-size:.78rem;line-height:1.45;background:rgba(255,170,60,.10);border:1px solid rgba(255,170,60,.35)}
 .risky-warn{margin:8px 0;padding:9px 12px;border-radius:12px;font-size:.8rem;font-weight:700;color:#ffd7d7;background:rgba(255,77,79,.16);border:1px solid rgba(255,77,79,.5)}
+.loaderr{text-align:center;padding:22px 16px}.loaderr .le-ic{font-size:2.6rem;line-height:1;margin-bottom:6px}.loaderr p{margin:6px 0}
 .gw-disc{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.3)}.gw-disc p{margin:0 0 3px;font-size:.74rem;color:var(--mut,#98a0cf);line-height:1.4}.gw-disc .lnk{margin-top:4px}
 .seg button{white-space:nowrap;font-size:.76rem}
 .stat b{font-size:1.2rem}
@@ -424,7 +425,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 /* ===== v8: boot loader, top ad, wheel pts, codes ===== */
 #boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   background:radial-gradient(120% 80% at 50% 30%,#2a1670 0%,#0b0f1f 70%) center/cover,#0b0f1f;transition:opacity .35s}
-#boot.splash{background:#0b0f1f url(/brand/splash.webp) center/cover no-repeat}
+#boot.splash{background:#0b0f1f url(/brand/splash.webp?v=21) center/cover no-repeat}
 #boot.hide{opacity:0;pointer-events:none}
 #boot img{width:min(62vw,260px);filter:drop-shadow(0 8px 26px rgba(124,92,255,.5));animation:bpop 1.6s ease-in-out infinite}
 @keyframes bpop{50%{transform:scale(1.04)}}
@@ -577,8 +578,8 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 </style>
 </head>
 <body>
-<div id="boot"><img src="/brand/logo.webp" alt="ASB Rewards"><div class="ring"></div><small>Aapka reward wallet khul raha hai…</small></div>
-<script>(function(){var i=new Image();i.onload=function(){var b=document.getElementById("boot");if(b){b.classList.add("splash");var l=b.querySelector("img");if(l)l.style.display="none";}};i.src="/brand/splash.webp";})();</script>
+<div id="boot"><img src="/brand/logo.webp?v=21" alt="ASB Rewards"><div class="ring"></div><small>Aapka reward wallet khul raha hai…</small></div>
+<script>(function(){var i=new Image();i.onload=function(){var b=document.getElementById("boot");if(b){b.classList.add("splash");var l=b.querySelector("img");if(l)l.style.display="none";}};i.src="/brand/splash.webp?v=21";})();</script>
 
 <div id="gate" class="gate" hidden>
   <div class="card">
@@ -591,11 +592,11 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 
 <div id="auth" hidden>
   <div class="au-top">
-    <img class="alogo2" src="/brand/logo.webp" alt="ASB Rewards">
+    <img class="alogo2" src="/brand/logo.webp?v=21" alt="ASB Rewards">
     <button type="button" class="au-help" id="auHelp">Madad</button>
   </div>
   <section class="au-hero" id="auHero" aria-roledescription="slideshow" aria-label="ASB Rewards me kya milta hai">
-    <div class="au-vp" id="auVp"><div class="au-track" id="auTrack"><figure class="au-slide"><img src="/brand/login_banner.webp" alt="" draggable="false" fetchpriority="high"><figcaption><h2>Roz ek free spin</h2><p>Har din spin ghumao aur points jodo.</p></figcaption></figure><figure class="au-slide"><img src="/brand/earn_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Chhote kaam, extra points</h2><p>Ad dekho, task karo, dost bulao.</p></figcaption></figure><figure class="au-slide"><img src="/brand/video_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Apni gameplay video bhejo</h2><p>Approve hone par points milte hain.</p></figcaption></figure><figure class="au-slide"><img src="/brand/withdraw_banner.webp" alt="" draggable="false" loading="lazy"><figcaption><h2>Points redeem karo</h2><p>100 points = ₹1. UPI ya Google Play Redeem Code me redeem karo.</p></figcaption></figure></div></div>
+    <div class="au-vp" id="auVp"><div class="au-track" id="auTrack"><figure class="au-slide"><img src="/brand/login_banner.webp?v=21" alt="" draggable="false" fetchpriority="high"><figcaption><h2>Roz ek free spin</h2><p>Har din spin ghumao aur points jodo.</p></figcaption></figure><figure class="au-slide"><img src="/brand/earn_banner.webp?v=21" alt="" draggable="false" loading="lazy"><figcaption><h2>Chhote kaam, extra points</h2><p>Ad dekho, task karo, dost bulao.</p></figcaption></figure><figure class="au-slide"><img src="/brand/video_banner.webp?v=21" alt="" draggable="false" loading="lazy"><figcaption><h2>Apni gameplay video bhejo</h2><p>Approve hone par points milte hain.</p></figcaption></figure><figure class="au-slide"><img src="/brand/withdraw_banner.webp?v=21" alt="" draggable="false" loading="lazy"><figcaption><h2>Points redeem karo</h2><p>100 points = ₹1. UPI ya Google Play Redeem Code me redeem karo.</p></figcaption></figure></div></div>
     <div class="au-ctl">
       <div class="au-prog" id="auProg"></div>
       <button type="button" class="au-arrow" id="auPrev" aria-label="Pichhli slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6 8.5 12l6 6"/></svg></button>
@@ -697,7 +698,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 window.APP_CONFIG = /*__CONFIG__*/{};
 (function(){
 "use strict";
-var IC_V="5";
+var IC_V="6";
 function bootDone(){ var b=document.getElementById("boot"); if(!b||b.classList.contains("hide")) return; b.classList.add("hide"); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); },450); }
 setTimeout(bootDone,9000);
 var cfg = window.APP_CONFIG || {};
@@ -799,7 +800,7 @@ var EN2={"Entry":"Entry","Kamai":"Earn","▶️ Entry kaise karein? Video dekho"
 "3️⃣ 🔍 Channel me chhupa code dhundo":"3️⃣ Find the hidden code 🔍","4️⃣ 🔑 Bot me code bhejo — entry pakki ✅":"4️⃣ Send the code in the bot — entry done ✅",
 "▶️ Video dekho: entry kaise karein":"▶️ Watch video: how to enter","👥 Entry list dekho":"👥 See entry list","⬅️ Wapas":"⬅️ Back",
 "✅ Entry confirm! Extra entries ke liye dost bulao aur daily bonus lo.":"✅ Entry confirmed! Invite friends and claim daily bonus for extra entries.",
-"🎁 Points":"🎁 Points","Bonus Points Hour":"Bonus Points Hour","Tasks ke points aur 4-kaam bonus ":"Task points and 4-task bonus ","❌ Copyright wala gaana nahi — sirf copyright-free music":"❌ No copyrighted songs — copyright-free music only","Friend Invite Bonus":"Friend Invite Bonus","Invite ke rules":"Invite rules","Dost naya aur asli insaan ho — pehle se account na ho.":"Your friend must be a real, new person without an account.","kare, tab bonus pakka hota hai.":"— then the bonus is confirmed.","Apne hi phone / doosre account se khud ko invite karna = bonus cancel aur wapas.":"Inviting yourself from your own phone or another account = bonus cancelled and taken back.","Points sirf asli dost par milte hain — koi guarantee ya fixed kamai nahi.":"Points are only for real friends — there is no guaranteed or fixed income.","📜 Poore rules padho":"📜 Read full rules","Chhote kaam karo, points pao":"Do small tasks, get points","ℹ️ Points sirf tab milte hain jab kaam sach me poora ho. Play Store review / rating wale task hum nahi dete.":"ℹ️ Points are given only when a task is really done. We never ask for Play Store reviews or ratings.","Ad dekh kar +1 Spin lo":"Watch an ad, get +1 Spin","1 Ad dekh kar = +1 Spin":"1 ad watched = +1 Spin","✅ Entry free · winner random · prize: Google Play Redeem Code (stock rehne tak)":"✅ Free entry · random winners · prize: Google Play Redeem Code (while stock lasts)","Google, Instagram/Meta ya Telegram is giveaway ke sponsor nahi hain.":"This giveaway is not sponsored by Google, Instagram/Meta or Telegram.","📜 Giveaway Rules padho":"📜 Read giveaway rules","Points redeem karne ke liye App lo":"Get the app to redeem points","Points collect karne ke tarike":"Ways to collect points","💼 Mera Wallet":"💼 My Wallet","Balance":"Balance","Kamaya":"Earned","Nikala":"Withdrawn","💳 Mere Points":"💳 My Points","💸 Withdraw":"💸 Withdraw",
+"🎁 Points":"🎁 Points","Telegram session purana ho gaya":"Telegram session expired","Data load nahi hua":"Could not load data","Mini App band karo aur bot me 📱 App button se dobara kholo.":"Close the Mini App and open it again from the bot's 📱 App button.","Server abhi jaag raha hai — kuch second me apne aap dobara try hoga.":"The server is waking up — it will retry by itself in a few seconds.","Dobara try karo":"Try again","Band karo":"Close","Na khule to is screen ka photo admin ko bhejo":"If it still does not open, send a screenshot of this screen to the admin","Bonus Points Hour":"Bonus Points Hour","Tasks ke points aur 4-kaam bonus ":"Task points and 4-task bonus ","❌ Copyright wala gaana nahi — sirf copyright-free music":"❌ No copyrighted songs — copyright-free music only","Friend Invite Bonus":"Friend Invite Bonus","Invite ke rules":"Invite rules","Dost naya aur asli insaan ho — pehle se account na ho.":"Your friend must be a real, new person without an account.","kare, tab bonus pakka hota hai.":"— then the bonus is confirmed.","Apne hi phone / doosre account se khud ko invite karna = bonus cancel aur wapas.":"Inviting yourself from your own phone or another account = bonus cancelled and taken back.","Points sirf asli dost par milte hain — koi guarantee ya fixed kamai nahi.":"Points are only for real friends — there is no guaranteed or fixed income.","📜 Poore rules padho":"📜 Read full rules","Chhote kaam karo, points pao":"Do small tasks, get points","ℹ️ Points sirf tab milte hain jab kaam sach me poora ho. Play Store review / rating wale task hum nahi dete.":"ℹ️ Points are given only when a task is really done. We never ask for Play Store reviews or ratings.","Ad dekh kar +1 Spin lo":"Watch an ad, get +1 Spin","1 Ad dekh kar = +1 Spin":"1 ad watched = +1 Spin","✅ Entry free · winner random · prize: Google Play Redeem Code (stock rehne tak)":"✅ Free entry · random winners · prize: Google Play Redeem Code (while stock lasts)","Google, Instagram/Meta ya Telegram is giveaway ke sponsor nahi hain.":"This giveaway is not sponsored by Google, Instagram/Meta or Telegram.","📜 Giveaway Rules padho":"📜 Read giveaway rules","Points redeem karne ke liye App lo":"Get the app to redeem points","Points collect karne ke tarike":"Ways to collect points","💼 Mera Wallet":"💼 My Wallet","Balance":"Balance","Kamaya":"Earned","Nikala":"Withdrawn","💳 Mere Points":"💳 My Points","💸 Withdraw":"💸 Withdraw",
 "Abhi koi entry nahi":"No entries yet","Kamai ka record":"Earnings history","⏳ Pending":"⏳ Pending","dost":"friends","din baad pakka":"days to confirm",
 "🕒 Withdraw aam taur par":"🕒 Withdraw usually takes","✅ Ab tak payments:":"✅ Paid so far:","📢 Proof dekho (channel)":"📢 See proof (channel)",
 "👥 Dost bulao, kamao":"👥 Invite & earn","Har pakke dost par":"For every confirmed friend","dost itne din channel me rahe tab pakka":"friend must stay in the channel this many days",
@@ -899,17 +900,37 @@ function load(){
   return api("/api/app").then(function(d){
     S.loading=false;
     if(!d||!d.ok){
-      bootDone();
-      if(d&&d.error==="unauthorized"){ if(SESSION) logout(); else toast(t("Session expire — app dobara kholein")); }
-      else if(d&&d.error==="busy") toast(t("Server busy hai, thodi der me try karein"));
-      return;
+      bootDone(); S.loadErr=(d&&(d.error+(d.code?" · "+d.code:"")))||"no response";
+      if(d&&d.error==="unauthorized"&&inTG&&SESSION&&!S.data){ SESSION=null; try{ localStorage.removeItem("asb_session"); }catch(e){} setTimeout(load,300); return; }   /* Mini App me purana login token pada tha */
+      if(d&&d.error==="unauthorized"&&!inTG){ if(SESSION) logout(); else toast(t("Session expire — app dobara kholein")); return; }
+      if(d&&d.error==="busy") toast(t("Server busy hai, thodi der me try karein"));
+      loadFail(d&&d.error); return;
     }
+    S.loadErr=null; S.loadTry=0; var le=$("#loadErr"); if(le) le.remove();
     S.data=d; S.offset=d.server_ms-Date.now(); S.v=d.v; saveSnap(d);
     if(d.daily_spin){ setTimeout(function(){ notify("success"); toast("🎁 "+t("Aaj ki FREE spin aapke account me aa gayi!")+" 🎡 +"+d.daily_spin); },900); }
     var ae=document.activeElement;
     if(ae&&ae.classList&&ae.classList.contains("ad-inp")){ S.pendingRender=true; return; }   // typing ke beech redraw nahi
     render();
-  }).catch(function(){S.loading=false; bootDone(); if(!S.data) toast(t("Internet slow hai — dobara koshish ho rahi hai…"));});
+  }).catch(function(){S.loading=false; bootDone(); S.loadErr="network"; if(!S.data) toast(t("Internet slow hai — dobara koshish ho rahi hai…")); loadFail("network");});
+}
+/* v21: data na aaye to khaali skeleton par atke mat raho — wajah batao, khud dobara try karo */
+function loadFail(err){
+  if(S.data) return;
+  if(typeof NET!=="undefined"&&NET.kind) return;     /* 📵/😴 patti pehle se dikh rahi hai — wahi khud dobara jodti hai */
+  S.loadTry=(S.loadTry||0)+1;
+  var host=$("#t-"+(S.tab||"home"))||$("#t-home"); if(!host) return;
+  var auth=err==="unauthorized", box=el("div","card loaderr"); box.id="loadErr";
+  box.appendChild(el("div","le-ic",auth?"🔑":"😴"));
+  box.appendChild(el("h3",null,auth?t("Telegram session purana ho gaya"):t("Data load nahi hua")));
+  box.appendChild(el("p",null,auth?t("Mini App band karo aur bot me 📱 App button se dobara kholo."):t("Server abhi jaag raha hai — kuch second me apne aap dobara try hoga.")));
+  var r=el("div","row2 mt");
+  r.appendChild(B("🔄 "+t("Dobara try karo"),"gold",function(){ S.loadTry=0; load(); }));
+  if(inTG&&tg.close) r.appendChild(B("✖ "+t("Band karo"),"",function(){ try{ tg.close(); }catch(e){} }));
+  box.appendChild(r);
+  box.appendChild(el("p","mut small mt",t("Na khule to is screen ka photo admin ko bhejo")+" · "+(S.loadErr||err||"?")));
+  host.textContent=""; host.appendChild(box);
+  if(!auth&&S.loadTry<12) setTimeout(function(){ if(!S.data&&!S.loading) load(); },Math.min(15000,1500*S.loadTry));
 }
 function dropKey(d){var c=d&&d.drops.current;return c?c.no+":"+c.status:"none";}
 function pollState(){
@@ -1396,7 +1417,7 @@ function shareImage(me,btn){
       var a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download="asb-rewards.png"; document.body.appendChild(a); a.click(); a.remove(); toast(t("✅ Image save ho gayi — WhatsApp Status me lagao"));
     },"image/png");
   }
-  var im=new Image(); im.onload=function(){ var h=W*im.height/im.width; x.drawImage(im,0,120,W,h); finish(); }; im.onerror=finish; im.src="/brand/login_banner.webp";
+  var im=new Image(); im.onload=function(){ var h=W*im.height/im.width; x.drawImage(im,0,120,W,h); finish(); }; im.onerror=finish; im.src="/brand/login_banner.webp?v=21";
 }
 function refLink(me){
   if(inTG) return me.ref_link||("https://t.me/"+cfg.bot_username+"?start=ref_"+me.invite_code);
@@ -2625,8 +2646,32 @@ function admSettings(){
     var inf=card(); inf.appendChild(el("h3",null,"ℹ️ Baaki rules"));
     inf.appendChild(el("p","mut small","⏳ "+x.inactive_days+" din app/bot na kholne par points + spin expire (3 din pehle message jata hai). Badalna ho to Koyeb me INACTIVE_DAYS."));
     inf.appendChild(el("p","mut small","🗂 Media log channel ID: "+x.media_chat+" (Koyeb me MEDIA_CHAT_ID)")); bd.appendChild(inf);
+    bd.appendChild(adsCard(x.ads||{}));
     bd.appendChild(tgEntryCard());
   });
+}
+function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
+  var c=card(); c.appendChild(el("h3",null,"📺 Ads (Monetag)"));
+  [["🎁 Reward ad","“Ad dekh kar +1 Spin lo” button — hamesha chalu (zone 12395325)."],
+   ["⏱ In-App ad","App / Mini App khule rehne par apne aap (~2 min me, ek baar me max 2)."],
+   ["🖼 Banner","In-Page Push / Vignette — chhota ad jo screen par aata hai. Play Store ke time 'Sirf Mini App' rakhna."],
+   ["🔗 Direct Links","Reward ad load na ho to + 'Sponsored' / 'Offer dekho' par. Kai link = baari baari."]].forEach(function(r){
+    var p=el("p","small"); p.appendChild(el("b",null,r[0]+": ")); p.appendChild(document.createTextNode(r[1])); p.style.margin="4px 0"; c.appendChild(p); });
+  var st={inapp:a.inapp==="off"?"off":"on", banner:a.banner||"off"};
+  function seg(label,key,opts){ c.appendChild(el("p","mut small mt",label)); var g=el("div","seg");
+    opts.forEach(function(o){ var b=el("button",st[key]===o[0]?"on":"",o[1]); b.type="button"; b.addEventListener("click",function(){ st[key]=o[0]; Array.prototype.forEach.call(g.children,function(x){ x.classList.remove("on"); }); b.classList.add("on"); }); g.appendChild(b); });
+    c.appendChild(g); }
+  seg("⏱ In-App ad","inapp",[["on","✅ ON"],["off","⛔ OFF"]]);
+  seg("🖼 Banner","banner",[["off","⛔ Band"],["tg","📱 Sirf Mini App"],["all","✅ App + Mini App"]]);
+  c.appendChild(el("p","mut small mt","Banner zone abhi: "+(a.banner_zone||"—")+" · naya code paste karo (khali = wahi rahega):"));
+  var tgc=taEl("Monetag banner code ya zone number (optional)",3000); c.appendChild(tgc);
+  c.appendChild(el("p","mut small mt","🔗 Direct Links — har line me ek (max 10). Khali = default link."));
+  var dl=taEl("https://…",4000); dl.value=(a.direct||[]).join("\n"); dl.rows=4; c.appendChild(dl);
+  c.appendChild(el("p","mut small","Default: "+(a.default_direct||SPONSOR_DEF)));
+  c.appendChild(el("p","mut small","📋 Surveys: PubScale approve hone par judenge."));
+  c.appendChild(B("💾 Ads save karo","gold",function(btn){ btn.disabled=true;
+    aop("settings",{set:"ads",inapp:st.inapp,banner:st.banner,tag:tgc.value.trim(),direct:dl.value}).then(function(q){ btn.disabled=false; aRes(q,admSettings); }); }));
+  return c;
 }
 function aop(op,args){ return api("/api/admin/op",{op:op,args:args||{}}); }
 function aRes(x,again){ toast((x&&(x.msg||x.error))||"Error"); if(x&&x.ok&&again) again(); }
@@ -2951,18 +2996,22 @@ function openFromUrl(u){
 if("serviceWorker" in navigator){ try{ navigator.serviceWorker.addEventListener("message",function(e){ if(e.data&&e.data.type==="open") openFromUrl(e.data.url); }); }catch(e){} }
 
 /* ------------------------------------------------ v7: banners, points, ads, video, rules */
-var SPONSOR_LINK="https://uplcm.com/4/12394688";
+var SPONSOR_DEF="https://uplcm.com/4/12394688";
+/* v21: ads ki settings Admin Panel → Settings (ya bot me /ads) se aati hain — /api/app ke saath */
+function AD(){ var a=(S.data&&S.data.ads_cfg)||{}; return {direct:(a.direct&&a.direct.length)?a.direct:[SPONSOR_DEF], inapp:a.inapp||cfg.inapp||"on",
+  banner:a.banner||cfg.inpage||"off", src:a.banner_src||"https://nap5k.com/tag.min.js", zone:a.banner_zone||"12396616"}; }
+function sponsorUrl(){ var l=AD().direct; S.dlI=((S.dlI==null?Math.floor(Math.random()*l.length):S.dlI)+1)%l.length; return l[S.dlI]; }
 /* Monetag In-Page Push (banner) — app khulne ke 4 sec baad, taaki app slow na ho. Play Store ke time: INPAGE_AD=tg */
 function startInApp(){
-  if(startInApp.d||(cfg.inapp||"on")==="off") return; startInApp.d=1;
+  if(startInApp.d||AD().inapp==="off") return; startInApp.d=1;
   waitSdk(15000).then(function(ok){ if(!ok) return;
     try{ window.show_12395325({type:"inApp",inAppSettings:{frequency:2,capping:0.5,interval:120,timeout:25,everyPage:false}}); }catch(e){} });
 }
 function loadInpage(){
-  if(loadInpage.d) return; var m=cfg.inpage||"off"; if(m==="off"||(m==="tg"&&!inTG)) return; loadInpage.d=1;
-  try{ var s=document.createElement("script"); s.dataset.zone="12396616"; s.src="https://nap5k.com/tag.min.js"; s.async=true; document.body.appendChild(s); }catch(e){}
+  if(loadInpage.d) return; var a=AD(), m=a.banner; if(m==="off"||(m==="tg"&&!inTG)) return; loadInpage.d=1;
+  try{ var s=document.createElement("script"); s.dataset.zone=a.zone; s.src=a.src; s.async=true; s.setAttribute("data-cfasync","false"); document.body.appendChild(s); }catch(e){}
 }
-function bnr(c,name){ c.classList.add("bnr"); c.style.backgroundImage="linear-gradient(90deg,rgba(18,8,48,.94) 42%,rgba(18,8,48,.35)),url(/brand/banner_"+name+".webp)"; return c; }
+function bnr(c,name){ c.classList.add("bnr"); c.style.backgroundImage="linear-gradient(90deg,rgba(18,8,48,.94) 42%,rgba(18,8,48,.35)),url(/brand/banner_"+name+".webp?v=21)"; return c; }
 function pts(p){ return num(p||0)+" pts"; }
 
 /* 📺 Rewarded ad: sabse upar — 1 ad = +1 spin. Gap + roz limit server par */
@@ -2977,7 +3026,7 @@ function adFallback(){
     function back(){ if(done||document.hidden) return; done=true; document.removeEventListener("visibilitychange",back); window.removeEventListener("focus",back);
       if(Date.now()-t0>=8000) res(); else rej(new Error("short")); }
     document.addEventListener("visibilitychange",back); window.addEventListener("focus",back);
-    openLink(SPONSOR_LINK);
+    openLink(sponsorUrl());
     setTimeout(function(){ if(!done&&!document.hidden){ done=true; rej(new Error("noopen")); } },60000);
   });
 }
@@ -3005,8 +3054,8 @@ function watchAd(btn,after){
   }).catch(function(){ if(btn) btn.disabled=false; toast(t("Network error")); });
 }
 function sponsorLink(){
-  var a=el("a","spn",t("Sponsored ↗")); a.href=SPONSOR_LINK; a.target="_blank"; a.rel="noopener sponsored";
-  a.addEventListener("click",function(e){ e.preventDefault(); openLink(SPONSOR_LINK); }); var w=el("div","spnw"); w.appendChild(a); return w;
+  var a=el("a","spn",t("Sponsored ↗")); a.href=AD().direct[0]; a.target="_blank"; a.rel="noopener sponsored";
+  a.addEventListener("click",function(e){ e.preventDefault(); openLink(sponsorUrl()); }); var w=el("div","spnw"); w.appendChild(a); return w;
 }
 
 /* 📜 Giveaway rules (policy-safe) */
@@ -3076,7 +3125,7 @@ if(inTG){ var _sw=showWithdraw; showWithdraw=function(){ appOnlySheet(); }; var 
 var _rgw=renderGiveaway; renderGiveaway=function(d){ _rgw(d); var gb=$("#t-giveaway"); if(gb) gb.appendChild(rulesCard(d)); };
 
 /* ================= v9: aasan app — Home / Kamao / Profile ================= */
-function bimg(name){ var i=new Image(); i.className="bimg"; i.alt=""; i.src="/brand/"+name+".webp"; i.onerror=function(){ i.remove(); }; return i; }
+function bimg(name){ var i=new Image(); i.className="bimg"; i.alt=""; i.src="/brand/"+name+".webp?v=21"; i.onerror=function(){ i.remove(); }; return i; }
 function bigBtn(icon,label,sub,fn,badge,hot){
   var x=el("button","bb2"+(hot?" hot":"")); x.appendChild(ico(icon)); x.appendChild(el("b",null,label)); if(sub) x.appendChild(el("small",null,sub));
   if(badge) x.appendChild(el("span","tb",badge)); x.addEventListener("click",function(){haptic();fn();}); return x;
@@ -3099,7 +3148,7 @@ function balanceCard(d){
   var bar=el("div","bar"); var bi=el("i"); bi.style.width=Math.min(100,Math.round((me.balance_p||0)/min*100))+"%"; bar.appendChild(bi); l.appendChild(bar);
   l.appendChild(el("small",null,pts(me.balance_p)+" / "+pts(min)));
   top.appendChild(l);
-  var mas=new Image(); mas.src="/brand/mascot_point.webp"; mas.alt=""; mas.className="mas2"; mas.onerror=function(){mas.remove();}; top.appendChild(mas);
+  var mas=new Image(); mas.src="/brand/mascot_point.webp?v=21"; mas.alt=""; mas.className="mas2"; mas.onerror=function(){mas.remove();}; top.appendChild(mas);
   h.appendChild(top);
   var bb=el("button","bigbtn","🎁 "+t("Redeem karo")); bb.addEventListener("click",function(){haptic();go("me");}); h.appendChild(bb);
   return h;
@@ -3234,7 +3283,7 @@ renderTasks=function(d){
   list.forEach(function(a){ b.appendChild(adCard(a,done.indexOf(a.id)>-1,d.me)); });
   var sp=el("div","ad"); var tp=el("div","ad-top"); tp.appendChild(el("span","tag","SPONSORED")); sp.appendChild(tp);
   sp.appendChild(el("h4",null,"🎁 "+t("Aaj ka sponsor offer"))); sp.appendChild(el("div","desc",t("Dekhne se hamein support milta hai 💛 (isme points nahi milte)")));
-  var sb=B(t("Offer dekho ↗"),"vio",function(){ openLink(SPONSOR_LINK); }); sp.appendChild(sb); b.appendChild(sp);
+  var sb=B(t("Offer dekho ↗"),"vio",function(){ openLink(sponsorUrl()); }); sp.appendChild(sb); b.appendChild(sp);
   if(d.sponsors&&d.sponsors.length){var pc=card(); pc.appendChild(el("h3",null,t("🤝 Partner channels")));
     d.sponsors.forEach(function(s){var it=el("div","item"); it.style.marginTop="10px"; it.appendChild(avatar(s.title,38)); var n2=el("div","nm"); n2.appendChild(el("b",null,s.title)); n2.appendChild(el("small",null,t("Partner channel"))); it.appendChild(n2); it.appendChild(B(t("Join"),"sm",function(){openLink(s.link);})); pc.appendChild(it);}); b.appendChild(pc);}
 };
@@ -3930,7 +3979,7 @@ function proofCanvas(me,w,cb){
     txt(t("100% free · koi OTP / paisa nahi"),1885,32,"#98a2cc",500);
     cb(cv);
   }
-  var im=new Image(); im.onload=function(){ var h=Math.min(560,W*im.height/im.width); x.save(); x.globalAlpha=.95; x.drawImage(im,0,40,W,h); x.restore(); finish(); }; im.onerror=finish; im.src="/brand/withdraw_banner.webp";
+  var im=new Image(); im.onload=function(){ var h=Math.min(560,W*im.height/im.width); x.save(); x.globalAlpha=.95; x.drawImage(im,0,40,W,h); x.restore(); finish(); }; im.onerror=finish; im.src="/brand/withdraw_banner.webp?v=21";
 }
 function proofText(me,w){ return "✅ Mujhe ASB Rewards se "+rupee(w.amount_p)+" mile (UPI par)! Free app — tum bhi jud jao.\nMera code daalo, +"+(cfg.ref_friend_bonus||100)+" pts FREE: "+(me.invite_code||"")+"\n👉 "+refLink(me); }
 function proofSheet(w){
