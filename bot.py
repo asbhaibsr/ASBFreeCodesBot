@@ -59,6 +59,7 @@ from aiogram.types import (
     Chat,
     ChatMemberUpdated,
     ErrorEvent,
+    FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     MenuButtonWebApp,
@@ -568,18 +569,25 @@ def spawn(coro) -> None:
     task.add_done_callback(_tasks.discard)
 
 
+# v22: rangeen buttons (Telegram Bot API 9.4 "style": success = hara, danger = laal, primary = neela).
+# Purane Telegram app me normal button dikhta hai. Band karna ho to Koyeb env: BTN_STYLE=0
+BTN_STYLE_ON = os.getenv("BTN_STYLE", "1") != "0"
+
+
 def btn(
     text: str,
     data: Optional[str] = None,
     url: Optional[str] = None,
     web_app: Optional[str] = None,
+    style: Optional[str] = None,
 ) -> InlineKeyboardButton:
-    return InlineKeyboardButton(
-        text=text,
-        callback_data=data,
-        url=url,
-        web_app=WebAppInfo(url=web_app) if web_app else None,
-    )
+    kw = dict(text=text, callback_data=data, url=url, web_app=WebAppInfo(url=web_app) if web_app else None)
+    if style and BTN_STYLE_ON:
+        try:
+            return InlineKeyboardButton(**kw, style=style)
+        except Exception:          # library ko 'style' nahi pata — normal button
+            pass
+    return InlineKeyboardButton(**kw)
 
 
 def kb(*rows: list) -> InlineKeyboardMarkup:
@@ -664,31 +672,65 @@ def app_link() -> str:
 
 
 # ---------------------------------------------------------------- keyboards
-def main_menu_kb(verified: bool = True) -> InlineKeyboardMarkup:
+def main_menu_kb(verified: bool = True, c: Optional[dict] = None) -> InlineKeyboardMarkup:
+    """v22 main menu. Upar: verify (zaroorat ho to) → LIVE giveaway entry (jab chalu ho) → app → video program.
+    Beech me roz ke kaam (bonus, wheel, squad, invite, wallet, proof). Sabse neeche: Android app download."""
+    c = c or {}
+    gw_live, entered = bool(c.get("gw")), bool(c.get("in"))
     rows = []
     if not verified:
-        rows.append([btn("🛡 " + sc("verify karo (1 tap)"), "verify")])
+        rows.append([btn("🛡 " + sc("verify karo — 1 tap") + " ✅", "verify", style="success")])
+    if gw_live:
+        rows.append([btn("✅ " + sc("entry ho gayi — status dekho"), "g:gw", style="success") if entered
+                     else btn("🔴 " + sc("giveaway live — entry karo") + " 🎁", "g:gw", style="danger")])
+    spins = int(c.get("spins") or 0)
     rows += [
-        [btn("▶️ " + sc("shuru karo — app kholo"), web_app=WEBSITE_URL)],
-        [btn("📲 " + sc("android app download"), url=dl_link())],
-        [btn("🔑 " + sc("code daalo"), "enter_code"), btn("❓ " + sc("madad"), "help")],
-        *entry_video_row(),
-        [btn("➕ " + sc("aur options"), "more")],
+        [btn("🚀 " + sc("asb rewards kholo"), web_app=WEBSITE_URL, style="primary")],
+        [btn("🎬 " + sc("video banao · points pao") + " 🔥", "g:video", style="success")],
+        [btn(("✅ " + sc("bonus liya")) if c.get("claimed") else ("🎁 " + sc("daily bonus lo")), "daily"),
+         btn("🎡 " + sc("bonus wheel") + (f" ({spins})" if spins > 0 else ""), web_app=spin_open_url())],
+        [btn("👥 " + sc("squad banao"), "g:squad"), btn("🤝 " + sc("dost bulao"), "refer")],
+        [btn("💳 " + sc("wallet"), "earn"), btn("🏆 " + sc("winners proof"), "winners")],
     ]
+    if not gw_live:
+        rows.append([btn("🎟 " + sc("giveaway"), "g:gw"), btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK)])
+        rows.append([btn("📖 " + sc("guide & madad"), "help"), btn("➕ " + sc("aur"), "more")])
+    else:
+        rows.append([btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK), btn("📖 " + sc("guide & madad"), "help")])
+        rows.append([btn("➕ " + sc("aur options"), "more")])
+    rows.append([btn("📲 " + sc("android app download karo"), "g:app", style="primary")])
     return kb(*rows)
 
 
 def more_kb() -> InlineKeyboardMarkup:
     return kb(
-        [btn("👥 " + sc("friend invite bonus"), "refer")],
-        spin_btn_row(),
-        [btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK), btn("ℹ️ " + sc("about"), "about")],
+        [btn("🥇 " + sc("top players"), "top"), btn("📋 " + sc("rules & faq"), "faq")],
+        [btn("ℹ️ " + sc("about / proof"), "about"), btn("👥 " + sc("group"), url=GROUP_LINK)],
+        [btn("🆘 " + sc("problem batao"), "report"), btn("👤 " + sc("support"), url=SUPPORT_LINK)],
         [btn("⬅️ " + sc("menu"), "menu")],
     )
 
 
-async def user_menu(uid: int) -> InlineKeyboardMarkup:
-    return main_menu_kb(await is_verified(uid))
+async def menu_ctx(uid: int) -> dict:
+    """Menu ke liye ek saath: verify, points, spins, streak, aaj bonus liya?, giveaway live?, entry hui?"""
+    c = {"verified": False, "bal": 0, "spins": 0, "streak": 0, "claimed": False, "gw": None, "in": False}
+    try:
+        u = await users.find_one({"_id": uid}, {"verified": 1, "balance_p": 1, "spins": 1, "streak": 1, "last_claim": 1,
+                                                "freezes": 1}) or {}
+        c.update(verified=bool(u.get("verified")), bal=int(u.get("balance_p") or 0), spins=int(u.get("spins") or 0),
+                 streak=live_streak(u), claimed=u.get("last_claim") == today_ist())
+        gw = await get_giveaway()
+        if gw and gw.get("code") and not gw.get("closing") and not entries_closed(gw):
+            c["gw"] = gw
+            c["in"] = await has_entered(uid)
+    except Exception:                       # menu kabhi na ruke
+        logger.exception("menu_ctx")
+    return c
+
+
+async def user_menu(uid: int, c: Optional[dict] = None) -> InlineKeyboardMarkup:
+    c = c if c is not None else await menu_ctx(uid)
+    return main_menu_kb(c.get("verified", False), c)
 
 
 def channel_kb() -> InlineKeyboardMarkup:
@@ -761,20 +803,57 @@ def video_hint() -> str:
     return "\n▶️ <i>Samajh na aaye to neeche <b>video</b> dekho.</i>" if (LINKS.get("entry_video") or "").strip() else ""
 
 
-def welcome_text(name: str) -> str:
+def _gw_status_line(c: Optional[dict]) -> str:
+    c = c or {}
+    if not c.get("gw"):
+        return ""
+    wa = c["gw"].get("winner_at")
+    when = f" · result {esc(fmt_when(wa))}" if wa else ""
+    if c.get("in"):
+        return f"✅ <b>Aapki giveaway entry ho chuki hai</b>{when}"
+    return f"🔴 <b>Giveaway LIVE hai!</b> Sabse upar ka button dabao — entry FREE{when}"
+
+
+def welcome_text(name: str, c: Optional[dict] = None) -> str:
+    """Naye user ka swagat (photo caption — 1024 akshar se chhota)."""
+    c = c or {}
+    gl = _gw_status_line(c)
+    gift = ("🎁 <b>Welcome gift:</b> verify karte hi <b>{n} FREE spins</b> 🎡\n\n".format(n=SPIN_WELCOME_SPINS)
+            if SPIN_WELCOME_SPINS > 0 and not c.get("verified") else "")
     return (
-        f"🎁 <b>{sc('asb rewards')}</b>\n\n"
-        f"Namaste <b>{esc(name)}</b> 👋  Daily Bonus, Bonus Wheel, Tasks aur <b>Google Play Redeem Codes</b> (stock rehne tak) 🎁\n\n"
+        f"👋 <b>Namaste {esc(name)}, ASB Rewards me swagat hai!</b>\n\n"
+        + (gl + "\n\n" if gl else "")
+        + gift
+        + "<b>Yahan kya milta hai?</b>\n"
         "<blockquote>"
-        "1️⃣ Verify karo (1 tap)\n"
-        "2️⃣ Channel se code dhundo, daalo\n"
-        "3️⃣ Winner ko DM me code milta hai 🏆"
+        "🎁 <b>Daily Bonus</b> — roz 1 tap, streak se zyada\n"
+        "🎡 <b>Bonus Wheel</b> — free spins, points\n"
+        "🎬 <b>Video Program</b> — video banao, points pao\n"
+        "👥 <b>Squad Chest</b> — 4 dost, roz chest\n"
+        "🎟 <b>Giveaway</b> — code dhundo, entry FREE"
         "</blockquote>\n"
-        "🔒 <i>OTP / password hum kabhi nahi maangte.</i>"
-        f"{video_hint()}\n\n"
-        f"{APP_INSTALL_NOTE}\n\n"
-        "👇 <b>Shuru karo</b> dabao — Mini App yahin Telegram me khulega"
+        "✅ 100% FREE  ·  🔒 OTP / password kabhi nahi  ·  🏆 Har winner ka proof channel par\n"
+        "<i>100 points = ₹1 · 18+ · Google / Telegram iske sponsor nahi</i>\n\n"
+        "👇 <b>Neeche se shuru karo</b>"
     )
+
+
+def menu_text(name: str, c: Optional[dict] = None) -> str:
+    """Wapas menu par aane wala chhota message — points, spins, streak ek nazar me."""
+    c = c or {}
+    lines = [f"🏠 <b>{sc('asb rewards')}</b>  ·  Namaste {esc(name)} 👋", ""]
+    gl = _gw_status_line(c)
+    if gl:
+        lines += [gl, ""]
+    lines.append(f"💰 <b>{pts(c.get('bal'))}</b>   🎡 <b>{int(c.get('spins') or 0)}</b> spin   🔥 <b>{int(c.get('streak') or 0)}</b> din streak")
+    if not c.get("verified"):
+        lines.append("🛡 <i>Pehle 1 tap me verify karo — phir sab chalu.</i>")
+    elif not c.get("claimed"):
+        lines.append("🎁 <i>Aaj ka Daily Bonus abhi baaki hai — le lo!</i>")
+    else:
+        lines.append("✅ <i>Aaj ka bonus mil gaya. Kal phir aana — streak mat todna!</i>")
+    lines += ["", "👇 Kya karna hai?"]
+    return "\n".join(lines)
 
 
 def help_text() -> str:
@@ -1959,16 +2038,29 @@ async def referral_watch_loop() -> None:
 # ======================================================================
 #  USER HANDLERS
 # ======================================================================
-async def send_welcome(m: Message, name: str, markup) -> None:
-    """Welcome message (image set ho to image ke saath; image na chale to sirf text)."""
-    text = welcome_text(name)
+WELCOME_IMG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "welcome.jpg")
+_welcome_fid: dict = {}      # ek baar upload, phir Telegram ka file_id (har /start par dobara upload nahi)
+
+
+async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:
+    """Welcome message: admin ki image (/links) ya apni default welcome image; image na chale to sirf text."""
+    text = welcome_text(name, c)
     img = (LINKS.get("welcome_image") or "").strip()
     if img:
         try:
             await m.answer_photo(img, caption=text, reply_markup=markup)
             return
         except TelegramAPIError as e:
-            logger.warning("Welcome image nahi gayi (%s) — text bhej raha hu", e)
+            logger.warning("Welcome image nahi gayi (%s) — default image try", e)
+    if os.path.isfile(WELCOME_IMG_FILE):
+        try:
+            sent = await m.answer_photo(_welcome_fid.get("id") or FSInputFile(WELCOME_IMG_FILE), caption=text, reply_markup=markup)
+            if sent and sent.photo:
+                _welcome_fid["id"] = sent.photo[-1].file_id
+            return
+        except TelegramAPIError as e:
+            _welcome_fid.pop("id", None)
+            logger.warning("Default welcome image nahi gayi (%s) — text bhej raha hu", e)
     await m.answer(text, reply_markup=markup)
 
 
@@ -2039,7 +2131,15 @@ async def cmd_start(m: Message, command: CommandObject):
     if args == "video":
         await cmd_video(m)
         return
-    await send_welcome(m, m.from_user.first_name, await user_menu(uid))
+    c = await menu_ctx(uid)
+    if is_new:          # naya user: photo + poora swagat
+        await send_welcome(m, m.from_user.first_name, await user_menu(uid, c), c)
+    else:               # purana user: seedha menu (points / spins / streak ke saath)
+        await m.answer(menu_text(m.from_user.first_name, c), reply_markup=await user_menu(uid, c))
+    if args == "squad":
+        await _screen(m, cb_g_squad, "g:squad")
+    elif args.startswith("sq_"):        # dost ka squad invite link
+        await squad_invite_msg(m, args[3:])
     if args == "report":
         await start_report(uid)
     if args in ("drop", "app"):
@@ -2162,6 +2262,21 @@ async def cmd_faq(m: Message):
     await _screen(m, cb_faq, "faq")
 
 
+@router.message(Command("squad"))
+async def cmd_squad(m: Message):
+    await _screen(m, cb_g_squad, "g:squad")
+
+
+@router.message(Command("giveaway"))
+async def cmd_giveaway(m: Message):
+    await _screen(m, cb_g_gw, "g:gw")
+
+
+@router.message(Command("menu"))
+async def cmd_menu(m: Message):
+    await _screen(m, cb_menu, "menu")
+
+
 @router.message(Command("support"))
 async def cmd_support(m: Message):
     await clear_state(m.from_user.id)
@@ -2177,12 +2292,14 @@ BOT_PROFILE_ON = os.getenv("BOT_PROFILE", "1") != "0"
 
 USER_COMMANDS = [
     ("start", "🏠 Menu kholo"),
-    ("app", "📲 ASB Rewards app kholo / download karo"),
+    ("giveaway", "🎟 Giveaway — live hai? entry kaise?"),
     ("daily", "🎁 Aaj ka Daily Bonus lo"),
+    ("video", "🎬 Video banao, points pao"),
+    ("squad", "👥 Squad Chest — dosto ke saath roz chest"),
+    ("refer", "🤝 Dost bulao — Friend Invite Bonus"),
     ("code", "🔑 Giveaway code daalo"),
-    ("refer", "👥 Friend Invite Bonus"),
-    ("wallet", "💳 Meri kamai aur balance"),
-    ("video", "🎬 Video banao, inaam pao"),
+    ("wallet", "💳 Mere points aur balance"),
+    ("app", "📲 ASB Rewards app kholo / download karo"),
     ("top", "🏆 Top players ki list"),
     ("winners", "🥇 Pichhle winners (proof)"),
     ("help", "❓ Madad — kaise khele"),
@@ -2213,16 +2330,17 @@ OWNER_COMMANDS = [
     ("dlink", "👑 App download link set karo"),
 ]
 BOT_DESCRIPTION = (
-    "🎁 ASB Rewards Bot — Daily Bonus, Bonus Wheel, Tasks aur free entry giveaways.\n\n"
-    "✅ Google Play Redeem Codes (stock rehne tak) — drops aur giveaway me\n"
-    "👥 Friend Invite Bonus — points collect karo (100 points = ₹1)\n"
+    "🎁 ASB Rewards — roz free points aur FREE entry giveaways!\n\n"
+    "🎁 Daily Bonus  •  🎡 Bonus Wheel\n"
     "🎬 Video banao, points pao\n"
+    "👥 Squad Chest — dosto ke saath roz chest\n"
+    "🎟 Giveaway — Google Play Redeem Codes (stock rehne tak)\n"
     "🏆 Har winner aur payment ka proof channel par\n\n"
-    "100% FREE — hum kabhi OTP, password ya paise nahi maangte. 18+ users ke liye. "
-    "Google, Meta ya Telegram iske sponsor nahi hain.\n\n"
-    "👇 START dabao aur shuru karo!"
+    "✅ 100% FREE — hum kabhi OTP, password ya paise nahi maangte.\n"
+    "100 points = ₹1 · 18+ · Google, Meta ya Telegram iske sponsor nahi.\n\n"
+    + (f"👇 START dabao — {SPIN_WELCOME_SPINS} FREE spins ka welcome gift!" if SPIN_WELCOME_SPINS > 0 else "👇 START dabao aur shuru karo!")
 )
-BOT_SHORT_DESCRIPTION = "🎁 Daily Bonus, Bonus Wheel, Tasks aur free entry giveaways. Points collect karo, app me redeem karo. 100% FREE ✅"
+BOT_SHORT_DESCRIPTION = "🎁 Roz free points: Daily Bonus, Bonus Wheel, Video Program, Squad Chest aur FREE entry giveaways. 100% FREE ✅"
 
 
 async def setup_bot_profile() -> dict:
@@ -2273,13 +2391,28 @@ async def setup_bot_profile() -> dict:
 @router.callback_query(F.data == "more")
 async def cb_more(cb: CallbackQuery):
     await cb.answer()
-    await safe_edit(cb, "➕ <b>Aur options</b>\n\nFriend Invite Bonus, Bonus Wheel, channel aur about yahan hain 👇", more_kb())
+    await safe_edit(cb, "➕ <b>Aur options</b>\n\nTop players, rules, about / proof, group aur support yahan hain 👇", more_kb())
 
 
 @router.callback_query(F.data == "menu")
 async def cb_menu(cb: CallbackQuery):
     await cb.answer()
-    await safe_edit(cb, welcome_text(cb.from_user.first_name), await user_menu(cb.from_user.id))
+    c = await menu_ctx(cb.from_user.id)
+    await safe_edit(cb, menu_text(cb.from_user.first_name, c), await user_menu(cb.from_user.id, c))
+
+
+GUIDE_TEXT = (
+    "📖 <b>Guide — sab kuch 1 minute me</b>\n\n"
+    "Jis cheez ka guide chahiye, uska button dabao 👇\n\n"
+    "<blockquote>"
+    "🎟 <b>Giveaway</b> — code kahan milega, entry kaise\n"
+    "🎬 <b>Video Program</b> — kaisi video, kitne points\n"
+    "👥 <b>Squad Chest</b> — dosto ke saath roz chest\n"
+    "🤝 <b>Dost bulao</b> — invite bonus kaise milta hai\n"
+    "📲 <b>Android app</b> — install kaise karein"
+    "</blockquote>\n"
+    "🔒 <i>Hum kabhi OTP, password, UPI PIN ya paise nahi maangte. Koi maange to report karo.</i>"
+)
 
 
 @router.callback_query(F.data == "help")
@@ -2288,16 +2421,313 @@ async def cb_help(cb: CallbackQuery):
     await touch_user(cb.from_user)
     await safe_edit(
         cb,
-        help_text(),
+        GUIDE_TEXT,
         kb(
+            [btn("🎟 " + sc("giveaway"), "g:gw"), btn("🎬 " + sc("video program"), "g:video")],
+            [btn("👥 " + sc("squad chest"), "g:squad"), btn("🤝 " + sc("dost bulao"), "refer")],
+            [btn("📲 " + sc("app install"), "g:app"), btn("💡 " + sc("sab rules (detail)"), "g:full")],
             *entry_video_row(),
             *drop_video_row(),
             *bot_video_row(),
             [btn("📋 " + sc("rules & faq"), "faq"), btn("🆘 " + sc("problem batao"), "report")],
             [btn("👤 " + sc("support"), url=SUPPORT_LINK)],
-            [btn("⬅️ " + sc("back"), "menu")],
+            [btn("⬅️ " + sc("menu"), "menu")],
         ),
     )
+
+
+@router.callback_query(F.data == "g:full")
+async def cb_g_full(cb: CallbackQuery):
+    await cb.answer()
+    await safe_edit(cb, help_text(), kb([btn("📋 " + sc("rules & faq"), "faq")], [btn("⬅️ " + sc("guide"), "help"), btn("🏠 " + sc("menu"), "menu")]))
+
+
+# ---------------------------------------------------------------- v22 guide screens (button ke andar button)
+def _back_row(to: str = "menu") -> list:
+    return [btn("⬅️ " + sc("back"), to), btn("🏠 " + sc("menu"), "menu")] if to != "menu" else [btn("⬅️ " + sc("menu"), "menu")]
+
+
+@router.callback_query(F.data == "g:gw")
+async def cb_g_gw(cb: CallbackQuery):
+    """Giveaway screen: live hai to kaise entry karein + code ke links; entry ho chuki to status; band hai to kab aayega."""
+    await cb.answer()
+    uid = cb.from_user.id
+    await touch_user(cb.from_user)
+    gw = await get_giveaway()
+    live = bool(gw and gw.get("code") and not gw.get("closing") and not entries_closed(gw))
+    if not live:
+        if gw and gw.get("closing"):
+            head = "🏆 <b>Winner abhi chuna ja raha hai!</b>\nResult thodi der me channel par aayega."
+        elif gw and entries_closed(gw):
+            head = "⏰ <b>Is giveaway ki entries band ho gayi.</b>\nWinner jald declare hoga — channel par dekho."
+        else:
+            head = "⏳ <b>Abhi koi giveaway live nahi hai.</b>\nNaya giveaway aate hi channel par post aur app me notification aayega 🔔"
+        text = (
+            f"🎟 <b>{sc('giveaway')}</b>\n\n{head}\n\n"
+            "<b>Kaise chalta hai?</b>\n"
+            "<blockquote>"
+            "1️⃣ Channel par giveaway post aata hai\n"
+            "2️⃣ Post / video me ek <b>code</b> chhupa hota hai\n"
+            "3️⃣ Code bot ya app me daalo — entry FREE\n"
+            f"4️⃣ Winner random chuna jata hai (1–{MAX_WINNERS}), code app aur DM me milta hai"
+            "</blockquote>\n"
+            "💡 <i>Tab tak Daily Bonus lo — streak se extra 🎟 entries milti hain.</i>"
+        )
+        rows = [[btn("📢 " + sc("channel join karo"), url=TASK_CHANNEL_LINK, style="primary")],
+                [btn("🏆 " + sc("pichhle winners (proof)"), "winners")],
+                [btn("📜 " + sc("giveaway rules"), url=f"{WEBSITE_URL}/rules")],
+                *entry_video_row(), _back_row()]
+        await safe_edit(cb, text, kb(*rows))
+        return
+    e = await entries.find_one({"_id": uid}, {"tickets": 1, "entered_at": 1})
+    try:
+        total = await entries.estimated_document_count()
+    except Exception:
+        total = 0
+    wl = when_line(gw)
+    if e:
+        tk = int(e.get("tickets") or 1)
+        text = (
+            f"✅ <b>{sc('aapki entry ho chuki hai')}</b>\n\n"
+            f"🎟 Aapki entries: <b>{tk}</b>" + (f"   ·   👥 Kul log: <b>{total:,}</b>" if total else "") + "\n"
+            + (wl + "\n" if wl else "") +
+            "\n<b>Chance badhao (sab FREE):</b>\n"
+            "<blockquote>"
+            "🔥 Roz Daily Bonus — streak par extra 🎟\n"
+            "🤝 Dost bulao — pakka dost = extra 🎟\n"
+            "🎡 Bonus Wheel aur Tasks — app me"
+            "</blockquote>\n"
+            "🏆 <i>Result channel par aayega, winner ko code app aur DM me milega.</i>"
+        )
+        rows = [[btn("🎁 " + sc("daily bonus lo"), "daily"), btn("🤝 " + sc("dost bulao"), "refer")],
+                [btn("📢 " + sc("channel (result yahan)"), url=TASK_CHANNEL_LINK)],
+                [btn("📜 " + sc("giveaway rules"), url=f"{WEBSITE_URL}/rules")], _back_row()]
+        await safe_edit(cb, text, kb(*rows))
+        return
+    where = code_where_text(gw)
+    stat = "\n".join(x for x in (wl, f"👥 <b>{total:,}</b> log entry kar chuke" if total else "") if x)
+    text = (
+        f"🔴 <b>{sc('giveaway live hai')}</b> 🎁\n\n"
+        + (stat + "\n\n" if stat else "")
+        + "<b>Entry kaise karein? (1 minute)</b>\n"
+        "<blockquote>"
+        "1️⃣ Neeche ke button se post / video kholo\n"
+        "2️⃣ Usme chhupa <b>code</b> dhundo (poora dekho)\n"
+        "3️⃣ <b>🔑 Code daalo</b> dabao aur code bhejo"
+        "</blockquote>\n"
+        + (where + "\n\n" if where else "")
+        + f"✅ Entry 100% FREE  ·  ⚠️ <i>Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock</i>"
+    )
+    rows = [[btn("🔑 " + sc("code daalo — entry karo"), "enter_code", style="success")], *code_links_rows(gw), *entry_video_row(),
+            [btn("📜 " + sc("rules"), url=f"{WEBSITE_URL}/rules"), btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK)], _back_row()]
+    await safe_edit(cb, text, kb(*rows))
+
+
+@router.callback_query(F.data == "g:video")
+async def cb_g_video(cb: CallbackQuery):
+    """Video program ka guide — dono tarike, kitne points, rules, aur seedhe action buttons."""
+    await cb.answer()
+    await touch_user(cb.from_user)
+    p, cl = VIDEO_CFG["promo"], VIDEO_CFG["clip"]
+    pm, cm = (p["miles"] or [("", 0)])[0], (cl["miles"] or [("", 0)])[0]
+    text = (
+        f"🎬 <b>{sc('video banao · points pao')}</b> 🔥\n\n"
+        "Video banane ka shauk hai? Do tarike hain 👇\n\n"
+        f"📱 <b>1) App ki video — apne channel par</b>\n"
+        "<blockquote>"
+        "ASB Rewards app ki short video / reel banao, apne YouTube / Instagram / Facebook par public daalo, link bhejo.\n"
+        f"✅ Video pasand aayi: <b>+{p['approve']:,} points</b>\n"
+        f"👀 {VIDEO_CHECK_DAYS} din me {pm[0]}: <b>+{pm[1]:,} points</b>\n"
+        f"📅 Hafte me {p['week']} video"
+        "</blockquote>\n"
+        f"🎮 <b>2) Free Fire edit video — hamare channel ke liye</b>\n"
+        "<blockquote>"
+        "Apni Free Fire clip edit karke bhejo — headshot, clutch, funny moment, montage.\n"
+        f"✅ Video pasand aayi: <b>+{cl['approve']:,} points</b>\n"
+        f"👀 Hamari post par {cm[0]}: <b>+{cm[1]:,} points</b>\n"
+        f"📅 Hafte me {cl['week']} video"
+        "</blockquote>\n"
+        "<b>Rules:</b> video aapki apni ho · sirf copyright-free music · app video me <b>#ad</b> likho · "
+        "jhootha daawa nahi (jaise 'pakka paisa').\n"
+        "<i>100 points = ₹1 · points app me redeem hote hain.</i>"
+    )
+    await safe_edit(cb, text, kb(
+        [btn("📱 " + sc("app ki video — link bhejo"), web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=video", style="success")],
+        [btn("🎮 " + sc("free fire video bhejo"), "g:vclip", style="primary")],
+        [btn("📋 " + sc("meri videos / status"), web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=video")],
+        _back_row(),
+    ))
+
+
+class _VidMsg:
+    """cmd_video(Message) ko button se chalane ke liye (user ke chat me naya message)."""
+
+    def __init__(self, cb: CallbackQuery):
+        self.from_user = cb.from_user
+        self.chat = cb.message.chat if cb.message else None
+
+    async def answer(self, text, **kw):
+        return await bot.send_message(self.from_user.id, text, **kw)
+
+
+@router.callback_query(F.data == "g:vclip")
+async def cb_g_vclip(cb: CallbackQuery):
+    await cb.answer()
+    await cmd_video(_VidMsg(cb))
+
+
+@router.callback_query(F.data == "g:app")
+async def cb_g_app(cb: CallbackQuery):
+    """Android app: kyun, install kaise (warning aaye to kya karein), login."""
+    await cb.answer()
+    await touch_user(cb.from_user)
+    text = (
+        f"📲 <b>{sc('asb rewards android app')}</b>\n\n"
+        "<b>App me kya extra hai?</b>\n"
+        "<blockquote>"
+        "⚡ Free Code Drops — sirf app me claim\n"
+        "💳 Points redeem / withdraw\n"
+        "🔔 Notification — giveaway / drop live hote hi\n"
+        "🎡 Wheel, Tasks, Squad — sab ek jagah"
+        "</blockquote>\n"
+        "<b>Install kaise karein? (1 minute)</b>\n"
+        "<blockquote>"
+        "1️⃣ Neeche <b>⬇️ Download</b> dabao → file download hogi\n"
+        "2️⃣ File kholo → phone puche to <b>Unknown apps → Allow</b>\n"
+        "3️⃣ Play Protect aaye to <b>More details → Install anyway</b>\n"
+        "4️⃣ App kholo → <b>Telegram se Login</b> — wahi account, wahi points"
+        "</blockquote>\n"
+        "<i>App abhi Play Store par nahi hai, isliye phone warning deta hai. App safe hai — "
+        "hum kabhi OTP / password nahi maangte.</i>"
+    )
+    await safe_edit(cb, text, kb(
+        [btn("⬇️ " + sc("download karo (android)"), url=dl_link(), style="success")],
+        *bot_video_row(),
+        [btn("▶️ " + sc("abhi telegram me kholo"), web_app=WEBSITE_URL)],
+        _back_row(),
+    ))
+
+
+# ---- 👥 Squad (bot me bhi: banao, code se judo, dosto ko bulao, chest kholo)
+def _squad_text(v: dict) -> str:
+    sq = v.get("squad")
+    spins, ptsv = v.get("spins", SQUAD_SPINS), v.get("pts", SQUAD_PTS)
+    gift = f"🎡 +{spins} spin" + (f" · +{ptsv} pts" if ptsv else "")
+    if not sq:
+        return (
+            f"👥 <b>{sc('squad chest')}</b>\n\n"
+            f"Apne {v.get('max', SQUAD_MAX)} dosto ka squad banao. <b>Jis din sab Daily Bonus lein, sabka chest khulta hai:</b> {gift} — har din!\n\n"
+            "<b>Kaise?</b>\n"
+            "<blockquote>"
+            "1️⃣ <b>➕ Squad banao</b> dabao\n"
+            "2️⃣ <b>📤 Dosto ko bulao</b> — link bhejo\n"
+            "3️⃣ Roz sab Daily Bonus lo → 🎁 chest kholo"
+            "</blockquote>\n"
+            f"<i>Kam se kam {v.get('min', SQUAD_MIN)} member chahiye. Dost ke paas code ho to <b>🔑 Code se judo</b>.</i>"
+        )
+    lines = [f"👥 <b>{esc(sq['name'])}</b>  ·  {sq['done_n']}/{len(sq['members'])} ne aaj bonus liya", ""]
+    for x in sq["members"]:
+        who = "Aap" if x["me"] else esc(x["name"])
+        lines.append(f"{'✅' if x['done'] else '⏳'} {who}{' 👑' if x['owner'] else ''}")
+    for _ in range(v.get("max", SQUAD_MAX) - len(sq["members"])):
+        lines.append("➕ <i>khaali — dost bulao</i>")
+    lines += ["", f"🔑 Squad code: <code>{esc(sq['code'])}</code>", ""]
+    if sq.get("opened"):
+        lines.append("🎉 <b>Aaj ka chest khul gaya!</b> Kal phir sab bonus lena.")
+    elif sq.get("ready"):
+        lines.append(f"🎁 <b>Chest ready hai!</b> Kholo aur pao: {gift}")
+    elif len(sq["members"]) < v.get("min", SQUAD_MIN):
+        lines.append(f"👇 Kam se kam {v.get('min', SQUAD_MIN)} member chahiye — dost ko bulao.")
+    else:
+        lines.append(f"⏳ Chest tab khulega jab sab aaj Daily Bonus le lenge. Inaam: {gift}")
+    return "\n".join(lines)
+
+
+def _squad_share_url(code: str) -> str:
+    link = f"https://t.me/{BOT_USERNAME}?start=sq_{code}"
+    txt = "👥 Mere ASB Rewards squad me aao! Roz sab Daily Bonus lenge to sabko free chest 🎁"
+    return "https://t.me/share/url?url=" + quote(link, safe="") + "&text=" + quote(txt, safe="")
+
+
+def _squad_kb(v: dict, claimed: bool) -> InlineKeyboardMarkup:
+    sq = v.get("squad")
+    if not sq:
+        return kb([btn("➕ " + sc("squad banao"), "sq:new", style="success")],
+                  [btn("🔑 " + sc("code se judo"), "sq:join")],
+                  [btn("📲 " + sc("app me squad dekho"), web_app=WEBSITE_URL)], _back_row())
+    rows = []
+    if sq.get("ready") and not sq.get("opened"):
+        rows.append([btn("🎁 " + sc("chest kholo"), "sq:open", style="success")])
+    elif not claimed:
+        rows.append([btn("🎁 " + sc("pehle apna daily bonus lo"), "daily", style="success")])
+    if len(sq["members"]) < v.get("max", SQUAD_MAX):
+        rows.append([btn("📤 " + sc("dosto ko bulao"), url=_squad_share_url(sq["code"]), style="primary")])
+    rows += [[btn("🔄 " + sc("refresh"), "g:squad"), btn("📲 " + sc("app me kholo"), web_app=WEBSITE_URL)], _back_row()]
+    return kb(*rows)
+
+
+async def _squad_screen(uid: int) -> tuple:
+    u = await users.find_one({"_id": uid}, {"squad": 1, "last_claim": 1}) or {}
+    v = await squad_view(uid, u.get("squad"))
+    return _squad_text(v), _squad_kb(v, u.get("last_claim") == today_ist())
+
+
+@router.callback_query(F.data == "g:squad")
+async def cb_g_squad(cb: CallbackQuery):
+    await cb.answer()
+    await touch_user(cb.from_user)
+    text, markup = await _squad_screen(cb.from_user.id)
+    await safe_edit(cb, text, markup)
+
+
+@router.callback_query(F.data.in_({"sq:new", "sq:open", "sq:join"}) | F.data.startswith("sq:j:"))
+async def cb_sq_act(cb: CallbackQuery):
+    uid = cb.from_user.id
+    await touch_user(cb.from_user)
+    if not await is_verified(uid):
+        await cb.answer()
+        await send_captcha(uid, note="Squad ke liye pehle 1 tap verification.\n\n")
+        return
+    if cb.data == "sq:join":
+        await cb.answer()
+        await set_state(uid, "sq_join", ttl_min=10)
+        await bot.send_message(uid, "🔑 <b>Dost ka squad code bhejo</b> (6 akshar, jaise <code>K7P2QX</code>)\n<i>Cancel: /cancel</i>")
+        return
+    if cb.data.startswith("sq:j:"):
+        r = await squad_core(uid, "join", code=cb.data[5:])
+    else:
+        r = await squad_core(uid, "create" if cb.data == "sq:new" else "open")
+    await cb.answer((r.get("msg") or r.get("error") or "OK")[:190], show_alert=not r.get("ok"))
+    if r.get("ok"):
+        text, markup = await _squad_screen(uid)
+        await safe_edit(cb, text, markup)
+
+
+async def squad_invite_msg(m: Message, code: str) -> None:
+    """t.me/bot?start=sq_CODE — dost ka squad dikhao, 1 tap me judo."""
+    code = re.sub(r"[^A-Z0-9]", "", (code or "").upper())[:8]
+    s = await squads.find_one({"_id": code}) if code and squads is not None else None
+    if not s:
+        await m.answer("⚠️ Ye squad link purana ho gaya ya galat hai. Apna squad banao 👇",
+                       reply_markup=kb([btn("👥 " + sc("squad banao"), "g:squad")]))
+        return
+    n = len(s.get("members") or [])
+    await m.answer(
+        f"👥 <b>{esc(s.get('name') or 'Squad')}</b> ne aapko bulaya hai! ({n}/{SQUAD_MAX})\n\n"
+        f"Roz sab Daily Bonus lenge to sabka chest khulega: 🎡 +{SQUAD_SPINS} spin" + (f" · +{SQUAD_PTS} pts" if SQUAD_PTS else "") + " har din.",
+        reply_markup=kb([btn("✅ " + sc("squad me judo"), f"sq:j:{code}", style="success")], [btn("👥 " + sc("squad kya hai?"), "g:squad")]),
+    )
+
+
+async def handle_sq_join(m: Message) -> None:
+    uid = m.from_user.id
+    await clear_state(uid)
+    r = await squad_core(uid, "join", code=m.text or "")
+    if not r.get("ok"):
+        await m.answer("⚠️ " + esc(r.get("error") or "Code nahi chala"), reply_markup=kb([btn("🔑 " + sc("dobara try"), "sq:join")], _back_row()))
+        return
+    text, markup = await _squad_screen(uid)
+    await m.answer("✅ " + esc(r.get("msg") or "Squad me aa gaye!") + "\n\n" + text, reply_markup=markup)
 
 
 # ---------------------------------------------------------------- past winners (proof)
@@ -2374,8 +2804,8 @@ async def cb_captcha(cb: CallbackQuery):
     got = await ensure_welcome(uid)
     await safe_edit(
         cb,
-        "✅ <b>Verification complete!</b>\n\nAb aap Enter Code, Daily Bonus aur Refer & Earn use kar sakte hain 🎉"
-        + (f"\n\n🎁 <b>Welcome bonus: {got} free spin!</b> 🎡 Neeche “spin karo” dabao aur points pao." if got else ""),
+        "✅ <b>Verification ho gaya!</b> 🎉\n\nAb sab chalu hai: Daily Bonus, Bonus Wheel, Video Program, Squad aur Giveaway entry."
+        + (f"\n\n🎁 <b>Welcome gift: {got} FREE spins mil gaye!</b> Neeche <b>🎡 Bonus Wheel</b> dabao." if got else ""),
         await user_menu(uid),
     )
     if res == "need_join":
@@ -5356,6 +5786,9 @@ async def on_message(m: Message):
         if st["name"] == "report":
             await handle_report(m)
             return
+        if st["name"] == "sq_join":
+            await handle_sq_join(m)
+            return
         if st["name"] == "wd_detail":
             await handle_wd_detail(m, st)
             return
@@ -6354,14 +6787,18 @@ async def cb_earn(cb: CallbackQuery):
     await touch_user(cb.from_user)
     u = await users.find_one({"_id": uid}, {"balance_p": 1, "earned_p": 1, "withdrawn_p": 1}) or {}
     ents = await ledger_recent(uid, 20)
-    body = "\n".join(ledger_line(e) for e in ents) if ents else "Abhi koi entry nahi. Dost bulao aur kamao 💪"
+    body = "\n".join(ledger_line(e) for e in ents) if ents else "Abhi koi entry nahi. Daily Bonus lo, video banao, dost bulao 💪"
+    bal = int(u.get("balance_p", 0) or 0)
     await safe_edit(
         cb,
-        f"💳 <b>{sc('meri kamai')}</b>\n━━━━━━━━━━━━━━━\n"
-        f"💼 Balance: <b>{rs(u.get('balance_p', 0))}</b>\n"
-        f"💰 Kamaya: {rs(u.get('earned_p', 0))}  ·  💸 Nikala: {rs(u.get('withdrawn_p', 0))}\n\n"
+        f"💳 <b>{sc('mera wallet')}</b>\n━━━━━━━━━━━━━━━\n"
+        f"💼 Balance: <b>{pts(bal)}</b>  <i>(= {rs(bal)})</i>\n"
+        f"💰 Kul mile: {pts(u.get('earned_p', 0))}  ·  💸 Redeem kiye: {pts(u.get('withdrawn_p', 0))}\n"
+        f"<i>100 points = ₹1 · redeem {pts(MIN_WITHDRAW_PAISE)} se</i>\n\n"
         f"<b>Pichhle 20:</b>\n{body}",
-        kb([btn("💸 " + sc("withdraw"), "w:start")], [btn("⬅️ " + sc("back"), "refer")]),
+        kb([btn("💸 " + sc("redeem / withdraw"), "w:start", style="success")],
+           [btn("🎬 " + sc("video se points"), "g:video"), btn("🤝 " + sc("dost bulao"), "refer")],
+           [btn("⬅️ " + sc("menu"), "menu")]),
     )
 
 
@@ -9919,7 +10356,13 @@ async def cb_vid_admin(cb: CallbackQuery):
 
 
 @vrouter.message(Command("video"))
+async def cmd_video_guide(m: Message):
+    """/video — dono video programs ka guide (app ki video + Free Fire clip)."""
+    await _screen(m, cb_g_video, "g:video")
+
+
 async def cmd_video(m: Message):
+    """Free Fire clip bhejne ka flow (consent → video upload). ?start=video aur guide ke button se."""
     uid = m.from_user.id
     await touch_user(m.from_user)
     if await vid_week_count(uid, "clip") >= VIDEO_CFG["clip"]["week"]:
