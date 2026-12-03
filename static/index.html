@@ -582,7 +582,12 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 .wres{overflow-y:auto}
 .row2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .row3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.btn{min-width:0;max-width:100%;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.btn{min-width:0;max-width:100%;line-height:1.25;text-align:center;overflow-wrap:break-word;word-break:normal;hyphens:none;flex-wrap:wrap;align-content:center;row-gap:3px}
+/* lamba naam: icon upar, poora text neeche ek saath (shabd beech se nahi tootte) */
+.row2>.btn,.row3>.btn{padding-left:10px;padding-right:10px}
+/* 2-3 button wali line: icon upar, naam neeche (tile jaisa) — sab button ek jaise, text tukdon me nahi */
+.row2:has(>.btn>.ic.em)>.btn,.row3:has(>.btn>.ic.em)>.btn{flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:5px;padding-top:11px;padding-bottom:11px}
+.row2>.btn>.ic.em,.row3>.btn>.ic.em{width:1.85em;height:1.85em;margin:0}
 .flex>*:not(img):not(.ic):not(.av){min-width:0}
 .card .flex.sp,.sheet .flex.sp,#panelBody .flex.sp{flex-wrap:wrap;row-gap:6px}
 .sbtns>.btn{flex:1 1 auto}
@@ -4096,7 +4101,7 @@ function squadCard(){
     if(!sq){
       body.appendChild(el("p","small",t("4 dost ka squad banao. Jis din sab Daily Bonus lein, sabka chest khulega")+": 🎡 +"+r.spins+" spin"+(r.pts?" · +"+r.pts+" pts":"")+" "+t("har din")+"."));
       var rw=el("div","row2 mt");
-      rw.appendChild(B(t("➕ Squad banao"),"gold",function(btn){ btn.disabled=true; sqApi("create").then(function(x){ btn.disabled=false; if(x&&x.ok){ notify("success"); toast(x.msg||"OK"); paint(x); } else toast((x&&x.error)||"Error"); }); }));
+      rw.appendChild(B(t("👥 Squad banao"),"gold",function(btn){ btn.disabled=true; sqApi("create").then(function(x){ btn.disabled=false; if(x&&x.ok){ notify("success"); toast(x.msg||"OK"); paint(x); } else toast((x&&x.error)||"Error"); }); }));
       rw.appendChild(B(t("🔑 Code se judo"),"",function(){ sqJoinSheet(paint); })); body.appendChild(rw);
       return;
     }
@@ -4204,7 +4209,7 @@ admSettings=function(){
 /* ---- button ke emoji -> 3D icon (sirf buttons me; baaki text waisa hi) */
 var EMO_B={"📋":"l_tasks","🔑":"d_code","🎡":"l_spin","🏆":"l_winners","⚡":"l_flash","🚀":"l_boost","📲":"d_upi","🎬":"d_live","🤝":"l_referral",
   "✅":"d_tick","⏳":"d_hourglass","👑":"d_vip","🥇":"l_leader","💳":"l_wallet","🏦":"l_withdraw","👤":"l_profile","🧰":"l_chest","🆘":"d_help",
-  "📩":"d_mail","✉":"d_mail","🛠":"d_tools","📤":"d_megaphone","🗓":"l_daily","📆":"l_daily","⏰":"d_calendar_clock","🎯":"l_tasks","🗑":"d_banned","📷":"l_profile"};
+  "📩":"d_mail","✉":"d_mail","🛠":"d_tools","📤":"d_megaphone","🗓":"l_daily","📆":"l_daily","⏰":"d_calendar_clock","🎯":"l_tasks","🗑":"d_banned","📷":"l_profile","📜":"d_tasks","🖼":"l_scratch"};
 var EMO_ALL=Object.assign({},EMO,EMO_B);
 var EMO_RE_B=new RegExp("("+Object.keys(EMO_ALL).sort(function(a,b){return b.length-a.length;}).map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("|")+")\\uFE0F?","g");
 emojify=function(root){
@@ -4344,7 +4349,7 @@ renderMe=function(d){
     var b=$("#t-me"), me=d.me, av=b&&b.querySelector(".card .av"); if(!av||!me) return;
     var wrap=el("div","pf-wrap"); var nav=avatar(me.name,parseInt(av.style.width,10)||64,myPhoto()); wrap.appendChild(nav); wrap.appendChild(el("span","pf-cam","📷"));
     wrap.addEventListener("click",function(){ haptic(); photoSheet(); }); av.parentNode.replaceChild(wrap,av);
-    var hero=wrap.closest(".card"); if(hero&&!hero.querySelector(".pf-btn")){ var pb=B(me.av?("📷 "+t("Photo badlo")):("📷 "+t("Apni photo lagao")+" · "+num(+(cfg.avatar_pts||500))+" pts"),"sm pf-btn",photoSheet); hero.appendChild(pb); }
+    var hero=wrap.closest(".card"); if(hero&&!hero.querySelector(".pf-btn")){ var pb=B(me.av?("📷 "+t("Photo badlo")):("📷 "+t("Photo lagao")+" · "+num(+(cfg.avatar_pts||500))+" pts"),"sm pf-btn",photoSheet); hero.appendChild(pb); }
   }catch(e){}
 };
 /* profile sheet me bhi photo */
