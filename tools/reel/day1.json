@@ -1,0 +1,132 @@
+{
+ "day": 1,
+ "goal": 10000,
+ "users": 103,
+ "users_prev": 0,
+ "tag": "#ASB10KChallenge",
+ "scenes": [
+  {
+   "id": "hook",
+   "d": 3.6,
+   "pose": "wave",
+   "talk": false,
+   "board": {
+    "kind": "big",
+    "label": "CHALLENGE",
+    "value": "0 → 10,000",
+    "sub": "users tak le jaana hai",
+    "color": "vio"
+   },
+   "cap": "Naya app banaya hai…\n10,000 users tak jayega?",
+   "sfx": [
+    "pop"
+   ]
+  },
+  {
+   "id": "users",
+   "d": 3.6,
+   "pose": "point",
+   "progress": true,
+   "board": {
+    "kind": "num",
+    "label": "AB TAK USERS",
+    "value": 103,
+    "sub": "Telegram bot 97 · App 6",
+    "color": "green"
+   },
+   "cap": "Ab tak sirf 103 log jude",
+   "sfx": [
+    "pop",
+    "tick"
+   ]
+  },
+  {
+   "id": "winner",
+   "d": 3.8,
+   "pose": "celebrate",
+   "confetti": true,
+   "board": {
+    "kind": "name",
+    "label": "KAL KA FREE REDEEM CODE",
+    "value": "Aman Badshaha",
+    "sub": "ne claim kiya 🎉  ·  ab tak 8 winners",
+    "color": "green"
+   },
+   "cap": "Kal Aman Badshaha ne\nfree code claim kiya! 🎉",
+   "sfx": [
+    "pop",
+    "win"
+   ]
+  },
+  {
+   "id": "wallet",
+   "d": 3.8,
+   "pose": "shock",
+   "coins": true,
+   "board": {
+    "kind": "num",
+    "label": "USERS KE WALLET ME",
+    "value": 1734,
+    "prefix": "₹",
+    "sub": "1,73,455 pts  ·  nikala abhi tak ₹0",
+    "color": "green"
+   },
+   "cap": "Users ke wallet me ₹1,734…\npehla redeem kaun karega? 👀",
+   "sfx": [
+    "pop",
+    "coins"
+   ]
+  },
+  {
+   "id": "low",
+   "d": 3.6,
+   "pose": "cry",
+   "board": {
+    "kind": "big",
+    "label": "SUPPORT UPDATE",
+    "value": "LOW SUPPORT",
+    "color": "red"
+   },
+   "cap": "Roz free code daalta hu…\npar support bahut kam hai",
+   "sfx": [
+    "pop",
+    "sad"
+   ]
+  },
+  {
+   "id": "comments",
+   "d": 3.6,
+   "pose": "angry",
+   "board": {
+    "kind": "num",
+    "label": "COMMENTS",
+    "value": 0,
+    "sub": "abhi tak ek bhi nahi 😤",
+    "color": "red"
+   },
+   "cap": "Reel me apna naam chahiye?\nComment karo 👇",
+   "sfx": [
+    "pop",
+    "buzz"
+   ]
+  },
+  {
+   "id": "left",
+   "d": 4.0,
+   "pose": "idle",
+   "talk": true,
+   "board": {
+    "kind": "num",
+    "label": "ABHI BHI BAAKI",
+    "value": 9897,
+    "sub": "users  ·  goal 10,000",
+    "color": "red"
+   },
+   "cap": "App ka link bio me 👆\nKal milte hain Day 2 pe!",
+   "sfx": [
+    "pop",
+    "ding"
+   ]
+  }
+ ]
+}

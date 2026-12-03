@@ -765,7 +765,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🔔 Notification", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
-        [btn("📣 Update Message Bhejo", "adx:upd")],
+        [btn("📣 Update Message Bhejo", "adx:upd"), btn("🎬 Reel Report", "adx:reel")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -2325,6 +2325,7 @@ OWNER_COMMANDS = [
     ("funnel", "👑 Funnel report"),
     ("link", "👑 Photo/video ka app link banao"),
     ("dlink", "👑 App download link set karo"),
+    ("reel", "👑 Reel report (roz ka data copy karo)"),
 ]
 BOT_DESCRIPTION = (
     "🎁 ASB Rewards — roz free points aur FREE entry giveaways!\n\n"
@@ -4828,6 +4829,72 @@ async def dash_text() -> str:
     )
 
 
+async def reel_report_text() -> str:
+    """🎬 #ASB10KChallenge: roz ki poori report ek jagah — admin ise copy karke reel banane wale ko bhejta hai."""
+    t0 = today_start_utc()
+    y0 = t0 - timedelta(days=1)
+    app_q = {"app_user": True}
+    tg_q = {"app_user": {"$ne": True}}
+    total = await users.count_documents({})
+    tg_n, app_n = await users.count_documents(tg_q), await users.count_documents(app_q)
+    new_tg = await users.count_documents({**tg_q, "joined_at": {"$gte": t0}})
+    new_app = await users.count_documents({**app_q, "joined_at": {"$gte": t0}})
+    new_y = await users.count_documents({"joined_at": {"$gte": y0, "$lt": t0}})
+    verified = await users.count_documents({"verified": True})
+    active = await users.count_documents({"last_seen": {"$gte": t0}})
+    refs = await referrals.count_documents({"status": "credited"})
+    refs_today = await referrals.count_documents({"credited_at": {"$gte": t0}})
+    top_line = "—"
+    try:
+        rows = [r async for r in await referrals.aggregate([
+            {"$match": {"credited_at": {"$gte": t0}}}, {"$group": {"_id": "$ref", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 3}])]
+        if rows:
+            names = {u["_id"]: u.get("name") async for u in users.find({"_id": {"$in": [r["_id"] for r in rows]}}, {"name": 1})}
+            top_line = ", ".join(f"{disp_name(names.get(r['_id']), 20) or 'User'} ({r['n']})" for r in rows)
+    except Exception:
+        logger.exception("reel report top")
+    claims = []
+    async for c in drop_claims.find({"at": {"$gte": y0}, "rank": {"$ne": None}}).sort("at", 1).limit(15):
+        when = "aaj" if c.get("at") and c["at"] >= t0 else "kal"
+        claims.append(f"{disp_name(c.get('name'), 22) or 'User'} (#{c.get('drop')}, {when})")
+    gw = await get_giveaway()
+    if gw and not gw.get("closing"):
+        gw_line = f"🟢 Live · {await entries.count_documents({})} entries" + (f" · result {fmt_when(gw['winner_at'])}" if gw.get("winner_at") else "")
+    else:
+        gw_line = "🔴 Abhi koi live nahi"
+    n_win = await winners.count_documents({})
+    liab = await sum_field(users, {}, "balance_p")
+    paid_p, paid_n = await paid_stats()
+    n_pw = await withdrawals.count_documents({"status": "pending"})
+    given = await sum_field(ledger, {"at": {"$gte": t0}, "amount_p": {"$gt": 0}, "type": {"$nin": ["refund", "admin_adjust"]}}, "amount_p")
+    vids_today = await vids.count_documents({"at": {"$gte": t0}}) if vids is not None else 0
+    return (
+        f"🎬 #ASB10KChallenge — Report ({datetime.now(IST).strftime('%d %b, %I:%M %p')})\n\n"
+        f"👥 Total users: {total:,} / 10,000  (aaj +{new_tg + new_app}, kal +{new_y})\n"
+        f"   • Telegram bot: {tg_n:,} (aaj +{new_tg})\n"
+        f"   • App: {app_n:,} (aaj +{new_app})\n"
+        f"🛡 Verified: {verified:,}  ·  🟢 Aaj active: {active:,}\n"
+        f"🤝 Pakke refer: {refs:,} (aaj +{refs_today})\n"
+        f"⭐ Aaj ke top inviter: {top_line}\n"
+        f"⚡ Free code claim (kal + aaj): {', '.join(claims) if claims else 'koi nahi'}\n"
+        f"🎁 Giveaway: {gw_line}\n"
+        f"🏆 Ab tak winners: {n_win}\n"
+        f"💼 Users ke wallet me: {rs(liab)} ({liab:,} pts)\n"
+        f"💸 Ab tak redeem / paid: {rs(paid_p)} ({paid_n})  ·  pending: {n_pw}\n"
+        f"🎡 Aaj users ko diye points: {given:,} pts ({rs(given)})\n"
+        f"🎬 Aaj videos aayi: {vids_today}\n\n"
+        f"💰 Aaj ki kamai (Monetag / ads): ₹____\n"
+        f"💬 Comments jo dikhane hain: ____\n"
+        f"😊 Mood (khush / naraz / rona / shocked): ____"
+    )
+
+
+@router.message(Command("reel"))
+async def cmd_reel(m: Message):
+    if is_admin(m.from_user.id):
+        await m.answer(f"<pre>{esc(await reel_report_text())}</pre>\n👆 Isko daba kar copy karo, khaali jagah bharo aur bhej do.")
+
+
 @router.message(Command("dash"))
 async def cmd_dash(m: Message):
     if is_staff(m.from_user.id):
@@ -5587,6 +5654,8 @@ async def cb_adx(cb: CallbackQuery):
     act = parts[1]
     if act == "upd":
         await start_update_broadcast(cb.message.chat.id)
+    elif act == "reel":
+        await bot.send_message(cb.from_user.id, f"<pre>{esc(await reel_report_text())}</pre>\n👆 Daba kar copy karo, khaali jagah bharo aur bhej do.")
     elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":
@@ -10954,7 +11023,12 @@ async def aa_updmsg(by: dict, b: dict) -> dict:
     return {"ok": True, "msg": "✅ Preview aapke Telegram (bot) me bheja — wahan audience chuno"}
 
 
-APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg)
+async def aa_reel_report(by: dict, b: dict) -> dict:
+    return {"ok": True, "text": await reel_report_text()}
+
+
+APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg,
+                     reel_report=aa_reel_report)
 
 
 

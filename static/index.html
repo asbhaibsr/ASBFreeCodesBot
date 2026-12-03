@@ -4425,6 +4425,13 @@ var _admStats22=admStats;
 admStats=function(){
   _admStats22();
   admAfter(function(bd){
+    var rc=card("hero"); rc.appendChild(el("h3",null,"🎬 Reel Report (#ASB10KChallenge)"));
+    rc.appendChild(el("p","mut small","Roz ka poora data ek jagah — copy karke reel banane ke liye bhej do."));
+    var rpre=el("div","adm-pre","…"); rpre.hidden=true;
+    var rrow=el("div","row2 mt");
+    rrow.appendChild(B("🎬 Report banao","gold",function(btn){ btn.disabled=true; aop("reel_report",{}).then(function(r){ btn.disabled=false; rpre.hidden=false; rpre.textContent=(r&&r.ok)?r.text:((r&&r.error)||"Error"); }); }));
+    rrow.appendChild(B("📋 Copy","",function(){ if(rpre.hidden||rpre.textContent.length<5){ toast("Pehle Report banao"); return; } copy(rpre.textContent,"✅ Report copy ho gayi"); }));
+    rc.appendChild(rrow); rc.appendChild(rpre); bd.insertBefore(rc,bd.firstChild);
     var fc=card(); fc.appendChild(el("h3",null,"📈 Funnel (naye users kahan tak pahunche)"));
     var pre=el("div","adm-pre","…"); pre.hidden=true;
     fc.appendChild(B("📈 Funnel dekho","",function(btn){ btn.disabled=true; aop("funnel",{}).then(function(r){ btn.disabled=false; pre.hidden=false; pre.textContent=(r&&r.ok)?r.text:((r&&r.error)||"Error"); }); }));
