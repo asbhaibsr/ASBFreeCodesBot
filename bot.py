@@ -174,7 +174,7 @@ MINIAPP_LINK = os.getenv("MINIAPP_LINK", "").strip()              # optional: ht
 REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "2")) * 100))         # har pakke refer par (200 pts)
 REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))                     # naye dost ko bhi (pts)
 REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
-REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card")                  # in kamaiyon par commission
+REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
 REF_RULE_TEXT = "1 giveaway entry + 1 task"
 MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
@@ -202,12 +202,34 @@ ADS_CFG = {
     "banner": os.getenv("INPAGE_AD", "off"),         # Banner (In-Page Push / Vignette): off / tg / all
     "banner_src": "https://nap5k.com/tag.min.js",
     "banner_zone": "12396616",
+    "walls": [],                                     # Survey / Offer partners: [{"name", "url" (with {uid})}]
 }
 
 
 def ads_public() -> dict:
     return {"direct": list(ADS_CFG["direct"]) or [DEFAULT_DIRECT_LINK], "inapp": ADS_CFG["inapp"], "banner": ADS_CFG["banner"],
-            "banner_src": ADS_CFG["banner_src"], "banner_zone": ADS_CFG["banner_zone"]}
+            "banner_src": ADS_CFG["banner_src"], "banner_zone": ADS_CFG["banner_zone"],
+            "walls": [dict(w) for w in (ADS_CFG.get("walls") or [])]}
+
+
+def parse_walls(text) -> tuple:
+    """'TimeWall | https://...{uid}...' har line me ek partner. (walls, galat_lines)"""
+    walls, bad = [], []
+    for line in str(text or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        name, _, url = line.partition("|") if "|" in line else ("", "", line)
+        name, url = name.strip()[:24] or "Partner", url.strip()
+        if re.match(r"^https://[\w.-]+\.[a-z]{2,}/\S{0,400}$", url, re.I) and "{uid}" in url:
+            walls.append({"name": name, "url": url})
+        else:
+            bad.append(line[:60])
+    return walls[:6], bad
+
+
+OFFER_PTS_PER_USD = int(os.getenv("OFFER_PTS_PER_USD", "4000"))   # partner ka $1 -> user ko kitne pts (100 pts = ₹1)
+OFFER_MAX_PTS = int(os.getenv("OFFER_MAX_PTS", "50000"))           # ek offer par zyada se zyada (galti / fraud se bachav)
 
 
 def parse_direct_links(text) -> tuple:
@@ -884,7 +906,7 @@ async def init_db() -> None:
     _dl = await config.find_one({"_id": "dlink"})
     LINKS["download"] = (_dl or {}).get("url") or ""
     _ads = await config.find_one({"_id": "ads"}) or {}
-    for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone"):
+    for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone", "walls"):
         if _ads.get(_k) not in (None, ""):
             ADS_CFG[_k] = _ads[_k]
     site_ctx["ads_cfg"] = ads_public()
@@ -1596,8 +1618,8 @@ async def notify_min_reached(uid: int, bal: int) -> None:
         uid,
         lambda cid: bot.send_message(
             cid,
-            f"🎉 <b>Balance {rs(bal)} ho gaya!</b>\nAb aap withdraw kar sakte ho 💸",
-            reply_markup=kb([btn("💸 " + sc("withdraw"), "w:start")]),
+            f"🎉 <b>Balance {pts(bal)} ho gaya!</b>\nAb aap app me redeem kar sakte ho 🎁",
+            reply_markup=kb([btn("🎁 " + sc("redeem"), "w:start")]),
         ),
     )
 
@@ -9364,9 +9386,15 @@ async def aa_settings(by: dict, b: dict) -> dict:
                 return _aa_err("Banner code samajh nahi aaya — Monetag se poora code copy karke paste karo (ya sirf zone number)")
             ADS_CFG["banner_src"], ADS_CFG["banner_zone"] = pt
         ADS_CFG["direct"] = links
+        if "walls" in b:
+            walls, badw = parse_walls(b.get("walls"))
+            if badw:
+                return _aa_err("Survey link sahi nahi (har line: Naam | https://...{uid}...): " + ", ".join(badw[:2]))
+            ADS_CFG["walls"] = walls
         await ads_save()
     bi = boost_info() if BOOST.get("until") else None
     return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "", "ads": dict(ADS_CFG, default_direct=DEFAULT_DIRECT_LINK),
+            "postback": {"key": await postback_key(), "pts_per_usd": OFFER_PTS_PER_USD, "max": OFFER_MAX_PTS},
             "spin_on": bool(SPIN_CFG.get("on")), "boost": ({"mult": bi["mult"], "until": bi["until"]} if bi else None),
             "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image")},
             "inactive_days": INACTIVE_DAYS, "media_chat": MEDIA_CHAT_ID or video_chat()}
@@ -9988,6 +10016,53 @@ async def video_claim_core(uid: int, vid: str, idx: int) -> dict:
     return {"ok": True, "msg": "Request bhej di — admin views check karke baaki points dega"}
 
 
+_PB_KEY = {"v": ""}
+
+
+async def postback_key() -> str:
+    """Partner postback ka secret (DB me ek baar banta hai; Koyeb env POSTBACK_KEY ho to wahi)."""
+    if os.getenv("POSTBACK_KEY"):
+        return os.getenv("POSTBACK_KEY")
+    if _PB_KEY["v"]:
+        return _PB_KEY["v"]
+    doc = await config.find_one({"_id": "postback"})
+    if not doc or not doc.get("key"):
+        doc = {"_id": "postback", "key": secrets.token_urlsafe(18)}
+        await config.replace_one({"_id": "postback"}, doc, upsert=True)
+    _PB_KEY["v"] = doc["key"]
+    return doc["key"]
+
+
+async def offer_postback(net: str, uid: int, tx: str, pts_v, payout_usd, reverse: bool) -> dict:
+    """Survey / offer partner (TimeWall, CPX, MyLead...) ka postback -> user ko points (ya cancel par wapas)."""
+    net = re.sub(r"[^a-z0-9_-]", "", str(net or "").lower())[:20] or "partner"
+    tx = re.sub(r"[^\w.:-]", "", str(tx or ""))[:80]
+    if not tx:
+        return {"ok": False, "error": "tx missing"}
+    if pts_v is None:
+        pts_v = round(float(payout_usd or 0) * OFFER_PTS_PER_USD)
+    p = max(0, min(OFFER_MAX_PTS, int(pts_v)))
+    u = await users.find_one({"_id": uid}, {"_id": 1, "banned": 1, "balance_p": 1})
+    if not u:
+        return {"ok": False, "error": "user not found"}
+    ref = f"{net}:{tx}"
+    if reverse:
+        prev = await ledger.find_one({"_id": f"offer:{ref}"})
+        if not prev:
+            return {"ok": True, "msg": "nothing to reverse"}
+        take = min(int(prev.get("amount_p") or 0), max(0, int(u.get("balance_p") or 0)))
+        if take > 0:
+            await wallet_apply(uid, -take, "offer_rev", ref=ref, note=f"{net} offer cancel hua")
+        return {"ok": True, "reversed": take}
+    if p <= 0 or u.get("banned"):
+        return {"ok": True, "credited": 0}
+    res = await wallet_apply(uid, p, "offer", ref=ref, note=f"{net} offer poora", earned_delta=p)
+    if res.get("ok"):
+        spawn(deliver(uid, lambda cid: bot.send_message(
+            cid, f"🎉 <b>Partner offer poora!</b> +{p:,} pts aapke balance me aa gaye.\n<i>100 pts = ₹1</i>")))
+    return {"ok": True, "credited": p if res.get("ok") else 0, "dup": res.get("reason") == "dup"}
+
+
 async def site_credit(uid: int, p: int, kind: str, ref: str, note: str) -> bool:
     """Site se points dena (ad reward etc). Duplicate ref par dobara nahi."""
     res = await wallet_apply(uid, p, kind, ref=ref, note=note, earned_delta=p)
@@ -10341,6 +10416,8 @@ async def main() -> None:
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API
     site_ctx["hooks"]["credit"] = site_credit
+    site_ctx["hooks"]["offer_postback"] = offer_postback
+    site_ctx["hooks"]["postback_key"] = postback_key
     site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core)
     site_ctx["chgoal"] = CHGOAL
     site_ctx["hooks"]["recent_paid"] = recent_paid

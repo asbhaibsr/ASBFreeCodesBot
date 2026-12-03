@@ -2152,6 +2152,59 @@ def create_app(ctx: dict) -> web.Application:
                                 headers={"Cache-Control": "public, max-age=600"})
         return h
 
+    PB_UID = ("uid", "user_id", "userid", "userID", "subid", "sub_id", "sub1", "s1", "aff_sub", "ml_sub1", "ext_user_id", "player_id")
+    PB_TX = ("tx", "txid", "tx_id", "transaction_id", "transactionID", "trans_id", "transid", "click_id", "conversion_id", "lead_id")
+    PB_PTS = ("points", "currency", "currencyAmount", "reward", "virtual_currency", "coins", "amount_local")
+    PB_USD = ("payout", "revenue", "amount", "usd", "payout_usd", "sum")
+    PB_REV = ("2", "-1", "reversed", "reversal", "chargeback", "rejected", "declined", "fraud", "cancel", "cancelled", "canceled", "reject")
+
+    async def offer_postback(request):
+        """Survey / offer partner yahan batata hai ki user ne offer poora kiya -> points. URL me ?key= secret zaruri."""
+        hooks = ctx.get("hooks") or {}
+        if not ctx["db"] or not hooks.get("offer_postback"):
+            return web.Response(text="0 starting", status=503)
+        q = dict(request.query)
+        if request.method == "POST":
+            try:
+                q.update({k: str(v) for k, v in (await request.post()).items()})
+            except Exception:
+                pass
+        want = await hooks["postback_key"]() if hooks.get("postback_key") else ""
+        if not want or not hmac.compare_digest(str(q.get("key", "")), str(want)):
+            logger.warning("postback bad key from %s", client_ip(request))
+            return web.Response(text="0 bad key", status=403)
+        ips = [x.strip() for x in os.getenv("POSTBACK_IPS", "").split(",") if x.strip()]
+        if ips and client_ip(request) not in ips:
+            return web.Response(text="0 ip", status=403)
+
+        def first(names):
+            for k in names:
+                if str(q.get(k, "")).strip() != "":
+                    return str(q[k]).strip()
+            return None
+        try:
+            uid = int(float(first(PB_UID) or "x"))
+        except ValueError:
+            return web.Response(text="0 uid", status=400)
+        pts_raw, usd_raw = first(PB_PTS), first(PB_USD)
+        try:
+            pts_v = int(round(float(pts_raw))) if pts_raw is not None else None
+            usd = float(usd_raw) if usd_raw is not None else 0.0
+        except ValueError:
+            return web.Response(text="0 amount", status=400)
+        st = str(first(("status", "type", "state", "event")) or "1").lower()
+        reverse = st in PB_REV or (pts_v is not None and pts_v < 0) or usd < 0
+        try:
+            r = await hooks["offer_postback"](request.match_info.get("net", "partner"), uid, first(PB_TX) or "",
+                                              abs(pts_v) if pts_v is not None else None, abs(usd), reverse)
+        except Exception:
+            logger.exception("offer postback")
+            return web.Response(text="0 error", status=500)
+        logger.info("postback %s uid=%s %s", request.match_info.get("net"), uid, r)
+        if not r.get("ok"):
+            return web.Response(text="0 " + str(r.get("error", "fail"))[:40], status=400)
+        return web.Response(text="1")
+
     RULES_TPL = (static_dir / "rules.html").read_text(encoding="utf-8") if (static_dir / "rules.html").exists() else "<h1>Rules</h1>"
 
     async def rules_page(_request):
@@ -2659,6 +2712,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
+    app.router.add_get("/api/postback/{net}", offer_postback)
+    app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))
     app.router.add_get("/ASB-FreeCodes.apk", apk_file)
     app.router.add_get("/sw.js", service_worker)
