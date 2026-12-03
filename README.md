@@ -5,6 +5,12 @@ Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
+## 🆕 v6.5 (pehla ₹10 withdraw)
+
+- **Pehla withdraw ₹10** (`STARTER_WD_RS`): sirf ek baar, **bina dost, bina charge**, UPI / Bank / Mobile / Google Play. Shart: `STARTER_DAYS`(5) din Daily Bonus + `STARTER_TASKS`(3) task + Google se juda account + 1,000 pts balance. Home aur Profile par progress card + agla kaam ka button.
+- Iske baad normal rule: ₹50 + refer loop (ye ₹10 wala loop me gina nahi jata). Reject hua to ₹10 phir se le sakta hai. Admin card par "🎁 PEHLA withdraw" likha aata hai.
+- Mini App me game / popup / wheel ke beech interstitial ad nahi (v6.4).
+
 ## 🆕 v6.3 (wheel loop, floating Games button, nayi images)
 
 - **Bonus Wheel loop** (`SPIN_LOOP`): welcome spin ke baad har user ka kram `5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0` (0 = Agli baar), phir dobara. Kabhi kabhi bonus: 500 (`SPIN_B500_PCT`=2%, 20+ din streak), 1000 (`SPIN_B1000_PCT`=1%, 20+ pakke dost), 4200 (`SPIN_B4200_PCT`=1%, 100+ dost **aur** 200 din streak). Roz ki limit poori ho to bonus nahi. Rules & Odds aur /rules page par yahi dikhta hai.

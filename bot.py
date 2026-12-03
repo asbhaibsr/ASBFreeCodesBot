@@ -526,6 +526,7 @@ site_ctx = {
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
+        "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
@@ -3225,7 +3226,7 @@ async def daily_core(uid: int) -> dict:
     reset = streak >= max(t for t, _ in REWARD_CFG["streak"])
     if reset:  # top milestone poora -> fresh cycle
         upd.update(streak=0, streak_cycle=cycle + 1)
-    await users.update_one({"_id": uid}, {"$set": upd})
+    await users.update_one({"_id": uid}, {"$set": upd, "$inc": {"dbn": 1}})     # dbn = kul kitne din Daily Bonus liya
     card = await grant_card(uid, "streak", cycle, streak)
     if card:
         spawn(notify_card_earned(uid, card))
@@ -7229,10 +7230,13 @@ def clean_payout(method: str, detail: str, holder: str) -> tuple:
     return {"method": method, "detail": val, "holder": holder}, ""
 
 
-async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict:
-    """Pura balance withdraw request me jata hai. DB me save pehle, admin notify baad me (queue jaisa)."""
+async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter: bool = False) -> dict:
+    """Pura balance withdraw request me jata hai. DB me save pehle, admin notify baad me (queue jaisa).
+    starter=True: pehla ₹10 (ek baar, bina dost, bina charge)."""
     if STATUS["degraded"]:
         return {"status": "busy"}
+    if starter:
+        return await starter_withdraw(uid, method, detail, holder)
     u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "banned": 1, "balance_p": 1, "lv_done": 1, "lv_best": 1})
     if not u:
         return {"status": "unregistered"}
@@ -7295,6 +7299,55 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
     return {"status": "ok", "id": wid, "amount_p": bill["net_p"], "gross_p": bal, "fee_p": bill["fee_p"]}
 
 
+async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> dict:
+    u = await users.find_one({"_id": uid})
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    st = await starter_info(uid, u)
+    if not st.get("avail"):
+        return {"status": "starter_used"}
+    if not st["ready"]:
+        return {"status": "starter_need", **st}
+    clean, err = clean_payout(method, detail, holder)
+    if not clean:
+        return {"status": "invalid", "field": err}
+    if await withdrawals.find_one({"uid": uid, "status": "pending"}):
+        return {"status": "has_pending"}
+    gplay = clean["method"] == "gplay"
+    dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
+    if not gplay and await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
+                                                 "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
+        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI dusre account se</b> (pehla ₹10): <code>{uid}</code> ne "
+                                          f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.", cooldown=3600))
+        return {"status": "payout_taken"}
+    # ek hi baar: pehle flag lagao (do request ek saath aayein to bhi ek hi chalegi)
+    r = await users.update_one({"_id": uid, "starter_done": {"$ne": True}}, {"$set": {"starter_done": True}})
+    if r.modified_count == 0:
+        return {"status": "starter_used"}
+    amt = STARTER_WD_P
+    wid = f"{uid}-{int(time.time() * 1000)}-{random.randint(100, 999)}"
+    res = await wallet_apply(uid, -amt, "withdraw", ref=wid, note="PEHLA " + clean["method"].upper())
+    if not res["ok"]:
+        await users.update_one({"_id": uid}, {"$unset": {"starter_done": ""}})
+        return {"status": "low", "balance_p": int(u.get("balance_p") or 0), "min_p": amt} if res["reason"] != "dup" else {"status": "busy"}
+    w = {"_id": wid, "uid": uid, "name": u.get("name"), "username": u.get("username"), "starter": True,
+         "amount_p": amt, "gross_p": amt, "fee_p": 0, "fees": {"platform_p": 0, "app_p": 0, "server_p": 0, "pct": [0, 0, 0]},
+         "method": clean["method"], "detail": clean["detail"], "holder": clean["holder"], "dkey": dkey,
+         "status": "pending", "created_at": now_utc(), "admin_notified": False}
+    try:
+        await withdrawals.insert_one(w)
+    except Exception:
+        await wallet_apply(uid, amt, "refund", ref=f"fail:{wid}", note="withdraw request save nahi hui")
+        await users.update_one({"_id": uid}, {"$unset": {"starter_done": ""}})
+        logger.exception("starter withdraw insert fail")
+        return {"status": "busy"}
+    site_invalidate(uid)
+    spawn(notify_withdrawal(w))
+    return {"status": "ok", "id": wid, "amount_p": amt, "gross_p": amt, "fee_p": 0, "starter": True}
+
+
 async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = False, only: Optional[int] = None) -> None:
     """Withdraw card SAB admins ko (only=<id> ho to ek ko). Jo pehle Paid/Reject dabaye uska record."""
     u = await users.find_one({"_id": w["uid"]}) or {}
@@ -7311,7 +7364,7 @@ async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = F
     text = (
         f"{head}\n\n"
         f"👤 {mention(w['uid'], w.get('name'))}  (<code>{w['uid']}</code>)\n"
-        f"💰 Bhejna hai: <b>{rs(w['amount_p'])}</b>\n"
+        f"💰 Bhejna hai: <b>{rs(w['amount_p'])}</b>" + (" · 🎁 <b>PEHLA withdraw</b> (bina dost, bina charge)" if w.get("starter") else "") + "\n"
         + (f"🧾 Balance se kata {rs(w['gross_p'])} · charges {rs(w.get('fee_p', 0))} "
            f"(platform {rs((w.get('fees') or {}).get('platform_p', 0))} + app {rs((w.get('fees') or {}).get('app_p', 0))} "
            f"+ server {rs((w.get('fees') or {}).get('server_p', 0))})\n" if w.get("gross_p") else "")
@@ -7663,6 +7716,8 @@ async def cb_wd_admin(cb: CallbackQuery):
             await bot.send_message(me, f"ℹ️ Ye pehle hi <b>{who_did(cur)}</b> ne process kar di hai (already done).")
             return
         await wallet_apply(w["uid"], int(w.get("gross_p") or w["amount_p"]), "refund", ref=f"rej:{wid}", note="withdraw reject", by=me)
+        if w.get("starter"):
+            await users.update_one({"_id": w["uid"]}, {"$unset": {"starter_done": ""}})      # pehla ₹10 phir se le sakta hai
         await deliver(
             w["uid"],
             lambda cid: bot.send_message(
@@ -9130,12 +9185,44 @@ def spin_btn_row() -> list:
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
 WD_COUNT_STATUS = ["pending", "paid", "confirmed", "disputed"]     # reject wale gine nahi jate
 
+# 🎁 Pehla withdraw (sirf ek baar): chhota amount, bina dost, bina charge — naye user ko jaldi pehla paisa
+STARTER_WD_P = int(round(float(os.getenv("STARTER_WD_RS", "10")) * 100))     # 0 = band
+STARTER_DAYS = int(os.getenv("STARTER_DAYS", "5"))       # itne din Daily Bonus
+STARTER_TASKS = int(os.getenv("STARTER_TASKS", "3"))     # itne task
+
+
+async def starter_info(uid: int, u: Optional[dict] = None) -> dict:
+    """Pehla ₹10 withdraw: kya available hai, kitna progress. avail=False ho gaya to normal rule (₹50 + dost)."""
+    if STARTER_WD_P <= 0:
+        return {"avail": False}
+    u = u or await users.find_one({"_id": uid}) or {}
+    if u.get("starter_done"):
+        return {"avail": False}
+    if await withdrawals.find_one({"uid": uid, "status": {"$in": WD_COUNT_STATUS}}, {"_id": 1}):
+        return {"avail": False}               # pehle kabhi withdraw ho chuka = starter nahi
+    days = max(int(u.get("dbn") or 0), int(u.get("best_streak") or 0))
+    tasks = int(u.get("task_n") or 0)
+    if tasks < STARTER_TASKS and ad_done is not None:
+        tasks = max(tasks, await ad_done.count_documents({"uid": uid}, limit=STARTER_TASKS))
+    g = await google_ok(uid)
+    bal = int(u.get("balance_p") or 0)
+    ready = days >= STARTER_DAYS and tasks >= STARTER_TASKS and g and bal >= STARTER_WD_P
+    return {"avail": True, "ready": ready, "amount_p": STARTER_WD_P, "days": min(days, STARTER_DAYS), "need_days": STARTER_DAYS,
+            "tasks": min(tasks, STARTER_TASKS), "need_tasks": STARTER_TASKS, "google": g, "balance_ok": bal >= STARTER_WD_P}
+
+
+def starter_bill(net_p: int) -> dict:
+    """Pehla withdraw: koi charge nahi."""
+    return {"gross_p": net_p, "net_p": net_p, "fee_p": 0, "platform_p": 0, "app_p": 0, "server_p": 0,
+            "pct": [0, 0, 0], "on_top": False, "starter": True}
+
 
 async def wd_info(uid: int) -> dict:
     """🔁 Refer loop (WD_REF_EVERY=3): withdraw #1 par WD_MIN_ACTIVE_REFS dost, #2 #3 free, #4 par WD_NEXT_REFS
     naya dost (jo pichli 'dost wali' withdraw ke baad pakka hua — free withdraw ke beech laya dost bhi ginta hai)."""
     times = [w.get("created_at") async for w in
-             withdrawals.find({"uid": uid, "status": {"$in": WD_COUNT_STATUS}}, {"created_at": 1}).sort("created_at", 1).limit(1000)]
+             withdrawals.find({"uid": uid, "status": {"$in": WD_COUNT_STATUS}, "starter": {"$ne": True}},
+                              {"created_at": 1}).sort("created_at", 1).limit(1000)]
     n = len(times)
     pos = n % WD_REF_EVERY
     pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}})
@@ -9188,15 +9275,24 @@ async def wd_gate(uid: int) -> Optional[dict]:
 
 async def wdcheck_core(uid: int) -> dict:
     """Withdraw dabate hi check (form bharne se pehle). Balance kam ho to refer ka zikr hi nahi."""
-    u = await users.find_one({"_id": uid}, {"balance_p": 1, "banned": 1, "lv_done": 1, "lv_best": 1})
+    u = await users.find_one({"_id": uid})
     if not u:
         return {"status": "unregistered"}
     if u.get("banned"):
         return {"status": "banned"}
     bal = int(u.get("balance_p", 0))
+    gate = await wd_gate(uid) if bal >= MIN_WITHDRAW_PAISE else None
+    if bal < MIN_WITHDRAW_PAISE or (gate and gate.get("status") == "need_refs"):
+        st = await starter_info(uid, u)
+        if st.get("avail"):                    # 🎁 pehla ₹10 — normal rule se pehle
+            if st["ready"]:
+                b = starter_bill(STARTER_WD_P)
+                return {"status": "ok", "starter": True, "bill": b, "gplay": b, "level": 0, "free_left": 0, "every": WD_REF_EVERY}
+            if not st["google"]:
+                return {"status": "need_google"}
+            return {"status": "starter_need", **st, "balance_p": bal}
     if bal < MIN_WITHDRAW_PAISE:
         return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
-    gate = await wd_gate(uid)
     if gate:
         return gate
     lvl = level_best(u)
@@ -10454,6 +10550,8 @@ async def aa_wd_reject(by: dict, b: dict) -> dict:
     if not w:
         return _aa_err("Ye request pehle hi process ho chuki hai")
     await wallet_apply(w["uid"], int(w.get("gross_p") or w["amount_p"]), "refund", ref=f"rej:{wid}", note="withdraw reject", by=by["uid"])
+    if w.get("starter"):
+        await users.update_one({"_id": w["uid"]}, {"$unset": {"starter_done": ""}})      # pehla ₹10 phir se le sakta hai
     await deliver(w["uid"], lambda cid: bot.send_message(
         cid, f"❌ {rs(w['amount_p'])} withdraw verify nahi hua. Paisa balance me wapas aa gaya. Help: {esc(SUPPORT_USERNAME)}"))
     info = await wd_admin_view(w)

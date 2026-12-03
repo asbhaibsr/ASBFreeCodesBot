@@ -1039,6 +1039,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "av": (f"/av/{_pid(uid)}.jpg?v={_int(u.get('avatar_v'), 0)}" if u.get("avatar_v") else ""),
         "has_referrer": bool(u.get("ref_by")),
         "ref_done": bool(u.get("ref_credited")),
+        "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
         "game_s": _int(u.get("game_s"), 0),
         "withdrawals": wds,
         "rank_streak": None,
@@ -1484,7 +1485,7 @@ def create_app(ctx: dict) -> web.Application:
             method = str(b.get("method", ""))
             if method not in ("upi", "bank", "mobile", "gplay"):
                 return None
-            return (uid, method, str(b.get("detail", ""))[:90], str(b.get("name", ""))[:60])
+            return (uid, method, str(b.get("detail", ""))[:90], str(b.get("name", ""))[:60], bool(b.get("starter")))
 
         return await action(request, "withdraw", build)
 
