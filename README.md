@@ -5,6 +5,13 @@ Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
+## 🆕 v6.6 (₹40 special spin, ads 10, Daily Bonus ad)
+
+- Naye user ki 3 welcome spin ab **normal loop** se (pehle 0.50 → 42 → 0.10 fixed tha). `SPIN_WELCOME_SEQ` khaali = loop.
+- Wheel ka ₹42 slice ab **₹40** (4,000 pts). Pehla ₹10 **Paid** hote hi user ko **ek SPECIAL spin** (`BIG_SPIN_RS`=40) + message/push — us spin par pakka ₹40. Sirf ek baar; jinhe pehle welcome me 42 mil chuka unhe nahi.
+- Ad dekh kar spin: roz max **10** (`AD_DAILY_MAX`, pehle 15).
+- Daily Bonus lene ke baad **ek ad** (game khula ho to nahi). Mini App ka auto ad uske 2 min baad tak ruka rehta hai.
+
 ## 🆕 v6.5 (pehla ₹10 withdraw)
 
 - **Pehla withdraw ₹10** (`STARTER_WD_RS`): sirf ek baar, **bina dost, bina charge**, UPI / Bank / Mobile / Google Play. Shart: `STARTER_DAYS`(5) din Daily Bonus + `STARTER_TASKS`(3) task + Google se juda account + 1,000 pts balance. Home aur Profile par progress card + agla kaam ka button.

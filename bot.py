@@ -345,7 +345,7 @@ SPIN_SLICES = [
     {"p": 500, "label": "₹5"},
     {"p": 0, "label": "Agli baar"},
     {"p": 10, "label": "₹0.10"},
-    {"p": 4200, "label": "₹42"},
+    {"p": 4000, "label": "₹40"},
     {"p": 50, "label": "₹0.50"},
     {"p": 1000, "label": "₹10"},
 ]
@@ -358,21 +358,23 @@ SPIN_PER_REFER = int(os.getenv("SPIN_PER_REFER", "1"))            # har pakke (a
 SPIN_PER_REDEEM = int(os.getenv("SPIN_PER_REDEEM", "1"))          # reward card redeem par
 SPIN_PER_WIN = int(os.getenv("SPIN_PER_WIN", "1"))                # giveaway winner ko
 SPIN_STREAK_DAYS = {7: 1, 14: 1, 30: 2}                           # daily streak milestone par bonus spin
-# random spin ke weights (paise -> weight). 4200 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
+# random spin ke weights (paise -> weight). 4000 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
 SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "500": 1.5, "1000": 0.5}
 # 🔁 v6.3: har user ka spin ek tay loop me chalta hai (welcome spin ke baad). 0 = "Agli baar"
 SPIN_LOOP = [int(x) for x in os.getenv("SPIN_LOOP", "5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0").split(",") if x.strip().lstrip("-").isdigit()]
 SPIN_LOOP = [p for p in SPIN_LOOP if p in SPIN_IDX] or [5, 0, 10]
 # Kabhi kabhi bada inaam (har spin par % chance): (inaam, chance %, min streak, min pakke dost)
 SPIN_BONUS = [
-    (4200, float(os.getenv("SPIN_B4200_PCT", "1")), int(os.getenv("SPIN_B4200_STREAK", "200")), int(os.getenv("SPIN_B4200_REFS", "100"))),
+    (4000, float(os.getenv("SPIN_B4200_PCT", "1")), int(os.getenv("SPIN_B4200_STREAK", "200")), int(os.getenv("SPIN_B4200_REFS", "100"))),
     (1000, float(os.getenv("SPIN_B1000_PCT", "1")), 0, int(os.getenv("SPIN_B1000_REFS", "20"))),
     (500, float(os.getenv("SPIN_B500_PCT", "2")), int(os.getenv("SPIN_B500_STREAK", "20")), 0),
 ]
 
 
 def _parse_welcome_seq(raw: str) -> list:
-    default = [50, 4200, 10]
+    default = []                      # v6.6: welcome spin bhi normal loop se (40 wala ab pehle ₹10 ke baad)
+    if not (raw or "").strip():
+        return []
     out = []
     for part in (raw or "").split(","):
         try:
@@ -385,7 +387,9 @@ def _parse_welcome_seq(raw: str) -> list:
     return out or default
 
 
-SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", "0.50,42,0.10"))  # 1st, 2nd, 3rd spin ka fixed inaam (₹)
+SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", ""))  # khaali = welcome spin bhi loop se
+# 🎁 Pehla ₹10 nikalne (Paid) ke baad ek SPECIAL spin = ₹40 (sirf ek baar, jinhe pehle 42 wala nahi mila)
+BIG_SPIN_P = int(round(float(os.getenv("BIG_SPIN_RS", "40")) * 100))
 
 # withdraw rule (chhupa hua): itne pakke (3 din channel me ruke) dost chahiye — sirf withdraw dabane par dikhta hai
 WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "1"))      # pehle withdraw ke liye pakke dost
@@ -527,6 +531,7 @@ site_ctx = {
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
+        "big_spin_p": BIG_SPIN_P,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
@@ -7413,8 +7418,31 @@ def mask_payout(method: str, detail: str) -> str:
     return "••••" + acct[-4:] if acct else "••••"
 
 
+async def big_spin_unlock(uid: int) -> None:
+    """Pehla ₹10 Paid hote hi: ek SPECIAL spin (₹40) — sirf ek baar, aur sirf unhe jinhe pehle 42/40 wala inaam nahi mila."""
+    try:
+        if BIG_SPIN_P <= 0 or BIG_SPIN_P not in SPIN_IDX:
+            return
+        if spin_log is not None and await spin_log.find_one({"uid": uid, "p": {"$gte": 4000}}, {"_id": 1}):
+            return                         # purane user: welcome me 42 mil chuka
+        r = await users.update_one({"_id": uid, "big_spin": {"$exists": False}}, {"$set": {"big_spin": "ready"}})
+        if r.modified_count == 0:
+            return
+        await grant_spins(uid, 1, f"big:{uid}", "pehla withdraw bonus")
+        site_invalidate(uid)
+        txt = (f"🎉 <b>Aapka pehla {rs(STARTER_WD_P)} bhej diya gaya!</b>\n\n"
+               f"🎁 Inaam me ek <b>SPECIAL spin</b> mili hai — is spin par pakka <b>{pts(BIG_SPIN_P)}</b> ({rs(BIG_SPIN_P)})!\nAbhi ghumao 👇")
+        await deliver(uid, lambda cid: bot.send_message(cid, txt, reply_markup=kb(spin_btn_row())))
+        if uid >= APP_UID_BASE:
+            app_push("🎁 Special spin ready!", f"Pehle withdraw ka inaam — is spin par {pts(BIG_SPIN_P)}", "/?spin=1", [uid])
+    except Exception:
+        logger.exception("big_spin_unlock")
+
+
 async def post_proof(w: dict) -> None:
     """Paid hote hi proof channel par post (UPI/account masked)."""
+    if w.get("starter"):
+        spawn(big_spin_unlock(int(w["uid"])))
     _paid_cache["t"] = -1e9
     total_p, n = await paid_stats()
     text = (
@@ -8629,14 +8657,14 @@ async def spin_cfg_load() -> None:
 
 
 def spin_pick(chance: int, cap_left: Optional[int]) -> int:
-    """Random spin ka inaam (paise). 4200 yahan kabhi nahi; 500/1000 sirf zyada chance par; roz ka cap poora ho to sirf Next Chance."""
+    """Random spin ka inaam (paise). 4000 yahan kabhi nahi; 500/1000 sirf zyada chance par; roz ka cap poora ho to sirf Next Chance."""
     items = []
     for k, v in SPIN_CFG["w"].items():
         try:
             p, wgt = int(k), float(v)
         except ValueError:
             continue
-        if wgt <= 0 or p == 4200 or p not in SPIN_IDX:
+        if wgt <= 0 or p == 4000 or p not in SPIN_IDX:
             continue
         if p >= 500 and chance < SPIN_HIGH_CHANCE:
             continue
@@ -8742,8 +8770,14 @@ async def spin_core(uid: int) -> dict:
     n = int(before.get("spin_n", 0))
     left = int(before.get("spins", 1)) - 1
     scripted = n < len(SPIN_WELCOME_SEQ)
+    big = False
+    if before.get("big_spin") == "ready" and BIG_SPIN_P in SPIN_IDX:
+        rb = await users.update_one({"_id": uid, "big_spin": "ready"}, {"$set": {"big_spin": "done", "big_spin_at": now_utc()}})
+        big = rb.modified_count == 1
     try:
-        if scripted:
+        if big:                  # 🎁 pehle ₹10 ke baad wali special spin
+            prize = BIG_SPIN_P
+        elif scripted:
             prize = SPIN_WELCOME_SEQ[n]
         else:
             cap_left = None
@@ -8768,6 +8802,8 @@ async def spin_core(uid: int) -> dict:
     except Exception:
         logger.exception("spin fail uid=%s", uid)
         await users.update_one({"_id": uid}, {"$inc": {"spins": 1, "spin_n": -1}})  # spin wapas
+        if big:
+            await users.update_one({"_id": uid}, {"$set": {"big_spin": "ready"}})
         return {"status": "error"}
     spawn(spin_after(uid, u0.get("name"), n, prize, label))
     spawn(mis_mark(uid, "spin"))
@@ -9637,7 +9673,7 @@ def parse_spin_odds(text: str) -> Optional[dict]:
                 p = int(round(float(k) * 100))
             except ValueError:
                 return None
-        if p not in SPIN_IDX or p == 4200:
+        if p not in SPIN_IDX or p == 4000:
             return None
         out[str(p)] = wgt
     if not out or sum(out.values()) <= 0:

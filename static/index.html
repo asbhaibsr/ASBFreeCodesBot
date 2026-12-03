@@ -1580,7 +1580,7 @@ function confetti(){
 /* ------------------------------------------------ v5: 🎡 bonus wheel + 📢 sponsor ads */
 var SP_V="6", SP_N=7, SP_STEP=360/SP_N;
 var SP_BULBS=[];   /* casino jaisi jalti lights hata di (v20) */
-var SP_LABELS=(cfg.spin_slices&&cfg.spin_slices.length===SP_N)?cfg.spin_slices:["₹0.05","₹5","Agli baar","₹0.10","₹42","₹0.50","₹10"];
+var SP_LABELS=(cfg.spin_slices&&cfg.spin_slices.length===SP_N)?cfg.spin_slices:["₹0.05","₹5","Agli baar","₹0.10","₹40","₹0.50","₹10"];
 SP_LABELS=SP_LABELS.map(function(x){ var m=/₹\s*([\d.]+)/.exec(x); return m?String(Math.round(parseFloat(m[1])*100)):x; });
 S.sp={busy:false,open:false,snd:true,ang:0}; S.adOpen={}; S.adCode={}; S.mwStart=Date.now();
 try{ if(localStorage.getItem("asb_snd")==="0") S.sp.snd=false; }catch(e){}
@@ -1607,7 +1607,7 @@ function spinRow(d){
   var me=d.me, n=me.spins||0, ready=n>0&&me.verified;
   var c=card("spinrow");
   c.appendChild(el("h3",null,"🎡 "+t("Bonus Wheel")));
-  var line=!me.verified?t("🛡 Verify karo — 3 free spin milengi"):(n>0?(t("Aapke paas")+" "+n+" "+t("spin hain — abhi ghumao!")):t("Har spin par points — 4,200 pts tak!"));
+  var line=!me.verified?t("🛡 Verify karo — 3 free spin milengi"):(n>0?(t("Aapke paas")+" "+n+" "+t("spin hain — abhi ghumao!")):t("Har spin par points — 4,000 pts tak!"));
   c.appendChild(el("p",null,line));
   var tk=el("div","sr-tick"); c.appendChild(tk);
   var wins=(d.spin&&d.spin.wins)||[];
@@ -2399,6 +2399,7 @@ function oddsSheet(){
         var nd=[]; if(o.streak) nd.push(o.streak+"+ "+t("din streak")); if(o.refs) nd.push(o.refs+"+ "+t("pakke dost")); r.appendChild(el("span",null,nd.join(" + ")||t("Sab"))); tb.appendChild(r); });
       sh.appendChild(tb);
     }
+    if(cfg.big_spin_p) sh.appendChild(el("p","small mt","🎁 "+t("Pehla ₹10 withdraw milne ke baad ek SPECIAL spin")+": "+num(cfg.big_spin_p)+" pts ("+t("sirf ek baar")+")"));
     var p2=el("p","small mt","• "+t("Roz ki ek seema (limit) poori hone par us din bada inaam nahi aata.")); sh.appendChild(p2);
     var rl=B(t("📜 Poore rules padho"),"",function(){ openLink(location.origin+"/rules"); }); rl.style.marginTop="12px"; sh.appendChild(rl);
     var cb=B(t("Close"),"",close); cb.style.marginTop="8px"; sh.appendChild(cb);
@@ -4781,6 +4782,7 @@ startInApp=function(){
     if(document.hidden) return true;
     if(document.querySelector(".gmw,.gmp")){ IA.quietUntil=Date.now()+45000; return true; }   /* game khula = koi ad nahi, band karne ke 45 sec baad tak bhi */
     if(Date.now()<IA.quietUntil) return true;
+    if(S.iaQuiet&&Date.now()<S.iaQuiet) return true;                 /* abhi abhi Daily Bonus wala ad chala */
     if(S.sp&&S.sp.open) return true;                                  /* Bonus Wheel */
     if(document.querySelector(".sheet-bg,.hp,.drawer-bg,.wbg")) return true;
     var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)) return true;
@@ -4847,6 +4849,17 @@ renderHome=function(d){ _renderHome35(d); try{ var b=$("#t-home"); if(b.querySel
 var _renderMe35=renderMe;
 renderMe=function(d){ _renderMe35(d); try{ var b=$("#t-me"); if(b.querySelector(".stc")) return; var sc=starterWdCard(d); if(!sc) return; var cards=b.querySelectorAll(":scope > .card"); if(cards[0]) b.insertBefore(sc,cards[0].nextSibling); else b.appendChild(sc); }catch(e){} };
 HINTS.rewards="Pehla ₹10 sirf 5 din me (bina dost, bina charge). Uske baad 5,000 pts (₹50) + pakke dost par withdraw.";
+/* ---- v6.6: Daily Bonus lene ke baad ek ad (din me ek baar, game khula ho to nahi) */
+function dailyAd(){
+  setTimeout(function(){
+    if(document.hidden||document.querySelector(".gmw,.gmp")||(S.sp&&S.sp.open)) return;
+    if(typeof window.show_12395325!=="function") return;
+    S.iaQuiet=Date.now()+120000;                 /* Mini App ka auto ad 2 min tak ruk jaye */
+    try{ Promise.resolve(window.show_12395325()).catch(function(){}); }catch(e){}
+  },1800);
+}
+var _api36=api;
+api=function(path){ var pr=_api36.apply(this,arguments); if(path==="/api/daily"&&pr&&pr.then) pr.then(function(r){ if(r&&r.status==="ok") dailyAd(); }).catch(function(){}); return pr; };
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();

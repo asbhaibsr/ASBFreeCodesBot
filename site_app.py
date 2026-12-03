@@ -493,7 +493,7 @@ def spin_odds(weights: dict, pub: dict) -> list:
                 p, w = int(k), float(v)
             except (TypeError, ValueError):
                 continue
-            if w <= 0 or p == 4200 or p not in pts or (p >= 500 and not high):
+            if w <= 0 or p == 4000 or p not in pts or (p >= 500 and not high):
                 continue
             items[p] = w
         tot = sum(items.values()) or 1
@@ -2505,6 +2505,7 @@ def create_app(ctx: dict) -> web.Application:
             "{{ODDS}}": "\n".join(rows) or '<tr><td colspan="3">—</td></tr>',
             "{{HIGH}}": str(int(pub.get("spin_high_chance") or 20)),
             "{{LOOP}}": htmllib.escape(" → ".join(name(int(x)) for x in (pub.get("spin_loop") or []))) or "—",
+            "{{BIG}}": f"{int(pub.get('big_spin_p') or 4000):,} points",
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",
@@ -2815,7 +2816,7 @@ def create_app(ctx: dict) -> web.Application:
     AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "0"))
     AD_SPINS = int(os.getenv("AD_REWARD_SPINS", "1"))
     AD_GAP = int(os.getenv("AD_GAP_SEC", "90"))
-    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "15"))
+    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "10"))
     ad_nonce: dict = {}
 
     def ist_day() -> str:
