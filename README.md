@@ -5,7 +5,22 @@ Bot: http://t.me/ASBFreeCodesBot
 
 > ✅ Ye bot **100% free** hai. Yahan kabhi paise, OTP, password ya card detail nahi maangi jaati. Winner ka proof hamesha channel par post hota hai.
 
-## 🆕 Latest update — v6.1 (samajhne me aasan + wapas aane wale users)
+## 🆕 Latest update — v6.2 (levels ki shartein, withdraw bill, refer loop, games)
+
+**Badli files:** `bot.py`, `site_app.py`, `static/index.html`, naya `static/ads.txt`.
+
+- **Popup fix (Mini App):** popup ab Telegram ki asli dikhne wali height ke andar khulta hai, lamba ho to andar scroll. Popup khulte hi neeche ka nav chhup jata hai.
+- **Profile frame:** photo ke charo taraf level ka rang + chhota badge (header, Profile, Top list, entries). Level card me badge ke upar apni photo.
+- **Level popup:** kisi bhi level par tap → kya milega + kya karna hai (kamai, task, spin, entry, dost) progress ke saath + "Karo" button.
+- **Level shartein** (`LEVEL_REQS`, task:spin:entry:refer, Silver se Cosmic): `1:2:2:0,3:5:5:1,5:10:10:2,8:15:15:2,10:20:20:3,13:26:26:3,16:33:33:4,20:40:40:4,25:50:50:5`. Ginti har round me nayi.
+- **Refer loop** (`WD_REF_EVERY`=3): withdraw #1 par 1 pakka dost, #2 #3 free, #4 par 1 naya dost … (`1` = har baar dost).
+- **Pakka dost:** dost 1 giveaway entry (code daal kar) + pehle `REF_FRIEND_TASKS`(2) task kare.
+- **Withdraw bill** (`WD_FEES`=`5,2,3`): Platform charge + App kharch + Server kharch, phir "Aap ab ₹X nikaal sakte ho". Google Play me code ki poori value, charges upar se. Level badhne par App kharch kam (`WD_APP_FEE_LEVELS`=`2:1.5,4:1,6:0.5`). Reject par poora kata hua wapas.
+- **Achievements** (Profile), **Level-up share card**, **Weekend 2x** ab default ON (`WEEKEND_BOOST_MULT`=2, band karna ho to 1).
+- **🎮 Games:** Home par Games card → GameMonetize games (`GAMES_FEED_URL`, `off` = band). Games ke points nahi milte.
+- **`/ads.txt`:** `static/ads.txt` (GameMonetize sabse upar). Aur lines: `ADS_TXT_EXTRA` env.
+
+## (purana) v6.1 (samajhne me aasan + wapas aane wale users)
 
 **Badli files:** `bot.py`, `site_app.py`, `static/index.html`, `static/icons.json`.
 

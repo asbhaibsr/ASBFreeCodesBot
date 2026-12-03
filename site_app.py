@@ -740,13 +740,50 @@ async def avatars_load(db) -> None:
         logger.exception("avatars_load")
 
 
+# ---- 🏅 level frame: kis user ka sabse bada level (uid -> 1..9). Sirf level wale users — chhota map.
+LVB: dict = {}
+LVB_STATE = {"loaded": False}
+
+
+def level_changed(uid: int, lv) -> None:
+    try:
+        lv = int(lv or 0)
+    except (TypeError, ValueError):
+        return
+    if lv >= 1:
+        LVB[int(uid)] = max(lv, LVB.get(int(uid), 0))
+
+
+def _lv(uid) -> dict:
+    try:
+        n = LVB.get(int(uid), 0) if LVB else 0
+    except (TypeError, ValueError):
+        return {}
+    return {"lv": n} if n else {}
+
+
+async def levels_load(db) -> None:
+    if LVB_STATE["loaded"] or not db or db.get("users") is None:
+        return
+    LVB_STATE["loaded"] = True
+    try:
+        async for d in db["users"].find({"$or": [{"lv_best": {"$gte": 1}}, {"lv_done.0": {"$exists": True}}]},
+                                        {"lv_best": 1, "lv_done": 1}):
+            best = max([int(d.get("lv_best") or 0)] + [int(x) for x in (d.get("lv_done") or []) if isinstance(x, int)])
+            if best >= 1:
+                LVB[int(d["_id"])] = best
+    except Exception:
+        LVB_STATE["loaded"] = False
+        logger.exception("levels_load")
+
+
 def drop_public(v: dict, uid: int) -> dict:
     return {
         "no": v["no"], "label": v["label"], "status": v["status"], "mode": v["mode"], "total": v["total"],
         "claimed": v["claimed"], "queued": v["queued"], "go_live_at": v["go_live_at"], "live_at": v["live_at"],
         "window_ends": v["window_ends"], "lucky_closed": v["lucky_closed"], "ended_at": v["ended_at"],
         "end_reason": v["end_reason"], "reminded": uid in v["_reminders"],
-        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid, "pid": _pid(w["uid"]), **_av(w["uid"])}
+        "wall": [{"rank": w["rank"], "name": w["name"], "uname": w["uname"], "ms": w["ms"], "me": w["uid"] == uid, "pid": _pid(w["uid"]), **_av(w["uid"]), **_lv(w["uid"])}
                  for w in v["wall"]],
     }
 
@@ -758,12 +795,12 @@ def personalize(sh: dict, uid: int) -> dict:
         "totals": sh["totals"],
         "sponsors": sh["sponsors"],
         "entries_total": sh["entries_total"],
-        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid, "pid": _pid(e["uid"]), **_av(e["uid"])}
+        "entries": [{"name": e["name"], "uname": e["uname"], "tickets": e["tickets"], "at": e["at"], "me": e["uid"] == uid, "pid": _pid(e["uid"]), **_av(e["uid"]), **_lv(e["uid"])}
                     for e in sh["entries"]],
         "winners": [{"name": w["name"], "uname": w["uname"], "at": w["at"], "no": w["no"], "entries": w["entries"],
-                     "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0]), **_av((w["uids"] or [0])[0])} for w in sh["winners"]],
+                     "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0]), **_av((w["uids"] or [0])[0]), **_lv((w["uids"] or [0])[0])} for w in sh["winners"]],
         "board": {
-            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"])} for x in sh["board"][k]]
+            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"]), **_lv(x["uid"])} for x in sh["board"][k]]
             for k in ("refs", "streaks", "weekly")
         },
         "week": sh["week"],
@@ -772,7 +809,7 @@ def personalize(sh: dict, uid: int) -> dict:
         "results": [
             {
                 "no": r["no"], "at": r["at"], "total": r["total"], "losers_total": r["losers_total"],
-                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"])} for x in r["winners"]],
+                "winners": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"]), **_lv(x["uid"])} for x in r["winners"]],
                 "losers": [{"name": x["name"], "uname": x["uname"], "me": x["uid"] == uid, "pid": _pid(x["uid"])} for x in r["losers"]],
             }
             for r in sh["results"]
@@ -1020,6 +1057,13 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "lv_done": list(u.get("lv_done") or []) if isinstance(u.get("lv_done"), (list, tuple)) else [],
         "lv_base": _int(u.get("lv_base"), 0),
         "lv_cyc": _int(u.get("lv_cyc"), 1) or 1,
+        # 🏅 level shartein: kul ginti + is round ki shuruaat (lv_bq) — page progress dikhata hai
+        "task_n": max(_int(u.get("task_n"), 0), len(ad_rows) if isinstance(ad_rows, list) else 0),
+        "entry_n": _int(u.get("entry_n"), 0),
+        "lv_best": max([_int(u.get("lv_best"), 0)] + [_int(x, 0) for x in (u.get("lv_done") or [])
+                                                       if isinstance(u.get("lv_done"), (list, tuple))]),
+        "lv_bq": {k: _int((u.get("lv_bq") or {}).get(k), 0) for k in ("t", "s", "e", "r")}
+                 if isinstance(u.get("lv_bq"), dict) else {"t": 0, "s": 0, "e": 0, "r": 0},
         "freezes": _int(u.get("freezes"), 0),
         "wk": ({"n": _int((u.get("wk") or {}).get("n"), 0), "c": bool((u.get("wk") or {}).get("c"))}
                if (u.get("wk") or {}).get("k") == week_key() else {"n": 0, "c": False}),
@@ -1169,6 +1213,7 @@ def create_app(ctx: dict) -> web.Application:
         cache = app["shared"]
         live_v = (ctx.get("live") or {}).get("v", 0)
         await avatars_load(ctx["db"])
+        await levels_load(ctx["db"])
         data = await build_shared(ctx["db"], ctx)
         cache["data"], cache["t"], cache["v"] = data, time.time(), live_v
         cache["pack"] = None             # naya shared data = naya pack (pehli request par banega)
@@ -1949,6 +1994,77 @@ def create_app(ctx: dict) -> web.Application:
     async def get_page(_request):
         return web.Response(body=GET_HTML, content_type="text/html", charset="utf-8",
                             headers={"Cache-Control": "no-cache"})
+
+    # ------------------------------------------------ 📄 ads.txt (GameMonetize sabse upar, baaki neeche)
+    async def ads_txt(_request):
+        body = ""
+        f = static_dir / "ads.txt"
+        if f.exists():
+            body = f.read_text(encoding="utf-8")
+        extra = os.getenv("ADS_TXT_EXTRA", "").replace("\\n", "\n").strip()   # Koyeb se aur lines jodni ho to
+        if extra:
+            body = body.rstrip("\n") + "\n" + extra + "\n"
+        return web.Response(text=body, content_type="text/plain", charset="utf-8",
+                            headers={"Cache-Control": "public, max-age=3600"})
+
+    # ------------------------------------------------ 🎮 Games (GameMonetize feed) — sirf timepass, points nahi
+    games_cache = {"t": 0.0, "v": [], "busy": False}
+    GAMES_FEED_URL = os.getenv("GAMES_FEED_URL", "https://gamemonetize.com/feed.php?format=0&num=100&page=1").strip()
+
+    def _game_row(it):
+        if not isinstance(it, dict):
+            return None
+        url = str(it.get("url") or it.get("link") or "").strip()
+        title = " ".join(str(it.get("title") or it.get("name") or "").split())[:40]
+        thumb = str(it.get("thumb") or it.get("thumbnail") or it.get("image") or "").strip()
+        if not url.startswith("https://") or not title:
+            return None
+        if thumb and not thumb.startswith("https://"):
+            thumb = ""
+        cat = " ".join(str(it.get("category") or "").split())[:20]
+        return {"id": str(it.get("id") or "")[:20], "t": title, "u": url[:300], "i": thumb[:300], "c": cat}
+
+    async def games_refresh():
+        if games_cache["busy"] or not GAMES_FEED_URL or GAMES_FEED_URL == "off":
+            return
+        games_cache["busy"] = True
+        try:
+            import aiohttp as _aiohttp
+            if push_http["session"] is None or push_http["session"].closed:
+                push_http["session"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=15))
+            async with push_http["session"].get(GAMES_FEED_URL, headers={"User-Agent": "Mozilla/5.0 ASBRewards"}) as r:
+                if r.status != 200:
+                    raise RuntimeError(f"games feed {r.status}")
+                data = await r.json(content_type=None)
+            if isinstance(data, dict):
+                data = data.get("games") or data.get("data") or data.get("items") or list(data.values())
+            rows, seen = [], set()
+            for it in data if isinstance(data, list) else []:
+                g = _game_row(it)
+                if g and g["u"] not in seen:
+                    seen.add(g["u"])
+                    rows.append(g)
+                if len(rows) >= 120:
+                    break
+            if rows:
+                games_cache["v"] = rows
+            games_cache["t"] = time.time()
+        except Exception:
+            logger.exception("games feed")
+            games_cache["t"] = time.time() - 6 * 3600 + 600     # fail: 10 min baad dobara
+        finally:
+            games_cache["busy"] = False
+
+    async def api_games(_request):
+        if time.time() - games_cache["t"] > 6 * 3600:
+            if games_cache["v"]:
+                tk = asyncio.create_task(games_refresh())     # purani list turant, nayi peeche se
+                app["bg_tasks"].add(tk)
+                tk.add_done_callback(app["bg_tasks"].discard)
+            else:
+                await games_refresh()
+        return web.json_response({"ok": True, "games": games_cache["v"]},
+                                 headers={"Cache-Control": "public, max-age=600"})
 
     async def apk_file(_request):
         f = static_dir / "ASB-FreeCodes.apk"
@@ -2909,6 +3025,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))
     app.router.add_get("/ASB-FreeCodes.apk", apk_file)
+    app.router.add_get("/ads.txt", ads_txt)
+    app.router.add_get("/api/games", api_games)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

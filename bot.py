@@ -176,7 +176,8 @@ REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "2")) * 100))     
 REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))                     # naye dost ko bhi (pts)
 REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
 REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
-REF_RULE_TEXT = "1 giveaway entry + 1 task"
+REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
+REF_RULE_TEXT = f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
 MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
 LB_MIN_REFS = int(os.getenv("LB_MIN_REFS", "10"))                                    # prize ke liye us hafte ke min refers
@@ -376,8 +377,39 @@ def _parse_welcome_seq(raw: str) -> list:
 SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", "0.50,42,0.10"))  # 1st, 2nd, 3rd spin ka fixed inaam (₹)
 
 # withdraw rule (chhupa hua): itne pakke (3 din channel me ruke) dost chahiye — sirf withdraw dabane par dikhta hai
-WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "2"))      # pehle withdraw ke liye pakke dost
-WD_NEXT_REFS = int(os.getenv("WD_NEXT_REFS", "1"))                  # uske baad har withdraw ke liye itne NAYE pakke dost
+WD_MIN_ACTIVE_REFS = int(os.getenv("WD_MIN_ACTIVE_REFS", "1"))      # pehle withdraw ke liye pakke dost
+WD_NEXT_REFS = int(os.getenv("WD_NEXT_REFS", "1"))                  # refer wali baari me itne NAYE pakke dost
+# 🔁 Refer loop: har WD_REF_EVERY withdraw me se pehle wale par dost chahiye, baaki free.
+# 3 = 1st withdraw: 1 dost · 2nd + 3rd: free · 4th: 1 naya dost · 5th + 6th: free ... (1 = har baar dost)
+WD_REF_EVERY = max(1, int(os.getenv("WD_REF_EVERY", "3")))
+WD_RULE_TEXT = (f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, phir {WD_REF_EVERY - 1} withdraw bina dost ke, "
+                f"phir {WD_NEXT_REFS} naya dost — aise hi chalta rahega") if WD_REF_EVERY > 1 else \
+               f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, uske baad har withdraw par {WD_NEXT_REFS} naya dost"
+
+
+def _parse_fee_bp(raw: str) -> tuple:
+    """'5,2,3' -> (500, 200, 300) basis points: platform charge, app kharch, server kharch."""
+    out = []
+    for x in (raw or "").split(","):
+        try:
+            out.append(max(0, int(round(float(x) * 100))))
+        except ValueError:
+            out.append(0)
+    out = (out + [0, 0, 0])[:3]
+    return tuple(out)
+
+
+# 🧾 Withdraw bill (% me): Platform charge, App kharch, Server kharch. "Tax" nahi likhna.
+WD_FEE_BP = _parse_fee_bp(os.getenv("WD_FEES", "5,2,3"))
+# Level ke saath App kharch kam: "level_index:app%" (Gold=2, Sapphire=4, Diamond=6)
+WD_APP_FEE_BY_LEVEL = []
+for _p in os.getenv("WD_APP_FEE_LEVELS", "2:1.5,4:1,6:0.5").split(","):
+    try:
+        _a, _b = _p.split(":")
+        WD_APP_FEE_BY_LEVEL.append((int(_a), max(0, int(round(float(_b) * 100)))))
+    except ValueError:
+        continue
+WD_APP_FEE_BY_LEVEL.sort()
 AD_OPEN_WAIT_SEC = int(os.getenv("AD_OPEN_WAIT_SEC", "10"))       # bina-code wale ad me link kholne ke baad itna wait
 AD_MAX_ACTIVE = int(os.getenv("AD_MAX_ACTIVE", "12"))
 
@@ -387,7 +419,7 @@ AD_MAX_ACTIVE = int(os.getenv("AD_MAX_ACTIVE", "12"))
 MIS_BONUS_SPINS = int(os.getenv("MIS_BONUS_SPINS", "1"))                      # 4 kaam poore par bonus spin
 MIS_KEYS = ["daily", "task", "spin", "share"]
 BOOST = {"mult": 1, "until": None}                       # Bonus Points Hour (admin /boost) — task inaam ×mult
-WEEKEND_BOOST_MULT = int(os.getenv("WEEKEND_BOOST_MULT", "1"))   # 2 = Sat/Sun par task inaam double (1 = band)
+WEEKEND_BOOST_MULT = int(os.getenv("WEEKEND_BOOST_MULT", "2"))   # 2 = Sat/Sun par task inaam double (1 = band)
 SHOP_SPINS_PER_TICKET = int(os.getenv("SHOP_SPINS_PER_TICKET", "3"))   # N spin = 1 giveaway chance
 SHOP_MAX_PER_DAY = int(os.getenv("SHOP_MAX_PER_DAY", "3"))
 NUDGE_PER_RUN = int(os.getenv("NUDGE_PER_RUN", "40"))      # ek round me max itne wapas-aao DM
@@ -412,6 +444,39 @@ def _parse_levels(raw: str) -> list:
 
 
 LEVELS = _parse_levels(os.getenv("LEVELS_CFG", "Silver:25:1:25,Gold:75:1:50,Emerald:150:2:75,Sapphire:300:2:100,Ruby:500:3:150,Diamond:800:3:200,Platinum:1200:4:300,Legend:1800:5:400,Cosmic:2500:6:600"))   # naam:kamai ₹:spin:points
+
+# 🏅 Har level ki extra shartein (kamai ke saath): task:spin:entry:refer — Silver se Cosmic tak, is round me
+LEVEL_REQS_RAW = os.getenv("LEVEL_REQS", "1:2:2:0,3:5:5:1,5:10:10:2,8:15:15:2,10:20:20:3,13:26:26:3,16:33:33:4,20:40:40:4,25:50:50:5")
+REQ_KEYS = ("t", "s", "e", "r")          # task, spin, entry, refer
+_rq_rows = []
+for _p in LEVEL_REQS_RAW.split(","):
+    try:
+        _rq_rows.append(dict(zip(REQ_KEYS, (max(0, int(x)) for x in _p.split(":")[:4]))))
+    except ValueError:
+        _rq_rows.append({})
+for _i, _lv in enumerate(LEVELS):
+    _rq = _rq_rows[_i - 1] if 1 <= _i <= len(_rq_rows) else {}
+    _lv["rq"] = {k: int(_rq.get(k, 0)) for k in REQ_KEYS} if _i else {k: 0 for k in REQ_KEYS}
+
+
+def app_fee_bp(level_idx: int) -> int:
+    """Level jitna bada, App kharch utna kam."""
+    bp = WD_FEE_BP[1]
+    for lv_i, v in WD_APP_FEE_BY_LEVEL:
+        if level_idx >= lv_i:
+            bp = min(bp, v)
+    return bp
+
+
+for _i, _lv in enumerate(LEVELS):
+    _lv["af"] = app_fee_bp(_i)
+
+def fee_text() -> str:
+    """'5% platform + 2% app + 3% server' (level badha to app kharch kam)."""
+    f = lambda bp: f"{bp / 100:g}%"
+    return f"{f(WD_FEE_BP[0])} platform charge + {f(WD_FEE_BP[1])} app kharch + {f(WD_FEE_BP[2])} server kharch (level badhao, app kharch kam)"
+          # page par "is level par App kharch x%" dikhane ke liye
+
 NOTICE_LOG: list = []      # admin ke notice (naya upar) — Mini App ke 🔔 tab me; memory me, DB me ek hi doc
 
 
@@ -448,6 +513,8 @@ site_ctx = {
         "ref_mature_days": REF_MATURE_DAYS,
         "ref_tasks": REF_TASKS_NEEDED,
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
+        "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
+        "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
         "result_names": 200,
@@ -862,7 +929,7 @@ def help_text() -> str:
         "<b>Remind Me</b> dabao, live hone par app me <b>CLAIM NOW</b>.\n\n"
         "<b>🎬 Video:</b> App ki video apne YouTube/Instagram par daalo (link bhejo) ya Free Fire edit video /video se bhejo — points milte hain.\n\n"
         f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
-        f"(dost {REF_RULE_TEXT} kare tab pakka). Uske baad har withdraw par {WD_NEXT_REFS} naya dost. Payment {WD_ETA_TEXT} me.\n\n"
+        f"(dost {REF_RULE_TEXT} kare tab pakka). Rule: {WD_RULE_TEXT}. Charges {fee_text()} katte hain. Payment {WD_ETA_TEXT} me.\n\n"
         f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n\n"
         f"{APP_INSTALL_NOTE}\nDownload: {dl_link()}\n\n"
         "🆘 Dikkat? Neeche <b>Support</b> button dabao."
@@ -1958,9 +2025,13 @@ async def maybe_credit_referral(uid: int) -> str:
     if not fresh or not fresh.get("ref_by") or fresh.get("ref_credited") or not fresh.get("verified"):
         invalidate_user(uid)
         return "none"
-    if REF_TASKS_NEEDED > 0:      # dost 1 giveaway entry + 1 task kare tabhi refer pakka
-        du = await users.find_one({"_id": uid}, {"entry_n": 1}) or {}
-        if int(du.get("entry_n") or 0) < 1 or await ad_done.count_documents({"uid": uid}, limit=1) < 1:
+    if REF_TASKS_NEEDED > 0:      # dost 1 giveaway entry (code daal kar) + pehle REF_FRIEND_TASKS task kare tabhi refer pakka
+        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1}) or {}
+        if int(du.get("entry_n") or 0) < 1:
+            return "need_tasks"
+        done_t = max(int(du.get("task_n") or 0),
+                     await ad_done.count_documents({"uid": uid}, limit=REF_FRIEND_TASKS))
+        if done_t < REF_FRIEND_TASKS:
             return "need_tasks"
     if not await google_ok(uid):   # fake email wale account se refer nahi — Google se juda ho
         return "need_google"
@@ -5324,7 +5395,7 @@ async def post_earn_ways():
         "🎁 <b>Aaj ke 4 kaam</b> poore karo → bonus spin\n"
         f"🏆 <b>Weekly Leaderboard:</b> top 3 ko {prizes_line()}\n"
         "🔥 <b>Streak</b> aur 🎯 <b>Refer cards</b> — bonus points\n\n"
-        f"💸 Redeem: {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakke dost · har payment ka proof yahin\n"
+        f"💸 Redeem: {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakka dost (phir {WD_REF_EVERY - 1} baar bina dost) · har payment ka proof yahin\n"
         "<i>Points sirf asli kaam par milte hain — koi guarantee nahi</i>"
     )
     return text, _post_rows(("bot",), "🎁 Shuru karo")
@@ -5571,7 +5642,7 @@ def update_msg_text() -> str:
         "Ab sab kuch <b>aasan</b> hai aur points ke <b>naye tarike</b> aaye hain 👇\n\n"
         "▶️ <b>Shuru karo</b> — ek button, baaki sab app me\n"
         "🔑 <b>Code</b> ab bot me bhi, app me bhi daal sakte ho\n"
-        f"💸 <b>Redeem rule saaf:</b> {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakke dost — progress app me dikhta hai\n"
+        f"💸 <b>Redeem rule saaf:</b> {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakka dost, phir {WD_REF_EVERY - 1} baar bina dost — progress app me dikhta hai\n"
         "🎁 <b>Roz ke 4 kaam</b> + <b>hafte ka mission</b> = bonus spin\n"
         "🏅 Levels · 🧊 Streak freeze · 🎟 Spin se giveaway entry\n"
         "🔔 Admin ke notice ab app ki bell me\n"
@@ -7017,7 +7088,7 @@ async def cb_report(cb: CallbackQuery):
 
 FAQ_RULES = [
     (("withdraw", "nikal", "payment", "paisa nahi", "upi", "paid"),
-     f"💸 Pehle withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance aur {WD_MIN_ACTIVE_REFS} pakke dost chahiye (dost {REF_RULE_TEXT} kare), uske baad har baar {WD_NEXT_REFS} naya dost. "
+     f"💸 Withdraw ke liye {rs(MIN_WITHDRAW_PAISE)} balance. Dost ka rule: {WD_RULE_TEXT} (dost {REF_RULE_TEXT} kare tab pakka). Charges: {fee_text()}. "
      f"Request ke baad payment {WD_ETA_TEXT} me aata hai. Status: App → Wallet."),
     (("code", "galat", "lock", "entry", "wrong"),
      f"🔑 Code channel ke video / post me chhupa hota hai. Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock, aur ek giveaway me ek hi entry. "
@@ -7147,12 +7218,13 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
     """Pura balance withdraw request me jata hai. DB me save pehle, admin notify baad me (queue jaisa)."""
     if STATUS["degraded"]:
         return {"status": "busy"}
-    u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "banned": 1, "balance_p": 1})
+    u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "banned": 1, "balance_p": 1, "lv_done": 1, "lv_best": 1})
     if not u:
         return {"status": "unregistered"}
     if u.get("banned"):
         return {"status": "banned"}
-    gate = await wd_gate(uid)   # chhupa rule: pakke dost
+    lvl = level_best(u)
+    gate = await wd_gate(uid)   # rule: pakke dost (refer loop)
     if gate:
         return gate
     clean, err = clean_payout(method, detail, holder)
@@ -7169,16 +7241,19 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
                           cooldown=3600))
         return {"status": "payout_taken"}
     wid = f"{uid}-{int(time.time() * 1000)}-{random.randint(100, 999)}"
-    bal = 0
+    bal, bill = 0, None
     for _ in range(3):  # balance badalte hi retry (double-spend se bachne ke liye — debit atomic hai)
         cur = await users.find_one({"_id": uid}, {"balance_p": 1}) or {}
         bal = int(cur.get("balance_p", 0))
         if bal < MIN_WITHDRAW_PAISE:
             return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
-        if gplay:       # sirf code ka amount katta hai, baaki balance me
-            bal = gplay_amount(bal)
-            if not bal:
+        if gplay:       # code ki poori value + charges katte hain, baaki balance me
+            bill = gplay_bill(bal, lvl)
+            if not bill:
                 return {"status": "low", "balance_p": int(cur.get("balance_p", 0)), "min_p": MIN_WITHDRAW_PAISE}
+        else:           # pura balance — charges kat ke baaki milta hai
+            bill = wd_bill(bal, lvl)
+        bal = bill["gross_p"]
         res = await wallet_apply(uid, -bal, "withdraw", ref=wid, note=clean["method"].upper())
         if res["ok"]:
             break
@@ -7188,7 +7263,10 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "busy"}
     w = {
         "_id": wid, "uid": uid, "name": u.get("name"), "username": u.get("username"),
-        "amount_p": bal, "method": clean["method"], "detail": clean["detail"], "holder": clean["holder"], "dkey": dkey,
+        # amount_p = jitna user ko bhejna hai (charges ke baad) · gross_p = balance se kitna kata
+        "amount_p": bill["net_p"], "gross_p": bal, "fee_p": bill["fee_p"],
+        "fees": {"platform_p": bill["platform_p"], "app_p": bill["app_p"], "server_p": bill["server_p"], "pct": bill["pct"]},
+        "method": clean["method"], "detail": clean["detail"], "holder": clean["holder"], "dkey": dkey,
         "status": "pending", "created_at": now_utc(), "admin_notified": False,
     }
     try:
@@ -7199,7 +7277,7 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str) -> dict
         return {"status": "busy"}
     site_invalidate(uid)
     spawn(notify_withdrawal(w))
-    return {"status": "ok", "id": wid, "amount_p": bal}
+    return {"status": "ok", "id": wid, "amount_p": bill["net_p"], "gross_p": bal, "fee_p": bill["fee_p"]}
 
 
 async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = False, only: Optional[int] = None) -> None:
@@ -7218,8 +7296,11 @@ async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = F
     text = (
         f"{head}\n\n"
         f"👤 {mention(w['uid'], w.get('name'))}  (<code>{w['uid']}</code>)\n"
-        f"💰 Amount: <b>{rs(w['amount_p'])}</b>\n"
-        f"🏦 {METHOD_LABEL.get(w['method'], w['method'])}: <code>{esc(w['detail'])}</code>\n"
+        f"💰 Bhejna hai: <b>{rs(w['amount_p'])}</b>\n"
+        + (f"🧾 Balance se kata {rs(w['gross_p'])} · charges {rs(w.get('fee_p', 0))} "
+           f"(platform {rs((w.get('fees') or {}).get('platform_p', 0))} + app {rs((w.get('fees') or {}).get('app_p', 0))} "
+           f"+ server {rs((w.get('fees') or {}).get('server_p', 0))})\n" if w.get("gross_p") else "")
+        + f"🏦 {METHOD_LABEL.get(w['method'], w['method'])}: <code>{esc(w['detail'])}</code>\n"
         f"🧾 Name: <b>{esc(w['holder'])}</b>\n"
         f"📊 Refers: {u.get('ref_count', 0)} · Total earned: {rs(u.get('earned_p', 0))}\n"
         f"🕒 {fmt_ist(w['created_at'])}{flag}"
@@ -7566,7 +7647,7 @@ async def cb_wd_admin(cb: CallbackQuery):
             cur = await withdrawals.find_one({"_id": wid}) or {}
             await bot.send_message(me, f"ℹ️ Ye pehle hi <b>{who_did(cur)}</b> ne process kar di hai (already done).")
             return
-        await wallet_apply(w["uid"], w["amount_p"], "refund", ref=f"rej:{wid}", note="withdraw reject", by=me)
+        await wallet_apply(w["uid"], int(w.get("gross_p") or w["amount_p"]), "refund", ref=f"rej:{wid}", note="withdraw reject", by=me)
         await deliver(
             w["uid"],
             lambda cid: bot.send_message(
@@ -8726,6 +8807,22 @@ async def weekly_core(uid: int) -> dict:
     return {"status": "ok", "spins": spins}
 
 
+def level_best(u: dict) -> int:
+    """User ka sabse bada level (round badalne par bhi yaad) — frame aur kam App kharch isi se."""
+    done = [int(x) for x in (u.get("lv_done") or []) if str(x).lstrip("-").isdigit()]
+    return max([int(u.get("lv_best") or 0)] + done)
+
+
+async def level_counts(u: dict) -> tuple:
+    """Is round ki ginti: task, spin, entry, refer (round shuru hone ke baad kitne)."""
+    tasks = int(u.get("task_n") or 0)
+    if ad_done is not None:     # purane users: task_n field nahi tha — ad_done se bhi gino (jo zyada ho)
+        tasks = max(tasks, await ad_done.count_documents({"uid": u["_id"]}))
+    raw = {"t": tasks, "s": int(u.get("spin_n") or 0), "e": int(u.get("entry_n") or 0), "r": int(u.get("ref_count") or 0)}
+    base = u.get("lv_bq") or {}
+    return {k: max(0, raw[k] - int(base.get(k) or 0)) for k in REQ_KEYS}, raw
+
+
 async def level_core(uid: int, idx: int) -> dict:
     """Level badhne ka bonus (har round me ek baar). Aakhri level claim hote hi naya round: progress 0 se."""
     if not 1 <= idx < len(LEVELS):
@@ -8740,13 +8837,22 @@ async def level_core(uid: int, idx: int) -> dict:
     lv, cyc, base = LEVELS[idx], int(u.get("lv_cyc") or 1), int(u.get("lv_base") or 0)
     if int(u.get("earned_p", 0)) - base < lv["p"]:
         return {"status": "low"}
+    have, _raw = await level_counts(u)
+    miss = {k: int(lv["rq"].get(k, 0)) - have[k] for k in REQ_KEYS if have[k] < int(lv["rq"].get(k, 0))}
+    if miss:
+        return {"status": "reqs", "miss": miss, "have": have, "need": lv["rq"]}
     done = set(u.get("lv_done") or [])
     last = idx == len(LEVELS) - 1
     if last and any(i not in done for i in range(1, idx)):
         return {"status": "lower"}          # pehle neeche wale level claim karo
-    r = await users.update_one({"_id": uid, "lv_cyc": u.get("lv_cyc"), "lv_done": {"$ne": idx}}, {"$addToSet": {"lv_done": idx}})
+    r = await users.update_one({"_id": uid, "lv_cyc": u.get("lv_cyc"), "lv_done": {"$ne": idx}},
+                               {"$addToSet": {"lv_done": idx}, "$max": {"lv_best": idx}})
     if r.modified_count == 0:
         return {"status": "already"}
+    try:
+        site_app.level_changed(uid, idx)      # Top list / profile frame
+    except Exception:
+        pass
     tag = f"{uid}:{idx}" if cyc == 1 else f"{uid}:c{cyc}:{idx}"
     if lv["s"] > 0:
         await grant_spins(uid, lv["s"], f"lv:{tag}", "level")
@@ -8754,13 +8860,16 @@ async def level_core(uid: int, idx: int) -> dict:
         await wallet_apply(uid, lv["pt"], "level", ref=f"lvp:{tag}", note=f"Level {lv['n']}")
     new_round = False
     if last:   # 🔁 saare badge poore — naya round, nayi kamai se dobara
-        uu = await users.find_one({"_id": uid}, {"earned_p": 1}) or {}
+        uu = await users.find_one({"_id": uid}) or {}
+        _h, raw_now = await level_counts(uu) if uu else ({}, {k: 0 for k in REQ_KEYS})
         await users.update_one({"_id": uid, "lv_cyc": u.get("lv_cyc")},
-                               {"$set": {"lv_cyc": cyc + 1, "lv_base": int(uu.get("earned_p", 0)), "lv_done": []}})
+                               {"$set": {"lv_cyc": cyc + 1, "lv_base": int(uu.get("earned_p", 0)), "lv_done": [],
+                                         "lv_bq": raw_now}})
         new_round = True
     invalidate_user(uid)
     site_invalidate(uid)
-    return {"status": "ok", "spins": lv["s"], "points": lv.get("pt", 0), "name": lv["n"], "new_round": new_round}
+    return {"status": "ok", "spins": lv["s"], "points": lv.get("pt", 0), "name": lv["n"], "new_round": new_round, "idx": idx,
+            "app_fee": app_fee_bp(idx) / 100}
 
 
 _daily_spin_seen: dict = {}
@@ -8967,18 +9076,53 @@ def spin_btn_row() -> list:
 
 
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
+WD_COUNT_STATUS = ["pending", "paid", "confirmed", "disputed"]     # reject wale gine nahi jate
+
+
 async def wd_info(uid: int) -> dict:
-    """Withdraw ke liye dost: pehli baar WD_MIN_ACTIVE_REFS, uske baad har baar WD_NEXT_REFS NAYE (pichle withdraw ke baad)."""
-    last = None
-    async for w in withdrawals.find({"uid": uid, "status": {"$in": ["pending", "paid", "confirmed"]}}).sort("created_at", -1).limit(1):
-        last = w.get("created_at")
-    if last is None:
+    """🔁 Refer loop (WD_REF_EVERY=3): withdraw #1 par WD_MIN_ACTIVE_REFS dost, #2 #3 free, #4 par WD_NEXT_REFS
+    naya dost (jo pichli 'dost wali' withdraw ke baad pakka hua — free withdraw ke beech laya dost bhi ginta hai)."""
+    times = [w.get("created_at") async for w in
+             withdrawals.find({"uid": uid, "status": {"$in": WD_COUNT_STATUS}}, {"created_at": 1}).sort("created_at", 1).limit(1000)]
+    n = len(times)
+    pos = n % WD_REF_EVERY
+    pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}})
+    if pos:                                   # free baari — dost ki zaroorat nahi
+        return {"need": 0, "have": 0, "pending": pend, "next": True, "free_left": WD_REF_EVERY - pos, "wd_n": n,
+                "every": WD_REF_EVERY}
+    if n == 0:
         need, flt, nxt = WD_MIN_ACTIVE_REFS, {"ref": uid, "status": "credited"}, False
     else:
-        need, flt, nxt = WD_NEXT_REFS, {"ref": uid, "status": "credited", "credited_at": {"$gt": last}}, True
+        gated = times[((n - 1) // WD_REF_EVERY) * WD_REF_EVERY]      # pichli 'dost wali' withdraw
+        need, nxt = WD_NEXT_REFS, True
+        flt = {"ref": uid, "status": "credited", "credited_at": {"$gt": gated}} if gated else {"ref": uid, "status": "credited"}
     have = await referrals.count_documents(flt) if need > 0 else 0
-    pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}})
-    return {"need": need, "have": have, "pending": pend, "next": nxt}
+    return {"need": need, "have": have, "pending": pend, "next": nxt, "free_left": 0, "wd_n": n, "every": WD_REF_EVERY}
+
+
+def wd_bill(amount_p: int, level_idx: int, on_top: bool = False) -> dict:
+    """🧾 Withdraw ka bill. on_top=False: balance me se charges kat ke baaki milta hai (UPI/Bank/Mobile).
+    on_top=True: Google Play code ki poori value milti hai, charges upar se balance se katte hain."""
+    bps = (WD_FEE_BP[0], app_fee_bp(level_idx), WD_FEE_BP[2])
+    parts = [(amount_p * bp + 5000) // 10000 for bp in bps]
+    fee = sum(parts)
+    if on_top:
+        gross, net = amount_p + fee, amount_p
+    else:
+        fee = min(fee, amount_p)
+        gross, net = amount_p, amount_p - fee
+    return {"gross_p": gross, "net_p": net, "fee_p": fee, "platform_p": parts[0], "app_p": parts[1], "server_p": parts[2],
+            "pct": [bps[0] / 100, bps[1] / 100, bps[2] / 100], "on_top": on_top}
+
+
+def gplay_bill(bal_p: int, level_idx: int) -> Optional[dict]:
+    """Balance me sabse bada Google Play code jo charges ke saath fit ho."""
+    best = None
+    for d in GPLAY_DENOMS:
+        b = wd_bill(d * 100, level_idx, on_top=True)
+        if d * 100 >= MIN_WITHDRAW_PAISE and b["gross_p"] <= bal_p:
+            best = b
+    return best
 
 
 async def wd_gate(uid: int) -> Optional[dict]:
@@ -8992,7 +9136,7 @@ async def wd_gate(uid: int) -> Optional[dict]:
 
 async def wdcheck_core(uid: int) -> dict:
     """Withdraw dabate hi check (form bharne se pehle). Balance kam ho to refer ka zikr hi nahi."""
-    u = await users.find_one({"_id": uid}, {"balance_p": 1, "banned": 1})
+    u = await users.find_one({"_id": uid}, {"balance_p": 1, "banned": 1, "lv_done": 1, "lv_best": 1})
     if not u:
         return {"status": "unregistered"}
     if u.get("banned"):
@@ -9000,7 +9144,13 @@ async def wdcheck_core(uid: int) -> dict:
     bal = int(u.get("balance_p", 0))
     if bal < MIN_WITHDRAW_PAISE:
         return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
-    return (await wd_gate(uid)) or {"status": "ok"}
+    gate = await wd_gate(uid)
+    if gate:
+        return gate
+    lvl = level_best(u)
+    g = await wd_info(uid)
+    return {"status": "ok", "bill": wd_bill(bal, lvl), "gplay": gplay_bill(bal, lvl), "level": lvl,
+            "free_left": g.get("free_left", 0), "every": WD_REF_EVERY}
 
 
 def need_refs_text(g: dict) -> str:
@@ -9015,6 +9165,8 @@ def need_refs_text(g: dict) -> str:
     if g.get("pending"):
         txt += f"⏳ Pending: <b>{g['pending']}</b> (entry + task karte hi pakke)\n"
     txt += f"\n👥 <b>{left}</b> aur dost bulao — phir turant withdraw kar paoge. Aapka paisa surakshit hai 💼"
+    if WD_REF_EVERY > 1:
+        txt += f"\n\n🔁 Rule: {WD_RULE_TEXT}."
     return txt
 
 
@@ -9099,6 +9251,7 @@ async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
         await ads.update_one({"_id": adid}, {"$set": {"active": False, "ended": "limit"}})
         live_state["v"] += 1
         spawn(notify_admin(f"📢 Ad <b>{esc(cur.get('title'))}</b> ka limit ({lim}) poora ho gaya — ad apne aap band ho gaya ✅"))
+    await users.update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # level / refer ke liye task ginti (ad delete ho to bhi bachi rahe)
     spawn(mis_mark(uid, "task"))
     spawn(maybe_credit_referral(uid))      # task count badha — refer qualify ho sakta hai
     site_invalidate(uid)
@@ -10248,7 +10401,7 @@ async def aa_wd_reject(by: dict, b: dict) -> dict:
     )
     if not w:
         return _aa_err("Ye request pehle hi process ho chuki hai")
-    await wallet_apply(w["uid"], w["amount_p"], "refund", ref=f"rej:{wid}", note="withdraw reject", by=by["uid"])
+    await wallet_apply(w["uid"], int(w.get("gross_p") or w["amount_p"]), "refund", ref=f"rej:{wid}", note="withdraw reject", by=by["uid"])
     await deliver(w["uid"], lambda cid: bot.send_message(
         cid, f"❌ {rs(w['amount_p'])} withdraw verify nahi hua. Paisa balance me wapas aa gaya. Help: {esc(SUPPORT_USERNAME)}"))
     info = await wd_admin_view(w)
