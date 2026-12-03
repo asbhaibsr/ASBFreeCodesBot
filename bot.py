@@ -414,6 +414,11 @@ def _parse_fee_bp(raw: str) -> tuple:
     return tuple(out)
 
 
+# 🎁 Pehla withdraw (sirf ek baar): chhota amount, bina dost, bina charge — naye user ko jaldi pehla paisa
+STARTER_WD_P = int(round(float(os.getenv("STARTER_WD_RS", "10")) * 100))     # 0 = band
+STARTER_DAYS = int(os.getenv("STARTER_DAYS", "5"))       # itne din Daily Bonus
+STARTER_TASKS = int(os.getenv("STARTER_TASKS", "3"))     # itne task
+
 # 🧾 Withdraw bill (% me): Platform charge, App kharch, Server kharch. "Tax" nahi likhna.
 WD_FEE_BP = _parse_fee_bp(os.getenv("WD_FEES", "5,2,3"))
 # Level ke saath App kharch kam: "level_index:app%" (Gold=2, Sapphire=4, Diamond=6)
@@ -9221,10 +9226,6 @@ def spin_btn_row() -> list:
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
 WD_COUNT_STATUS = ["pending", "paid", "confirmed", "disputed"]     # reject wale gine nahi jate
 
-# 🎁 Pehla withdraw (sirf ek baar): chhota amount, bina dost, bina charge — naye user ko jaldi pehla paisa
-STARTER_WD_P = int(round(float(os.getenv("STARTER_WD_RS", "10")) * 100))     # 0 = band
-STARTER_DAYS = int(os.getenv("STARTER_DAYS", "5"))       # itne din Daily Bonus
-STARTER_TASKS = int(os.getenv("STARTER_TASKS", "3"))     # itne task
 
 
 async def starter_info(uid: int, u: Optional[dict] = None) -> dict:
