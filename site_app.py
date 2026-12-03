@@ -2157,6 +2157,17 @@ def create_app(ctx: dict) -> web.Application:
     PB_PTS = ("points", "currency", "currencyAmount", "reward", "virtual_currency", "coins", "amount_local")
     PB_USD = ("payout", "revenue", "amount", "usd", "payout_usd", "sum")
     PB_REV = ("2", "-1", "reversed", "reversal", "chargeback", "rejected", "declined", "fraud", "cancel", "cancelled", "canceled", "reject")
+    PB_OK = ("1", "credit", "credited", "approved", "accepted", "completed", "complete", "success", "ok", "paid", "reward")
+
+    def timewall_sig_ok(request, q: dict, secret: str) -> bool:
+        """TimeWall {signature}: HMAC-SHA256(secret, URL-tak-? + sorted(naam+value) bina signature)."""
+        sig = str(q.get("signature") or "").lower()
+        if not sig:
+            return False
+        base = str((ctx.get("public") or {}).get("app_url") or "").rstrip("/") + request.path
+        parts = "".join(k + str(q[k]) for k in sorted(k for k in q if k != "signature"))
+        want = hmac.new(secret.encode(), (base + parts).encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(want, sig)
 
     async def offer_postback(request):
         """Survey / offer partner yahan batata hai ki user ne offer poora kiya -> points. URL me ?key= secret zaruri."""
@@ -2173,6 +2184,11 @@ def create_app(ctx: dict) -> web.Application:
         if not want or not hmac.compare_digest(str(q.get("key", "")), str(want)):
             logger.warning("postback bad key from %s", client_ip(request))
             return web.Response(text="0 bad key", status=403)
+        net0 = str(request.match_info.get("net", "")).lower()
+        tws = os.getenv("TIMEWALL_SECRET", "").strip()
+        if net0 == "timewall" and tws and not timewall_sig_ok(request, q, tws):
+            logger.warning("timewall postback bad signature from %s", client_ip(request))
+            return web.Response(text="0 bad signature", status=403)
         ips = [x.strip() for x in os.getenv("POSTBACK_IPS", "").split(",") if x.strip()]
         if ips and client_ip(request) not in ips:
             return web.Response(text="0 ip", status=403)
@@ -2193,9 +2209,10 @@ def create_app(ctx: dict) -> web.Application:
         except ValueError:
             return web.Response(text="0 amount", status=400)
         st = str(first(("status", "type", "state", "event")) or "1").lower()
-        if st in ("pending", "hold", "on_hold", "waiting", "processing"):
-            return web.Response(text="1")        # abhi pakka nahi — approve wala postback aane par points
         reverse = st in PB_REV or (pts_v is not None and pts_v < 0) or usd < 0
+        if not reverse and st not in PB_OK:      # hold / pending / hold_cancelled / anjaana type: abhi points nahi
+            logger.info("postback %s uid=%s type=%s — skip", net0, uid, st)
+            return web.Response(text="1")
         try:
             r = await hooks["offer_postback"](request.match_info.get("net", "partner"), uid, first(PB_TX) or "",
                                               abs(pts_v) if pts_v is not None else None, abs(usd), reverse)

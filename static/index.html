@@ -2,8 +2,6 @@
 <html lang="hi" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="mylead-verification" content="de90c103a12290078e366ac7c62b9a35">
-<!-- mylead-verification: de90c103a12290078e366ac7c62b9a35 -->
 <meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
 <script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -2670,15 +2668,15 @@ function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
   c.appendChild(el("p","mut small mt","🔗 Direct Links — har line me ek (max 10). Khali = default link."));
   var dl=taEl("https://…",4000); dl.value=(a.direct||[]).join("\n"); dl.rows=4; c.appendChild(dl);
   c.appendChild(el("p","mut small","Default: "+(a.default_direct||SPONSOR_DEF)));
-  c.appendChild(el("p","mut small mt","📋 Survey / Offer partners (TimeWall, CPX, MyLead…) — har line: Naam | link. Link me user ki jagah {uid} likho."));
-  var wa=taEl("TimeWall | https://timewall.io/...?uid={uid}",3000); wa.rows=3; wa.value=(a.walls||[]).map(function(w){ return w.name+" | "+w.url; }).join("\n"); c.appendChild(wa);
+  c.appendChild(el("p","mut small mt","📋 Survey / Offer partners (TimeWall, CPX…) — har line: Naam | link. Link me user ki jagah {uid} likho."));
+  var wa=taEl("TimeWall | https://timewall.io/users/login?oid=...&uid={uid}",3000); wa.rows=3; wa.value=(a.walls||[]).map(function(w){ return w.name+" | "+w.url; }).join("\n"); c.appendChild(wa);
   if(PB&&PB.key){ var pu=location.origin+"/api/postback/NAAM?key="+PB.key+"&uid={USER_ID}&tx={TRANSACTION_ID}&payout={PAYOUT_USD}&status={STATUS}";
-    c.appendChild(el("p","mut small mt","🔁 Postback URL (partner ki site par daalo; NAAM = timewall / mylead / cpx, aur {…} ki jagah us site ke macros):"));
+    c.appendChild(el("p","mut small mt","🔁 Postback URL (partner ki site par daalo; NAAM = timewall / cpx, aur {…} ki jagah us site ke macros):"));
     var pv=el("div","code-box",pu); pv.style.cssText="word-break:break-all;font-size:.72rem;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);user-select:all"; c.appendChild(pv);
     c.appendChild(B("📋 Copy postback","",function(){ try{ navigator.clipboard.writeText(pu); toast("✅ Copy ho gaya"); }catch(e){ toast(pu); } }));
-    var ml=location.origin+"/api/postback/mylead?key="+PB.key+"&uid=[ml_sub1]&tx=[transaction_id]&payout=[payout_decimal]&status=[status]";
-    c.appendChild(B("📋 MyLead postback copy","",function(){ try{ navigator.clipboard.writeText(ml); toast("✅ MyLead postback copy ho gaya"); }catch(e){ toast(ml); } }));
-    c.appendChild(el("p","mut small","MyLead offer link ke end me lagao: &ml_sub1={uid}  (link me ? na ho to ?ml_sub1={uid})"));
+    var tw=location.origin+"/api/postback/timewall?key="+PB.key+"&userid={userID}&txid={transactionID}&revenue={revenue}&currency={currencyAmount}&type={type}&signature={signature}";
+    c.appendChild(B("📋 TimeWall postback copy","gold",function(){ try{ navigator.clipboard.writeText(tw); toast("✅ TimeWall postback copy ho gaya"); }catch(e){ toast(tw); } }));
+    c.appendChild(el("p","mut small","TimeWall ka offerwall link yahan upar 'Survey / Offer partners' me daalo — user ID ki jagah {uid} likho."));
     c.appendChild(el("p","mut small","$1 partner kamai = "+(PB.pts_per_usd||4000)+" pts user ko · ek offer max "+(PB.max||50000)+" pts · ye key kisi ko mat dikhao")); }
   c.appendChild(B("💾 Ads save karo","gold",function(btn){ btn.disabled=true;
     aop("settings",{set:"ads",inapp:st.inapp,banner:st.banner,tag:tgc.value.trim(),direct:dl.value,walls:wa.value}).then(function(q){ btn.disabled=false; aRes(q,admSettings); }); }));
