@@ -55,9 +55,34 @@ def womp(f, d):
     s = sum(np.sin(k * ph) / k for k in range(1, 9)); return lp(s, 1600) * np.minimum(1, t / .03) * np.minimum(1, (d - t) / .08)
 def buzz(d=.45): t = tt(d); s = np.sign(np.sin(2 * np.pi * 120 * t)) * .5; return bp(s, 90, 900) * np.exp(-t / .5)
 st = 0.0; duck = np.ones(N)
+def place_named(name, t0, s):
+    if name == "win":
+        for k, f in enumerate((1568, 2093, 2637, 3136)): place(fx, t0 + k * .08, ding(f, .7), .2)
+        place(fx, t0, hp(rng.standard_normal(int(.7 * SR)), 5000) * np.exp(-tt(.7) / .25), .06)
+    elif name == "coins":
+        for k in range(12): place(fx, t0 + rng.uniform(0, 1.2), coin(), .14, pan=rng.uniform(-.6, .6))
+    elif name == "sad":
+        for k, f in enumerate((196.0, 185.0, 174.6)): place(fx, t0 + k * .42, womp(f, .4), .2)
+        place(fx, t0 + 3 * .42, womp(164.8, .7), .2)
+        a, b = int(t0 * SR), int((t0 + 1.9) * SR); duck[a:b] = .25
+    elif name == "ding": place(fx, t0, ding(2093, 1.0), .2); place(fx, t0 + .08, ding(2637, 1.0), .16)
+    elif name == "buzz": place(fx, t0, buzz(), .25)
 for s in D["scenes"]:
     if st > 0: place(fx, st - .12, whoosh(), .16)
-    for name in s.get("sfx", []):
+    for item in s.get("sfx", []):
+        name, at = (item[0], float(item[1])) if isinstance(item, list) else (item, None)
+        if at is not None:
+            tt0 = st + at
+            if name == "pop": place(fx, tt0, popsnd(500, 1300), .28)
+            elif name == "whoosh": place(fx, tt0, whoosh(.4), .2)
+            elif name == "tick1": place(fx, tt0, popsnd(900, 1900, .06), .22); place(fx, tt0 + .07, ding(2637, .4), .12)
+            elif name == "pen": place(fx, tt0, hp(rng.standard_normal(int(.18 * SR)), 2500) * np.exp(-tt(.18) / .06), .1)
+            elif name == "coin1": place(fx, tt0, coin(), .2); place(fx, tt0 + .08, coin(), .16)
+            elif name == "rise":
+                d_ = .6; tq = tt(d_); f = 300 + 900 * (tq / d_) ** 2; place(fx, tt0, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tq / d_) * .6, .2)
+            elif name in ("win", "coins", "sad", "ding", "buzz"):
+                place_named(name, tt0, s)
+            continue
         if name == "pop": place(fx, st + .03, popsnd(500, 1300), .3)
         elif name == "tick":
             for k in range(9): place(fx, st + .3 + k * .09, popsnd(1400, 1800, .03), .12)
@@ -74,7 +99,7 @@ for s in D["scenes"]:
         elif name == "ding": place(fx, st + .3, ding(2093, 1.0), .22); place(fx, st + .38, ding(2637, 1.0), .18)
     st += s["d"]
 duck = lp(duck, 6)                          # dheere dheere music kam / zyada
-mix = mus * duck[:, None] * .9 + fx
+mix = mus * duck[:, None] * float(D.get("music_vol", .9)) + fx
 mix = np.tanh(mix * 1.2) / 1.2; mix /= np.max(np.abs(mix)) / .9
 fi, fo = int(.15 * SR), int(.6 * SR); mix[:fi] *= np.linspace(0, 1, fi)[:, None]; mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 wavfile.write(f"{TAG}_audio.wav", SR, (mix * 32767).astype(np.int16)); print("audio", DUR, "s")

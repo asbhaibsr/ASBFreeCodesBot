@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 D = Path(__file__).resolve().parent
 FPS = 30
 DAYF = D / sys.argv[1]; DATA = json.load(open(DAYF, encoding="utf-8")); TAG = DAYF.stem
-tpl = (D / "stage_tpl.html").read_text(encoding="utf-8")
+tpl = (D / DATA.get("tpl", "stage_tpl.html")).read_text(encoding="utf-8")
 (D / "stage.html").write_text(tpl.replace("/*__DATA__*/{}", json.dumps(DATA, ensure_ascii=False)), encoding="utf-8")
 def open_stage(p):
     b = p.chromium.launch(args=["--allow-file-access-from-files"])

@@ -1,0 +1,293 @@
+{
+ "day": 1,
+ "date": "03 DEC 2026",
+ "tag": "#ASB10KChallenge",
+ "goal": 10000,
+ "users": 103,
+ "scenes": [
+  {
+   "id": "intro",
+   "type": "intro",
+   "d": 3.5,
+   "cap": "Namaste dosto! Ye hai mera *Day 1* 👋",
+   "sfx": [
+    [
+     "pop",
+     0.3
+    ],
+    [
+     "rise",
+     0.25
+    ]
+   ]
+  },
+  {
+   "id": "app",
+   "type": "phone",
+   "d": 5.5,
+   "cap": "Maine ek app banaya hai — *ASB Rewards*, sab FREE",
+   "chips": [
+    "🎁 Daily Bonus",
+    "🎡 Bonus Wheel",
+    "⚡ Free Codes",
+    "🎟 Giveaway"
+   ],
+   "sfx": [
+    [
+     "whoosh",
+     0.05
+    ],
+    [
+     "pop",
+     0.95
+    ],
+    [
+     "pop",
+     1.4
+    ],
+    [
+     "pop",
+     1.85
+    ],
+    [
+     "pop",
+     2.3
+    ]
+   ]
+  },
+  {
+   "id": "goal",
+   "type": "journey",
+   "d": 5.5,
+   "cap": "Challenge: kya ye app *10,000 logon* tak pahunchega?",
+   "miles": [
+    100,
+    1000,
+    2500,
+    5000,
+    10000
+   ],
+   "here": 103,
+   "sfx": [
+    [
+     "pop",
+     0.35
+    ],
+    [
+     "pop",
+     0.6
+    ],
+    [
+     "pop",
+     0.85
+    ],
+    [
+     "pop",
+     1.1
+    ],
+    [
+     "pop",
+     1.35
+    ],
+    [
+     "ding",
+     2.0
+    ]
+   ]
+  },
+  {
+   "id": "promise",
+   "type": "promise",
+   "d": 5.5,
+   "cap": "Roz sab *sach* dikhaunga — jude, kamaya, diya",
+   "items": [
+    [
+     "d_users",
+     "Kitne log jude"
+    ],
+    [
+     "l_coins",
+     "Ads se kitna kamaya"
+    ],
+    [
+     "l_gift",
+     "Users ko kitna diya"
+    ]
+   ],
+   "sfx": [
+    [
+     "tick1",
+     0.95
+    ],
+    [
+     "tick1",
+     1.85
+    ],
+    [
+     "tick1",
+     2.75
+    ]
+   ]
+  },
+  {
+   "id": "report",
+   "type": "diary",
+   "d": 5.5,
+   "cap": "Kal *Aman Badshaha* ne free code claim kiya! 🎉",
+   "lines": [
+    [
+     "Telegram bot",
+     "97"
+    ],
+    [
+     "App",
+     "6"
+    ],
+    [
+     "Winners",
+     "8"
+    ],
+    [
+     "Kal ka free code",
+     "Aman Badshaha ✓"
+    ]
+   ],
+   "hi": 3,
+   "sfx": [
+    [
+     "pen",
+     0.45
+    ],
+    [
+     "pen",
+     1.3
+    ],
+    [
+     "pen",
+     2.15
+    ],
+    [
+     "pen",
+     3.0
+    ],
+    [
+     "win",
+     3.3
+    ]
+   ]
+  },
+  {
+   "id": "wallet",
+   "type": "wallet",
+   "d": 4.0,
+   "cap": "Users ke wallet me *₹1,734*… kaise? 🤔",
+   "value": 1734,
+   "sfx": [
+    [
+     "pop",
+     0.05
+    ],
+    [
+     "coins",
+     0.3
+    ]
+   ]
+  },
+  {
+   "id": "how",
+   "type": "flow",
+   "d": 6.5,
+   "cap": "Ye users ke kamaye *points* hain — 100 pts = ₹1",
+   "acts": [
+    [
+     "l_daily",
+     "Daily Bonus"
+    ],
+    [
+     "l_spin",
+     "Wheel"
+    ],
+    [
+     "l_tasks",
+     "Tasks"
+    ],
+    [
+     "l_referral",
+     "Refer"
+    ]
+   ],
+   "pts": "1,73,455 pts",
+   "rs": "₹1,734",
+   "redeem": "Redeem abhi tak: 0 — pehla kaun? 👀",
+   "sfx": [
+    [
+     "pop",
+     0.25
+    ],
+    [
+     "pop",
+     0.45
+    ],
+    [
+     "pop",
+     0.65
+    ],
+    [
+     "pop",
+     0.85
+    ],
+    [
+     "pop",
+     1.45
+    ],
+    [
+     "coin1",
+     2.85
+    ],
+    [
+     "ding",
+     4.45
+    ]
+   ]
+  },
+  {
+   "id": "low",
+   "type": "gauge",
+   "d": 4.5,
+   "cap": "Abhi support kam hai… par *haar nahi* manunga! 💪",
+   "level": 0.14,
+   "sfx": [
+    [
+     "sad",
+     0.3
+    ],
+    [
+     "rise",
+     2.25
+    ]
+   ]
+  },
+  {
+   "id": "cta",
+   "type": "end",
+   "d": 5.0,
+   "cap": "Comment karo — kal ki reel me *tumhara naam*! 👇",
+   "sfx": [
+    [
+     "pop",
+     0.25
+    ],
+    [
+     "pop",
+     1.05
+    ],
+    [
+     "ding",
+     1.85
+    ]
+   ]
+  }
+ ],
+ "tpl": "stage2_tpl.html",
+ "music_vol": 0.6
+}
