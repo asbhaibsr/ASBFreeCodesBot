@@ -27,6 +27,7 @@ Bot: http://t.me/ASBFreeCodesBot
 
 - **Bonus Wheel loop** (`SPIN_LOOP`): welcome spin ke baad har user ka kram `5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0` (0 = Agli baar), phir dobara. Kabhi kabhi bonus: 500 (`SPIN_B500_PCT`=2%, 20+ din streak), 1000 (`SPIN_B1000_PCT`=1%, 20+ pakke dost), 4200 (`SPIN_B4200_PCT`=1%, 100+ dost **aur** 200 din streak). Roz ki limit poori ho to bonus nahi. Rules & Odds aur /rules page par yahi dikhta hai.
 - **🎮 Games:** Home ka bada card hata — ab neeche kone me tairta (floating) button, scroll par bhi wahin. Games page par banner. Games ke points **band** hain.
+- **v6.8 Gamer badge:** game khelne par profile par badge — Gamer (10 min), Pro Gamer (60 min), Game Master (300 min) (`GAMER_TIERS`). Top me **🎮 Top Gamers** list (is hafte ke game minute, har Sunday naya). Iske koi point/paisa NAHI — sirf shaan (ad network policy). Drops page par naya banner (`brand/drops_banner.webp`).
 - **Refer:** dost ko 5 min game bhi khelna hoga (`REF_GAME_MIN`=5, 0 = band). Ye shart tabhi lagti hai jab games list chal rahi ho. Time tabhi ginta hai jab game khula ho, screen on ho aur game ko chhua ho.
 - **Images:** `brand/ic_games.webp`, `ic_gametime.webp`, `games_banner.webp`, `top_banner.webp`, `splash.webp`, `ach_1..10.webp` (achievements).
 

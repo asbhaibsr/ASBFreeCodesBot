@@ -180,6 +180,31 @@ REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke p
 REF_GAME_SEC = max(0, int(float(os.getenv("REF_GAME_MIN", "5")) * 60))  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
 REF_RULE_TEXT = (f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
                  + (f" + {REF_GAME_SEC // 60} min game" if REF_GAME_SEC else ""))
+
+
+def _gamer_tiers(raw: str) -> list:
+    """'10:Gamer,60:Pro Gamer,300:Game Master' -> [[600,'Gamer'], ...] (minute -> second)."""
+    out = []
+    for part in (raw or "").split(","):
+        try:
+            m, name = part.split(":", 1)
+            if name.strip():
+                out.append([max(60, int(float(m) * 60)), name.strip()[:20]])
+        except ValueError:
+            continue
+    return sorted(out)[:3] or [[600, "Gamer"], [3600, "Pro Gamer"], [18000, "Game Master"]]
+
+
+# 🎮 Game khelne ka fayda = sirf shaan: badge + Top Gamers me naam (koi point/paisa NAHI — ad network policy)
+GAMER_TIERS = _gamer_tiers(os.getenv("GAMER_TIERS", "10:Gamer,60:Pro Gamer,300:Game Master"))
+GAMER_TOP_MIN_S = 60                                   # Top Gamers list me aane ke liye is hafte kam se kam 1 min
+
+
+def gamer_tier(sec: int) -> int:
+    """Kul game second se badge number (0 = abhi koi nahi, 1..3)."""
+    return sum(1 for t in GAMER_TIERS if int(sec or 0) >= t[0])
+
+
 MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
 LB_MIN_REFS = int(os.getenv("LB_MIN_REFS", "10"))                                    # prize ke liye us hafte ke min refers
@@ -543,6 +568,7 @@ site_ctx = {
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
+        "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S,
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
         "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
@@ -8945,7 +8971,7 @@ _game_ping_at: dict = {}
 
 
 async def game_ping_core(uid: int, sec: int) -> dict:
-    """🎮 Game khelne ka time (sirf refer ki shart ke liye — iske points nahi). Har ~1 min me ek ping, max 60 sec."""
+    """🎮 Game khelne ka time — refer ki shart + Gamer badge + Top Gamers (iske points NAHI). Har ~1 min me ek ping, max 60 sec."""
     now = time.monotonic()
     last = _game_ping_at.get(uid, -1e9)
     if now - last < 45:
@@ -8956,13 +8982,43 @@ async def game_ping_core(uid: int, sec: int) -> dict:
     sec = max(0, min(60, int(sec or 0)))
     if sec < 10:
         return {"status": "short"}
-    before = await users.find_one_and_update({"_id": uid}, {"$inc": {"game_s": sec}}, {"game_s": 1, "ref_by": 1, "ref_credited": 1})
+    wk = week_key()
+    await ensure_game_index(wk)
+    before = await users.find_one_and_update({"_id": uid}, {"$inc": {"game_s": sec, f"gwk.{wk}": sec}},
+                                             {"game_s": 1, "gwk": 1, "ref_by": 1, "ref_credited": 1})
     if not before:
         return {"status": "unregistered"}
-    total = int(before.get("game_s") or 0) + sec
-    if REF_GAME_SEC and before.get("ref_by") and not before.get("ref_credited") and total >= REF_GAME_SEC > total - sec:
+    old_wk = [k for k in (before.get("gwk") or {}) if k != wk]
+    if old_wk:                                           # purane hafte saaf (doc chhota rahe)
+        try:
+            await users.update_one({"_id": uid}, {"$unset": {f"gwk.{k}": "" for k in old_wk}})
+        except Exception:
+            logger.exception("gwk cleanup")
+    prev = int(before.get("game_s") or 0)
+    total = prev + sec
+    if REF_GAME_SEC and before.get("ref_by") and not before.get("ref_credited") and total >= REF_GAME_SEC > prev:
         spawn(maybe_credit_referral(uid))        # 5 min poore — refer pakka ho sakta hai
-    return {"status": "ok", "game_s": total, "need_s": REF_GAME_SEC}
+    week_s = int((before.get("gwk") or {}).get(wk) or 0) + sec
+    t0, t1 = gamer_tier(prev), gamer_tier(total)
+    if t1 > t0:
+        site_invalidate(uid)
+    return {"status": "ok", "game_s": total, "week_s": week_s, "need_s": REF_GAME_SEC,
+            "tier": t1, "tier_up": t1 > t0, "tier_name": GAMER_TIERS[t1 - 1][1] if t1 else ""}
+
+
+_game_idx: set = set()
+
+
+async def ensure_game_index(wk: str) -> None:
+    """Is hafte ke game time par index (Top Gamers list fast rahe)."""
+    if wk in _game_idx:
+        return
+    try:
+        await users.create_index([(f"gwk.{wk}", -1)])
+        _game_idx.add(wk)
+    except Exception as e:  # index fail hone se kuch nahi rukna chahiye
+        logger.warning("game week index: %s", e)
+        _game_idx.add(wk)
 
 
 def level_best(u: dict) -> int:

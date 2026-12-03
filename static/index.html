@@ -4898,6 +4898,92 @@ function dailyAd(){
 }
 var _api36=api;
 api=function(path){ var pr=_api36.apply(this,arguments); if(path==="/api/daily"&&pr&&pr.then) pr.then(function(r){ if(r&&r.status==="ok") dailyAd(); }).catch(function(){}); return pr; };
+/* ---- v6.8: 🎮 Gamer badge + Top Gamers (sirf shaan — koi point/paisa nahi) + naya Drops banner */
+function gamerTiers(){ var x=cfg.gamer_tiers; return (x&&x.length)?x:[[600,"Gamer"],[3600,"Pro Gamer"],[18000,"Game Master"]]; }
+function gamerTier(sec){ var n=0; gamerTiers().forEach(function(x){ if((+sec||0)>=x[0]) n++; }); return n; }
+function gamerImg(n,size){ var i=new Image(); i.src="/brand/gamer_"+Math.max(1,Math.min(3,n))+".webp?v=1"; i.alt=""; i.className="gbdg"; i.decoding="async"; if(size){ i.style.width=size+"px"; i.style.height=size+"px"; } return i; }
+function gMin(s){ return Math.floor((+s||0)/60); }
+function gamerCard(me,small){
+  me=me||{}; var tiers=gamerTiers(), gs=+(me.game_s||0), n=gamerTier(gs), nx=tiers[n];
+  var c=el("div","gmbadge"+(small?" sm":"")); var im=gamerImg(n||1,small?52:66); if(!n) im.classList.add("lock"); c.appendChild(im);
+  var w=el("div","gmbt");
+  w.appendChild(el("b",null,n?(tiers[n-1][1]+" 🎮"):t("Gamer badge 🎮")));
+  if(nx){ w.appendChild(el("small",null,gMin(gs)+" / "+gMin(nx[0])+" min → "+nx[1])); var bar=el("div","gmbar"), f=el("i"); f.style.width=Math.max(3,Math.min(100,Math.round(gs*100/nx[0])))+"%"; bar.appendChild(f); w.appendChild(bar); }
+  else w.appendChild(el("small",null,t("Sabse bada badge mil gaya! 👑")));
+  w.appendChild(el("small","mut",t("Is hafte")+" "+gMin(me.gw_s)+" min · "+t("Top Gamers dekho")+" ›"));
+  c.appendChild(w);
+  c.addEventListener("click",function(){ haptic(); var gw=document.querySelector(".gmw"); if(gw) gw.remove(); S.top="gamers"; S.dirty.top=1; go("top"); });
+  return c;
+}
+function gamerUp(n){
+  var tiers=gamerTiers(); if(!n||!tiers[n-1]) return;
+  var x=el("div","gup"); x.appendChild(gamerImg(n,58)); var w=el("div"); w.appendChild(el("b",null,"🎉 "+t("Naya badge")+": "+tiers[n-1][1])); w.appendChild(el("small",null,t("Profile aur Top Gamers me dikhega"))); x.appendChild(w);
+  document.body.appendChild(x); try{ SFX.play("win"); }catch(e){}
+  setTimeout(function(){ x.classList.add("out"); setTimeout(function(){ x.remove(); },400); },3800);
+}
+gamePing=function(force){
+  if(GT.acc<(force?15:60)) return; var s=Math.min(60,Math.round(GT.acc)); GT.acc=Math.max(0,GT.acc-s);
+  api("/api/game/ping",{s:s}).then(function(r){
+    if(!r||r.status!=="ok") return; var me=S.data&&S.data.me;
+    if(me){ me.game_s=+r.game_s||me.game_s; if(r.week_s!=null) me.gw_s=+r.week_s; S.dirty.top=1; S.dirty.me=1; }
+    if(r.tier_up) gamerUp(+r.tier);
+    var oc=document.querySelector(".gmw .gmbadge"); if(oc&&me) oc.replaceWith(gamerCard(me));
+  }).catch(function(){});
+};
+var _openGames68=openGames;
+openGames=function(){
+  _openGames68();
+  try{ var w=document.querySelector(".gmw"); if(w&&!w.querySelector(".gmbadge")){ var bn=w.querySelector(".bimg"), gc=gamerCard(S.data&&S.data.me); if(bn&&bn.nextSibling) w.insertBefore(gc,bn.nextSibling); else w.appendChild(gc); } }catch(e){}
+};
+function renderGamers(b,d){
+  var me=d.me||{}, rows=(d.board&&d.board.gamers)||[];
+  b.appendChild(gamerCard(me));
+  if(!rows.length){ b.appendChild(empty(t("Is hafte abhi koi gamer nahi — pehle aap khelo! 🎮"))); var gb=B("🎮 "+t("Games kholo"),"gold",function(){ openGames(); }); gb.style.marginTop="10px"; b.appendChild(gb); return; }
+  function tierOf(r){ return gamerTier(r.me?me.game_s:r.gs); }
+  function nameWithBadge(r){ var w=el("span","gnm"); w.appendChild(nameNode(r.name,r.uname,r.me,r.pid)); var n=tierOf(r); if(n) w.appendChild(gamerImg(n,20)); return w; }
+  var order=[1,0,2], heights=[70,100,52], medals=["🥈","🥇","🥉"], pod=el("div","podium");
+  order.forEach(function(i,k){ var r=rows[i]; if(!r) return; var p=el("div","pod"); p.appendChild(lvFrame(avatar(r.name,i===0?58:46,r.me?(r.av||myPhoto()):r.av),r.me?myLv():r.lv)); p.appendChild(nameWithBadge(r)); p.appendChild(el("small",null,r.count+" min")); var st=el("div","step",medals[k]); st.style.height=heights[k]+"px"; p.appendChild(st); pod.appendChild(p); });
+  b.appendChild(pod);
+  rows.slice(3).forEach(function(r,i){ var it=el("div","item"+(r.me?" me":"")); it.appendChild(el("span","rk",String(i+4))); it.appendChild(lvFrame(avatar(r.name,36,r.me?(r.av||myPhoto()):r.av),r.me?myLv():r.lv)); var nm=el("div","nm"); nm.appendChild(nameWithBadge(r)); it.appendChild(nm); it.appendChild(el("span","chip",r.count+" min")); b.appendChild(it); });
+  var mine=null; rows.forEach(function(r,i){ if(mine===null&&r.me) mine=i+1; });
+  var yc=card(); yc.appendChild(el("p",null,mine?t("📍 Aapka rank: #")+mine:t("📍 Aap abhi Top 20 me nahi hain")));
+  yc.appendChild(el("p","mut small",t("Is hafte sabse zyada game khelne wale. Har Sunday naya hafta. Ye sirf naam aur badge ki shaan hai 😎"))); b.appendChild(yc);
+}
+var _renderTop68=renderTop;
+renderTop=function(d){
+  var g=S.top==="gamers"; if(g) S.top="streaks";
+  _renderTop68(d); if(g) S.top="gamers";
+  try{
+    var b=$("#t-top"), seg=b&&b.querySelector(".seg.g2"); if(!seg) return;
+    var gb=el("button",g?"on":"",t("🎮 Top Gamers")); gb.type="button"; gb.addEventListener("click",function(){ S.top="gamers"; haptic(); renderTop(d); }); seg.appendChild(gb); seg.classList.add("g5");
+    if(!g) return;
+    [].forEach.call(seg.children,function(x){ if(x!==gb) x.classList.remove("on"); });
+    while(seg.nextSibling) seg.parentNode.removeChild(seg.nextSibling);
+    renderGamers(b,d);
+  }catch(e){}
+};
+var _renderMe68=renderMe;
+renderMe=function(d){
+  _renderMe68(d);
+  try{ var b=$("#t-me"), me=d.me; if(!b||!me||b.querySelector(".gmbadge")) return; var at=b.querySelector(".achcard")||b.querySelector(".card"); var gc=gamerCard(me,true); if(at&&at.nextSibling) b.insertBefore(gc,at.nextSibling); else b.appendChild(gc); }catch(e){}
+};
+var _renderDrops68=renderDrops;
+renderDrops=function(d){
+  _renderDrops68(d);
+  try{ var b=$("#t-drops"); [].forEach.call(b.querySelectorAll("img.art"),function(a){ if(/d_ninja/.test(a.src)) a.replaceWith(bimg("drops_banner")); }); }catch(e){}
+};
+(function(){ var st=document.createElement("style"); st.textContent=
+".seg.g2.g5 button:last-child{grid-column:1/-1}"+
+".gmbadge{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 12px;border-radius:18px;cursor:pointer;background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(255,200,61,.10));border:1px solid rgba(255,200,61,.35)}"+
+".gmbadge.sm{padding:10px 12px}.gmbadge .gbdg{flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}.gmbadge .gbdg.lock{filter:grayscale(1) brightness(.6);opacity:.7}"+
+".gmbt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gmbt b{font-size:1rem}.gmbt small{font-size:.78rem}"+
+".gmbar{height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin:2px 0}.gmbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c5cff,#ffc83d)}"+
+".gnm{display:inline-flex;align-items:center;gap:4px;max-width:100%}.gnm .gbdg{flex:none}.pod .gnm{display:flex;justify-content:center}"+
+".gup{width:max-content;max-width:92vw;position:fixed;left:50%;top:calc(var(--top,0px) + 14px);transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:linear-gradient(135deg,#2a1d6e,#17123f);border:2px solid #ffc83d;box-shadow:0 12px 30px rgba(0,0,0,.5);color:#fff;animation:gupIn .45s cubic-bezier(.2,1.4,.4,1)}"+
+".gup b{display:block;font-size:.95rem}.gup small{font-size:.75rem;opacity:.8}.gup.out{opacity:0;transform:translate(-50%,-20px);transition:.35s}"+
+"@keyframes gupIn{from{opacity:0;transform:translate(-50%,-30px) scale(.8)}to{opacity:1;transform:translate(-50%,0) scale(1)}}";
+document.head.appendChild(st); })();
+HINTS.games="Game khelo → Gamer badge + Top Gamers me naam (sirf shaan).";
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();

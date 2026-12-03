@@ -564,8 +564,9 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     spin_log, ads = db.get("spin_log"), db.get("ads")
 
     # sab queries ek saath (pehle line se chalti thi = 14+ round trip) — koi ek fail ho to baaki chalti rahe
+    gmin = int(ctx["public"].get("gamer_top_min_s") or 60)
     (gw, n_users, n_winners, n_entries, ent_rows, win_rows, wk_rows, ref_rows, st_rows,
-     sp_rows, active, hist_rows, ad_rows, spin_rows) = await _gather_safe(
+     sp_rows, active, hist_rows, ad_rows, spin_rows, gm_rows) = await _gather_safe(
         "shared",
         config.find_one({"_id": "giveaway"}),
         cached_count(users, "users_total", {"junk": {"$ne": True}}, 120),
@@ -583,7 +584,8 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         lst(drops.find({"status": "ended"}).sort("_id", -1).limit(5)),
         lst(ads.find({"active": True}).sort("created_at", -1).limit(12)) if ads is not None else nothing(),
         lst(spin_log.find({"p": {"$gte": 500}}).sort("at", -1).limit(8)) if spin_log is not None else nothing(),
-        defaults=[None, 0, 0, 0, [], [], [], [], [], [], None, [], [], []],
+        lst(users.find({f"gwk.{wk}": {"$gte": gmin}, "banned": {"$ne": True}}).sort(f"gwk.{wk}", -1).limit(20)),
+        defaults=[None, 0, 0, 0, [], [], [], [], [], [], None, [], [], [], []],
     )
     scfg = (ctx.get("hooks") or {}).get("spin_cfg") or {}
 
@@ -609,7 +611,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             "uid": e["_id"], "name": disp_name(e.get("name")), "uname": e.get("username"),
             "tickets": _int(e.get("tickets"), 1), "at": iso(e.get("entered_at"))}),
         "winners": [],
-        "board": {"refs": [], "streaks": [], "weekly": []},
+        "board": {"refs": [], "streaks": [], "weekly": [], "gamers": []},
         "week": _safe("week", lambda: {
             "key": wk,
             "ends_at": iso(week_end_dt()),
@@ -637,6 +639,9 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     shared["board"]["weekly"] = _rows("weekly", wk_rows, lambda u: {
         "uid": u["_id"], "name": disp_name(u.get("name"), 22), "uname": u.get("username"),
         "count": _int((u.get("wkc") or {}).get(wk), 0)})
+    shared["board"]["gamers"] = _rows("gamers", gm_rows, lambda u: {      # 🎮 is hafte ke Top Gamers (sirf naam, koi inaam nahi)
+        "uid": u["_id"], "name": disp_name(u.get("name"), 22), "uname": u.get("username"),
+        "count": max(1, _int((u.get("gwk") or {}).get(wk), 0) // 60), "gs": _int(u.get("game_s"), 0)})
     shared["board"]["refs"] = _rows("month refs", ref_rows, lambda u: {     # sirf IS MAHINE ke pakke refer
         "uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": _int(u.get("count"), 0)})
     today, grace = ist_today_str(), int(ctx["public"].get("streak_grace", 0) or 0)
@@ -800,8 +805,9 @@ def personalize(sh: dict, uid: int) -> dict:
         "winners": [{"name": w["name"], "uname": w["uname"], "at": w["at"], "no": w["no"], "entries": w["entries"],
                      "me": uid in w["uids"], "pid": _pid((w["uids"] or [0])[0]), **_av((w["uids"] or [0])[0]), **_lv((w["uids"] or [0])[0])} for w in sh["winners"]],
         "board": {
-            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"]), **_av(x["uid"]), **_lv(x["uid"])} for x in sh["board"][k]]
-            for k in ("refs", "streaks", "weekly")
+            k: [{"name": x["name"], "uname": x["uname"], "count": x["count"], "me": x["uid"] == uid, "pid": _pid(x["uid"]),
+                 **({"gs": x["gs"]} if "gs" in x else {}), **_av(x["uid"]), **_lv(x["uid"])} for x in sh["board"].get(k, [])]
+            for k in ("refs", "streaks", "weekly", "gamers")
         },
         "week": sh["week"],
         "ads": sh.get("ads", []),
@@ -1041,6 +1047,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "ref_done": bool(u.get("ref_credited")),
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
         "game_s": _int(u.get("game_s"), 0),
+        "gw_s": _int((u.get("gwk") or {}).get(wk), 0),
         "withdrawals": wds,
         "rank_streak": None,
         "streak": _safe("eff_streak", lambda: eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)), 0),
