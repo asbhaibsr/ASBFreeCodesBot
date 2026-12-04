@@ -4907,7 +4907,8 @@ function gDur(s){ s=Math.max(0,Math.floor(+s||0)); var h=Math.floor(s/3600), m=M
 function gamerPending(me){ var tr=gamerTiers(), cl=+(me&&me.gcl||0); return (me&&cl<tr.length&&(+me.gm_s||0)>=tr[cl][0])?cl+1:0; }
 function gamerRefresh(){
   var me=S.data&&S.data.me; if(!me) return;
-  [].forEach.call(document.querySelectorAll(".gtask"),function(x){ x.replaceWith(gamerTaskCard(me,!!(x.closest&&x.closest(".gmw")))); });
+  [].forEach.call(document.querySelectorAll(".gtask"),function(x){ x.replaceWith(gamerTaskCard(me)); });
+  [].forEach.call(document.querySelectorAll(".gtstrip"),function(x){ x.replaceWith(gamerStrip(me)); });
   [].forEach.call(document.querySelectorAll(".gmbadge"),function(x){ x.replaceWith(gamerCard(me,x.classList.contains("sm"))); });
   S.dirty.home=1; S.dirty.tasks=1; S.dirty.me=1; S.dirty.top=1;
 }
@@ -4961,6 +4962,21 @@ function gamerTaskCard(me,noOpen){
   c.appendChild(el("p","gtnote",t("⚠️ Games apni zimmedari par khelein. Ye points sirf loyalty inaam hain jo ASB Rewards apni taraf se deta hai — games company se iska koi lena-dena nahi. Beech-beech me break lein. Time tabhi ginta hai jab game khula ho aur aap khel rahe ho; galat tarike (auto-click, fake account) par badge aur points cancel.")));
   return c;
 }
+/* Games page par sirf patli patti → Tasks wala Gamer Badge Task */
+function gamerStrip(me){
+  me=me||{}; var tiers=gamerTiers(), gs=+(me.gm_s||0), cl=+(me.gcl||0), pend=gamerPending(me), nx=tiers[Math.min(cl,tiers.length-1)];
+  var total=tiers.reduce(function(a,x){ return a+x[2]; },0), allDone=cl>=tiers.length;
+  var b=el("button","gtstrip"+(pend?" ready":"")); b.type="button";
+  var im=gamerImg(Math.max(1,gamerTier(gs)),40); if(!gamerTier(gs)) im.classList.add("lock"); b.appendChild(im);
+  var mid=el("span","gts-m"); mid.appendChild(el("b",null,t("Gamer Badge Task")+" · 🎁 "+num(total)+" pts"));
+  var sub=allDone?t("Is mahine ke saare badge mil gaye 👑"):(pend?("🎉 "+tiers[pend-1][1]+" "+t("pura — claim karo")):(gDur(gs)+" / "+gDur(nx[0])+" → "+nx[1]));
+  mid.appendChild(el("small",null,sub));
+  if(!allDone&&!pend){ var bar=el("i","gts-bar"), f=el("i"); var prevNeed=cl?tiers[cl-1][0]:0; f.style.width=Math.max(3,Math.min(100,Math.round(Math.max(0,gs-prevNeed)*100/Math.max(1,nx[0]-prevNeed))))+"%"; bar.appendChild(f); mid.appendChild(bar); }
+  b.appendChild(mid); b.appendChild(el("span","gts-go",pend?t("Claim")+" ›":t("Dekho")+" ›"));
+  b.addEventListener("click",function(){ haptic(); var gw=document.querySelector(".gmw"); if(gw) gw.remove(); S.tcat="all"; S.dirty.tasks=1; go("tasks");
+    setTimeout(function(){ var c=document.querySelector("#t-tasks .gtask"); if(c){ c.classList.remove("colzd"); try{ localStorage.setItem("asb_col_gtask","0"); }catch(e){} c.scrollIntoView({behavior:"smooth",block:"center"}); c.classList.add("gtflash"); setTimeout(function(){ c.classList.remove("gtflash"); },1600); } },350); });
+  return b;
+}
 function gamerUp(n){
   var tiers=gamerTiers(); if(!n||!tiers[n-1]) return;
   var x=el("div","gup"); x.appendChild(gamerImg(n,58)); var w=el("div"); w.appendChild(el("b",null,"🎉 "+t("Naya badge")+": "+tiers[n-1][1])); w.appendChild(el("small",null,t("Game band karke")+" 🎁 "+pts(tiers[n-1][2])+" "+t("claim karo"))); x.appendChild(w);
@@ -4974,13 +4990,13 @@ gamePing=function(force){
     if(me){ me.game_s=+r.game_s||me.game_s; if(r.gm_s!=null) me.gm_s=+r.gm_s; if(r.gcl!=null) me.gcl=+r.gcl; if(r.week_s!=null) me.gw_s=+r.week_s; if(r.day_s!=null) me.gday_s=+r.day_s; S.dirty.top=1; S.dirty.me=1; S.dirty.tasks=1; }
     if(r.status==="daycap"&&!S.gcapSaid){ S.gcapSaid=1; toast("⏱ "+t("Aaj ka badge time pura — kal phir ginega (game khelte raho)")); }
     if(r.tier_up) gamerUp(+r.tier);
-    if(me) [].forEach.call(document.querySelectorAll(".gmw .gtask"),function(x){ x.replaceWith(gamerTaskCard(me,true)); });
+    if(me) [].forEach.call(document.querySelectorAll(".gmw .gtstrip"),function(x){ x.replaceWith(gamerStrip(me)); });
   }).catch(function(){});
 };
 var _openGames68=openGames;
 openGames=function(){
   _openGames68();
-  try{ var w=document.querySelector(".gmw"); if(w&&!w.querySelector(".gtask")){ var bn=w.querySelector(".bimg"), gc=gamerTaskCard(S.data&&S.data.me,true); if(bn&&bn.nextSibling) w.insertBefore(gc,bn.nextSibling); else w.appendChild(gc); }
+  try{ var w=document.querySelector(".gmw"); if(w&&!w.querySelector(".gtstrip")){ var bn=w.querySelector(".bimg"), gc=gamerStrip(S.data&&S.data.me); if(bn&&bn.nextSibling) w.insertBefore(gc,bn.nextSibling); else w.appendChild(gc); }
     [].forEach.call(w.querySelectorAll("p"),function(p){ if(/points \/ paise nahi/.test(p.textContent)) p.textContent=t("⚠️ Games apni zimmedari par khelein — beech-beech me break lein. Game ke beech ads aa sakte hain."); }); }catch(e){}
 };
 var _renderTasks69=renderTasks;
@@ -5037,6 +5053,11 @@ renderDrops=function(d){
 ".gtm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gtm b{font-size:.92rem}.gtm small{font-size:.76rem;opacity:.85}.gtlock{font-size:1.1rem;opacity:.6}"+
 ".gtday{font-size:.78rem;opacity:.85;margin:8px 0 4px}.gtnote{font-size:.72rem;opacity:.7;margin-top:8px;line-height:1.4}.gtask .gtopen{margin-top:8px}"+
 ".gmbt .gclaim{margin-top:4px;align-self:flex-start;animation:gpls 1.4s infinite}@keyframes gpls{50%{transform:scale(1.05);box-shadow:0 0 18px rgba(255,200,61,.6)}}"+
+".gtstrip{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:8px 12px 8px 8px;border-radius:16px;cursor:pointer;color:inherit;text-align:left;font:inherit;background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(255,200,61,.1));border:1px solid rgba(255,200,61,.35)}"+
+".gtstrip .gbdg{flex:none}.gtstrip .gbdg.lock{filter:grayscale(1) brightness(.6);opacity:.75}.gts-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gts-m b{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gts-m small{font-size:.72rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+".gts-bar{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:2px}.gts-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c5cff,#ffc83d)}"+
+".gts-go{flex:none;font-size:.78rem;font-weight:800;padding:6px 10px;border-radius:99px;background:rgba(255,200,61,.18);color:#ffc83d}.gtstrip.ready{border-color:#ffc83d;box-shadow:0 0 16px rgba(255,200,61,.35)}.gtstrip.ready .gts-go{background:linear-gradient(135deg,#ffc83d,#ff9a1f);color:#2a1600;animation:gpls 1.4s infinite}"+
+".gtask.gtflash{box-shadow:0 0 0 3px #ffc83d,0 0 26px rgba(255,200,61,.5);transition:box-shadow .3s}"+
 ".gup{width:max-content;max-width:92vw;position:fixed;left:50%;top:calc(var(--top,0px) + 14px);transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:linear-gradient(135deg,#2a1d6e,#17123f);border:2px solid #ffc83d;box-shadow:0 12px 30px rgba(0,0,0,.5);color:#fff;animation:gupIn .45s cubic-bezier(.2,1.4,.4,1)}"+
 ".gup b{display:block;font-size:.95rem}.gup small{font-size:.75rem;opacity:.8}.gup.out{opacity:0;transform:translate(-50%,-20px);transition:.35s}"+
 "@keyframes gupIn{from{opacity:0;transform:translate(-50%,-30px) scale(.8)}to{opacity:1;transform:translate(-50%,0) scale(1)}}";
