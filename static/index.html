@@ -3396,6 +3396,7 @@ function wdSimple(d){
   row(okB,pts(min)+" ("+rupee(min)+")",okB?t("Poore ho gaye"):t("Aur chahiye:")+" "+pts(min-bal));
   if(need) row(okR,need+" "+(wg.next?t("naya pakka dost (pichli dost wali withdraw ke baad)"):t("pakka dost")),okR?t("Poore ho gaye"):t("Abhi")+" "+Math.min(hv,need)+"/"+need+" — "+t("dost")+" "+(cfg.ref_rule||"1 entry + 1 task")+" "+t("kare to pakka"));
   else if(wg.free_left) row(true,"🔁 "+t("Is baar dost ki zaroorat nahi"),wg.free_left+" "+t("withdraw bina dost ke baaki · phir 1 naya dost"));
+  c.appendChild(wdInfo(false));
   var fz=cfg.wd_fees||[5,2,3]; c.appendChild(el("small","mut wdfee","🧾 "+t("Charges")+": "+fz[0]+"% "+t("platform")+" + "+fz[1]+"% "+t("app")+" + "+fz[2]+"% "+t("server")+" · "+t("Gold level se app kharch kam")));
   var pend=(me.withdrawals||[]).some(function(w){return w.status==="pending";});
   var bb;
@@ -4807,7 +4808,7 @@ function starterSheet(x){
     sh.appendChild(el("div",null,"🎁")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,rupee(x.amount_p||1000)+" "+t("redeem — bas ye poora karo")));
     sh.appendChild(el("p","mut small",t("Koi charge nahi · UPI / Bank / Mobile / Google Play")));
-    var w=el("div"); w.style.textAlign="left"; starterRows(w,null,x); sh.appendChild(w);
+    var w=el("div"); w.style.textAlign="left"; starterRows(w,null,x); sh.appendChild(w); var wi=wdInfo(true); wi.style.textAlign="left"; sh.appendChild(wi);
     var r=el("div","row2 mt"); r.appendChild(B(t("📋 Task karo"),"gold",function(){ close(); go("tasks"); })); r.appendChild(B(t("Close"),"",close)); sh.appendChild(r);
   });
 }
@@ -4820,7 +4821,7 @@ balanceCard=function(d){
   try{
     var l=h.querySelector(".lft"), bar=l&&l.querySelector(".bar"), lab=bar&&bar.nextElementSibling;
     if(bar){ bar.classList.add("stbar"); bar.querySelector("i").style.width=stPct(s,me)+"%"; }
-    if(lab){ lab.textContent=stLine(s); lab.className="stlab"+(s.ready?" ok":""); }
+    if(lab){ lab.textContent=stLine(s); lab.className="stlab"+(s.ready?" ok":""); var mr=el("small","stmore","ℹ️ "+t("Pehli baar")+" "+rupee(s.amount)+" · "+t("phir")+" "+rupee(cfg.min_withdraw_p||5000)+" "+t("se upar jitna bhi")); lab.parentNode.insertBefore(mr,lab.nextSibling); }
     var ob=h.querySelector(".bigbtn"), nb=el("button","bigbtn"+(s.ready?" stgo":""),s.ready?("🎁 "+rupee(s.amount)+" "+t("Redeem karo")):("🎁 "+t("Redeem karo")));
     nb.addEventListener("click",function(){ haptic(); wdFlow(nb); }); if(ob) ob.replaceWith(nb); else h.appendChild(nb);
   }catch(e){}
@@ -4831,7 +4832,7 @@ wdSimple=function(d){
   var me=d.me, s=starterState(me); if(!s) return _wdSimple37(d);
   var c=card("hero"); c.appendChild(bimg("withdraw_banner"));
   var hd=el("div","flex sp"); hd.appendChild(el("h3",null,"🎁 "+t("Redeem karo"))); hd.appendChild(el("span","pill "+(s.ready?"ok":"warn"),s.ready?t("READY ✅"):(stPct(s,me)+"%"))); c.appendChild(hd);
-  c.appendChild(el("div","big",rupee(s.amount))); c.appendChild(el("small","mut",t("Balance")+" "+pts(me.balance_p)+" "+t("me se")+" "+num(s.amount)+" pts · "+t("koi charge nahi")));
+  c.appendChild(el("div","big",rupee(s.amount))); c.appendChild(el("small","mut",t("Balance")+" "+pts(me.balance_p)+" "+t("me se")+" "+num(s.amount)+" pts · "+t("koi charge nahi"))); c.appendChild(wdInfo(true));
   var bar=el("div","bar mt stbar"); var bi=el("i"); bi.style.width=stPct(s,me)+"%"; bar.appendChild(bi); c.appendChild(bar);
   starterRows(c,s,null);
   var bb;
@@ -4850,6 +4851,7 @@ wdSimple=function(d){
 (function(){ var st=document.createElement("style"); st.textContent=
 ".balc .bar.stbar i,.bar.stbar i{background:linear-gradient(90deg,#34d399,#ffc83d)}"+
 ".balc .stlab{display:block;margin-top:6px;font-size:.8rem;font-weight:700;color:var(--muted)}.balc .stlab.ok{color:var(--ok)}"+
+".balc .stmore{display:block;margin-top:3px;font-size:.74rem;color:#4ade80;font-weight:700}"+
 ".bigbtn.stgo{box-shadow:0 0 0 3px rgba(52,211,153,.35),0 10px 26px rgba(255,154,31,.35);animation:stPulse 1.8s ease-in-out infinite}"+
 "@keyframes stPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}";
 document.head.appendChild(st); })();
@@ -5798,7 +5800,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{CARE:CARE,care
 
 /* ================================================================ v8.0 🎮 Games: Online / Offline chunao, net band = seedha Offline Games,
    🔊 ElevenLabs ki bolne wali awaaz (2 chhoti files), naye games (Dabba Jodo, Bhool Bhulaiya) alag file me — sirf kholne par aate hain. */
-var GV="8.0.2";
+var GV="8.0.3";
 /* ---- 🗣 VO: bolne wali awaaz. Ek line = [file me kahan se, kitni der]. 🔊 Awaaz band ho to kuch nahi bolta. */
 var VO=(function(){
   var MAP={game:{"shabash":[0.0,1.157],"zabardast":[1.277,1.007],"kamaal":[2.405,1.168],"combo":[3.693,0.833],"supercombo":[4.645,1.324],"excellent":[6.089,0.819],"levelpaar":[7.029,0.98],"badhiya":[8.129,0.905],"record":[9.154,0.987],"raasta":[10.261,0.96],"shuru":[11.341,1.185],"jaldi":[12.646,0.695],"timeup":[13.461,1.803],"dilkhatam":[15.384,1.277],"phirse":[16.781,2.815]},
@@ -6059,6 +6061,119 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{VO:VO,gCode:gC
 ".rmwrow{display:flex;align-items:center;gap:10px}.rmwrow>div{flex:1;min-width:0}.rmwrow>div b{display:block;letter-spacing:.04em;word-break:break-all}.rmwcp{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,200,61,.4);background:rgba(255,200,61,.14)}";
 document.head.appendChild(st); })();
 
+/* ================================================================ v8.1 🔊 Awaaz har jagah — tez, saaf, mazedaar.
+   static/sfx/<naam>.mp3 (ElevenLabs) ho to wahi bajti hai, warna code se bani awaaz (pehle se kaafi tez).
+   Naam: tap pick place pop open coin success win levelup gift notif error spin whoosh boom thud hurt clear combo gem key door ghost fail tick hint power */
+SFX=(function(old){
+  var on=old.on(), files=cfg.sfx||{}, bufs={}, busy={}, lastAt={}, bus=null, nb=null;
+  function A(){ return spAudio(); }
+  function out(){ var a=A(); if(!a) return null; if(!bus){ try{ bus=a.createDynamicsCompressor(); bus.threshold.value=-12; bus.knee.value=8; bus.ratio.value=5; bus.attack.value=0.002; bus.release.value=0.12; bus.connect(a.destination); }catch(e){ bus=a.destination; } } return bus; }
+  function load(n){ if(!files[n]||bufs[n]||busy[n]||!A()||!window.fetch) return; busy[n]=1;
+    fetch(files[n]).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ return new Promise(function(res,rej){ AC.decodeAudioData(b,res,rej); }); })
+      .then(function(b){ bufs[n]=b; }).catch(function(){ busy[n]=0; }); }
+  function buf(n,vol){ var b=bufs[n]; if(!b) return false; try{ var s=AC.createBufferSource(), g=AC.createGain(); g.gain.value=vol; s.buffer=b; s.connect(g); g.connect(out()); s.start(); return true; }catch(e){ return false; } }
+  function tone(f,d,v,type,when,f2){ try{ var a=AC, o=a.createOscillator(), g=a.createGain(), t0=a.currentTime+(when||0); o.type=type||"sine";
+    o.frequency.setValueAtTime(f,t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t0+d*0.9);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(v,t0+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+    o.connect(g); g.connect(out()); o.start(t0); o.stop(t0+d+0.05); }catch(e){} }
+  function noise(d,v,when,type,f,f2,q){ try{ var a=AC; if(!nb){ nb=a.createBuffer(1,a.sampleRate*1.5,a.sampleRate); var ch=nb.getChannelData(0); for(var i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
+    var s=a.createBufferSource(), fl=a.createBiquadFilter(), g=a.createGain(), t0=a.currentTime+(when||0); s.buffer=nb; fl.type=type||"lowpass"; fl.Q.value=q||0.8;
+    fl.frequency.setValueAtTime(f||1200,t0); if(f2) fl.frequency.exponentialRampToValueAtTime(f2,t0+d*0.9);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(v,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+    s.connect(fl); fl.connect(g); g.connect(out()); s.start(t0); s.stop(t0+d+0.05); }catch(e){} }
+  function arp(fs,gap,d,v,type,when){ fs.forEach(function(f,i){ tone(f,d,v,type||"triangle",(when||0)+i*gap); }); }
+  var syn={
+    tap:function(){ tone(640,0.06,0.22,"triangle",0,980); noise(0.03,0.08,0,"highpass",3000); },
+    pick:function(){ tone(520,0.05,0.2,"sine",0,760); },
+    place:function(){ tone(190,0.12,0.5,"sine",0,85); noise(0.05,0.22,0,"lowpass",2200); },
+    pop:function(){ tone(420,0.08,0.32,"sine",0,1300); tone(1568,0.12,0.12,"sine",0.05); },
+    open:function(){ noise(0.16,0.16,0,"bandpass",700,2600,1.2); },
+    coin:function(){ arp([1568,2093],0.07,0.22,0.28); tone(3136,0.2,0.08,"sine",0.1); },
+    success:function(){ arp([659,880,1319],0.08,0.2,0.28); },
+    win:function(){ arp([523,659,784,1047],0.1,0.26,0.32); tone(1568,0.6,0.18,"sine",0.42); tone(2093,0.5,0.1,"sine",0.5); },
+    levelup:function(){ tone(400,0.35,0.22,"sine",0,1400); arp([1047,1319,1568,2093],0.07,0.22,0.22,"triangle",0.25); },
+    gift:function(){ noise(0.08,0.2,0,"bandpass",1800,900,1); arp([784,1047,1319,1568],0.07,0.22,0.26,"triangle",0.08); },
+    notif:function(){ tone(988,0.18,0.3,"sine"); tone(1319,0.32,0.3,"sine",0.14); },
+    error:function(){ tone(330,0.14,0.3,"sine",0,280); tone(247,0.24,0.3,"sine",0.14,205); },
+    spin:function(){},
+    whoosh:function(){ noise(0.28,0.55,0,"bandpass",2600,500,1.4); },
+    boom:function(){ tone(130,0.7,0.8,"sine",0,38); noise(0.6,0.6,0,"lowpass",1400,120); noise(0.25,0.25,0.02,"highpass",2500,800); },
+    thud:function(){ tone(170,0.14,0.55,"sine",0,80); noise(0.07,0.3,0,"lowpass",1300); },
+    hurt:function(){ tone(520,0.32,0.22,"square",0,230); },
+    clear:function(){ noise(0.32,0.35,0,"highpass",1200,6000); arp([1319,1760,2349],0.05,0.22,0.22,"triangle",0.03); },
+    combo:function(){ arp([784,988,1319,1568],0.07,0.18,0.28,"square"); },
+    gem:function(){ tone(1760,0.18,0.24,"sine"); tone(2637,0.26,0.16,"sine",0.05); tone(3520,0.2,0.08,"sine",0.1); },
+    key:function(){ arp([1568,2349,1976,2637],0.045,0.12,0.2,"triangle"); },
+    door:function(){ noise(0.12,0.3,0,"lowpass",900); tone(170,0.45,0.12,"sawtooth",0.08,260); tone(988,0.15,0.18,"triangle",0.05); },
+    ghost:function(){ tone(620,0.75,0.24,"sine",0,280); tone(660,0.6,0.12,"triangle",0.08,330); noise(0.5,0.12,0,"bandpass",900,400,2); },
+    fail:function(){ tone(392,0.28,0.24,"triangle",0,370); tone(349,0.28,0.24,"triangle",0.3,330); tone(311,0.6,0.24,"triangle",0.6,247); },
+    tick:function(){ tone(1900,0.03,0.2,"square"); noise(0.02,0.12,0,"highpass",4000); },
+    hint:function(){ arp([1047,1319,1568,2093],0.05,0.18,0.18,"sine"); },
+    power:function(){ tone(400,0.4,0.24,"sine",0,1600); tone(1568,0.3,0.14,"sine",0.25); tone(2093,0.3,0.1,"sine",0.32); }
+  };
+  var VOL={tap:.55,pick:.6,place:.8,pop:.8,open:.55,coin:.9,success:.9,win:.95,levelup:.9,gift:.9,notif:.85,error:.8,spin:.7,whoosh:.85,boom:1,thud:.85,hurt:.85,clear:.9,combo:.9,gem:.85,key:.85,door:.85,ghost:.9,fail:.9,tick:.7,hint:.8,power:.9};
+  var GAP={tap:60,pick:60,place:50,tick:250,whoosh:70,pop:60,gem:70,clear:120};
+  function play(n){
+    if(!on) return; var now_=Date.now(); if(now_-(lastAt[n]||0)<(GAP[n]||150)) return; lastAt[n]=now_;
+    if(!A()) return;
+    if(files[n]){ if(buf(n,VOL[n]||0.8)) return; load(n); }
+    (syn[n]||syn.tap)();
+  }
+  function warm(){ Object.keys(files).forEach(load); }
+  document.addEventListener("pointerdown",function f(){ document.removeEventListener("pointerdown",f,true); try{ A(); warm(); }catch(e){} },true);
+  return {play:play, has:function(n){ return !!files[n]; }, on:function(){ return on; },
+    set:function(v){ on=!!v; S.sp.snd=on; try{ localStorage.setItem("asb_sfx",on?"1":"0"); localStorage.setItem("asb_snd",on?"1":"0"); }catch(e){} hdrSnd(); }};
+})(SFX);
+S.sp.snd=SFX.on();
+/* spin wheel: tez tick; ElevenLabs "spin" file ho to ghoomte waqt wahi */
+sndTick=function(){ if(SFX.has("spin")) return; if(S.sp.snd&&AC) beep(1100+Math.random()*200,0.035,0.22,"square"); };
+sndWin=function(big){ SFX.play(big?"levelup":"win"); if(big) setTimeout(function(){ SFX.play("coin"); },450); };
+sndLose=function(){ SFX.play("error"); };
+var _startSpinV81=startSpin;
+startSpin=function(){ var r=_startSpinV81.apply(this,arguments); try{ if(SFX.has("spin")) SFX.play("spin"); }catch(e){} return r; };
+/* 🔊 upar ghanti ke paas: awaaz ON/OFF (sab awaaz + bolne wali) */
+function hdrSnd(){
+  var b=document.getElementById("hdrSnd"), bell=document.getElementById("hdrBell");
+  if(!b&&bell){ b=el("button","hbtn"); b.id="hdrSnd"; b.type="button"; b.setAttribute("aria-label","Sound");
+    b.addEventListener("click",function(){ var v=!SFX.on(); SFX.set(v); if(v){ SFX.play("success"); toast("🔊 "+t("Awaaz chalu")); } else toast("🔇 "+t("Awaaz band — upar 🔇 dabakar phir chalu kar sakte ho")); });
+    bell.parentNode.insertBefore(b,bell); }
+  if(b){ b.textContent=SFX.on()?"🔊":"🔇"; b.classList.toggle("off",!SFX.on()); }
+}
+try{ hdrSnd(); }catch(e){}
+/* ---- games me awaaz */
+var _rmRecalcV81=rmRecalc;
+rmRecalc=function(){ var G=RM.G, before=G?G.joined:0; _rmRecalcV81.apply(this,arguments); if(G&&G.joined>before&&!G.done) SFX.play("pop"); };
+var _rmTimeUpV81=rmTimeUp;
+rmTimeUp=function(){ SFX.play("hurt"); return _rmTimeUpV81.apply(this,arguments); };
+var _tnTapV81=tnTap;
+tnTap=function(ix){ var G=TN.G, A_=G&&G.lv.arrows[ix]; if(G&&A_&&A_.alive&&!G.done){ if(G.boom) SFX.play("boom"); else if(tnBlock(G,A_)<0) SFX.play("whoosh"); else SFX.play("thud"); } return _tnTapV81.apply(this,arguments); };
+var _tnFailV81=tnFail; tnFail=function(){ SFX.play("fail"); return _tnFailV81.apply(this,arguments); };
+var _tnTimeUpV81=tnTimeUp; tnTimeUp=function(){ SFX.play("fail"); return _tnTimeUpV81.apply(this,arguments); };
+/* timer ke aakhri 10 second: tik-tik (sab games) */
+setInterval(function(){
+  if(document.hidden) return; var G=RM.G||(typeof TN!=="undefined"&&TN.G)||null;
+  if(G&&G.lv&&G.lv.timed&&!G.done&&!G.pause&&!G.care){ var left=G.lv.tlim-G.used; if(left>0&&left<=10) SFX.play("tick"); }
+},1000);
+/* hint, dil wapas, boom — ad wale inaam par bhi awaaz */
+var _gmRewardV81=gmReward;
+gmReward=function(G,what,onOk){ return _gmRewardV81(G,what,function(){ var w=String(what||""); SFX.play(w.indexOf("Boom")>=0?"boom":(w.indexOf("hint")>=0||w.indexOf("raasta")>=0?"hint":"power")); onOk.apply(this,arguments); }); };
+ASBG.sfx=function(n){ try{ SFX.play(n); }catch(e){} };
+if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{SFX:SFX,hdrSnd:hdrSnd});
+(function(){ var st=document.createElement("style"); st.textContent=
+"#hdrSnd{font-size:1.15rem;line-height:1}#hdrSnd.off{opacity:.7}"+
+".wdinfo{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;padding:9px 11px;border-radius:12px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);font-size:.82rem;line-height:1.4}.wdinfo b{color:#4ade80}";
+document.head.appendChild(st); })();
+
+/* ---- 💸 Redeem: log samajhte the "sirf ₹10" — saaf likho: pehli baar ₹10, phir ₹50 se upar jitna bhi */
+function wdInfo(starter){
+  var d=el("div","wdinfo"), w=el("span"); d.appendChild(el("span",null,"ℹ️"));
+  var mn=rupee(cfg.min_withdraw_p||5000);
+  if(starter){ var st=(cfg.starter||{}).amount_p||1000;
+    w.appendChild(document.createTextNode(t("Ye sirf pehli baar ka")+" "+rupee(st)+" "+t("hai. Uske baad")+" ")); w.appendChild(el("b",null,mn+" "+t("ya usse zyada")));
+    w.appendChild(document.createTextNode(" — "+t("jitna balance ho, sab ek saath redeem kar sakte ho. Upar koi limit nahi."))); }
+  else { w.appendChild(el("b",null,mn+" "+t("se upar jitna bhi"))); w.appendChild(document.createTextNode(" "+t("balance ho — sab ek saath redeem kar sakte ho. Upar koi limit nahi."))); }
+  d.appendChild(w); return d;
+}
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();

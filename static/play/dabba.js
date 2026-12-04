@@ -186,10 +186,10 @@ function bind(cv){
     if(!G||G.done) return; var p=pos(e); e.preventDefault();
     if(G.boom){ var bc=Math.floor((p[0]-G.bx-G.pad)/G.cs), br=Math.floor((p[1]-G.by-G.pad)/G.cs); if(bc>=0&&br>=0&&bc<N&&br<N) doBoom(br,bc); return; }
     for(var i=0;i<3;i++){ var s=G.slots[i]; if(G.tray[i]&&p[0]>=s.x&&p[0]<s.x+s.w&&p[1]>=s.y-6&&p[1]<s.y+s.h){
-      try{ cv.setPointerCapture(e.pointerId); }catch(x){} G.drag={i:i,p:G.tray[i],x:0,y:0,ok:false}; A.haptic(); move(p); return; } }
+      try{ cv.setPointerCapture(e.pointerId); }catch(x){} G.drag={i:i,p:G.tray[i],x:0,y:0,ok:false}; A.sfx("pick"); move(p); return; } }
   });
   cv.addEventListener("pointermove",function(e){ if(!G||!G.drag) return; e.preventDefault(); move(pos(e)); });
-  function up(){ if(!G||!G.drag) return; var d=G.drag; G.drag=null; if(d.ok) place(d.i,d.r,d.c); else draw(); }
+  function up(){ if(!G||!G.drag) return; var d=G.drag; G.drag=null; if(d.ok) place(d.i,d.r,d.c); else { A.sfx("error"); draw(); } }
   cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
 }
 function move(p){
@@ -199,7 +199,7 @@ function move(p){
   d.ok=fits(G.board,d.p.sh,r,c); d.r=r; d.c=c; draw();
 }
 function place(i,r0,c0){
-  var p=G.tray[i]; G.tray[i]=null; A.sfx("tap");
+  var p=G.tray[i]; G.tray[i]=null; A.sfx("place");
   p.sh.forEach(function(q,qi){ G.board[(r0+q[0])*N+c0+q[1]]={c:p.c,g:qi===p.gi?p.gem:null}; });
   G.score+=p.sh.length; clearLines();
   if(!G.tray.some(function(x){ return x; })) newTray();
@@ -219,23 +219,24 @@ function clearLines(){
   G.anims.push({t0:performance.now(),cells:Object.keys(ids).map(Number),c:colOf});
   G.combo++; G.life=0;
   var pts=Math.round(10*L*L*(1+0.5*(G.combo-1))); G.score+=pts;
-  for(var k in got){ if(G.tg[k]!=null){ G.tg[k]=Math.max(0,G.tg[k]-got[k]); bump(k); } }
+  var gotGem=false; for(var k in got){ if(G.tg[k]!=null){ G.tg[k]=Math.max(0,G.tg[k]-got[k]); bump(k); gotGem=true; } }
+  A.sfx(G.combo>=2?"combo":"clear"); if(gotGem) setTimeout(function(){ A.sfx("gem"); },160);
   var empty=G.board.every(function(x){ return !x; }), cx=G.cw/2, cy=G.by+G.bs*0.45, fs=Math.max(26,G.bs*0.09);
   if(empty){ G.score+=300; G.texts.push({m:t("Board saaf!")+" +300",x:cx,y:cy,s:fs,t0:performance.now(),col:"#4ade80"}); A.vo.say("kamaal",{force:true}); }
   else if(G.combo>=2) G.texts.push({m:"Combo "+G.combo,x:cx,y:cy,s:fs*1.1,t0:performance.now()});
   else if(L>=3) G.texts.push({m:t("Excellent!"),x:cx,y:cy,s:fs,t0:performance.now()});
   G.texts.push({m:"+"+pts,x:cx,y:cy+fs*1.2,s:fs*0.7,t0:performance.now(),col:"#fff"});
   if(!empty){ if(L>=3||G.combo>=4) A.vo.say(G.combo>=4?"supercombo":"excellent"); else if(L===2||G.combo===2||G.combo===3) A.vo.say("combo"); else if(Math.random()<0.25) A.vo.say("badhiya"); }
-  A.notify("success"); A.haptic("heavy");
+  A.haptic("heavy");
   if(G.mode==="c"&&G.best>0&&G.score>G.best&&!G.recSaid){ G.recSaid=true; A.vo.say("record",{force:true,delay:700}); A.toast("🏆 "+t("Naya record!")); }
   return L;
 }
 function doBoom(r,c){
-  G.boom=false; var ids=[];
+  G.boom=false; A.sfx("boom"); var ids=[];
   for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){ var rr_=r+dr, cc=c+dc; if(rr_>=0&&cc>=0&&rr_<N&&cc<N&&G.board[rr_*N+cc]) ids.push(rr_*N+cc); }
   var colOf={}; ids.forEach(function(id){ var b=G.board[id]; colOf[id]=b.c; if(b.g&&G.tg[b.g]!=null){ G.tg[b.g]=Math.max(0,G.tg[b.g]-1); bump(b.g); }
     var xy=cellXY(id); for(var z=0;z<6;z++) G.parts.push({x:xy[0]+G.cs/2,y:xy[1]+G.cs/2,vx:(Math.random()-0.5)*8,vy:-Math.random()*6,l:30,s:4,col:"#ff7a18"}); G.board[id]=null; });
-  G.anims.push({t0:performance.now(),cells:ids,c:colOf}); A.notify("success"); paintTop(); draw(); check();
+  G.anims.push({t0:performance.now(),cells:ids,c:colOf}); paintTop(); draw(); check();
 }
 function easyTray(){
   var smalls=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]]], R=G.R;
@@ -250,7 +251,7 @@ function check(){
   if(live.length&&!live.some(function(p){ return anyFit(G.board,p.sh); })) return stuck();
 }
 function stuck(){
-  G.done=true; G.failed=true; A.notify("error"); A.vo.say("phirse",{force:true,delay:300}); var st=load(), wrap=document.querySelector(".djw .rmcw");
+  G.done=true; G.failed=true; A.sfx("fail"); A.vo.say("phirse",{force:true,delay:900}); var st=load(), wrap=document.querySelector(".djw .rmcw");
   if(G.mode==="c"&&G.score>st.best){ st.best=G.score; save(st); }
   var btns=[];
   if(A.online()&&G.conts<2) btns.push(["📺 "+t("Ad dekho — 2 line saaf + chhote dabbe"),"gold",function(){ A.reward(G,t("jagah ban jayegi"),function(){ var o=wrap&&wrap.querySelector(".rmover"); if(o) o.remove(); G.conts++; G.done=false; G.failed=false; rescue(); }); }]);
