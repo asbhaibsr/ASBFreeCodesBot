@@ -29,10 +29,10 @@ var G=null;
 
 /* ---------- level banao ---------- */
 function level(L){
-  var R=A.rng(A.hash("djl"+L)), d=Math.min(1,0.3+L/35), types=L<3?1:(L<9?2:3), tg={}, need=0;
+  var R=A.rng(A.hash("djl"+L)), d=Math.min(1,0.38+L/24), types=L<3?1:(L<9?2:3), tg={}, need=0;
   var pool=GEMS.slice(); for(var i=pool.length-1;i>0;i--){ var j=(R()*(i+1))|0, x=pool[i]; pool[i]=pool[j]; pool[j]=x; }
-  for(i=0;i<types;i++){ var n=Math.min(30,4+Math.floor(L*0.55)+((R()*3)|0)); tg[pool[i]]=n; need+=n; }
-  var board=new Array(N*N), fill=Math.min(26,5+Math.floor(L*0.7)), gemsOn=Math.min(need,Math.ceil(need*0.45));
+  for(i=0;i<types;i++){ var n=Math.min(30,5+Math.floor(L*0.7)+((R()*3)|0)); tg[pool[i]]=n; need+=n; }
+  var board=new Array(N*N), fill=Math.min(30,6+Math.floor(L*0.85)), gemsOn=Math.min(need,Math.ceil(need*0.45));
   for(i=0;i<N*N;i++) board[i]=null;
   var tries=0, placed=0, keys=Object.keys(tg);
   while(placed<fill&&tries<600){ tries++;
@@ -88,11 +88,12 @@ function play(mode,keep){
   var st=load(), L=st.lv, lv=mode==="m"?level(L):null, att=keep&&prev?prev.att+1:((prev&&prev.mode===mode&&prev.L===L&&prev.failed)?prev.att+1:0);
   G={mode:mode,L:L,d:lv?lv.d:0.3,tg:lv?JSON.parse(JSON.stringify(lv.tg)):{},tg0:lv?lv.tg:{},board:lv?lv.board:(function(){ var a=new Array(N*N); for(var i=0;i<N*N;i++) a[i]=null; return a; })(),
     tray:[],score:0,combo:0,life:0,att:att,R:A.rng(A.hash("djt"+mode+L+":"+att+":"+(mode==="c"?Date.now():0))),done:false,pause:false,care:false,
-    drag:null,anims:[],parts:[],texts:[],boom:false,conts:0,best:st.best,recSaid:false,raf:0,live:true};
+    drag:null,anims:[],parts:[],texts:[],boom:false,conts:0,hearts:3,best:st.best,recSaid:false,raf:0,live:true};
   A.G={stop:stop,draw:draw,get care(){ return G&&G.care; },set care(v){ if(G) G.care=v; },get pause(){ return G&&G.pause; },set pause(v){ if(G) G.pause=v; }};
   newTray();
   var info=el("span","rminfo",mode==="m"?(t("Mission")+" "+L):("♾️ "+t("Best")+" "+st.best));
   b.appendChild(A.head(t("Dabba Jodo"),function(){ menu(); },info,["dj_icon","🧱"]));
+  var hr=el("div","djhrow"); G.hw=el("span","gmhearts"); hr.appendChild(G.hw); b.appendChild(hr); A.hearts(G);
   var top=el("div","djtop"); G.top=top; b.appendChild(top); paintTop();
   var wrap=el("div","rmcw djcw"), cv=document.createElement("canvas"); cv.className="djcv"; wrap.appendChild(cv); b.appendChild(wrap);
   if(A.hand) A.hand(wrap,t("Neeche se dabba ungli se uthao aur board par rakho"),"dj",true);
@@ -252,13 +253,13 @@ function check(){
   if(live.length&&!live.some(function(p){ return anyFit(G.board,p.sh); })) return stuck();
 }
 function stuck(){
-  G.done=true; G.failed=true; A.sfx("fail"); A.vo.say("phirse",{force:true,delay:900}); var st=load(), wrap=document.querySelector(".djw .rmcw");
+  G.done=true; G.failed=true; G.hearts=Math.max(0,(G.hearts|0)-1); A.hearts(G,true); A.sfx("fail"); A.vo.say("phirse",{force:true,delay:900}); var st=load(), wrap=document.querySelector(".djw .rmcw");
   if(G.mode==="c"&&G.score>st.best){ st.best=G.score; save(st); }
   var btns=[];
   if(A.online()&&G.conts<2) btns.push(["📺 "+t("Ad dekho — 2 line saaf + chhote dabbe"),"gold",function(){ A.reward(G,t("jagah ban jayegi"),function(){ var o=wrap&&wrap.querySelector(".rmover"); if(o) o.remove(); G.conts++; G.done=false; G.failed=false; rescue(); }); }]);
   btns.push(["🔄 "+(G.mode==="m"?t("Mission dobara"):t("Naya game")),A.online()&&G.conts<2?"":"gold",function(){ play(G.mode); }]);
   btns.push(["🏠 "+t("Menu"),"",function(){ menu(); }]);
-  A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha. Ad dekh kar wahi se aage khelo, ya mission dobara."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
+  A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya. Ad dekh kar wahi se aage khelo."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
 }
 function rescue(){
   var cnt=[]; for(var r=0;r<N;r++){ var n=0; for(var c=0;c<N;c++) if(G.board[r*N+c]) n++; cnt.push([n,r]); }

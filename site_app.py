@@ -1926,7 +1926,7 @@ def create_app(ctx: dict) -> web.Application:
     static_dir = BASE_DIR / "static"
     MANIFEST = json.dumps({
         "id": "/", "name": "ASB Rewards", "short_name": "ASB Rewards", "start_url": "/?src=app", "scope": "/",
-        "display": "standalone", "display_override": ["standalone", "minimal-ui"], "orientation": "portrait", "lang": "hi", "dir": "ltr",
+        "display": "standalone", "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"], "orientation": "portrait", "lang": "hi", "dir": "ltr",
         "description": "ASB Rewards — 200+ online games, 4 apne offline games (bina net ke), Daily Bonus, Bonus Wheel, tasks, "
                        "free code drops aur giveaway. Points ko UPI, bank ya Google Play code me redeem karo. Bilkul free.",
         "categories": ["games", "entertainment", "lifestyle"],
@@ -1936,6 +1936,13 @@ def create_app(ctx: dict) -> web.Application:
         "launch_handler": {"client_mode": ["navigate-existing", "auto"]},
         "handle_links": "preferred",
         "edge_side_panel": {"preferred_width": 420},
+        "tab_strip": {"new_tab_button": {"url": "/"}},
+        "note_taking": {"new_note_url": "/?go=tasks"},
+        "file_handlers": [{"action": "/?go=me", "accept": {"image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"]}}],
+        "widgets": [{"name": "ASB Daily Bonus", "short_name": "Bonus", "description": "Aaj ka Daily Bonus aur kaam ek nazar mein",
+                     "tag": "asb-daily", "ms_ac_template": "/widgets/daily.json", "data": "/widgets/daily-data.json", "type": "application/json",
+                     "screenshots": [{"src": "/brand/shot_1.webp", "sizes": "1080x1920", "label": "ASB Rewards daily bonus"}],
+                     "icons": [{"src": "/icon-192.png", "sizes": "192x192"}], "auth": False, "update": 86400}],
         "share_target": {"action": "/", "method": "GET", "params": {"title": "title", "text": "text", "url": "url"}},
         "protocol_handlers": [{"protocol": "web+asbrewards", "url": "/?p=%s"}],
         "shortcuts": [
@@ -3125,6 +3132,19 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/auth/google", api_google)
     app.router.add_post("/api/auth/google_link", api_google_link)
     app.router.add_get("/manifest.webmanifest", manifest)
+    async def widget_file(request):
+        n = request.match_info["name"]
+        if n == "daily.json":
+            d = {"type": "AdaptiveCard", "$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "version": "1.5",
+                 "body": [{"type": "TextBlock", "text": "${title}", "weight": "Bolder", "size": "Medium", "wrap": True},
+                          {"type": "TextBlock", "text": "${sub}", "wrap": True}],
+                 "actions": [{"type": "Action.OpenUrl", "title": "Kholo", "url": "${url}"}]}
+        elif n == "daily-data.json":
+            d = {"title": "🎁 ASB Rewards", "sub": "Aaj ka Daily Bonus, kaam aur games app mein", "url": "/?go=daily"}
+        else:
+            raise web.HTTPNotFound()
+        return web.json_response(d, headers={"Cache-Control": "public, max-age=3600"})
+    app.router.add_get("/widgets/{name}", widget_file)
     app.router.add_get("/get", get_page)
     app.router.add_get("/m/{mid}", media_page)
     app.router.add_get("/m/{mid}/raw", media_raw)

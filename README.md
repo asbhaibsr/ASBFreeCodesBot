@@ -354,6 +354,12 @@ Winner DM, non-winner DM, Drop teaser aur Drop LIVE post ab chhote aur seedhe ha
 - **Giveaway Rules card** (Entry free, limited winners, "not affiliated" disclaimer).
 - **Publisher:** naye types — Video promo, Video editor chahiye + "Yahan kya kar sakte ho" card.
 
+### v8.7
+- 4 offline games mein ❤️ dil system: 3 dil, har dil 30 min mein wapas aata hai, agle level mein bhi wahi dil rehte hain. 0 dil = timer ruko ya ad dekho (1 ad = 1 dil). Dabba Jodo mein bhi dil (jagah khatam = 1 dil kam).
+- Games mushkil: Rang Milao mein timer level zyada aur time kam, Teer mein bada/ghana board aur timer level zyada, Dabba mein zyada target/bhara board, Bhool mein bhoot jaldi aur zyada.
+- Login slides par lines ab hamesha dikhti hain (tasveer chhoti ho jaati hai).
+- PWABuilder: widgets, file_handlers, note_taking, tab_strip, window-controls-overlay + tabbed.
+
 ### v8.6
 - Teer Nikalo: full screen, board frame hata, kone ke teer tap hote hain, neeche − / + zoom patti, ungli wala hint, har 10th level Boss (thoda bada/hard), glossy teer.
 - Sab 4 offline games: naya background, logo, bada ▶ Khelo button, jeet par trophy + stars, pehli baar haath wala hint.
