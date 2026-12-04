@@ -183,20 +183,23 @@ REF_RULE_TEXT = (f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} t
 
 
 def _gamer_tiers(raw: str) -> list:
-    """'10:Gamer,60:Pro Gamer,300:Game Master' -> [[600,'Gamer'], ...] (minute -> second)."""
+    """'180:Gamer:1000,...' -> [[10800,'Gamer',1000], ...] (kul game minute -> second, naam, claim points)."""
     out = []
     for part in (raw or "").split(","):
+        bits = [b.strip() for b in part.split(":")]
         try:
-            m, name = part.split(":", 1)
-            if name.strip():
-                out.append([max(60, int(float(m) * 60)), name.strip()[:20]])
+            if len(bits) >= 2 and bits[1]:
+                out.append([max(60, int(float(bits[0]) * 60)), bits[1][:20], max(0, min(50000, int(bits[2]))) if len(bits) > 2 and bits[2] else 0])
         except ValueError:
             continue
-    return sorted(out)[:3] or [[600, "Gamer"], [3600, "Pro Gamer"], [18000, "Game Master"]]
+    out = sorted(out)[:3]
+    return out if len(out) == 3 else [[10800, "Gamer", 1000], [36000, "Pro Gamer", 2000], [90000, "Game Master", 3000]]
 
 
-# 🎮 Game khelne ka fayda = sirf shaan: badge + Top Gamers me naam (koi point/paisa NAHI — ad network policy)
-GAMER_TIERS = _gamer_tiers(os.getenv("GAMER_TIERS", "10:Gamer,60:Pro Gamer,300:Game Master"))
+# 🎮 Gamer badge: kul game time se badge; har badge par EK BAAR points (ASB Rewards ki taraf se — games company se lena-dena nahi).
+# Lamba rakha hai: 3 ghante / 10 ghante / 25 ghante, aur roz max 2 ghante hi ginte hain (Game Master me kam se kam ~13 din).
+GAMER_TIERS = _gamer_tiers(os.getenv("GAMER_TIERS", "180:Gamer:1000,600:Pro Gamer:2000,1500:Game Master:3000"))
+GAMER_DAY_CAP_S = max(600, int(float(os.getenv("GAMER_DAY_CAP_MIN", "120")) * 60))   # roz kitna game time ginega
 GAMER_TOP_MIN_S = 60                                   # Top Gamers list me aane ke liye is hafte kam se kam 1 min
 
 
@@ -568,7 +571,7 @@ site_ctx = {
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
-        "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S,
+        "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S, "gamer_day_cap_s": GAMER_DAY_CAP_S,
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
         "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
@@ -1706,6 +1709,7 @@ LEDGER_LABEL = {
     "opening": "Purana balance",
     "spin": "Bonus Wheel",
     "ad": "Sponsor Ad",
+    "gamer": "Gamer badge",
 }
 _TXN = {"ok": True}
 
@@ -8971,7 +8975,7 @@ _game_ping_at: dict = {}
 
 
 async def game_ping_core(uid: int, sec: int) -> dict:
-    """🎮 Game khelne ka time — refer ki shart + Gamer badge + Top Gamers (iske points NAHI). Har ~1 min me ek ping, max 60 sec."""
+    """🎮 Game khelne ka time — refer ki shart + Gamer badge + Top Gamers. Har ~1 min me ek ping, max 60 sec, roz max GAMER_DAY_CAP_S."""
     now = time.monotonic()
     last = _game_ping_at.get(uid, -1e9)
     if now - last < 45:
@@ -8982,28 +8986,63 @@ async def game_ping_core(uid: int, sec: int) -> dict:
     sec = max(0, min(60, int(sec or 0)))
     if sec < 10:
         return {"status": "short"}
-    wk = week_key()
-    await ensure_game_index(wk)
-    before = await users.find_one_and_update({"_id": uid}, {"$inc": {"game_s": sec, f"gwk.{wk}": sec}},
-                                             {"game_s": 1, "gwk": 1, "ref_by": 1, "ref_credited": 1})
-    if not before:
+    u = await users.find_one({"_id": uid}, {"game_s": 1, "gwk": 1, "gday": 1, "gcl": 1, "ref_by": 1, "ref_credited": 1})
+    if not u:
         return {"status": "unregistered"}
-    old_wk = [k for k in (before.get("gwk") or {}) if k != wk]
+    wk, day = week_key(), today_ist()
+    gd = u.get("gday") or {}
+    day_s = int(gd.get("s") or 0) if gd.get("d") == day else 0
+    prev = int(u.get("game_s") or 0)
+    add = max(0, min(sec, GAMER_DAY_CAP_S - day_s))
+    week_s = int((u.get("gwk") or {}).get(wk) or 0)
+    base = {"need_s": REF_GAME_SEC, "day_s": day_s + add, "day_cap_s": GAMER_DAY_CAP_S, "gcl": int(u.get("gcl") or 0)}
+    if add <= 0:                                         # aaj ka time pura — game chalega, par badge time nahi badhega
+        return {"status": "daycap", "game_s": prev, "week_s": week_s, "tier": gamer_tier(prev), "tier_up": False, **base}
+    await ensure_game_index(wk)
+    upd: dict = {"$inc": {"game_s": add, f"gwk.{wk}": add}, "$set": {"gday": {"d": day, "s": day_s + add}}}
+    old_wk = [k for k in (u.get("gwk") or {}) if k != wk]
     if old_wk:                                           # purane hafte saaf (doc chhota rahe)
-        try:
-            await users.update_one({"_id": uid}, {"$unset": {f"gwk.{k}": "" for k in old_wk}})
-        except Exception:
-            logger.exception("gwk cleanup")
-    prev = int(before.get("game_s") or 0)
-    total = prev + sec
-    if REF_GAME_SEC and before.get("ref_by") and not before.get("ref_credited") and total >= REF_GAME_SEC > prev:
+        upd["$unset"] = {f"gwk.{k}": "" for k in old_wk}
+    await users.update_one({"_id": uid}, upd)
+    total = prev + add
+    if REF_GAME_SEC and u.get("ref_by") and not u.get("ref_credited") and total >= REF_GAME_SEC > prev:
         spawn(maybe_credit_referral(uid))        # 5 min poore — refer pakka ho sakta hai
-    week_s = int((before.get("gwk") or {}).get(wk) or 0) + sec
     t0, t1 = gamer_tier(prev), gamer_tier(total)
     if t1 > t0:
         site_invalidate(uid)
-    return {"status": "ok", "game_s": total, "week_s": week_s, "need_s": REF_GAME_SEC,
-            "tier": t1, "tier_up": t1 > t0, "tier_name": GAMER_TIERS[t1 - 1][1] if t1 else ""}
+    return {"status": "ok", "game_s": total, "week_s": week_s + add, "tier": t1, "tier_up": t1 > t0,
+            "tier_name": GAMER_TIERS[t1 - 1][1] if t1 else "", "tier_pts": GAMER_TIERS[t1 - 1][2] if t1 else 0, **base}
+
+
+async def gamer_claim_core(uid: int) -> dict:
+    """🎁 Agla Gamer badge claim — badge pura hone par hi, har badge EK BAAR (1st 1000, 2nd 2000, 3rd 3000 pts)."""
+    u = await users.find_one({"_id": uid}, {"game_s": 1, "gcl": 1, "banned": 1, "verified": 1})
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    if not u.get("verified"):
+        return {"status": "unverified"}
+    done, gs = int(u.get("gcl") or 0), int(u.get("game_s") or 0)
+    if done >= len(GAMER_TIERS):
+        return {"status": "all_done", "gcl": done}
+    need, name, pts = GAMER_TIERS[done]
+    if gs < need:
+        return {"status": "need_game", "tier": done + 1, "tier_name": name, "need_s": need, "have_s": gs, "gcl": done}
+    try:
+        res = await wallet_apply(uid, pts, "gamer", ref=f"gamer:{uid}:{done + 1}", note=f"🎮 {name} badge",
+                                 earned_delta=pts, extra_set={"gcl": done + 1})
+    except Exception:
+        logger.exception("gamer claim")
+        return {"status": "error"}
+    if not res.get("ok"):
+        if res.get("reason") == "dup":
+            await users.update_one({"_id": uid}, {"$max": {"gcl": done + 1}})
+            return {"status": "already", "gcl": done + 1}
+        return {"status": "error"}
+    site_invalidate(uid)
+    return {"status": "ok", "tier": done + 1, "tier_name": name, "points": pts, "balance_p": int(res["balance_p"]),
+            "gcl": done + 1, "next": GAMER_TIERS[done + 1][1] if done + 1 < len(GAMER_TIERS) else ""}
 
 
 _game_idx: set = set()
@@ -11454,6 +11493,7 @@ async def main() -> None:
         "mis_share": mis_share_core, "mis_claim": mis_claim_core,
         "entercode": entry_web_core, "buyticket": buy_ticket_core, "lvclaim": level_core, "weekly": weekly_core,
         "gameping": game_ping_core,
+        "gamerclaim": gamer_claim_core,
     }
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin

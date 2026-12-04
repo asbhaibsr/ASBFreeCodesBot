@@ -26,8 +26,8 @@ Bot: http://t.me/ASBFreeCodesBot
 ## 🆕 v6.3 (wheel loop, floating Games button, nayi images)
 
 - **Bonus Wheel loop** (`SPIN_LOOP`): welcome spin ke baad har user ka kram `5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0` (0 = Agli baar), phir dobara. Kabhi kabhi bonus: 500 (`SPIN_B500_PCT`=2%, 20+ din streak), 1000 (`SPIN_B1000_PCT`=1%, 20+ pakke dost), 4200 (`SPIN_B4200_PCT`=1%, 100+ dost **aur** 200 din streak). Roz ki limit poori ho to bonus nahi. Rules & Odds aur /rules page par yahi dikhta hai.
-- **🎮 Games:** Home ka bada card hata — ab neeche kone me tairta (floating) button, scroll par bhi wahin. Games page par banner. Games ke points **band** hain.
-- **v6.8 Gamer badge:** game khelne par profile par badge — Gamer (10 min), Pro Gamer (60 min), Game Master (300 min) (`GAMER_TIERS`). Top me **🎮 Top Gamers** list (is hafte ke game minute, har Sunday naya). Iske koi point/paisa NAHI — sirf shaan (ad network policy). Drops page par naya banner (`brand/drops_banner.webp`).
+- **🎮 Games:** Home ka bada card hata — ab neeche kone me tairta (floating) button, scroll par bhi wahin. Games page par banner. Game time ke seedhe points nahi — sirf Gamer badge claim (v6.9).
+- **v6.9 Gamer Badge Task:** kul game time se badge — Gamer (3 ghante) → 1000 pts, Pro Gamer (10 ghante) → 2000 pts, Game Master (25 ghante) → 3000 pts. Har badge EK BAAR claim (`/api/gamer/claim`, ledger type `gamer`). Roz max 2 ghante gine jaate hain (`GAMER_DAY_CAP_MIN`). Setting: `GAMER_TIERS=180:Gamer:1000,600:Pro Gamer:2000,1500:Game Master:3000`. Inaam ASB ki taraf se (GameMonetize support: loyalty system apni site me khud bana sakte ho). Top me **🎮 Top Gamers** (is hafte). Drops page par naya banner.
 - **Refer:** dost ko 5 min game bhi khelna hoga (`REF_GAME_MIN`=5, 0 = band). Ye shart tabhi lagti hai jab games list chal rahi ho. Time tabhi ginta hai jab game khula ho, screen on ho aur game ko chhua ho.
 - **Images:** `brand/ic_games.webp`, `ic_gametime.webp`, `games_banner.webp`, `top_banner.webp`, `splash.webp`, `ach_1..10.webp` (achievements).
 
@@ -43,7 +43,7 @@ Bot: http://t.me/ASBFreeCodesBot
 - **Pakka dost:** dost 1 giveaway entry (code daal kar) + pehle `REF_FRIEND_TASKS`(2) task kare.
 - **Withdraw bill** (`WD_FEES`=`5,2,3`): Platform charge + App kharch + Server kharch, phir "Aap ab ₹X nikaal sakte ho". Google Play me code ki poori value, charges upar se. Level badhne par App kharch kam (`WD_APP_FEE_LEVELS`=`2:1.5,4:1,6:0.5`). Reject par poora kata hua wapas.
 - **Achievements** (Profile), **Level-up share card**, **Weekend 2x** ab default ON (`WEEKEND_BOOST_MULT`=2, band karna ho to 1).
-- **🎮 Games:** Home par Games card → GameMonetize games (`GAMES_FEED_URL`, `off` = band). Games ke points nahi milte.
+- **🎮 Games:** Home par Games card → GameMonetize games (`GAMES_FEED_URL`, `off` = band). Seedhe points nahi; Gamer badge claim par points (v6.9).
 - **`/ads.txt`:** `static/ads.txt` (GameMonetize sabse upar). Aur lines: `ADS_TXT_EXTRA` env.
 
 ## (purana) v6.1 (samajhne me aasan + wapas aane wale users)

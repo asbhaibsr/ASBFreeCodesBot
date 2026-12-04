@@ -1048,6 +1048,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
         "game_s": _int(u.get("game_s"), 0),
         "gw_s": _int((u.get("gwk") or {}).get(wk), 0),
+        "gcl": _int(u.get("gcl"), 0),
+        "gday_s": _int((u.get("gday") or {}).get("s"), 0) if (u.get("gday") or {}).get("d") == datetime.now(IST).strftime("%Y-%m-%d") else 0,
         "withdrawals": wds,
         "rank_streak": None,
         "streak": _safe("eff_streak", lambda: eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)), 0),
@@ -2092,6 +2094,9 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "gameping", build)
 
+    async def api_gamer_claim(request):
+        return await action(request, "gamerclaim", lambda uid, b: (uid,))
+
     async def apk_file(_request):
         f = static_dir / "ASB-FreeCodes.apk"
         if not f.exists():
@@ -2515,6 +2520,9 @@ def create_app(ctx: dict) -> web.Application:
             "{{BIG}}": f"{int(pub.get('big_spin_p') or 4000):,} points",
             "{{WB}}": f"{int(pub.get('welcome_bonus_p') or 500):,} points",
             "{{WIN}}": str(int(pub.get('welcome_bonus_in') or 3)),
+            "{{GAMER}}": htmllib.escape(", ".join(f"{x[1]} — {int(x[0]) / 3600:g} hours total → {int(x[2]):,} points"
+                                                   for x in (pub.get("gamer_tiers") or []))) or "—",
+            "{{GCAP}}": f"{int(pub.get('gamer_day_cap_s') or 7200) / 3600:g} hours",
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",
@@ -3061,6 +3069,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/ads.txt", ads_txt)
     app.router.add_get("/api/games", api_games)
     app.router.add_post("/api/game/ping", api_game_ping)
+    app.router.add_post("/api/gamer/claim", api_gamer_claim)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)
