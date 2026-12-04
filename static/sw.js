@@ -1,8 +1,13 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v17";
-// 🎨 Rang Milao (offline game) ki tasveerein pehle se rakh lo — net band ho to bhi game sundar dikhe
+const CACHE = "asb-shell-v18";
+// 🎮 Offline games ki tasveerein, files aur awaaz pehle se rakh lo — net band ho to bhi game chale aur sundar dikhe
 const PRE = ["/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1",
-  "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1"];
+  "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1",
+  // 🧱 Dabba Jodo + 🏃 Bhool Bhulaiya (v8) — game ki file, tasveerein aur awaaz bhi pehle se phone me
+  "/play/dabba.js?v=8.0.1", "/play/bhool.js?v=8.0.1", "/play/vo_game.mp3?v=1", "/play/vo_app.mp3?v=1",
+  "/brand/dj_banner.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/dj_gem_o.webp?v=1", "/brand/dj_gem_r.webp?v=1", "/brand/dj_gem_g.webp?v=1",
+  "/brand/bb_banner.webp?v=1", "/brand/bb_icon.webp?v=1", "/brand/bb_man.webp?v=1", "/brand/bb_man_win.webp?v=1", "/brand/bb_man_fear.webp?v=1",
+  "/brand/bb_ghost.webp?v=1", "/brand/bb_chest.webp?v=1", "/brand/bb_key.webp?v=1", "/brand/bb_door.webp?v=1", "/brand/gc_online.webp?v=1"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRE.map((u) => c.add(u).catch(() => {})))).catch(() => {}));
@@ -29,7 +34,7 @@ self.addEventListener("fetch", (e) => {
   }
   e.respondWith(
     fetch(req).then((res) => {
-      if (res && res.ok && (req.mode === "navigate" || /\.(png|webp|json|webmanifest)$/.test(url.pathname))) {
+      if (res && res.ok && (req.mode === "navigate" || /\.(png|webp|json|webmanifest)$/.test(url.pathname) || url.pathname.startsWith("/play/"))) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }

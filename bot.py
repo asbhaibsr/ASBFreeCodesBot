@@ -9473,13 +9473,21 @@ async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
         w = ad_wrong.get(key)
         if w and w[1] > mono:
             return {"status": "cooldown", "secs": int(w[1] - mono) + 1}
-        if _norm_code(code) != _norm_code(ad["code"]):
+        gw = _alnum_up(ad["code"])
+        if gw and gw in game_words_set():     # 🎮 game word wala task: user ka apna code (WORD-AB12) chahiye
+            ok = _alnum_up(code) == gw + game_code_sig(uid, gw)
+        else:
+            ok = _norm_code(code) == _norm_code(ad["code"])
+        if not ok:
             w = ad_wrong.setdefault(key, [0, 0.0])
             w[0] += 1
             if w[0] >= 5:
                 w[0], w[1] = 0, mono + 600
                 return {"status": "cooldown", "secs": 600}
-            return {"status": "wrong", "left": 5 - w[0]}
+            out = {"status": "wrong", "left": 5 - w[0]}
+            if gw and gw in game_words_set():
+                out["gword"] = True
+            return out
         ad_wrong.pop(key, None)
     else:
         t0 = ad_open_at.get(key)
@@ -11423,7 +11431,7 @@ APP_ADMIN_API.update(chgoal=aa_chgoal)
 # ======================================================================
 RM_SIZES = (5, 6, 7, 8, 9, 10)
 RM_MILES = (10, 25, 50, 100)
-RM_KEYS = RM_SIZES + ("teer",)          # words: har grid + Teer Nikalo
+RM_KEYS = RM_SIZES + ("teer", "dabba", "bhool")   # words: har grid + Teer Nikalo + Dabba Jodo + Bhool Bhulaiya
 RM_WORDS_DEFAULT = {
     "5": ["SHABASH", "BADHIYA", "ZABARDAST", "KAMAAL"],
     "6": ["EXCELLENT", "SUPERB", "AMAZING", "OUTSTANDING"],
@@ -11432,7 +11440,34 @@ RM_WORDS_DEFAULT = {
     "9": ["MASTERMIND", "SUPERSTAR", "CHAMPION", "LEGENDARY"],
     "10": ["GRANDMASTER", "ROCKSTAR", "MAHARAJA", "BADSHAH"],
     "teer": ["TEERANDAAZ", "NISHANEBAAZ", "ARROWKING", "TEERBADSHAH"],      # 🏹 Teer Nikalo
+    "dabba": ["DABBAKING", "BLOCKSTAR", "LINEMASTER", "DABBABADSHAH"],     # 🧱 Dabba Jodo (mission jeet)
+    "bhool": ["RAASTAKHOJ", "MAZERUNNER", "BHOOTBHAGAO", "BHULBADSHAH"],   # 🏃 Bhool Bhulaiya (level jeet)
 }
+RM_KEY_LABEL = {"teer": "Teer", "dabba": "Dabba Jodo", "bhool": "Bhool Bhulaiya"}
+
+# 🔐 Har user ka apna word-code: game me "WORD-AB12" dikhta hai (AB12 = us user ki ID se bana).
+# Task ka code = sirf WORD rakho; jo user apna poora code daale wahi pass — doosre ka code / sirf word copy karne se nahi chalega.
+GW_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def game_code_sig(uid, word) -> str:
+    h = 0x811C9DC5
+    for b in f"asb|{int(uid)}|{str(word).upper()}|g7".encode("utf-8"):
+        h ^= b
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    out = ""
+    for _ in range(4):
+        out += GW_ALPH[h % 31]
+        h //= 31
+    return out
+
+
+def _alnum_up(s) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(s or "").upper())
+
+
+def game_words_set() -> set:
+    return {w for v in (site_ctx.get("rm_words") or rm_words_merge(None)).values() for w in v}
 _RM_WORD = re.compile(r"^[A-Z0-9]{3,20}$")
 
 
@@ -11463,7 +11498,7 @@ async def aa_rmwords(by: dict, b: dict) -> dict:
             for i, x in enumerate((raw.get(str(n)) or [])[:len(RM_MILES)]):
                 v = str(x or "").strip().upper()
                 if v and not _RM_WORD.match(v):
-                    bad.append(f"{'Teer' if n == 'teer' else f'{n}x{n}'} {RM_MILES[i]} jeet: '{v}'")
+                    bad.append(f"{RM_KEY_LABEL.get(n) or f'{n}x{n}'} {RM_MILES[i]} jeet: '{v}'")
         if bad:
             return _aa_err("Sirf A-Z aur 0-9, 3 se 20 akshar, bina space: " + ", ".join(bad[:3]))
         allw = [w for v in rm_words_merge(raw).values() for w in v]

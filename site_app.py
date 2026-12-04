@@ -1186,6 +1186,18 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(status=404)
         return web.FileResponse(brand_dir / name, headers={"Cache-Control": "public, max-age=604800"})
 
+    play_dir = BASE_DIR / "static" / "play"
+
+    async def play_asset(request):
+        """🎮 Offline games ki alag files (game ka code + awaaz) — sirf game kholne par aati hain, phir phone me rehti hain."""
+        name = request.match_info.get("name", "")
+        m = re.fullmatch(r"[a-z0-9_]+\.(js|mp3)", name)
+        if not m or not (play_dir / name).is_file():
+            return web.Response(status=404)
+        ct = "application/javascript" if m.group(1) == "js" else "audio/mpeg"
+        return web.Response(body=(play_dir / name).read_bytes(), content_type=ct,
+                            headers={"Cache-Control": "public, max-age=604800"})
+
     async def health(_request):
         return web.Response(text="OK ✅ ASB Rewards Bot is running")
 
@@ -3070,6 +3082,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/wdcheck", api_wdcheck)
     app.router.add_get("/spin/{name}", spin_asset)
     app.router.add_get("/brand/{name}", brand_asset)
+    app.router.add_get("/play/{name}", play_asset)
     app.router.add_get("/sfx/{name}", sfx_asset)
     app.router.add_get("/icons/{name}", icon_asset)
     app.router.add_post("/api/entercode", api_entercode)
