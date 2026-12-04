@@ -5809,7 +5809,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{CARE:CARE,care
 
 /* ================================================================ v8.0 🎮 Games: Online / Offline chunao, net band = seedha Offline Games,
    🔊 ElevenLabs ki bolne wali awaaz (2 chhoti files), naye games (Dabba Jodo, Bhool Bhulaiya) alag file me — sirf kholne par aate hain. */
-var GV="8.0.3";
+var GV="8.0.4";
 /* ---- 🗣 VO: bolne wali awaaz. Ek line = [file me kahan se, kitni der]. 🔊 Awaaz band ho to kuch nahi bolta. */
 var VO=(function(){
   var MAP={game:{"shabash":[0.0,1.157],"zabardast":[1.277,1.007],"kamaal":[2.405,1.168],"combo":[3.693,0.833],"supercombo":[4.645,1.324],"excellent":[6.089,0.819],"levelpaar":[7.029,0.98],"badhiya":[8.129,0.905],"record":[9.154,0.987],"raasta":[10.261,0.96],"shuru":[11.341,1.185],"jaldi":[12.646,0.695],"timeup":[13.461,1.803],"dilkhatam":[15.384,1.277],"phirse":[16.781,2.815]},
@@ -5828,8 +5828,10 @@ var VO=(function(){
   function play(sp,k,o){ var A=spAudio(), B=buf[sp], m=MAP[sp][k]; if(!A||!B||!m) return;
     try{ var src=A.createBufferSource(), g=A.createGain(); g.gain.value=o.vol||1; src.buffer=B; src.connect(g); g.connect(A.destination);
       src.start(A.currentTime+(o.delay||0)/1000,Math.max(0,m[0]-0.015),m[1]+0.05); VO.lastK=k; }catch(e){} }
+  var MAIN={welcome:1,daily:1,claim:1,spin:1,request:1,code:1,levelup:1,badge:1,verified:1,dost:1,chgoal:1,netgone:1,netback:1,"break":1,
+    shabash:1,zabardast:1,kamaal:1,excellent:1,levelpaar:1,badhiya:1,supercombo:1,record:1,raasta:1,timeup:1,dilkhatam:1};
   function say(k,o){
-    o=o||{}; if(!on||!SFX.on()) return false; var sp=part(k); if(!sp) return false;
+    o=o||{}; if(!on||!SFX.on()||!MAIN[k]) return false; var sp=part(k); if(!sp) return false;   /* sirf khaas moments par bolta hai */
     var now=Date.now(); if(!o.force&&now-last<(o.gap||1500)) return false; last=now;
     if(buf[sp]){ play(sp,k,o); return true; }
     load(sp).then(function(B){ if(B&&Date.now()-now<2500) play(sp,k,o); }); return true;
@@ -6074,7 +6076,8 @@ document.head.appendChild(st); })();
    static/sfx/<naam>.mp3 (ElevenLabs) ho to wahi bajti hai, warna code se bani awaaz (pehle se kaafi tez).
    Naam: tap pick place pop open coin success win levelup gift notif error spin whoosh boom thud hurt clear combo gem key door ghost fail tick hint power */
 SFX=(function(old){
-  var on=old.on(), files=cfg.sfx||{}, bufs={}, busy={}, lastAt={}, bus=null, nb=null;
+  var on=old.on(), files=cfg.sfx||{}, bufs={}, busy={}, lastAt={}, bus=null, nb=null, grp={};
+  Object.keys(files).forEach(function(k){ var b=k.replace(/_\d+$/,""); (grp[b]=grp[b]||[]).push(k); });   /* thud + thud_2 = "thud" ki 2 awaazein */
   function A(){ return spAudio(); }
   function out(){ var a=A(); if(!a) return null; if(!bus){ try{ bus=a.createDynamicsCompressor(); bus.threshold.value=-12; bus.knee.value=8; bus.ratio.value=5; bus.attack.value=0.002; bus.release.value=0.12; bus.connect(a.destination); }catch(e){ bus=a.destination; } } return bus; }
   function load(n){ if(!files[n]||bufs[n]||busy[n]||!A()||!window.fetch) return; busy[n]=1;
@@ -6125,12 +6128,12 @@ SFX=(function(old){
   function play(n){
     if(!on) return; var now_=Date.now(); if(now_-(lastAt[n]||0)<(GAP[n]||150)) return; lastAt[n]=now_;
     if(!A()) return;
-    if(files[n]){ if(buf(n,VOL[n]||0.8)) return; load(n); }
+    var g=grp[n]; if(g){ var k=g[(Math.random()*g.length)|0]; if(buf(k,VOL[n]||0.8)) return; g.forEach(load); }
     (syn[n]||syn.tap)();
   }
   function warm(){ Object.keys(files).forEach(load); }
   document.addEventListener("pointerdown",function f(){ document.removeEventListener("pointerdown",f,true); try{ A(); warm(); }catch(e){} },true);
-  return {play:play, has:function(n){ return !!files[n]; }, on:function(){ return on; },
+  return {play:play, has:function(n){ return !!grp[n]; }, on:function(){ return on; },
     set:function(v){ on=!!v; S.sp.snd=on; try{ localStorage.setItem("asb_sfx",on?"1":"0"); localStorage.setItem("asb_snd",on?"1":"0"); }catch(e){} hdrSnd(); }};
 })(SFX);
 S.sp.snd=SFX.on();

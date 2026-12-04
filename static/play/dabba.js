@@ -226,7 +226,7 @@ function clearLines(){
   else if(G.combo>=2) G.texts.push({m:"Combo "+G.combo,x:cx,y:cy,s:fs*1.1,t0:performance.now()});
   else if(L>=3) G.texts.push({m:t("Excellent!"),x:cx,y:cy,s:fs,t0:performance.now()});
   G.texts.push({m:"+"+pts,x:cx,y:cy+fs*1.2,s:fs*0.7,t0:performance.now(),col:"#fff"});
-  if(!empty){ if(L>=3||G.combo>=4) A.vo.say(G.combo>=4?"supercombo":"excellent"); else if(L===2||G.combo===2||G.combo===3) A.vo.say("combo"); else if(Math.random()<0.25) A.vo.say("badhiya"); }
+  if(!empty&&(L>=3||G.combo>=4)) A.vo.say("supercombo");   /* bolna sirf bade combo par — baaki chhoti awaaz */
   A.haptic("heavy");
   if(G.mode==="c"&&G.best>0&&G.score>G.best&&!G.recSaid){ G.recSaid=true; A.vo.say("record",{force:true,delay:700}); A.toast("🏆 "+t("Naya record!")); }
   return L;
