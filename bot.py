@@ -3309,8 +3309,6 @@ async def daily_core(uid: int) -> dict:
     }
 
 
-
-
 @router.callback_query(F.data == "daily")
 async def cb_daily(cb: CallbackQuery):
     uid = cb.from_user.id
@@ -7255,10 +7253,6 @@ GPLAY_DENOMS = sorted({int(x) for x in os.getenv("GPLAY_DENOMS", "50,100,150,200
 site_ctx.setdefault("public", {})["gplay_denoms"] = GPLAY_DENOMS
 
 
-def gplay_amount(bal_p: int) -> int:
-    """Balance (paise) se sabse bada Google Play code amount (paise). 0 = abhi nahi ban sakta."""
-    fit = [d * 100 for d in GPLAY_DENOMS if d * 100 <= bal_p and d * 100 >= MIN_WITHDRAW_PAISE]
-    return max(fit) if fit else 0
 UPI_RE = re.compile(r"^[A-Za-z0-9._\-]{2,64}@[A-Za-z][A-Za-z0-9.\-]{1,31}$")
 MOBILE_RE = re.compile(r"^(?:\+?91)?([6-9]\d{9})$")
 IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
@@ -8714,31 +8708,6 @@ async def spin_cfg_load() -> None:
         SPIN_CFG["cap_p"] = int(doc.get("cap_p", SPIN_DAILY_CAP_P))
 
 
-def spin_pick(chance: int, cap_left: Optional[int]) -> int:
-    """Random spin ka inaam (paise). 4000 yahan kabhi nahi; 500/1000 sirf zyada chance par; roz ka cap poora ho to sirf Next Chance."""
-    items = []
-    for k, v in SPIN_CFG["w"].items():
-        try:
-            p, wgt = int(k), float(v)
-        except ValueError:
-            continue
-        if wgt <= 0 or p == 4000 or p not in SPIN_IDX:
-            continue
-        if p >= 500 and chance < SPIN_HIGH_CHANCE:
-            continue
-        if cap_left is not None and p > cap_left:
-            continue
-        items.append((p, wgt))
-    if not items:
-        return 0
-    x = random.uniform(0, sum(w for _, w in items))
-    for p, w in items:
-        x -= w
-        if x <= 0:
-            return p
-    return items[-1][0]
-
-
 async def spin_day_paid() -> int:
     today = today_ist()
     if _spin_day["day"] != today:
@@ -8753,14 +8722,6 @@ async def spin_day_add(p: int) -> None:
         await spin_day_paid()
     _spin_day["paid"] += p
     await config.update_one({"_id": f"spin_day:{today}"}, {"$inc": {"paid_p": p}}, upsert=True)
-
-
-async def user_chances(uid: int) -> int:
-    e = await entries.find_one({"_id": uid}, {"tickets": 1})
-    if e:
-        return int(e.get("tickets", 1))
-    u = await users.find_one({"_id": uid}, {"bonus_tickets": 1})
-    return int((u or {}).get("bonus_tickets", 0))
 
 
 async def grant_spins(uid: int, n: int, key: str, why: str = "") -> bool:
@@ -9349,7 +9310,6 @@ def spin_btn_row() -> list:
 
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
 WD_COUNT_STATUS = ["pending", "paid", "confirmed", "disputed"]     # reject wale gine nahi jate
-
 
 
 async def starter_info(uid: int, u: Optional[dict] = None) -> dict:
@@ -11590,7 +11550,6 @@ async def aa_reel_report(by: dict, b: dict) -> dict:
 
 APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg,
                      reel_report=aa_reel_report)
-
 
 
 # ======================================================================

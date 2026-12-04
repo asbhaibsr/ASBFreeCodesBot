@@ -400,6 +400,19 @@ def ad_public(a: dict) -> dict:
     }
 
 
+_RM_KEY = b"asb-rm-7"
+
+
+def _rm_obf(w: dict) -> dict:
+    """Offline games ke task-words ko halka sa chhupao (XOR + base64) — app me seedhe padhne me na aayen."""
+    out = {}
+    for k, arr in (w or {}).items():
+        if isinstance(arr, list):
+            out[str(k)] = [base64.b64encode(bytes(b ^ _RM_KEY[i % len(_RM_KEY)]
+                                                  for i, b in enumerate(str(x).encode("utf-8")))).decode() for x in arr]
+    return out
+
+
 def jerr(msg: str, status: int) -> web.Response:
     return web.json_response({"ok": False, "error": msg}, status=status, headers={"Cache-Control": "no-store"})
 
@@ -1374,7 +1387,7 @@ def create_app(ctx: dict) -> web.Application:
             mis_cfg=ctx.get("mis_cfg") or {},
             levels=ctx.get("levels") or [],
             chgoal=dict(ctx.get("chgoal") or {}),
-            rm_words=dict(ctx.get("rm_words") or {}),
+            rm_wx=_rm_obf(ctx.get("rm_words") or {}),      # 🎮 game ke words chhupa kar (JSON me seedhe na dikhen)
             ads_cfg=dict(ctx.get("ads_cfg") or {}),
         )
         if comeback and isinstance(me, dict):
