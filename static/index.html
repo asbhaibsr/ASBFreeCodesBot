@@ -5284,6 +5284,7 @@ function rmMenu(){
     b.addEventListener("click",function(){ haptic(); rmPlay(n); }); gr.appendChild(b);
   });
   sc.appendChild(gr);
+  sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — app uninstall karne ya data clear karne par saare level aur words mit jayenge. Level paar karke hi agla level khulta hai.")));
   sc.appendChild(el("p","rmfoot",t("Is game ke seedhe points nahi milte. Kabhi-kabhi Tasks me 'Rang Milao word' wala task aata hai — 10, 25, 50, 100 jeet par word milta hai, use yaad rakhna.")));
 }
 function rmWordsSheet(){
@@ -5313,7 +5314,6 @@ function rmPlay(N){
   var bt=el("div","rmbtns");
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ rmReset(); }));
   var hb=B("",'gold rmhint',function(btn){ rmHint(btn); }); hb.textContent=""; hb.appendChild(rmImg("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Hint (ad)"))); bt.appendChild(hb);
-  bt.appendChild(B("⏭ "+t("Agla"),"",function(){ rmSkip(); }));
   body.appendChild(bt);
   G.cv=cv; G.cx=cv.getContext("2d"); rmSize(); rmRecalc(); rmDraw(); rmBind(cv);
   G.tk=setInterval(function(){
@@ -5391,7 +5391,7 @@ function rmSkip(){ var G=RM.G; if(!G) return; var st=rmLoad(), gs=rmGs(st,G.N); 
 function rmNext(N){ rmAd(RM.adGap).then(function(){ if(document.querySelector(".rmw")) rmPlay(N); }); }
 function rmTimeUp(){
   var G=RM.G; if(!G||G.done) return; G.done=true; notify("error");
-  rmOver("⏰ "+t("Time khatam!"),t("Koi baat nahi — dobara try karo ya agla level lo."),null,[["🔄 "+t("Dobara"),"gold",function(){ rmPlay(G.N); }],["⏭ "+t("Agla level"),"",function(){ rmSkip(); }]]);
+  rmOver("⏰ "+t("Time khatam!"),t("Koi baat nahi — dobara try karo. Ye level paar karke hi agla khulega."),null,[["🔄 "+t("Dobara"),"gold",function(){ rmPlay(G.N); }],["🧩 "+t("Grid badlo"),"",function(){ rmMenu(); }]]);
 }
 function rmWin(){
   var G=RM.G; G.done=true; var st=rmLoad(), gs=rmGs(st,G.N); gs.wins++; gs.lv=G.L+1;
@@ -5499,7 +5499,7 @@ if(window.__asbTest&&window.__asb){ window.__asb.RM=RM; window.__asb.rmPlay=rmPl
 ".rmstat{font-size:.78rem;text-align:center;opacity:.92;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
 ".rmtimer{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px;padding:6px 10px;border-radius:14px;background:rgba(255,59,59,.12);border:1px solid rgba(255,59,59,.45)}.rmtimer img{width:28px;height:28px}.rmtimer b{font-size:1.1rem;color:#ff8080}.rmtimer small{font-size:.72rem;opacity:.85}.rmtimer.low{animation:gpls 1s infinite}"+
 ".rmcw{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}.rmcv{touch-action:none;border-radius:14px;box-shadow:0 0 0 2px rgba(255,200,61,.25),0 18px 40px rgba(0,0,0,.5)}"+
-".rmbtns{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;margin-top:10px}.rmbtns .btn{min-height:48px;padding:8px 6px;font-size:.86rem}"+
+".rmbtns{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:10px}.rmbtns .btn{min-height:48px;padding:8px 6px;font-size:.86rem}"+
 ".rmhint{display:flex;align-items:center;justify-content:center;gap:6px}.rmhint img{width:26px;height:26px}"+
 ".rmover{position:absolute;inset:0;margin:auto;max-width:330px;height:max-content;padding:18px;border-radius:20px;text-align:center;background:rgba(14,11,40,.96);border:2px solid #ffc83d;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:gupIn .4s cubic-bezier(.2,1.4,.4,1)}"+
 ".rmover h3{margin:4px 0}.rmover p{font-size:.85rem;opacity:.85;margin:0 0 6px}"+
