@@ -11463,6 +11463,7 @@ APP_ADMIN_API.update(chgoal=aa_chgoal)
 # ======================================================================
 RM_SIZES = (5, 6, 7, 8, 9, 10)
 RM_MILES = (10, 25, 50, 100)
+RM_KEYS = RM_SIZES + ("teer",)          # words: har grid + Teer Nikalo
 RM_WORDS_DEFAULT = {
     "5": ["SHABASH", "BADHIYA", "ZABARDAST", "KAMAAL"],
     "6": ["EXCELLENT", "SUPERB", "AMAZING", "OUTSTANDING"],
@@ -11470,13 +11471,14 @@ RM_WORDS_DEFAULT = {
     "8": ["GENIUS", "UNSTOPPABLE", "INCREDIBLE", "PHENOMENAL"],
     "9": ["MASTERMIND", "SUPERSTAR", "CHAMPION", "LEGENDARY"],
     "10": ["GRANDMASTER", "ROCKSTAR", "MAHARAJA", "BADSHAH"],
+    "teer": ["TEERANDAAZ", "NISHANEBAAZ", "ARROWKING", "TEERBADSHAH"],      # 🏹 Teer Nikalo
 }
 _RM_WORD = re.compile(r"^[A-Z0-9]{3,20}$")
 
 
 def rm_words_merge(w) -> dict:
     out = {}
-    for n in RM_SIZES:
+    for n in RM_KEYS:
         cur = (w or {}).get(str(n)) if isinstance(w, dict) else None
         cur = cur if isinstance(cur, list) else []
         out[str(n)] = [str(cur[i]).strip().upper() if i < len(cur) and _RM_WORD.match(str(cur[i]).strip().upper()) else d
@@ -11497,11 +11499,11 @@ async def aa_rmwords(by: dict, b: dict) -> dict:
     if str(b.get("do") or "") == "set":
         raw = b.get("w") if isinstance(b.get("w"), dict) else {}
         bad = []
-        for n in RM_SIZES:
+        for n in RM_KEYS:
             for i, x in enumerate((raw.get(str(n)) or [])[:len(RM_MILES)]):
                 v = str(x or "").strip().upper()
                 if v and not _RM_WORD.match(v):
-                    bad.append(f"{n}x{n} {RM_MILES[i]} jeet: '{v}'")
+                    bad.append(f"{'Teer' if n == 'teer' else f'{n}x{n}'} {RM_MILES[i]} jeet: '{v}'")
         if bad:
             return _aa_err("Sirf A-Z aur 0-9, 3 se 20 akshar, bina space: " + ", ".join(bad[:3]))
         allw = [w for v in rm_words_merge(raw).values() for w in v]
