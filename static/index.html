@@ -1892,7 +1892,7 @@ var renderTasks;   /* v21: purana version hata diya — naya neeche */
 
 /* ---- Giveaway page (pehle home par tha) */
 function renderGiveaway(d){
-  var b=$("#t-giveaway"); b.textContent=""; var me=d.me, g=d.giveaway;
+  var b=$("#t-giveaway"); b.textContent=""; var me=d.me, g=(d.giveaway||{});
   b.appendChild(subHead(t("Live Giveaway"),"l_gift",g.active?t("Abhi chal raha hai"):t("Agla jaldi")));
   if(!g.active&&!g.closing){ var e=el("div","empty"); e.appendChild(ico("l_nogive",120,"popimg")); e.appendChild(el("div",null,t("Abhi koi giveaway nahi hai. Naya shuru hote hi channel par notification aayega 🔔"))); b.appendChild(e); }
   var hero=bnr(card("hero"),"giveaway"); var top=el("div","flex sp");
@@ -3888,7 +3888,8 @@ renderVideo=function(d){
     if(k==="promo"){
       pc.appendChild(el("h3",null,t("📢 ASB Rewards app ki video banao")));
       pc.appendChild(el("p","small",t("Apne YouTube / Instagram / Facebook par app ke baare me video daalo. Aadhe points video pasand aate hi, baaki views aane par.")));
-      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)],[days+" "+t("din me")+" "+ml[0],"+"+pts(ml[1])],[t("Total"),pts(c.approve+ml[1])]));
+      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)+" "+t("tak")],[days+" "+t("din me")+" "+ml[0],"+"+pts(ml[1])+" "+t("tak")],[t("Total"),pts(c.approve+ml[1])+" "+t("tak")]));
+      pc.appendChild(el("p","mut small",t("ℹ️ Admin video dekh kar tay karta hai kitne points — achhi video = poore points.")));
       pc.appendChild(el("b",null,t("Kaise karein")));
       pc.appendChild(vpSteps([t("App kholo aur screen record karo — dikhao login, Daily Bonus, tasks aur redeem kaise hota hai. Apni awaaz me samjhao (30 sec se 3 min)."),
         t("Apne YouTube / Instagram / Facebook par PUBLIC post karo. Caption me #asbfreecodes aur #ad likho, aur app ka link daalo."),
@@ -3896,19 +3897,20 @@ renderVideo=function(d){
         t("Admin video dekhega — achhi lagi to aadhe points turant."),
         days+" "+t("din me")+" "+ml[0]+" "+t("paar ho jayein to 'Views ho gaye' dabao — admin check karke baaki points dega.")]));
       pc.appendChild(vpRules([t("✅ Video aapki apni ho — chehra dikhana zaroori nahi"),t("✅ #ad ya 'Paid partnership' likhna zaroori (ASCI rule)"),
-        t("❌ 'Pakka paisa', 'guaranteed kamai' jaise jhoothe daawe nahi"),t("❌ Private / unlisted video ya kisi aur ki copy nahi"),t("❌ Copyright wala gaana nahi — sirf copyright-free music"),"ℹ️ "+t("Hafte me")+" "+c.week+" "+t("video tak")]));
+        t("❌ 'Pakka paisa', 'guaranteed kamai' jaise jhoothe daawe nahi"),t("❌ Private / unlisted video ya kisi aur ki copy nahi"),t("❌ Copyright wala gaana nahi — sirf copyright-free music"),"ℹ️ "+(c.lim_txt?t(c.lim_txt):t("Hafte me")+" "+c.week+" "+t("video tak"))]));
       var lb=B(t("🔗 Video ka link bhejo"),"gold",function(){ vidForm("promo",c.consent); }); lb.style.marginTop="10px"; pc.appendChild(lb);
       var cp=B(t("📋 Caption ke liye app link copy karo"),"",function(){ copy(dlUrl(),t("✅ App link copy ho gaya")); }); cp.style.marginTop="8px"; pc.appendChild(cp);
     } else {
       pc.appendChild(el("h3",null,t("🎮 Free Fire video edit karke bhejo")));
       pc.appendChild(el("p","small",t("Koi bhi Free Fire video — funny moment, headshot, clutch, montage, kuch bhi. Tagda edit karo aur hamein bhejo. Hum ise apne channel par daalenge.")));
-      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)],[t("Hamari post par")+" "+ml[0],"+"+pts(ml[1])],[t("Total"),pts(c.approve+ml[1])]));
+      pc.appendChild(vpRew([t("Video pasand aayi"),"+"+pts(c.approve)+" "+t("tak")],[t("Hamari post par")+" "+ml[0],"+"+pts(ml[1])+" "+t("tak")],[t("Total"),pts(c.approve+ml[1])+" "+t("tak")]));
+      pc.appendChild(el("p","mut small",t("ℹ️ Admin video dekh kar tay karta hai kitne points — achhi video = poore points.")));
       pc.appendChild(el("b",null,t("Kaise karein")));
       pc.appendChild(vpSteps([t("Free Fire ki apni recording lo aur achha edit karo — copyright-free music, effects, text."),
         t("Video me kisi aur channel ka naam ya watermark na ho. Chaho to hamara watermark lagao (neeche)."),
         t("Bhejo: 'Telegram par bhejo' dabao aur file seedhe bot me daal do. Ya Google Drive par daal kar link bhejo."),
         t("Video pasand aayi to points turant. Hamari post par views aaye to aur points.")]));
-      pc.appendChild(vpRules([t("✅ Edit aapka ho — 15 se 60 sec, khadi (9:16) video best"),t("❌ Pehle kahin upload ki hui video nahi"),t("❌ Copyright wala gaana nahi — sirf copyright-free music"),t("❌ Gaali ya galat content nahi"),"ℹ️ "+t("Hafte me")+" "+c.week+" "+t("video")]));
+      pc.appendChild(vpRules([t("✅ Edit aapka ho — 15 se 60 sec, khadi (9:16) video best"),t("❌ Pehle kahin upload ki hui video nahi"),t("❌ Copyright wala gaana nahi — sirf copyright-free music"),t("❌ Gaali ya galat content nahi"),"ℹ️ "+(c.lim_txt?t(c.lim_txt):t("Hafte me")+" "+c.week+" "+t("video"))]));
       var tb=B(t("✈️ Telegram par video bhejo"),"vp-tg",function(){ openLink(vidBotLink()); }); tb.style.marginTop="10px"; pc.appendChild(tb);
       var db=B(t("🔗 Google Drive link bhejo"),"",function(){ vidForm("clip",c.consent); }); db.style.marginTop="8px"; pc.appendChild(db);
       var wm=B(t("⬇ Hamara watermark download karo"),"",function(){ openLink(location.origin+"/brand/watermark.png"); }); wm.style.marginTop="8px"; pc.appendChild(wm);
@@ -3959,7 +3961,7 @@ admVid=function(st){
     [["pending","⏳ Nayi ("+d.counts.pending+")"],["check","👀 Views check ("+d.counts.check+")"],["running","🎬 Chal rahi"],["done","🏁 Poori / band"],["rejected","❌ Reject"]].forEach(function(k){ var x=el("button",k[0]===st?"on":"",k[1]); x.type="button"; x.addEventListener("click",function(){ admVid(k[0]); }); sg.appendChild(x); });
     bd.appendChild(sg);
     bd.appendChild(el("p","mut small","💰 Is mahine videos par diya: "+pts(d.spent_p)+" (= "+rupee(d.spent_p)+")"));
-    bd.appendChild(el("p","mut small","ℹ️ Approve = mehnat ke points (App video me aadhe). "+(d.days||5)+" din baad views dekh kar ✅ Complete (baaki points) ya ❌ Band."));
+    bd.appendChild(el("p","mut small","ℹ️ Approve / Complete dabate hi poochha jayega kitne points dene hain — aap tay karo. "+(d.days||5)+" din baad views dekh kar ✅ Complete ya ❌ Band."));
     if(!d.rows.length) bd.appendChild(empty("Koi video nahi."));
     d.rows.forEach(function(v){
       var c=card(); var top=el("div","flex sp"); top.appendChild(el("h3",null,(v.kind_key==="promo"?"📢 ":"🎮 ")+v.kind)); top.appendChild(el("span","pill",v.done?"🏁 Complete":v.closed?"🔒 Band":(VST[v.status]||v.status))); c.appendChild(top);
@@ -3975,11 +3977,11 @@ admVid=function(st){
       }
       var row=el("div","sbtns");
       if(v.status==="pending"){
-        row.appendChild(B("✅ Approve (+"+v.approve+(v.kind_key==="promo"?" · aadhe":"")+")","sm",function(btn){ btn.disabled=true; aop("vid_act",{id:v.id,action:"approve"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+        row.appendChild(B("✅ Approve","sm",function(btn){ admPtsAsk("✅ Approve — kitne points?",v.approve,function(p){ btn.disabled=true; aop("vid_act",{id:v.id,action:"approve",pts:p}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }); }));
         row.appendChild(B("❌ Reject","sm",function(btn){ if(!confirm("Reject karein? User ko kuch nahi milega.")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"reject"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
       }
       if(v.status==="approved"&&!v.done&&!v.closed){
-        row.appendChild(B("✅ Complete (+"+(v.mpts[0]||0)+")","sm",function(btn){ if(!confirm((v.mlabels[0]||"Views")+" paar ho gaye? +"+(v.mpts[0]||0)+" pts")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"m0"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
+        row.appendChild(B("✅ Complete","sm",function(btn){ admPtsAsk("✅ "+(v.mlabels[0]||"Views")+" paar — kitne points?",v.mpts[0]||0,function(p){ btn.disabled=true; aop("vid_act",{id:v.id,action:"m0",pts:p}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }); }));
         row.appendChild(B("❌ Views kam — band","sm",function(btn){ if(!confirm("Band karein? User ke approve wale points uske paas rahenge.")) return; btn.disabled=true; aop("vid_act",{id:v.id,action:"close"}).then(function(x){ aRes(x,function(){ admVid(st); }); }); }));
       }
       c.appendChild(row); bd.appendChild(c);
@@ -3987,6 +3989,19 @@ admVid=function(st){
   });
 };
 
+/* v8.5: admin khud tay kare kitne points (video approve / complete) */
+function admPtsAsk(title,def,done){
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,title));
+    var opts=[def,Math.floor(def/2),Math.floor(def/4)].filter(function(x,i,a){ return x>0&&a.indexOf(x)===i; });
+    var r=el("div","row2 mt"); opts.forEach(function(o){ r.appendChild(B("+"+o,"gold",function(){ close(); done(o); })); }); if(opts.length) sh.appendChild(r);
+    var inp=document.createElement("input"); inp.type="number"; inp.min="0"; inp.max="100000"; inp.inputMode="numeric"; inp.placeholder="Apna number (jaise 300)"; inp.value=String(def||0); inp.className="inp"; inp.style.marginTop="12px"; sh.appendChild(inp);
+    var r2=el("div","row2 mt");
+    r2.appendChild(B("✅ Itne do","gold",function(){ var n=Math.max(0,Math.min(100000,parseInt(inp.value,10)||0)); close(); done(n); }));
+    r2.appendChild(B("Cancel","",close)); sh.appendChild(r2);
+    sh.appendChild(el("p","mut small","0 = bina points approve. User ko utne hi points milenge jitne aap chuno."));
+  });
+}
 /* ---- ⚡ Drop: claim sirf ASB Rewards app me (Mini App me countdown + app button) */
 function dropAppOnly(){ return !!cfg.drop_app_only && inTG; }
 function appDropUrl(){ return (cfg.app_url||location.origin).replace(/\/$/,"")+"/?tab=drops"; }
@@ -4732,9 +4747,11 @@ function playGame(g){
   },5000);
   if(GM.walk&&g.id){ var wb=el("button","gwbtn","🎬 "+t("Kaise khelein")); wb.type="button"; wb.addEventListener("click",function(){ haptic(); gameWalk(p,g); }); bar.appendChild(wb); }
   var x=el("button",null,"✕ "+t("Band karo")); x.type="button"; x.addEventListener("click",function(){ haptic(); clearInterval(tk); gamePing(true); fr.src="about:blank"; p.remove(); }); bar.appendChild(x); p.appendChild(bar);
-  var fr=document.createElement("iframe"); fr.src=g.u; fr.setAttribute("allow","autoplay; fullscreen; gamepad"); fr.setAttribute("allowfullscreen",""); fr.setAttribute("referrerpolicy","origin");
+  var fr=document.createElement("iframe"); fr.src=gmSrc(g.u); fr.setAttribute("allow","autoplay; fullscreen; gamepad"); fr.setAttribute("allowfullscreen",""); fr.setAttribute("referrerpolicy","origin");
   p.appendChild(fr); document.body.appendChild(p);
 }
+/* v8.5: GameMonetize kamai domain se judti hai — game ko saaf batao ki kis site par chal raha hai (Telegram / app WebView me referrer kabhi kabhi gum ho jata hai) */
+function gmSrc(u){ try{ var ref=location.origin+"/"; if(!/^https:\/\//.test(u)||u.indexOf("gd_sdk_referrer_url=")>-1) return u; return u+(u.indexOf("?")<0?"?":"&")+"gd_sdk_referrer_url="+encodeURIComponent(ref); }catch(e){ return u; } }
 /* 🎬 Kaise khelein — GameMonetize walkthrough video game ke upar (user khud dabaye tab hi). Iska koi point nahi; is dauran game time nahi ginta. */
 function gameWalk(p,g){
   if(p.querySelector(".gwk")) return;

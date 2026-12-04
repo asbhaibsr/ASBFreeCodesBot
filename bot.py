@@ -1532,6 +1532,7 @@ class LoadGuard(BaseMiddleware):
         self.sem = asyncio.Semaphore(MAX_CONCURRENT_UPDATES)
         self.inflight = 0
         self.last: dict = {}
+        self.waiting: set = set()
 
     @staticmethod
     def _user(update):
@@ -1546,8 +1547,23 @@ class LoadGuard(BaseMiddleware):
         user = self._user(event)
         if user and user.id not in STAFF:
             now = time.monotonic()
-            if now - self.last.get(user.id, -1e9) < USER_THROTTLE_SEC:
-                return None  # button-mashing / spam ignore
+            gap = now - self.last.get(user.id, -1e9)
+            if gap < USER_THROTTLE_SEC:
+                cbq = getattr(event, "callback_query", None)
+                if cbq is None or user.id in self.waiting:
+                    if cbq is not None:          # button ka spinner na atke (pehle chupchap gir jata tha = "button nahi chala")
+                        try:
+                            await cbq.answer("⏳ Ek second…")
+                        except Exception:
+                            pass
+                    return None  # button-mashing / spam ignore
+                # v8.5: jaldi dabaya button gira mat do — thoda ruk kar chala do (ek user ka ek hi)
+                self.waiting.add(user.id)
+                try:
+                    await asyncio.sleep(USER_THROTTLE_SEC - gap)
+                finally:
+                    self.waiting.discard(user.id)
+                now = time.monotonic()
             if len(self.last) > 50000:
                 self.last.clear()
             self.last[user.id] = now
@@ -1567,6 +1583,39 @@ class LoadGuard(BaseMiddleware):
                 return await handler(event, data)
         finally:
             self.inflight -= 1
+
+
+async def on_handler_error(event) -> bool:
+    """Kisi handler me galti aaye to: button ka spinner band + user ko seedha jawab + admin ko wajah (10 min me ek baar same wali)."""
+    exc = getattr(event, "exception", None)
+    upd = getattr(event, "update", None)
+    cbq = getattr(upd, "callback_query", None) if upd is not None else None
+    msg = getattr(upd, "message", None) if upd is not None else None
+    if cbq is not None:
+        where = f"button {getattr(cbq, 'data', '')}"
+        who = getattr(getattr(cbq, "from_user", None), "id", 0)
+    elif msg is not None:
+        where = f"message {(getattr(msg, 'text', None) or getattr(msg, 'caption', None) or '[media]')[:40]}"
+        who = getattr(getattr(msg, "from_user", None), "id", 0)
+    else:
+        where, who = "update", 0
+    metrics["errors"] += 1
+    logger.error("handler error (%s, uid %s): %r", where, who, exc, exc_info=exc)
+    if cbq is not None:
+        try:
+            await cbq.answer("⚠️ Abhi ye kaam nahi hua — 1 minute baad dobara try karo. Admin ko bata diya gaya hai.", show_alert=True)
+        except Exception:
+            pass
+    elif msg is not None and who:
+        try:
+            await bot.send_message(who, "⚠️ Abhi ye kaam nahi hua — thodi der baad dobara try karo. /menu")
+        except Exception:
+            pass
+    key = re.sub(r"[:\d]+.*$", "", where)[:40]
+    spawn(alert_admin("err:" + key, f"⚠️ <b>Bot me galti</b> — {esc(where)} (user <code>{who}</code>)\n"
+                                    f"<code>{esc(type(exc).__name__)}: {esc(str(exc)[:300])}</code>\n"
+                                    "<i>Ye message Claude ko bhej do, theek ho jayega.</i>", cooldown=600))
+    return True
 
 
 def rss_mb() -> float:
@@ -2684,16 +2733,16 @@ async def cb_g_video(cb: CallbackQuery):
         f"📱 <b>1) App ki video — apne channel par</b>\n"
         "<blockquote>"
         "ASB Rewards app ki short video / reel banao, apne YouTube / Instagram / Facebook par public daalo, link bhejo.\n"
-        f"✅ Video pasand aayi: <b>+{p['approve']:,} points</b>\n"
+        f"✅ Video pasand aayi: <b>+{p['approve']:,} points tak</b>\n"
         f"👀 {VIDEO_CHECK_DAYS} din me {pm[0]}: <b>+{pm[1]:,} points</b>\n"
-        f"📅 Hafte me {p['week']} video"
+        f"📅 {vid_limit_text('promo')}"
         "</blockquote>\n"
         f"🎮 <b>2) Free Fire edit video — hamare channel ke liye</b>\n"
         "<blockquote>"
         "Apni Free Fire clip edit karke bhejo — headshot, clutch, funny moment, montage.\n"
-        f"✅ Video pasand aayi: <b>+{cl['approve']:,} points</b>\n"
+        f"✅ Video pasand aayi: <b>+{cl['approve']:,} points tak</b>\n"
         f"👀 Hamari post par {cm[0]}: <b>+{cm[1]:,} points</b>\n"
-        f"📅 Hafte me {cl['week']} video"
+        f"📅 {vid_limit_text('clip')}"
         "</blockquote>\n"
         "<b>Rules:</b> video aapki apni ho · sirf copyright-free music · app video me <b>#ad</b> likho · "
         "jhootha daawa nahi (jaise 'pakka paisa').\n"
@@ -5016,6 +5065,9 @@ async def reel_report_text() -> str:
     n_pw = await withdrawals.count_documents({"status": "pending"})
     given = await sum_field(ledger, {"at": {"$gte": t0}, "amount_p": {"$gt": 0}, "type": {"$nin": ["refund", "admin_adjust"]}}, "amount_p")
     vids_today = await vids.count_documents({"at": {"$gte": t0}}) if vids is not None else 0
+    gday_q = {"gday.d": today_ist(), "gday.s": {"$gt": 0}}
+    gm_users = await users.count_documents(gday_q)
+    gm_min = (await sum_field(users, gday_q, "gday.s")) // 60
     return (
         f"🎬 #ASB10KChallenge — Report ({datetime.now(IST).strftime('%d %b, %I:%M %p')})\n\n"
         f"👥 Total users: {total:,} / 10,000  (aaj +{new_tg + new_app}, kal +{new_y})\n"
@@ -5030,7 +5082,8 @@ async def reel_report_text() -> str:
         f"💼 Users ke wallet me: {rs(liab)} ({liab:,} pts)\n"
         f"💸 Ab tak redeem / paid: {rs(paid_p)} ({paid_n})  ·  pending: {n_pw}\n"
         f"🎡 Aaj users ko diye points: {given:,} pts ({rs(given)})\n"
-        f"🎬 Aaj videos aayi: {vids_today}\n\n"
+        f"🎬 Aaj videos aayi: {vids_today}\n"
+        f"🎮 Aaj online games khele: {gm_users} log · {gm_min} min (GameMonetize se milao)\n\n"
         f"💰 Aaj ki kamai (Monetag / ads): ₹____\n"
         f"💬 Comments jo dikhane hain: ____\n"
         f"😊 Mood (khush / naraz / rona / shocked): ____"
@@ -7723,10 +7776,11 @@ async def cb_wd_admin(cb: CallbackQuery):
     if not is_staff(me):
         await cb.answer("⛔ Sirf admin ke liye", show_alert=True)
         return
-    await cb.answer()
     parts = cb.data.split(":", 2)
     action = parts[1]
     wid = parts[2] if len(parts) > 2 else ""
+    await cb.answer({"paid": "👇 Agla step: card ke button / neeche message", "rej": "👇 Card par confirm karo", "paidy": "⏳ Paid mark ho raha hai…",
+                     "rejy": "⏳ Reject ho raha hai…"}.get(action, ""))
     if action == "list":
         pend = [w async for w in withdrawals.find({"status": "pending"}).sort("created_at", 1).limit(10)]
         total = await withdrawals.count_documents({"status": "pending"})
@@ -7754,11 +7808,19 @@ async def cb_wd_admin(cb: CallbackQuery):
             f"{info}\n\n👉 Code khareed kar <b>yahan type karke bhejo</b> — seedha user ko chala jayega. (Cancel: /cancel)",
         )
     elif action == "paid":
-        await bot.send_message(
-            me,
-            f"✅ Kya aapne ye paisa <b>bhej diya</b>?\n\n{info}",
-            reply_markup=kb([btn("✅ Haan, bhej diya", f"wa:paidy:{wid}")], [btn("↩️ Wapas", "wa:list")]),
-        )
+        # v8.5: isi card par confirm (naya message neeche chhup jata tha — lagta tha button nahi chala)
+        ck = kb([btn("✅ Haan, paisa bhej diya", f"wa:paidy:{wid}")], [btn("↩️ Nahi / Wapas", f"wa:back:{wid}")])
+        try:
+            await cb.message.edit_reply_markup(reply_markup=ck)
+        except Exception:
+            await bot.send_message(me, f"✅ Kya aapne ye paisa <b>bhej diya</b>?\n\n{info}", reply_markup=ck)
+    elif action == "back":
+        try:
+            await cb.message.edit_reply_markup(reply_markup=kb(
+                [btn("✅ Paid kar diya", f"wa:paid:{wid}"), btn("❌ Reject", f"wa:rej:{wid}")],
+                [btn("👥 Refers dekho", f"ar:{w['uid']}")]))
+        except Exception:
+            pass
     elif action == "paidy":
         got = await withdrawals.find_one_and_update(
             {"_id": wid, "status": "pending"},
@@ -7781,11 +7843,12 @@ async def cb_wd_admin(cb: CallbackQuery):
         await ask_user_confirm(w)
         await bot.send_message(me, "📨 User se dobara confirmation maangi gayi.", reply_markup=staff_back_kb())
     elif action == "rej":
-        await bot.send_message(
-            me,
-            f"❌ Ye request <b>reject</b> karein? Paisa user ke balance me wapas chala jayega.\n\n{info}",
-            reply_markup=kb([btn("✅ Haan, Reject", f"wa:rejy:{wid}")], [btn("↩️ Wapas", "wa:list")]),
-        )
+        ck = kb([btn("✅ Haan, Reject (paisa wapas)", f"wa:rejy:{wid}")], [btn("↩️ Nahi / Wapas", f"wa:back:{wid}")])
+        try:
+            await cb.message.edit_reply_markup(reply_markup=ck)
+        except Exception:
+            await bot.send_message(
+                me, f"❌ Ye request <b>reject</b> karein? Paisa user ke balance me wapas chala jayega.\n\n{info}", reply_markup=ck)
     elif action == "rejy":
         got = await withdrawals.find_one_and_update(
             {"_id": wid, "status": "pending"},
@@ -10421,7 +10484,7 @@ async def aa_stats(by: dict, b: dict) -> dict:
     given = {}
     try:
         day0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
-        async for g in ledger.aggregate([
+        async for g in await ledger.aggregate([
                 {"$match": {"at": {"$gte": day0}, "amount_p": {"$gt": 0}, "type": {"$nin": ["refund", "admin_adjust"]}}},
                 {"$group": {"_id": "$type", "p": {"$sum": "$amount_p"}}}]):
             given[str(g["_id"])] = int(g["p"])
@@ -10766,9 +10829,16 @@ VIDEO_CHECK_DAYS = int(os.getenv("VIDEO_CHECK_DAYS", "5"))          # approve ke
 VIDEO_CFG = {
     # kind: approve points (mehnat ke), milestones [(label, points)] (views paar hone par), per-week limit
     # promo = user apne YouTube/Instagram par app ki video daale: aadhe approve par, baaki 5 din me views paar hone par
-    "clip": {"name": "Free Fire edit video", "approve": 500, "miles": [("500 views", 500)], "week": 1},
-    "promo": {"name": "App ki video (apne channel par)", "approve": 1500, "miles": [("1,000 views", 1500)], "week": 3},
+    # limit + per: Free Fire edit roz 1, app wali video hafte me 1 (v8.5). "week" purane app ke liye rakha hai.
+    "clip": {"name": "Free Fire edit video", "approve": 500, "miles": [("500 views", 500)], "week": 7, "limit": 1, "per": "day"},
+    "promo": {"name": "App ki video (apne channel par)", "approve": 1500, "miles": [("1,000 views", 1500)], "week": 1, "limit": 1, "per": "week"},
 }
+
+
+def vid_limit_text(kind: str) -> str:
+    c = VIDEO_CFG.get(kind) or VIDEO_CFG["clip"]
+    n = int(c.get("limit") or 1)
+    return f"Roz {n} video" if c.get("per") == "day" else f"Hafte me {n} video"
 CONSENT_TEXT = (
     "Main confirm karta/karti hu ki ye Free Fire video maine khud record/edit ki hai, kisi aur ki chori ki ya pehle "
     "kahin upload ki hui nahi hai, isme kisi aur channel ka naam/watermark nahi hai (sirf @asbfreecodes), aur main ASB ko ise YouTube, "
@@ -10791,8 +10861,22 @@ def video_chat() -> int:
 
 
 async def vid_week_count(uid: int, kind: str) -> int:
-    return await vids.count_documents({"uid": uid, "kind": kind, "at": {"$gte": now_utc() - timedelta(days=7)},
-                                       "status": {"$ne": "rejected"}})
+    """Limit ke hisaab se ginti: per=day -> aaj (IST) ki videos, warna pichhle 7 din ki. Reject wali nahi ginti."""
+    c = VIDEO_CFG.get(kind) or {}
+    since = today_start_utc() if c.get("per") == "day" else now_utc() - timedelta(days=7)
+    return await vids.count_documents({"uid": uid, "kind": kind, "at": {"$gte": since}, "status": {"$ne": "rejected"}})
+
+
+def vid_limit_n(kind: str) -> int:
+    c = VIDEO_CFG.get(kind) or {}
+    return int(c.get("limit") or c.get("week") or 1)
+
+
+def vid_limit_msg(kind: str) -> str:
+    c = VIDEO_CFG.get(kind) or {}
+    if c.get("per") == "day":
+        return f"Aaj ki limit poori ({vid_limit_n(kind)} video roz). Kal nayi video bhejo 🙏"
+    return f"Is hafte ki limit poori ({vid_limit_n(kind)} video hafte me). Agle hafte bhejo 🙏"
 
 
 async def vid_create(uid: int, kind: str, src: str, link: str = "", chat: int = 0, msg: int = 0, note: str = "") -> dict:
@@ -10801,8 +10885,8 @@ async def vid_create(uid: int, kind: str, src: str, link: str = "", chat: int = 
     u = await users.find_one({"_id": uid}, {"name": 1, "banned": 1}) or {}
     if u.get("banned"):
         return {"ok": False, "error": "account restricted"}
-    if await vid_week_count(uid, kind) >= VIDEO_CFG[kind]["week"]:
-        return {"ok": False, "error": f"Is hafte ki limit poori ({VIDEO_CFG[kind]['week']} video). Agle hafte bhejo."}
+    if await vid_week_count(uid, kind) >= vid_limit_n(kind):
+        return {"ok": False, "error": vid_limit_msg(kind)}
     if link and await vids.find_one({"link": link}, {"_id": 1}):
         return {"ok": False, "error": "Ye video pehle hi bheji ja chuki hai"}
     vid = "v" + format(int(time.time() * 1000), "x") + format(random.randint(0, 255), "02x")
@@ -10823,8 +10907,19 @@ def _rs_pts(p: int) -> str:
     return f"{p:,} points (₹{p / 100:g})"
 
 
-async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
-    """approve (aadhe/mehnat ke points) -> 5 din -> m0 = Complete (views paar, baaki points) ya close = views kam (band)."""
+def _pts_or(pts, default: int) -> int:
+    """Admin ne points likhe hon to wahi (0..100000), warna default."""
+    if pts is None or pts == "":
+        return int(default)
+    try:
+        return max(0, min(100000, int(pts)))
+    except (TypeError, ValueError):
+        return int(default)
+
+
+async def vid_action(vid: str, action: str, by_uid: int, by_name: str, pts=None) -> dict:
+    """approve -> 5 din -> m0 = Complete (views paar) ya close = views kam (band).
+    v8.5: approve / complete par admin khud tay karta hai kitne points (pts); na de to default."""
     v = await vids.find_one({"_id": vid})
     if not v:
         return {"ok": False, "error": "video nahi mili"}
@@ -10846,21 +10941,24 @@ async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
                                                        "check_at": check_at}})
         if not got:
             return {"ok": False, "error": "pehle hi process ho chuki"}
-        pts = cfg["approve"]
-        await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:ok", note=cfg["name"], earned_delta=pts)
-        await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
+        pts = _pts_or(pts, cfg["approve"])
+        if pts:
+            await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:ok", note=cfg["name"], earned_delta=pts)
+            await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}, "$set": {"approve_p": pts}})
         site_invalidate(v["uid"])
         label, mp = cfg["miles"][0]
         when = esc(fmt_when(check_at))
+        got_line = f"+{_rs_pts(pts)} aapke wallet me aa gaye." if pts else "Is baar points nahi diye gaye."
         if promo:
-            txt = (f"✅ <b>Aapki app wali video approve ho gayi!</b>\n+{_rs_pts(pts)} — ye aapki mehnat ke aadhe points hain.\n\n"
-                   f"👀 Agle {VIDEO_CHECK_DAYS} din me video par <b>{label}</b> paar ho gaye to baaki <b>+{_rs_pts(mp)}</b> bhi milenge.\n"
+            txt = (f"✅ <b>Aapki app wali video approve ho gayi!</b>\n{got_line}\n\n"
+                   f"👀 Agle {VIDEO_CHECK_DAYS} din me video par <b>{label}</b> paar ho gaye to aur points mil sakte hain "
+                   f"(admin views dekh kar tay karega).\n"
                    f"Admin <b>{when}</b> tak views check karega. Pehle ho jayein to app me <b>Views ho gaye</b> dabao.")
         else:
-            txt = (f"✅ <b>Aapki Free Fire video approve!</b> +{_rs_pts(pts)}\n\n"
-                   f"Hum ise apne channel par daalenge. {VIDEO_CHECK_DAYS} din me hamari post par <b>{label}</b> paar hue to <b>+{_rs_pts(mp)}</b> aur.")
+            txt = (f"✅ <b>Aapki Free Fire video approve!</b>\n{got_line}\n\n"
+                   f"Hum ise apne channel par daalenge. {VIDEO_CHECK_DAYS} din me hamari post par <b>{label}</b> paar hue to aur points mil sakte hain.")
         await deliver(v["uid"], lambda cid: bot.send_message(cid, txt))
-        return {"ok": True, "msg": f"Approve, +{pts} points diye"}
+        return {"ok": True, "msg": f"Approve ho gayi, +{pts} points diye" if pts else "Approve ho gayi (0 points)"}
     if action == "close":
         got = await vids.find_one_and_update({"_id": vid, "status": "approved", "done": {"$ne": True}, "closed": {"$ne": True}},
                                              {"$set": {"closed": True, "claim": None, "closed_at": now_utc(), "by": by_uid}})
@@ -10868,7 +10966,7 @@ async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
             return {"ok": False, "error": "pehle hi band / complete ho chuki"}
         label = cfg["miles"][0][0]
         txt = (f"ℹ️ Aapki video par {VIDEO_CHECK_DAYS} din me <b>{label}</b> nahi aaye, isliye bonus nahi mila. "
-               f"Approve wale +{_rs_pts(cfg['approve'])} aapke paas hi hain.\n\n"
+               f"Approve wale +{_rs_pts(int(v.get('paid_p') or 0))} aapke paas hi hain.\n\n"
                "💡 Agli baar: pehle 3 second me dhamakedar shuruaat, saaf awaaz, copyright-free music, sahi hashtag aur #ad.") if promo else (
                f"ℹ️ Hamari post par {label} nahi aaye, isliye bonus nahi. Approve wale points aapke paas hain. Agli video bhejo 💪")
         await deliver(v["uid"], lambda cid: bot.send_message(cid, txt))
@@ -10879,14 +10977,16 @@ async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
             return {"ok": False, "error": "pehle approve karo"}
         if v.get("closed"):
             return {"ok": False, "error": "ye video band ho chuki"}
-        label, pts = cfg["miles"][i]
+        label, mdef = cfg["miles"][i]
+        pts = _pts_or(pts, mdef)
         done = i >= len(cfg["miles"]) - 1
         got = await vids.find_one_and_update({"_id": vid, "miles": {"$ne": i}},
                                              {"$addToSet": {"miles": i}, "$set": {"claim": None, "done": done, "done2_at": now_utc()}})
         if not got:
             return {"ok": False, "error": "ye milestone pehle hi diya ja chuka"}
-        await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:m{i}", note=f"{cfg['name']} {label}", earned_delta=pts)
-        await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
+        if pts:
+            await wallet_apply(v["uid"], pts, "video", ref=f"vid:{vid}:m{i}", note=f"{cfg['name']} {label}", earned_delta=pts)
+            await vids.update_one({"_id": vid}, {"$inc": {"paid_p": pts}})
         site_invalidate(v["uid"])
         total = int(v.get("paid_p") or 0) + pts
         await deliver(v["uid"], lambda cid: bot.send_message(
@@ -10896,15 +10996,141 @@ async def vid_action(vid: str, action: str, by_uid: int, by_name: str) -> dict:
     return {"ok": False, "error": "galat action"}
 
 
+def _vid_pts_kb(vid: str, base: int, mode: str) -> InlineKeyboardMarkup:
+    """Approve / Complete se pehle: kitne points? (admin tay kare)"""
+    pre = "va:p:" if mode == "ok" else f"va:q{mode[1:]}:"
+    opts = [x for x in dict.fromkeys([base, base // 2, base // 4]) if x > 0]
+    row1 = [btn(f"✅ +{opts[0]:,}", f"{pre}{opts[0]}:{vid}")] if opts else []
+    row2 = [btn(f"+{x:,}", f"{pre}{x}:{vid}") for x in opts[1:]]
+    return kb(*[r for r in (row1, row2) if r],
+              [btn("✍️ Apna number likho", f"va:c:{mode}:{vid}"), btn("0 (bina points)", f"{pre}0:{vid}")],
+              [btn("↩️ Wapas", f"va:b:{vid}")])
+
+
+def _vid_card_kb(v: dict) -> Optional[InlineKeyboardMarkup]:
+    vid = v["_id"]
+    if v.get("status") == "pending":
+        return kb([btn("✅ Approve", f"va:ok:{vid}"), btn("❌ Reject", f"va:no:{vid}")])
+    if v.get("kind") == "promo" and v.get("status") == "approved" and not v.get("done") and not v.get("closed"):
+        return kb([btn("✅ Complete", f"va:m0:{vid}"), btn("❌ Views kam — band", f"va:cl:{vid}")])
+    return None
+
+
+async def _card_mark(cb: CallbackQuery, line: str) -> None:
+    """Admin card par hi likh do kya hua (aur purane button hata do) — taaki dikhe ki button chala."""
+    try:
+        old = getattr(cb.message, "html_text", None) or esc(getattr(cb.message, "text", None) or "")
+        await cb.message.edit_text((old + "\n\n" + line)[:4000], reply_markup=None)
+    except Exception:
+        try:
+            await cb.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        await bot.send_message(cb.from_user.id, line)
+
+
 @vrouter.callback_query(F.data.startswith("va:"))
 async def cb_vid_admin(cb: CallbackQuery):
     if not is_admin(cb.from_user.id):
         await cb.answer("⛔ Sirf admin", show_alert=True)
         return
-    _, act, vid = (cb.data.split(":", 2) + ["", ""])[:3]
-    action = {"ok": "approve", "no": "reject", "cl": "close"}.get(act, act if re.fullmatch(r"m\d", act) else "")
-    res = await vid_action(vid, action, cb.from_user.id, cb.from_user.full_name)
-    await cb.answer(res.get("msg") or res.get("error") or "OK", show_alert=True)
+    parts = cb.data.split(":")
+    act = parts[1] if len(parts) > 1 else ""
+    # 1) Approve / Complete dabaya -> pehle poochho kitne points
+    if act == "ok" or re.fullmatch(r"m\d", act):
+        vid = parts[2] if len(parts) > 2 else ""
+        v = await vids.find_one({"_id": vid})
+        if not v:
+            await cb.answer("Video nahi mili", show_alert=True)
+            return
+        cfg = VIDEO_CFG.get(v["kind"]) or VIDEO_CFG["clip"]
+        if act == "ok":
+            if v["status"] != "pending":
+                await cb.answer(f"Ye video pehle hi {v['status']} ho chuki", show_alert=True)
+                return
+            base = int(cfg["approve"])
+        else:
+            i = int(act[1:])
+            if v["status"] != "approved" or v.get("closed") or v.get("done") or not 0 <= i < len(cfg["miles"]):
+                await cb.answer("Ye video ab complete nahi ho sakti (pehle hi poori / band)", show_alert=True)
+                return
+            base = int(cfg["miles"][i][1])
+        await cb.answer("👇 Kitne points dene hain? Chuno ya apna number likho")
+        try:
+            await cb.message.edit_reply_markup(reply_markup=_vid_pts_kb(vid, base, act))
+        except Exception:
+            await bot.send_message(cb.from_user.id, "🎬 Kitne points dene hain?", reply_markup=_vid_pts_kb(vid, base, act))
+        return
+    # 2) Apna number likhna hai
+    if act == "c":
+        mode, vid = (parts + ["", "", ""])[2:4]
+        await set_state(cb.from_user.id, "vid_pts", {"vid": vid, "mode": mode, "chat": cb.message.chat.id,
+                                                    "mid": cb.message.message_id}, ttl_min=15)
+        await cb.answer()
+        await bot.send_message(cb.from_user.id, "✍️ <b>Kitne points dene hain?</b>\nSirf number bhejo (jaise <code>300</code>). "
+                                                "0 = bina points. Cancel: /cancel")
+        return
+    # 3) Wapas — purane button
+    if act == "b":
+        v = await vids.find_one({"_id": parts[2] if len(parts) > 2 else ""})
+        await cb.answer()
+        try:
+            await cb.message.edit_reply_markup(reply_markup=_vid_card_kb(v) if v else None)
+        except Exception:
+            pass
+        return
+    # 4) Asli kaam
+    pts = None
+    if act == "p" or re.fullmatch(r"q\d", act):
+        try:
+            pts, vid = int(parts[2]), parts[3]
+        except (IndexError, ValueError):
+            await cb.answer("Galat button", show_alert=True)
+            return
+        action = "approve" if act == "p" else "m" + act[1:]
+    else:
+        vid = parts[2] if len(parts) > 2 else ""
+        action = {"no": "reject", "cl": "close"}.get(act, "")
+    try:
+        res = await vid_action(vid, action, cb.from_user.id, cb.from_user.full_name, pts=pts)
+    except Exception as e:  # noqa: BLE001 — admin ko saaf batao, chup na rahe
+        logger.exception("vid admin")
+        res = {"ok": False, "error": f"Error: {type(e).__name__}"}
+    msg = res.get("msg") or res.get("error") or "OK"
+    await cb.answer(msg[:190], show_alert=not res.get("ok"))
+    if res.get("ok"):
+        await _card_mark(cb, f"{'✅' if action != 'reject' else '❌'} <b>{esc(msg)}</b> — {esc(cb.from_user.full_name)}")
+
+
+async def _vid_pts_waiting(m: Message) -> bool:
+    if not m.text or not m.from_user or not is_admin(m.from_user.id):
+        return False
+    st = await get_state(m.from_user.id)
+    return bool(st and st.get("name") == "vid_pts")
+
+
+@vrouter.message(_vid_pts_waiting)
+async def on_vid_pts(m: Message):
+    uid = m.from_user.id
+    st = await get_state(uid) or {}
+    data = st.get("data") or {}
+    txt = (m.text or "").strip().replace(",", "")
+    if txt.startswith("/"):
+        await clear_state(uid)
+        await m.answer("❌ Cancel ho gaya. Card par dobara button daba sakte ho.")
+        return
+    if not txt.isdigit() or int(txt) > 100000:
+        await m.answer("⚠️ Sirf number bhejo (0 se 100000), jaise <code>300</code>. Cancel: /cancel")
+        return
+    await clear_state(uid)
+    action = "approve" if data.get("mode") == "ok" else str(data.get("mode") or "")
+    res = await vid_action(str(data.get("vid") or ""), action, uid, m.from_user.full_name, pts=int(txt))
+    await m.answer(("✅ " if res.get("ok") else "⚠️ ") + esc(res.get("msg") or res.get("error") or "OK"))
+    if res.get("ok") and data.get("chat") and data.get("mid"):
+        try:
+            await bot.edit_message_reply_markup(chat_id=data["chat"], message_id=data["mid"], reply_markup=None)
+        except Exception:
+            pass
 
 
 @vrouter.message(Command("video"))
@@ -10917,17 +11143,17 @@ async def cmd_video(m: Message):
     """Free Fire clip bhejne ka flow (consent → video upload). ?start=video aur guide ke button se."""
     uid = m.from_user.id
     await touch_user(m.from_user)
-    if await vid_week_count(uid, "clip") >= VIDEO_CFG["clip"]["week"]:
-        await m.answer("⏳ Is hafte ki video aa chuki hai. Agle hafte nayi bhejo 🙏")
+    if await vid_week_count(uid, "clip") >= vid_limit_n("clip"):
+        await m.answer("⏳ " + vid_limit_msg("clip"))
         return
     c = VIDEO_CFG["clip"]
     await m.answer(
         "🎮 <b>Free Fire edit video bhejo, points pao</b>\n\n"
         "Koi bhi Free Fire video edit karke bhejo — funny moment, headshot, clutch, montage, kuch bhi. "
         "Tagda aur saaf edit ho. Hum ise apne YouTube / Instagram par daalenge.\n\n"
-        f"✅ Video pasand aayi: <b>+{c['approve']} points</b>\n"
+        f"✅ Video pasand aayi: <b>+{c['approve']} points tak</b> (admin video dekh kar tay karta hai)\n"
         f"👀 Hamari post par {c['miles'][0][0]}: <b>+{c['miles'][0][1]} points</b> aur\n\n"
-        "<b>Rules:</b> edit aapka ho · pehle kahin upload na ho · kisi aur channel ka naam/watermark nahi · sirf copyright-free music · hafte me 1 video\n\n"
+        "<b>Rules:</b> edit aapka ho · pehle kahin upload na ho · kisi aur channel ka naam/watermark nahi · sirf copyright-free music · " + vid_limit_text("clip").lower() + "\n\n"
         f"<blockquote expandable>{esc(CONSENT_TEXT)}</blockquote>",
         reply_markup=kb([btn("✅ Haan, main permission deta hu", "vid:ok")], [btn("❌ Cancel", "menu")]),
     )
@@ -10984,7 +11210,7 @@ async def video_me_core(uid: int) -> dict:
                      "done": bool(v.get("done")), "closed": bool(v.get("closed")),
                      "check_at": ca.isoformat() if hasattr(ca, "isoformat") else "",
                      "mlabels": [x[0] for x in cfg["miles"]], "at": v["at"].isoformat() if hasattr(v.get("at"), "isoformat") else ""})
-    cfg = {k: {"name": c["name"], "approve": c["approve"], "miles": c["miles"], "week": c["week"],
+    cfg = {k: {"name": c["name"], "approve": c["approve"], "miles": c["miles"], "week": c["week"], "lim_txt": vid_limit_text(k),
                "consent": CONSENTS.get(k, CONSENT_TEXT)} for k, c in VIDEO_CFG.items()}
     return {"ok": True, "rows": rows, "cfg": cfg, "consent": CONSENT_TEXT, "days": VIDEO_CHECK_DAYS}
 
@@ -11115,7 +11341,7 @@ async def video_due_notify() -> None:
 
 
 async def aa_vid_act(by: dict, b: dict) -> dict:
-    return await vid_action(str(b.get("id") or "")[:32], str(b.get("action") or ""), by["uid"], by["name"])
+    return await vid_action(str(b.get("id") or "")[:32], str(b.get("action") or ""), by["uid"], by["name"], pts=b.get("pts"))
 
 
 async def aa_tg_entry(by: dict, b: dict) -> dict:
@@ -11645,6 +11871,7 @@ async def main() -> None:
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry
     dp.update.outer_middleware(LoadGuard())   # concurrency cap + spam throttle + load shedding
+    dp.errors.register(on_handler_error)      # v8.5: koi button/command toote to user ko jawab + admin ko saaf wajah
 
     # DB init aur Telegram calls ek saath (pehle line se chalte the = der se start)
     me, _, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False), init_db())

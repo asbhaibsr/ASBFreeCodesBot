@@ -476,10 +476,13 @@ async def month_refs(db: dict, limit: int = 20) -> list:
     if refs is None:
         return []
     rows = []
-    async for r in refs.aggregate([
+    cur = refs.aggregate([
             {"$match": {"status": "credited", "credited_at": {"$gte": month_start_utc()}}},
             {"$group": {"_id": "$ref", "count": {"$sum": 1}}},
-            {"$sort": {"count": -1}}, {"$limit": limit * 2}]):
+            {"$sort": {"count": -1}}, {"$limit": limit * 2}])
+    if hasattr(cur, "__await__"):          # pymongo async: aggregate() pehle await hota hai (warna Top > Referrers khaali)
+        cur = await cur
+    async for r in cur:
         rows.append(r)
     if not rows:
         return []
@@ -2551,7 +2554,6 @@ def create_app(ctx: dict) -> web.Application:
     async def rules_page(_request):
         """Giveaway & Reward Rules — Bonus Wheel ke odds live (wahi jo server use karta hai)."""
         pub = ctx.get("public") or {}
-        scfg = (ctx.get("hooks") or {}).get("spin_cfg") or {}
 
         def name(p):
             return "Agli baar (no points)" if p == 0 else f"{p:,} pts"
