@@ -275,7 +275,7 @@ function win(){
 }
 window.addEventListener("resize",function(){ if(G&&G.live&&G.cv&&document.body.contains(G.cv)){ size(); draw(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
-".djban{width:100%;border-radius:16px;display:block;margin:2px 0 10px}.djplay{width:100%;margin-top:10px;font-size:1.05rem!important;padding:13px!important}"+
+".djban{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block;margin:2px 0 10px}.djplay{width:100%;margin-top:10px;font-size:1.05rem!important;padding:13px!important}"+
 ".djtop{display:flex;align-items:center;gap:8px;margin:0 0 8px}.djgems{flex:1;display:flex;gap:8px;min-width:0}"+
 ".djgem{display:flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}.djgem img{width:26px;height:26px}.djgem b{font-size:1rem}"+
 ".djgem.ok{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.6)}.djgem.hit{animation:djHit .35s}@keyframes djHit{50%{transform:scale(1.25)}}"+
