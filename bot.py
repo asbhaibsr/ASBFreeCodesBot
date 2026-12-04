@@ -11457,6 +11457,66 @@ async def aa_chgoal(by: dict, b: dict) -> dict:
 APP_ADMIN_API.update(chgoal=aa_chgoal)
 
 
+# ======================================================================
+#  🎨 RANG MILAO (apna offline game) — jeet ke milestone par jo word dikhta hai, admin badal sakta hai.
+#  Game ka saara data phone me rehta hai; server sirf ye words deta hai (admin inhe task ka code bana sakta hai).
+# ======================================================================
+RM_SIZES = (5, 6, 7, 8, 9, 10)
+RM_MILES = (10, 25, 50, 100)
+RM_WORDS_DEFAULT = {
+    "5": ["SHABASH", "BADHIYA", "ZABARDAST", "KAMAAL"],
+    "6": ["EXCELLENT", "SUPERB", "AMAZING", "OUTSTANDING"],
+    "7": ["BRILLIANT", "FANTASTIC", "MARVELOUS", "SENSATIONAL"],
+    "8": ["GENIUS", "UNSTOPPABLE", "INCREDIBLE", "PHENOMENAL"],
+    "9": ["MASTERMIND", "SUPERSTAR", "CHAMPION", "LEGENDARY"],
+    "10": ["GRANDMASTER", "ROCKSTAR", "MAHARAJA", "BADSHAH"],
+}
+_RM_WORD = re.compile(r"^[A-Z0-9]{3,20}$")
+
+
+def rm_words_merge(w) -> dict:
+    out = {}
+    for n in RM_SIZES:
+        cur = (w or {}).get(str(n)) if isinstance(w, dict) else None
+        cur = cur if isinstance(cur, list) else []
+        out[str(n)] = [str(cur[i]).strip().upper() if i < len(cur) and _RM_WORD.match(str(cur[i]).strip().upper()) else d
+                       for i, d in enumerate(RM_WORDS_DEFAULT[str(n)])]
+    return out
+
+
+async def rm_words_load() -> None:
+    try:
+        doc = await config.find_one({"_id": "rm_words"}) or {}
+        site_ctx["rm_words"] = rm_words_merge(doc.get("w"))
+    except Exception:
+        logger.exception("rm_words_load")
+        site_ctx["rm_words"] = rm_words_merge(None)
+
+
+async def aa_rmwords(by: dict, b: dict) -> dict:
+    if str(b.get("do") or "") == "set":
+        raw = b.get("w") if isinstance(b.get("w"), dict) else {}
+        bad = []
+        for n in RM_SIZES:
+            for i, x in enumerate((raw.get(str(n)) or [])[:len(RM_MILES)]):
+                v = str(x or "").strip().upper()
+                if v and not _RM_WORD.match(v):
+                    bad.append(f"{n}x{n} {RM_MILES[i]} jeet: '{v}'")
+        if bad:
+            return _aa_err("Sirf A-Z aur 0-9, 3 se 20 akshar, bina space: " + ", ".join(bad[:3]))
+        allw = [w for v in rm_words_merge(raw).values() for w in v]
+        if len(set(allw)) != len(allw):
+            return _aa_err("Har word alag hona chahiye (ek hi word do jagah hai)")
+        w = rm_words_merge(raw)
+        await config.update_one({"_id": "rm_words"}, {"$set": {"w": w, "by": by.get("uid"), "at": now_utc()}}, upsert=True)
+        site_ctx["rm_words"] = w
+        return {"ok": True, "w": w, "miles": list(RM_MILES), "msg": "✅ Words save — net aate hi sabke phone me naye words"}
+    return {"ok": True, "w": site_ctx.get("rm_words") or rm_words_merge(None), "miles": list(RM_MILES), "msg": ""}
+
+
+APP_ADMIN_API.update(rmwords=aa_rmwords)
+
+
 # ---- v22: bot admin ke baaki kaam bhi app / Mini App admin panel me (dono jagah same)
 async def aa_autopost(by: dict, b: dict) -> dict:
     do = str(b.get("do") or "info")
@@ -11605,6 +11665,7 @@ async def main() -> None:
     spawn(referral_watch_loop())
     spawn(inactive_loop())
     spawn(chgoal_loop())
+    spawn(rm_words_load())
     spawn(autopost_loop())
     spawn(newuser_log_loop())
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))

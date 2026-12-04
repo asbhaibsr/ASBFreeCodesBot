@@ -1,6 +1,11 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v14";
-self.addEventListener("install", (e) => { self.skipWaiting(); });
+const CACHE = "asb-shell-v15";
+// 🎨 Rang Milao (offline game) ki tasveerein pehle se rakh lo — net band ho to bhi game sundar dikhe
+const PRE = ["/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1"];
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRE.map((u) => c.add(u).catch(() => {})))).catch(() => {}));
+});
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
