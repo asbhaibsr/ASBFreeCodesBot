@@ -3532,11 +3532,20 @@ function netCheck(manual){
   var was=NET.kind;
   if(!navigator.onLine){ netBar("net"); if(manual) toast(t("Abhi bhi internet band hai")); return Promise.resolve(false); }
   var ctl=("AbortController" in window)?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },15000):0;
-  return fetch("/health",{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){
-    clearTimeout(tm); if(!r.ok) throw 0;
+  return fetch("/health?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){
+    clearTimeout(tm); if(!r.ok) throw 0; return r.text(); }).then(function(tx){
+    if(String(tx).indexOf("OK")!==0) throw 0;     /* phone ka purana saved page nahi — asli server ka jawab */
     netBar(""); if(was){ toast("✅ "+t("Jud gaya!")); if(S.mainApp){ var h=$("#t-home .offbox"); if(h) h.remove(); S.lastLoad=0; load(); } }
     return true;
-  }).catch(function(){ clearTimeout(tm); netBar(navigator.onLine?"server":"net"); if(manual) toast(t("Abhi jud nahi paya — thodi der me khud try karega")); return false; });
+  }).catch(function(){ clearTimeout(tm); return netKind().then(function(k){ netBar(k); if(manual) toast(k==="net"?t("Abhi bhi internet nahi chal raha"):t("Abhi jud nahi paya — thodi der me khud try karega")); return false; }); });
+}
+/* 📶 data/WiFi "on" dikhta hai par internet nahi chalta (pack khatam, kamzor signal) — Google ka chhota page check karo.
+   Wo bhi na khule = internet nahi ("net") → Offline Games. Wo khule par hamara server nahi = "server" (thodi der me jud jayega). */
+function netKind(){
+  if(!navigator.onLine) return Promise.resolve("net");
+  var ctl=("AbortController" in window)?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },6000):0;
+  return fetch("https://www.gstatic.com/generate_204?t="+Date.now(),{mode:"no-cors",cache:"no-store",signal:ctl?ctl.signal:undefined})
+    .then(function(){ clearTimeout(tm); return "server"; },function(){ clearTimeout(tm); return "net"; });
 }
 function netPoll(){ clearTimeout(NET.tm); NET.tm=setTimeout(function(){ if(!NET.kind) return; netCheck().then(function(ok){ if(!ok) netPoll(); }); },NET.kind==="net"?4000:6000); }
 window.addEventListener("offline",function(){ netBar("net"); });
@@ -3561,7 +3570,7 @@ api=function(path,extra){
       });
     },function(e){
       clearTimeout(tm);
-      netBar(navigator.onLine?"server":"net");
+      netKind().then(function(k){ netBar(k); });
       throw e;
     });
   }
@@ -5413,7 +5422,7 @@ var _netBar72=netBar;
 netBar=function(kind){
   var was=NET.kind; _netBar72(kind);
   try{
-    if(kind==="net"&&NET.bar&&!NET.bar.querySelector(".nb-rm")){ var gb=el("button","nb-btn nb-rm","🎮 "+t("Game khelo")); gb.addEventListener("click",function(){ haptic(); ogHub(); }); NET.bar.insertBefore(gb,NET.bar.lastChild); }
+    if(kind&&NET.bar&&!NET.bar.querySelector(".nb-rm")){ var gb=el("button","nb-btn nb-rm","🎮 "+t("Game khelo")); gb.addEventListener("click",function(){ haptic(); ogHub(); }); NET.bar.insertBefore(gb,NET.bar.lastChild); }
     if(NET.bar) NET.bar.classList.toggle("nbw",kind==="net");   /* text upar poori line, buttons neeche */
     if(kind==="net"&&!OGN.off){ OGN.off=true; ogNetGone(); }       /* net gaya → seedha Offline Games */
     if(!kind&&OGN.off){ OGN.off=false; ogNetBack(); }                /* net (aur server) wapas → "Wapas jao" patti */
@@ -6178,7 +6187,8 @@ function wdInfo(starter){
 function boot(){
   loadLang();
   if(!inTG && "serviceWorker" in navigator){ try{ navigator.serviceWorker.register("/sw.js"); }catch(e){} }
-  if(!inTG && !SESSION){ bootDone(); showAuth(); return; }
+  if(!inTG){ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }   /* games/files phone me lambe samay tak rahein */
+  if(!inTG && !SESSION){ bootDone(); showAuth(); if(!navigator.onLine) setTimeout(function(){ netBar("net"); },400); return; }
   if(!inTG && SESSION && SESSION.role==="publisher"){ bootDone(); showPublisher(); return; }
   if(!inTG && SESSION && SESSION.admin && SESSION.mode==="admin"){ bootDone(); showAdmin("stats"); return; }
   if(inTG) tgModeNav();
