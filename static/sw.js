@@ -1,5 +1,5 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v22";
+const CACHE = "asb-shell-v23";
 // 🎮 Offline games ki tasveerein, files aur awaaz pehle se rakh lo — net band ho to bhi game chale aur sundar dikhe
 const PRE = ["/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1",
   "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1",
