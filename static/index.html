@@ -4705,7 +4705,7 @@ var GM={list:null,busy:false,cat:""};
 function gamesLoad(){
   if(GM.list) return Promise.resolve(GM.list);
   if(GM.busy) return GM.busy;
-  GM.busy=fetch("/api/games").then(function(r){ return r.json(); }).then(function(x){ GM.busy=false; GM.list=(x&&x.games)||[]; return GM.list; })
+  GM.busy=fetch("/api/games").then(function(r){ return r.json(); }).then(function(x){ GM.busy=false; GM.list=(x&&x.games)||[]; GM.walk=!!(x&&x.walk); return GM.list; })
     .catch(function(){ GM.busy=false; return []; });
   return GM.busy;
 }
@@ -4756,10 +4756,30 @@ function playGame(g){
     if(document.hidden||document.activeElement!==fr) return;      /* screen band / game ko chhua nahi = time nahi */
     played+=5; GT.acc+=5; tt.textContent=Math.floor(played/60)+":"+("0"+(played%60)).slice(-2); gamePing(false);
   },5000);
+  if(GM.walk&&g.id){ var wb=el("button","gwbtn","🎬 "+t("Kaise khelein")); wb.type="button"; wb.addEventListener("click",function(){ haptic(); gameWalk(p,g); }); bar.appendChild(wb); }
   var x=el("button",null,"✕ "+t("Band karo")); x.type="button"; x.addEventListener("click",function(){ haptic(); clearInterval(tk); gamePing(true); fr.src="about:blank"; p.remove(); }); bar.appendChild(x); p.appendChild(bar);
   var fr=document.createElement("iframe"); fr.src=g.u; fr.setAttribute("allow","autoplay; fullscreen; gamepad"); fr.setAttribute("allowfullscreen",""); fr.setAttribute("referrerpolicy","origin");
   p.appendChild(fr); document.body.appendChild(p);
 }
+/* 🎬 Kaise khelein — GameMonetize walkthrough video game ke upar (user khud dabaye tab hi). Iska koi point nahi; is dauran game time nahi ginta. */
+function gameWalk(p,g){
+  if(p.querySelector(".gwk")) return;
+  var o=el("div","gwk"), h=el("div","gwkh"); h.appendChild(el("b",null,"🎬 "+t("Kaise khelein")+" — "+g.t));
+  var c=el("button",null,"✕ "+t("Wapas game")); c.type="button"; h.appendChild(c); o.appendChild(h);
+  var vh=Math.max(200,Math.min(480,Math.round((window.innerWidth||360)*9/16)+40));
+  var f=document.createElement("iframe"); f.src="/walk?id="+encodeURIComponent(g.id)+"&h="+vh; f.setAttribute("allow","autoplay; fullscreen"); f.setAttribute("allowfullscreen",""); f.style.height=(vh+8)+"px"; o.appendChild(f);
+  o.appendChild(el("p","gwkn",t("Video GameMonetize ki taraf se hai — isme ad aa sakta hai. Video dekhne ke points nahi milte; game time sirf khelne par ginta hai.")));
+  c.addEventListener("click",function(){ haptic(); f.src="about:blank"; o.remove(); });
+  var gb=p.querySelector(".gpb"); if(gb) o.style.top=gb.offsetHeight+"px";
+  p.appendChild(o);
+}
+(function(){ var st=document.createElement("style"); st.textContent=
+".gpb>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gpb .gwbtn{flex:none;font-size:.78rem;font-weight:700;padding:6px 10px;border-radius:99px;border:1px solid rgba(255,200,61,.5);background:rgba(255,200,61,.14);color:#ffc83d;margin-left:auto;margin-right:6px;white-space:nowrap}"+
+".gwk{position:absolute;left:0;right:0;bottom:0;top:52px;z-index:5;background:#0b0f1f;display:flex;flex-direction:column;padding:10px;overflow:auto}"+
+".gwkh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.gwkh b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}"+
+".gwkh button{flex:none;font-weight:700;padding:7px 12px;border-radius:99px;border:none;background:linear-gradient(135deg,#ffc83d,#ff9a1f);color:#2a1600}"+
+".gmp .gwk iframe{flex:none!important;width:100%;border:0;border-radius:14px;background:#000}.gwkn{font-size:.72rem;opacity:.7;margin:8px 2px 0;line-height:1.4}";
+document.head.appendChild(st); })();
 /* 🎮 neeche kone me tairta (floating) Games button — scroll karo to bhi wahin rahe */
 function gamesFab(){
   if(!S.mainApp||document.querySelector(".gmfab")) return;

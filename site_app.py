@@ -2030,7 +2030,11 @@ def create_app(ctx: dict) -> web.Application:
 
     # ------------------------------------------------ 🎮 Games (GameMonetize feed) — sirf timepass, points nahi
     games_cache = {"t": 0.0, "v": [], "busy": False}
-    GAMES_FEED_URL = os.getenv("GAMES_FEED_URL", "https://gamemonetize.com/feed.php?format=0&num=100&page=1").strip()
+    # platform=1 = mobile wale games (GameMonetize ki nayi feed link); num=200 taaki list halki rahe
+    GAMES_FEED_URL = os.getenv("GAMES_FEED_URL", "https://gamemonetize.com/feed.php?format=0&platform=1&num=200&page=1").strip()
+    GAMES_MAX = max(20, min(300, int(os.getenv("GAMES_MAX", "200") or 200)))
+    WALK_ON = os.getenv("GAMES_WALKTHROUGH", "1") != "0"           # 🎬 "Kaise khelein" video (GameMonetize walkthrough)
+    WALK_ID = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
     def _game_row(it):
         if not isinstance(it, dict):
@@ -2043,7 +2047,8 @@ def create_app(ctx: dict) -> web.Application:
         if thumb and not thumb.startswith("https://"):
             thumb = ""
         cat = " ".join(str(it.get("category") or "").split())[:20]
-        return {"id": str(it.get("id") or "")[:20], "t": title, "u": url[:300], "i": thumb[:300], "c": cat}
+        gid = str(it.get("id") or "").strip()
+        return {"id": gid[:64] if WALK_ID.match(gid) else "", "t": title, "u": url[:300], "i": thumb[:300], "c": cat}
 
     async def games_refresh():
         if games_cache["busy"] or not GAMES_FEED_URL or GAMES_FEED_URL == "off":
@@ -2065,7 +2070,7 @@ def create_app(ctx: dict) -> web.Application:
                 if g and g["u"] not in seen:
                     seen.add(g["u"])
                     rows.append(g)
-                if len(rows) >= 120:
+                if len(rows) >= GAMES_MAX:
                     break
             if rows:
                 games_cache["v"] = rows
@@ -2085,8 +2090,26 @@ def create_app(ctx: dict) -> web.Application:
                 tk.add_done_callback(app["bg_tasks"].discard)
             else:
                 await games_refresh()
-        return web.json_response({"ok": True, "games": games_cache["v"]},
+        return web.json_response({"ok": True, "games": games_cache["v"], "walk": WALK_ON},
                                  headers={"Cache-Control": "public, max-age=600"})
+
+    async def walk_page(request):
+        """🎬 GameMonetize walkthrough video — apne domain par (kamai domain se judti hai). Sirf user ke dabane par khulta hai."""
+        gid = str(request.query.get("id") or "")
+        if not WALK_ON or not WALK_ID.match(gid):
+            return web.Response(status=404, text="video nahi mila", content_type="text/plain")
+        try:
+            h = max(180, min(900, int(request.query.get("h") or 360)))
+        except ValueError:
+            h = 360
+        opts = json.dumps({"gameid": gid, "width": "100%", "height": f"{h}px", "color": "#3f007e", "getads": "true"})
+        html = ("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>Kaise khelein</title><style>html,body{margin:0;background:#0b0f1f;color:#fff;font-family:sans-serif;overflow:hidden}"
+                "#gamemonetize-video{width:100%}</style></head><body><div id='gamemonetize-video'></div>"
+                "<script>window.VIDEO_OPTIONS=" + opts + ";(function(a,b,c){var d=a.getElementsByTagName(b)[0];"
+                "a.getElementById(c)||(a=a.createElement(b),a.id=c,a.src='https://api.gamemonetize.com/video.js',d.parentNode.insertBefore(a,d))})"
+                "(document,'script','gamemonetize-video-api');</script></body></html>")
+        return web.Response(text=html, content_type="text/html", charset="utf-8", headers={"Cache-Control": "no-store"})
 
     async def api_game_ping(request):
         def build(uid, b):
@@ -3077,6 +3100,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
+    app.router.add_get("/walk", walk_page)
     app.router.add_get("/api/postback/{net}", offer_postback)
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))
