@@ -5188,6 +5188,7 @@ document.head.appendChild(st); })();
 /* ================= v7.2: 🎨 Rang Milao — apna offline game (ek rang ke do bindu jodo, poora box bharo).
    Levels phone khud banata hai (unlimited, aage mushkil). Sab data phone me (localStorage). Net chalu ho to har ~3 min ad;
    hint sirf ad dekh kar. Milestone (10/25/50/100 jeet) par word — admin inhe task ka code bana sakta hai. ================= */
+function rmImg(src,cls,emo){ var i=new Image(); i.alt=""; if(cls) i.className=cls; i.onerror=function(){ if(emo){ var sp=el("span",(cls||"")+" rmemo",emo); if(i.parentNode) i.parentNode.replaceChild(sp,i); } else i.style.display="none"; }; i.src=src; return i; }
 var RM={sizes:[5,6,7,8,9,10], miles:[10,25,50,100],
   colors:["#ff3b3b","#2f7bff","#22c55e","#ffd60a","#ff8a00","#22e5ff","#ff3df0","#a855f7","#c2793d","#f1f1f1","#a3e635","#fb7185"],
   defWords:{"5":["SHABASH","BADHIYA","ZABARDAST","KAMAAL"],"6":["EXCELLENT","SUPERB","AMAZING","OUTSTANDING"],"7":["BRILLIANT","FANTASTIC","MARVELOUS","SENSATIONAL"],
@@ -5255,14 +5256,14 @@ function rmSame(a,b){ if(!a||a.length!==b.length) return false; var f=a[0]===b[0
 /* ---- khel ki screen */
 function openRangMilao(N){
   if(document.querySelector(".rmw")){ if(N) rmPlay(N); return; }
-  var w=el("div","rmw"); w.appendChild(el("div","rmbody")); document.body.appendChild(w);
+  var w=el("div","rmw"); w.appendChild(el("div","rmbody")); document.body.appendChild(w); document.body.classList.add("rm-open");   /* game khula = "Internet band" patti chhupao */
   RM.lastAd=Math.max(RM.lastAd||0,Date.now()-60000);   /* kholte hi ad nahi — kam se kam 2 min baad */
   if(N) rmPlay(N); else rmMenu();
 }
-function rmClose(){ var G=RM.G; if(G){ clearInterval(G.tk); RM.G=null; } var w=document.querySelector(".rmw"); if(w) w.remove(); }
+function rmClose(){ var G=RM.G; if(G){ clearInterval(G.tk); RM.G=null; } var w=document.querySelector(".rmw"); if(w) w.remove(); document.body.classList.remove("rm-open"); }
 function rmHead(title,back,right){
   var h=el("div","rmh"); var b=el("button","rmback","←"); b.type="button"; b.addEventListener("click",function(){ haptic(); back(); }); h.appendChild(b);
-  var im=new Image(); im.src="/brand/rm_icon.webp?v=1"; im.alt=""; im.className="rmhi"; h.appendChild(im); h.appendChild(el("b",null,title)); if(right) h.appendChild(right); return h;
+  h.appendChild(rmImg("/brand/rm_icon.webp?v=1","rmhi","🎨")); h.appendChild(el("b",null,title)); if(right) h.appendChild(right); return h;
 }
 function rmMenu(){
   var G=RM.G; if(G){ clearInterval(G.tk); RM.G=null; }
@@ -5270,7 +5271,7 @@ function rmMenu(){
   var wb=el("button","rmwbtn","🏅 "+t("Mere words")); wb.type="button"; wb.addEventListener("click",function(){ haptic(); rmWordsSheet(); });
   body.appendChild(rmHead(t("Rang Milao"),rmClose,wb));
   var sc=el("div","rmscroll"); body.appendChild(sc);
-  var nt=el("div","rmnote"+(rmOnline()?" on":"")); var ni=new Image(); ni.src="/brand/rm_offline.webp?v=1"; ni.alt=""; nt.appendChild(ni);
+  var nt=el("div","rmnote"+(rmOnline()?" on":"")); nt.appendChild(rmImg("/brand/rm_offline.webp?v=1","","📴"));
   var nw=el("div"); nw.appendChild(el("b",null,t("Ye game offline time-pass ke liye hai")));
   nw.appendChild(el("small",null,rmOnline()?t("⚠️ Abhi net chalu hai — is game me har ~3 minute me ad aayega. Net band karke khelo, tab koi ad nahi."):t("📴 Aap offline ho — maze se khelo, koi ad nahi 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
@@ -5307,11 +5308,11 @@ function rmPlay(N){
   var info=el("span","rminfo",N+"x"+N+" · 🏆 "+gs.wins);
   body.appendChild(rmHead(t("Rang Milao"),rmMenu,info));
   var bar=el("div","rmstat"); G.stat=bar; body.appendChild(bar);
-  if(lv.timed){ var tb=el("div","rmtimer"); var ti=new Image(); ti.src="/brand/rm_timer.webp?v=1"; ti.alt=""; tb.appendChild(ti); G.tl=el("b",null,""); tb.appendChild(G.tl); tb.appendChild(el("small",null,t("Timer level — jaldi karo!"))); body.appendChild(tb); }
+  if(lv.timed){ var tb=el("div","rmtimer"); tb.appendChild(rmImg("/brand/rm_timer.webp?v=1","","⏱")); G.tl=el("b",null,""); tb.appendChild(G.tl); tb.appendChild(el("small",null,t("Timer level — jaldi karo!"))); body.appendChild(tb); }
   var wrap=el("div","rmcw"), cv=document.createElement("canvas"); cv.className="rmcv"; wrap.appendChild(cv); body.appendChild(wrap);
   var bt=el("div","rmbtns");
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ rmReset(); }));
-  var hb=B("",'gold rmhint',function(btn){ rmHint(btn); }); hb.textContent=""; var hi=new Image(); hi.src="/brand/rm_hint.webp?v=1"; hi.alt=""; hb.appendChild(hi); hb.appendChild(el("span",null,t("Hint (ad)"))); bt.appendChild(hb);
+  var hb=B("",'gold rmhint',function(btn){ rmHint(btn); }); hb.textContent=""; hb.appendChild(rmImg("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Hint (ad)"))); bt.appendChild(hb);
   bt.appendChild(B("⏭ "+t("Agla"),"",function(){ rmSkip(); }));
   body.appendChild(bt);
   G.cv=cv; G.cx=cv.getContext("2d"); rmSize(); rmRecalc(); rmDraw(); rmBind(cv);
@@ -5428,7 +5429,7 @@ function rmDraw(){
 }
 /* ---- Home par sabse neeche card */
 function rmHomeCard(){
-  var c=card("rmhome"); var im=new Image(); im.src="/brand/rm_banner.webp?v=1"; im.alt=""; im.className="rmban"; c.appendChild(im);
+  var c=card("rmhome"); c.appendChild(rmImg("/brand/rm_banner.webp?v=1","rmban",""));
   var h=el("div","flex sp"); var l=el("div"); l.appendChild(el("h3",null,"🎨 "+t("Rang Milao")+" · "+t("Offline game"))); l.appendChild(el("small","mut",t("Net band ho to bhi khelo · unlimited levels · 5x5 se 10x10"))); h.appendChild(l); c.appendChild(h);
   var b=B("🎮 "+t("Khelo"),"gold",function(){ openRangMilao(); }); b.style.cssText+="width:100%;margin-top:10px"; c.appendChild(b);
   return c;
@@ -5440,7 +5441,8 @@ var _netBar72=netBar;
 netBar=function(kind){
   var was=NET.kind; _netBar72(kind);
   try{
-    if(kind==="net"&&NET.bar&&!NET.bar.querySelector(".nb-rm")){ var gb=el("button","nb-btn nb-rm","🎨 "+t("Game")); gb.addEventListener("click",function(){ haptic(); openRangMilao(); }); NET.bar.insertBefore(gb,NET.bar.lastChild); }
+    if(kind==="net"&&NET.bar&&!NET.bar.querySelector(".nb-rm")){ var gb=el("button","nb-btn nb-rm","🎨 "+t("Game khelo")); gb.addEventListener("click",function(){ haptic(); openRangMilao(); }); NET.bar.insertBefore(gb,NET.bar.lastChild); }
+    if(NET.bar) NET.bar.classList.toggle("nbw",kind==="net");   /* text upar poori line, buttons neeche */
     if(kind==="net"&&was!=="net"&&!document.querySelector(".rmw,.gmp")&&!S.rmAsked){ S.rmAsked=1; setTimeout(function(){ if(NET.kind!=="net"||document.querySelector(".rmw")) return; rmOfflineSheet(); },700); }
     if(!kind&&was==="net"){ S.rmAsked=0; }
     var ob=$("#t-home .offbox"); if(ob&&!ob.querySelector(".rmoff")){ var bb=B("🎨 "+t("Tab tak Rang Milao khelo"),"gold rmoff",function(){ openRangMilao(); }); bb.style.marginTop="14px"; ob.appendChild(bb); }
@@ -5448,7 +5450,7 @@ netBar=function(kind){
 };
 function rmOfflineSheet(){
   sheet(function(sh,close){
-    var im=new Image(); im.src="/brand/rm_offline.webp?v=1"; im.alt=""; im.style.cssText="width:84px;height:84px;display:block;margin:0 auto 6px"; sh.appendChild(im);
+    var im=rmImg("/brand/rm_offline.webp?v=1","rmoffimg","📴"); sh.appendChild(im);
     sh.appendChild(el("h3",null,t("📶 Net band hai")));
     sh.appendChild(el("p","mut",t("Mobile data ya WiFi chalu karo. Tab tak hamara apna game khelo — bina net ke chalta hai!")));
     var b=B("🎨 "+t("Rang Milao khelo"),"gold",function(){ close(); openRangMilao(); }); b.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(b);
@@ -5478,6 +5480,8 @@ admSettings=function(){
 };
 if(window.__asbTest&&window.__asb){ window.__asb.RM=RM; window.__asb.rmPlay=rmPlay; window.__asb.rmMenu=rmMenu; window.__asb.rmClose=rmClose; window.__asb.rmTimed=rmTimed; window.__asb.rmGen=rmGen; }
 (function(){ var st=document.createElement("style"); st.textContent=
+".rm-open .netbar{display:none!important}.rmemo{display:inline-grid;place-items:center;font-size:1.5rem;line-height:1;flex:none}.rmoffimg{width:84px;height:84px;display:block;margin:0 auto 6px;text-align:center;font-size:3rem}"+
+".netbar.nbw{flex-wrap:wrap}.netbar.nbw>div{flex:1 1 calc(100% - 56px)!important}.netbar.nbw>.nb-btn{flex:1 1 0;min-width:0;white-space:nowrap}"+
 ".rmw{position:fixed;left:0;right:0;top:0;height:var(--asb-vh,100%);z-index:74;background:radial-gradient(circle at 50% 0,#2a1a6e,#0b0f1f 60%);color:#fff;display:flex;flex-direction:column}"+
 ".rmbody{flex:1;min-height:0;display:flex;flex-direction:column;padding:calc(var(--top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}"+
 ".rmh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rmh>b{flex:1;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rmhi{width:34px;height:34px}"+
