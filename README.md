@@ -353,3 +353,12 @@ Winner DM, non-winner DM, Drop teaser aur Drop LIVE post ab chhote aur seedhe ha
   - Admin → 🎬 Videos: Approve / Reject / views milestone pay. Telegram par bhi Approve/Reject button aata hai.
 - **Giveaway Rules card** (Entry free, limited winners, "not affiliated" disclaimer).
 - **Publisher:** naye types — Video promo, Video editor chahiye + "Yahan kya kar sakte ho" card.
+
+### v8.6
+- Teer Nikalo: full screen, board frame hata, kone ke teer tap hote hain, neeche − / + zoom patti, ungli wala hint, har 10th level Boss (thoda bada/hard), glossy teer.
+- Sab 4 offline games: naya background, logo, bada ▶ Khelo button, jeet par trophy + stars, pehli baar haath wala hint.
+- Login: 4 nayi slides + app ke baare mein lines.
+- Online game "Kaise khelein" video na mile to saaf message.
+- App saved data se turant khulta hai (24h), Telegram login jaldi check hota hai.
+- Naya update aane par upar "Refresh karo" patti.
+- PWABuilder: manifest mein description, categories, screenshots, shortcuts, share target, launch handler; SW mein periodic/background sync.

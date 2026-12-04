@@ -71,7 +71,7 @@ function menu(){
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Bhool Bhulaiya"),function(){ A.hub(); },wb,["bb_icon","🏃"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
-  sc.appendChild(A.img("/brand/bb_banner.webp?v=1","djban",""));
+  sc.appendChild(A.img("/brand/bb_logo.webp?v=1","gmlogo",""));
   var nt=el("div","rmnote"+(A.online()?" on":"")); nt.appendChild(A.img("/brand/gm_offline.webp?v=1","","📴")); var nw=el("div");
   nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai. Net chalu ho to level ke baad kabhi-kabhi chhota ad aata hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
@@ -79,7 +79,7 @@ function menu(){
   var hw=el("div","bbhow");
   [["bb_man","🏃",t("Aap")],["bb_ghost","👻",t("Bhoot — bacho!")],["bb_key","🔑",t("Chaabi")],["bb_door","🚪",t("Darwaza")],["bb_chest","🧰",t("Khazana")]].forEach(function(x){ var d=el("div"); d.appendChild(A.img("/brand/"+x[0]+".webp?v=1","",x[1])); d.appendChild(el("small",null,x[2])); hw.appendChild(d); });
   sc.appendChild(hw);
-  sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay",function(){ play(); }));
+  sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play(); }));
   sc.appendChild(el("p","rmfoot","🏆 "+st.wins+" "+t("level jeete")+" · "+t("Level paar karke hi agla khulta hai.")));
   sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — app uninstall karne ya data clear karne par level aur words mit jayenge.")));
   sc.appendChild(el("p","rmfoot",t("Is game ke seedhe points nahi milte. 10, 25, 50, 100 level jeetne par aapka apna word-code milta hai — kabhi Tasks me kaam aata hai.")));
@@ -99,6 +99,7 @@ function play(){
   if(M.timed){ var tb=el("span","tntime"); tb.appendChild(A.img("/brand/rm_timer.webp?v=1","","⏱")); G.tl=el("b",null,""); tb.appendChild(G.tl); if(M.tight) tb.appendChild(el("small",null,t("tez!"))); top.appendChild(tb); }
   b.appendChild(top); A.hearts(G);
   var wrap=el("div","rmcw bbcw"), cv=document.createElement("canvas"); cv.className="bbcv"; wrap.appendChild(cv); b.appendChild(wrap);
+  if(A.hand) A.hand(wrap,t("Stickman se ungli khincho — rasta banao, wo chalega"),"bb",true);
   var bt=el("div","rmbtns "+(M.timed?"b4":"b3"));
   var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta (ad)"))); bt.appendChild(hb);
   if(M.ghosts.length) bt.appendChild(B("🐢 "+t("Bhoot dheere (ad)"),"vio",function(){ if(G.done) return; A.reward(G,t("20 sec bhoot dheere"),function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }));

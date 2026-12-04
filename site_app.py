@@ -1926,7 +1926,30 @@ def create_app(ctx: dict) -> web.Application:
     static_dir = BASE_DIR / "static"
     MANIFEST = json.dumps({
         "id": "/", "name": "ASB Rewards", "short_name": "ASB Rewards", "start_url": "/?src=app", "scope": "/",
-        "display": "standalone", "orientation": "portrait", "lang": "hi",
+        "display": "standalone", "display_override": ["standalone", "minimal-ui"], "orientation": "portrait", "lang": "hi", "dir": "ltr",
+        "description": "ASB Rewards — 200+ online games, 4 apne offline games (bina net ke), Daily Bonus, Bonus Wheel, tasks, "
+                       "free code drops aur giveaway. Points ko UPI, bank ya Google Play code me redeem karo. Bilkul free.",
+        "categories": ["games", "entertainment", "lifestyle"],
+        "prefer_related_applications": False,
+        "related_applications": [{"platform": "play", "id": "com.asbhaibsr.freecodes",
+                                  "url": "https://play.google.com/store/apps/details?id=com.asbhaibsr.freecodes"}],
+        "launch_handler": {"client_mode": ["navigate-existing", "auto"]},
+        "handle_links": "preferred",
+        "edge_side_panel": {"preferred_width": 420},
+        "share_target": {"action": "/", "method": "GET", "params": {"title": "title", "text": "text", "url": "url"}},
+        "protocol_handlers": [{"protocol": "web+asbrewards", "url": "/?p=%s"}],
+        "shortcuts": [
+            {"name": "Daily Bonus", "short_name": "Bonus", "url": "/?go=daily", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Games", "short_name": "Games", "url": "/?go=games", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Tasks", "short_name": "Tasks", "url": "/?go=tasks", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "Redeem", "short_name": "Redeem", "url": "/?go=me", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+        ],
+        "screenshots": [
+            {"src": "/brand/shot_1.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "Home — Daily Bonus, tasks, giveaway"},
+            {"src": "/brand/shot_2.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "200+ online games + offline games"},
+            {"src": "/brand/shot_3.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "Teer Nikalo — offline puzzle"},
+            {"src": "/brand/lg_1.webp", "sizes": "960x540", "type": "image/webp", "form_factor": "wide", "label": "ASB Rewards games"},
+        ],
         "background_color": "#0b0f1f", "theme_color": "#0b0f1f",
         "icons": [
             {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -2136,7 +2159,11 @@ def create_app(ctx: dict) -> web.Application:
         opts = json.dumps({"gameid": gid, "width": "100%", "height": f"{h}px", "color": "#3f007e", "getads": "true"})
         html = ("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                 "<title>Kaise khelein</title><style>html,body{margin:0;background:#0b0f1f;color:#fff;font-family:sans-serif;overflow:hidden}"
-                "#gamemonetize-video{width:100%}</style></head><body><div id='gamemonetize-video'></div>"
+                "#gamemonetize-video{width:100%;min-height:" + str(h) + "px}#nf{display:none;padding:40px 18px;text-align:center;line-height:1.5}"
+                "#nf b{display:block;font-size:17px;margin-bottom:6px}#nf small{opacity:.75}</style></head><body><div id='gamemonetize-video'></div>"
+                "<div id='nf'><b>🎬 Is game ka video abhi nahi mila</b><small>Game khel kar khud seekho — ya thodi der baad dobara dekho.</small></div>"
+                "<script>setTimeout(function(){var v=document.getElementById('gamemonetize-video');"
+                "if(!v.querySelector('iframe,video,object')){v.style.display='none';document.getElementById('nf').style.display='block';}},9000);</script>"
                 "<script>window.VIDEO_OPTIONS=" + opts + ";(function(a,b,c){var d=a.getElementsByTagName(b)[0];"
                 "a.getElementById(c)||(a=a.createElement(b),a.id=c,a.src='https://api.gamemonetize.com/video.js',d.parentNode.insertBefore(a,d))})"
                 "(document,'script','gamemonetize-video-api');</script></body></html>")

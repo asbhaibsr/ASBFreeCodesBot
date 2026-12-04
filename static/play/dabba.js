@@ -70,12 +70,12 @@ function menu(){
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Dabba Jodo"),function(){ A.hub(); },wb,["dj_icon","🧱"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
-  sc.appendChild(A.img("/brand/dj_banner.webp?v=1","djban",""));
+  sc.appendChild(A.img("/brand/dj_logo.webp?v=1","gmlogo",""));
   var nt=el("div","rmnote"+(A.online()?" on":"")); nt.appendChild(A.img("/brand/gm_offline.webp?v=1","","📴")); var nw=el("div");
   nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai. Net chalu ho to level ke baad kabhi-kabhi chhota ad aata hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
   sc.appendChild(el("p","rmhow",t("Neeche ke dabbe ungli se uthao aur board par rakho. Koi bhi poori line (aadi ya khadi) bhar do — line toot jayegi. Jagah khatam = game khatam! Mission me gems wali line todo aur saare gems jama karo.")));
-  var mb=B("🎯 "+t("Mission")+" "+st.lv+" "+t("khelo"),"gold djplay",function(){ play("m"); }); sc.appendChild(mb);
+  var mb=B("🎯 "+t("Mission")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play("m"); }); sc.appendChild(mb);
   var cb=B("♾️ "+t("Classic")+" · "+t("Best")+" "+st.best,"vio djplay",function(){ play("c"); }); sc.appendChild(cb);
   sc.appendChild(el("p","rmfoot","🏆 "+st.wins+" "+t("mission jeete")+" · "+t("Mission paar karke hi agla khulta hai.")));
   sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — app uninstall karne ya data clear karne par level aur words mit jayenge.")));
@@ -95,6 +95,7 @@ function play(mode,keep){
   b.appendChild(A.head(t("Dabba Jodo"),function(){ menu(); },info,["dj_icon","🧱"]));
   var top=el("div","djtop"); G.top=top; b.appendChild(top); paintTop();
   var wrap=el("div","rmcw djcw"), cv=document.createElement("canvas"); cv.className="djcv"; wrap.appendChild(cv); b.appendChild(wrap);
+  if(A.hand) A.hand(wrap,t("Neeche se dabba ungli se uthao aur board par rakho"),"dj",true);
   var bt=el("div","rmbtns b3");
   bt.appendChild(B("💣 "+t("Boom (ad)"),"vio",function(){ if(G.done) return; A.reward(G,t("💣 Boom milega"),function(){ G.boom=true; A.toast("💣 "+t("Board par kahin bhi tap karo — 3x3 saaf!")); draw(); }); }));
   bt.appendChild(B("🔄 "+t("Naye dabbe (ad)"),"gold",function(){ if(G.done) return; A.reward(G,t("naye dabbe milenge"),function(){ easyTray(); A.toast("🔄 "+t("Naye dabbe aa gaye")); draw(); }); }));
