@@ -641,7 +641,8 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         "count": _int((u.get("wkc") or {}).get(wk), 0)})
     shared["board"]["gamers"] = _rows("gamers", gm_rows, lambda u: {      # 🎮 is hafte ke Top Gamers (sirf naam, koi inaam nahi)
         "uid": u["_id"], "name": disp_name(u.get("name"), 22), "uname": u.get("username"),
-        "count": max(1, _int((u.get("gwk") or {}).get(wk), 0) // 60), "gs": _int(u.get("game_s"), 0)})
+        "count": max(1, _int((u.get("gwk") or {}).get(wk), 0) // 60),
+        "gs": _int((u.get("gmo") or {}).get("s"), 0) if (u.get("gmo") or {}).get("m") == datetime.now(IST).strftime("%Y-%m") else 0})
     shared["board"]["refs"] = _rows("month refs", ref_rows, lambda u: {     # sirf IS MAHINE ke pakke refer
         "uid": u["_id"], "name": disp_name(u.get("name")), "uname": u.get("username"), "count": _int(u.get("count"), 0)})
     today, grace = ist_today_str(), int(ctx["public"].get("streak_grace", 0) or 0)
@@ -1048,7 +1049,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
         "game_s": _int(u.get("game_s"), 0),
         "gw_s": _int((u.get("gwk") or {}).get(wk), 0),
-        "gcl": _int(u.get("gcl"), 0),
+        "gcl": _int(u.get("gcl"), 0) if u.get("gclm") == datetime.now(IST).strftime("%Y-%m") else 0,   # is mahine ke claim
+        "gm_s": _int((u.get("gmo") or {}).get("s"), 0) if (u.get("gmo") or {}).get("m") == datetime.now(IST).strftime("%Y-%m") else 0,
         "gday_s": _int((u.get("gday") or {}).get("s"), 0) if (u.get("gday") or {}).get("d") == datetime.now(IST).strftime("%Y-%m-%d") else 0,
         "withdrawals": wds,
         "rank_streak": None,
@@ -2520,9 +2522,11 @@ def create_app(ctx: dict) -> web.Application:
             "{{BIG}}": f"{int(pub.get('big_spin_p') or 4000):,} points",
             "{{WB}}": f"{int(pub.get('welcome_bonus_p') or 500):,} points",
             "{{WIN}}": str(int(pub.get('welcome_bonus_in') or 3)),
-            "{{GAMER}}": htmllib.escape(", ".join(f"{x[1]} — {int(x[0]) / 3600:g} hours total → {int(x[2]):,} points"
+            "{{GAMER}}": htmllib.escape(", ".join(f"{x[1]} — {int(x[0]) / 3600:g} hours in the month → {int(x[2]):,} points"
                                                    for x in (pub.get("gamer_tiers") or []))) or "—",
             "{{GCAP}}": f"{int(pub.get('gamer_day_cap_s') or 7200) / 3600:g} hours",
+            "{{CGPTS}}": f"{int((ctx.get('chgoal') or {}).get('pts') or 0):,} points",
+            "{{CGSTEP}}": f"{int((ctx.get('chgoal') or {}).get('step') or 1000):,}",
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",
@@ -2977,7 +2981,9 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("profile nahi mili", 404)
         u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1, "lv_base": 1,
                                                                  "lv_cyc": 1, "streak": 1, "last_claim": 1, "freezes": 1,
-                                                                 "verified": 1, "app_user": 1, "banned": 1}) or {}
+                                                                 "verified": 1, "app_user": 1, "banned": 1, "balance_p": 1,
+                                                                 "best_streak": 1, "lv_best": 1, "lv_done": 1, "entry_n": 1,
+                                                                 "task_n": 1, "spin_n": 1, "withdrawn_p": 1, "gmo": 1}) or {}
         if not u or u.get("banned"):
             return jerr("profile nahi mili", 404)
         lv, idx = ctx.get("levels") or [], 0
@@ -2991,7 +2997,16 @@ def create_app(ctx: dict) -> web.Application:
                                                        int(ctx["public"].get("streak_grace") or 0)),
                                   "verified": bool(u.get("verified")),
                                   "joined": ja.strftime("%b %Y") if hasattr(ja, "strftime") else "", "me": target == uid,
-                                  "av": avatar_url(target)},
+                                  "av": avatar_url(target),
+                                  # 👀 sabko dikhe: balance, best streak, level badge, Gamer badge (is mahine), achievements ki ginti
+                                  "balance_p": _int(u.get("balance_p"), 0), "earned_p": _int(u.get("earned_p"), 0),
+                                  "best_streak": _int(u.get("best_streak"), 0),
+                                  "lv_best": max([_int(u.get("lv_best"), 0)] + [_int(x, 0) for x in (u.get("lv_done") or [])
+                                                                               if isinstance(u.get("lv_done"), (list, tuple))]),
+                                  "gm_s": _int((u.get("gmo") or {}).get("s"), 0) if (u.get("gmo") or {}).get("m") == datetime.now(IST).strftime("%Y-%m") else 0,
+                                  "ach": {"entry_n": _int(u.get("entry_n"), 0), "task_n": _int(u.get("task_n"), 0),
+                                          "spin_n": _int(u.get("spin_n"), 0), "best_streak": _int(u.get("best_streak"), 0),
+                                          "refs": _int(u.get("ref_count"), 0), "withdrawn_p": _int(u.get("withdrawn_p"), 0)}},
                                  headers={"Cache-Control": "no-store"})
 
     async def on_prepare(_request, response):

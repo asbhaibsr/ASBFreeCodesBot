@@ -196,11 +196,25 @@ def _gamer_tiers(raw: str) -> list:
     return out if len(out) == 3 else [[10800, "Gamer", 1000], [36000, "Pro Gamer", 2000], [90000, "Game Master", 3000]]
 
 
-# 🎮 Gamer badge: kul game time se badge; har badge par EK BAAR points (ASB Rewards ki taraf se — games company se lena-dena nahi).
-# Lamba rakha hai: 3 ghante / 10 ghante / 25 ghante, aur roz max 2 ghante hi ginte hain (Game Master me kam se kam ~13 din).
+# 🎮 Gamer badge: is mahine ke game time se badge; har badge par mahine me EK BAAR points (ASB Rewards ki taraf se — loyalty).
+# Lamba rakha hai: 3 ghante / 10 ghante / 25 ghante, roz max 2 ghante ginte hain; har mahine (IST) naye sire se.
 GAMER_TIERS = _gamer_tiers(os.getenv("GAMER_TIERS", "180:Gamer:1000,600:Pro Gamer:2000,1500:Game Master:3000"))
 GAMER_DAY_CAP_S = max(600, int(float(os.getenv("GAMER_DAY_CAP_MIN", "120")) * 60))   # roz kitna game time ginega
 GAMER_TOP_MIN_S = 60                                   # Top Gamers list me aane ke liye is hafte kam se kam 1 min
+
+
+def gamer_month() -> str:
+    """Badge ka mahina (IST) — har mahine badge time + claim naye shuru."""
+    return today_ist()[:7]
+
+
+def gamer_month_s(u: dict, month: str) -> int:
+    gm = (u or {}).get("gmo") or {}
+    return int(gm.get("s") or 0) if gm.get("m") == month else 0
+
+
+def gamer_claimed(u: dict, month: str) -> int:
+    return int((u or {}).get("gcl") or 0) if (u or {}).get("gclm") == month else 0
 
 
 def gamer_tier(sec: int) -> int:
@@ -1710,6 +1724,7 @@ LEDGER_LABEL = {
     "spin": "Bonus Wheel",
     "ad": "Sponsor Ad",
     "gamer": "Gamer badge",
+    "chgoal": "Channel goal bonus",
 }
 _TXN = {"ok": True}
 
@@ -8975,7 +8990,8 @@ _game_ping_at: dict = {}
 
 
 async def game_ping_core(uid: int, sec: int) -> dict:
-    """🎮 Game khelne ka time — refer ki shart + Gamer badge + Top Gamers. Har ~1 min me ek ping, max 60 sec, roz max GAMER_DAY_CAP_S."""
+    """🎮 Game khelne ka time — refer ki shart + Gamer badge (is mahine) + Top Gamers (is hafte).
+    Har ~1 min me ek ping, max 60 sec; badge ke liye roz max GAMER_DAY_CAP_S. Khelne par koi rok nahi."""
     now = time.monotonic()
     last = _game_ping_at.get(uid, -1e9)
     if now - last < 45:
@@ -8986,58 +9002,61 @@ async def game_ping_core(uid: int, sec: int) -> dict:
     sec = max(0, min(60, int(sec or 0)))
     if sec < 10:
         return {"status": "short"}
-    u = await users.find_one({"_id": uid}, {"game_s": 1, "gwk": 1, "gday": 1, "gcl": 1, "ref_by": 1, "ref_credited": 1})
+    u = await users.find_one({"_id": uid}, {"game_s": 1, "gwk": 1, "gday": 1, "gmo": 1, "gcl": 1, "gclm": 1, "ref_by": 1, "ref_credited": 1})
     if not u:
         return {"status": "unregistered"}
     wk, day = week_key(), today_ist()
+    month = day[:7]
     gd = u.get("gday") or {}
     day_s = int(gd.get("s") or 0) if gd.get("d") == day else 0
-    prev = int(u.get("game_s") or 0)
+    prev = int(u.get("game_s") or 0)                     # kul (refer ki 5 min shart ke liye)
+    mprev = gamer_month_s(u, month)                       # is mahine (badge ke liye)
     add = max(0, min(sec, GAMER_DAY_CAP_S - day_s))
     week_s = int((u.get("gwk") or {}).get(wk) or 0)
-    base = {"need_s": REF_GAME_SEC, "day_s": day_s + add, "day_cap_s": GAMER_DAY_CAP_S, "gcl": int(u.get("gcl") or 0)}
-    if add <= 0:                                         # aaj ka time pura — game chalega, par badge time nahi badhega
-        return {"status": "daycap", "game_s": prev, "week_s": week_s, "tier": gamer_tier(prev), "tier_up": False, **base}
+    base = {"need_s": REF_GAME_SEC, "day_s": day_s + add, "day_cap_s": GAMER_DAY_CAP_S, "gcl": gamer_claimed(u, month), "month": month}
+    if add <= 0:                                         # aaj ka badge time pura — game chalta rahega
+        return {"status": "daycap", "game_s": prev, "gm_s": mprev, "week_s": week_s, "tier": gamer_tier(mprev), "tier_up": False, **base}
     await ensure_game_index(wk)
-    upd: dict = {"$inc": {"game_s": add, f"gwk.{wk}": add}, "$set": {"gday": {"d": day, "s": day_s + add}}}
+    upd: dict = {"$inc": {"game_s": add, f"gwk.{wk}": add},
+                 "$set": {"gday": {"d": day, "s": day_s + add}, "gmo": {"m": month, "s": mprev + add}}}
     old_wk = [k for k in (u.get("gwk") or {}) if k != wk]
     if old_wk:                                           # purane hafte saaf (doc chhota rahe)
         upd["$unset"] = {f"gwk.{k}": "" for k in old_wk}
     await users.update_one({"_id": uid}, upd)
-    total = prev + add
+    total, mtotal = prev + add, mprev + add
     if REF_GAME_SEC and u.get("ref_by") and not u.get("ref_credited") and total >= REF_GAME_SEC > prev:
         spawn(maybe_credit_referral(uid))        # 5 min poore — refer pakka ho sakta hai
-    t0, t1 = gamer_tier(prev), gamer_tier(total)
+    t0, t1 = gamer_tier(mprev), gamer_tier(mtotal)
     if t1 > t0:
         site_invalidate(uid)
-    return {"status": "ok", "game_s": total, "week_s": week_s + add, "tier": t1, "tier_up": t1 > t0,
+    return {"status": "ok", "game_s": total, "gm_s": mtotal, "week_s": week_s + add, "tier": t1, "tier_up": t1 > t0,
             "tier_name": GAMER_TIERS[t1 - 1][1] if t1 else "", "tier_pts": GAMER_TIERS[t1 - 1][2] if t1 else 0, **base}
 
 
 async def gamer_claim_core(uid: int) -> dict:
-    """🎁 Agla Gamer badge claim — badge pura hone par hi, har badge EK BAAR (1st 1000, 2nd 2000, 3rd 3000 pts)."""
-    u = await users.find_one({"_id": uid}, {"game_s": 1, "gcl": 1, "banned": 1, "verified": 1})
+    """🎁 Agla Gamer badge claim — is mahine badge pura hone par hi, har badge mahine me EK BAAR (1000/2000/3000 pts)."""
+    u = await users.find_one({"_id": uid}, {"gmo": 1, "gcl": 1, "gclm": 1, "banned": 1, "verified": 1})
     if not u:
         return {"status": "unregistered"}
     if u.get("banned"):
         return {"status": "banned"}
     if not u.get("verified"):
         return {"status": "unverified"}
-    done, gs = int(u.get("gcl") or 0), int(u.get("game_s") or 0)
+    month = gamer_month()
+    done, gs = gamer_claimed(u, month), gamer_month_s(u, month)
     if done >= len(GAMER_TIERS):
         return {"status": "all_done", "gcl": done}
     need, name, pts = GAMER_TIERS[done]
     if gs < need:
         return {"status": "need_game", "tier": done + 1, "tier_name": name, "need_s": need, "have_s": gs, "gcl": done}
     try:
-        res = await wallet_apply(uid, pts, "gamer", ref=f"gamer:{uid}:{done + 1}", note=f"🎮 {name} badge",
-                                 earned_delta=pts, extra_set={"gcl": done + 1})
+        res = await wallet_apply(uid, pts, "gamer", ref=f"gamer:{uid}:{month}:{done + 1}", note=f"🎮 {name} badge",
+                                 earned_delta=pts, extra_set={"gcl": done + 1, "gclm": month})
     except Exception:
         logger.exception("gamer claim")
         return {"status": "error"}
     if not res.get("ok"):
-        if res.get("reason") == "dup":
-            await users.update_one({"_id": uid}, {"$max": {"gcl": done + 1}})
+        if res.get("reason") == "dup":                   # double tap — pehla wala hi gina
             return {"status": "already", "gcl": done + 1}
         return {"status": "error"}
     site_invalidate(uid)
@@ -11307,7 +11326,8 @@ async def squad_after_daily(uid: int) -> None:
 #  📢 CHANNEL GOAL  (har +1000 channel members par admin sabko bonus deta hai)
 # ======================================================================
 CHGOAL = {"n": 0, "base": 0, "step": int(os.getenv("CHGOAL_STEP", "1000")), "spins": int(os.getenv("CHGOAL_SPINS", "5")),
-          "goal": 0, "link": "", "given": 0}
+          "pts": int(os.getenv("CHGOAL_PTS", "500")), "pts_days": int(os.getenv("CHGOAL_PTS_DAYS", "7")),
+          "goal": 0, "link": "", "given": 0}       # pts = goal pura hone par pichhle 7 din me app kholne walon ko
 
 
 async def chgoal_refresh() -> None:
@@ -11324,6 +11344,7 @@ async def chgoal_refresh() -> None:
     goal = base + step
     changed = CHGOAL.get("n") != n or CHGOAL.get("goal") != goal
     CHGOAL.update(n=n, base=base, step=step, spins=int(doc.get("spins") or CHGOAL["spins"]), goal=goal,
+                  pts=int(doc["pts"]) if doc.get("pts") is not None else CHGOAL["pts"],
                   link=TASK_CHANNEL_LINK, given=len(doc.get("given") or []))
     await config.update_one({"_id": "chgoal"}, {"$set": {"n": n, "n_at": now_utc()}})
     if changed:
@@ -11331,7 +11352,7 @@ async def chgoal_refresh() -> None:
     if n >= goal and doc.get("notified") != goal:
         await config.update_one({"_id": "chgoal"}, {"$set": {"notified": goal}})
         await notify_admin(f"🎯 <b>Channel {goal:,} members paar!</b> (abhi {n:,})\n\nAb sabko bonus do 👇",
-                           kb([btn(f"🎁 Bonus do (+{CHGOAL['spins']} spin sabko)", "adm:goalbonus")]))
+                           kb([btn(f"🎁 Bonus do (+{CHGOAL['spins']} spin, +{CHGOAL['pts']} pts)", "adm:goalbonus")]))
 
 
 async def chgoal_loop() -> None:
@@ -11355,22 +11376,54 @@ async def chgoal_give(by_uid: int, force: bool = False) -> dict:
     now = now_utc()
     r = await config.find_one_and_update(
         {"_id": "chgoal", "base": base},
-        {"$set": {"base": goal, "given_at": now}, "$push": {"given": {"goal": goal, "at": now, "spins": spins, "by": by_uid}}})
+        {"$set": {"base": goal, "given_at": now}, "$push": {"given": {"goal": goal, "at": now, "spins": spins, "by": by_uid,
+                                                                      "pts": (int(doc["pts"]) if doc.get("pts") is not None else CHGOAL["pts"]) if n >= goal else 0}}})
     if not r:
         return {"ok": False, "error": "Ye bonus pehle hi diya ja chuka"}
     res = await users.update_many({"banned": {"$ne": True}, "junk": {"$ne": True}, "last_seen": {"$gte": now - timedelta(days=30)}},
                                   {"$inc": {"spins": spins}})
+    pts = int(doc["pts"]) if doc.get("pts") is not None else CHGOAL["pts"]
+    pdays = max(1, int(CHGOAL.get("pts_days") or 7))
+    pq = {"banned": {"$ne": True}, "junk": {"$ne": True}, "last_seen": {"$gte": now - timedelta(days=pdays)}}
+    pts_n = 0
+    if pts > 0 and n >= goal:                            # points sirf jab sach me goal pura ho (force par nahi)
+        pts_n = await users.count_documents(pq)
+        spawn(chgoal_points(goal, pts, pq))
+    else:
+        pts = 0
     CHGOAL.update(base=goal, goal=goal + step, given=CHGOAL.get("given", 0) + 1)
     live_state["v"] += 1
     nxt = goal + step
+    gift = f"+{spins} free spin" + (f" aur +{pts:,} points (pichhle {pdays} din me app kholne walon ko)" if pts else "")
     spawn(notice_publish(f"🎉 Channel {goal:,} paar!",
-                         f"Shukriya! Sabko +{spins} free spin mil gayi 🎡\nAgla goal: {nxt:,} members — channel share karo, phir bonus milega.",
+                         f"Shukriya! Bonus: {gift} 🎁\nAgla goal: {nxt:,} members — channel share karo, phir bonus milega.",
                          push=True))
     spawn(deliver(TASK_CHANNEL_ID, lambda cid: bot.send_message(
-        cid, f"🎉 <b>{goal:,} members ho gaye!</b>\n\nShukriya sabko 💛 Bonus: <b>+{spins} free spin</b> sabke account me 🎡\n"
+        cid, f"🎉 <b>{goal:,} members ho gaye!</b>\n\nShukriya sabko 💛 Bonus: <b>{esc(gift)}</b> 🎡\n"
              f"🎯 Agla goal: <b>{nxt:,}</b> — dosto ko channel share karo!",
         reply_markup=kb([btn("🎡 Spin ghumao", url=f"{WEBSITE_URL.rstrip('/')}/")], [btn("⬇️ App download karo", url=dl_link())]))))
-    return {"ok": True, "msg": f"✅ {res.modified_count:,} users ko +{spins} spin di. Agla goal {nxt:,}", "goal": nxt}
+    return {"ok": True, "msg": f"✅ {res.modified_count:,} users ko +{spins} spin" + (f", {pts_n:,} active users ko +{pts:,} pts (chal raha hai)" if pts else "")
+            + f". Agla goal {nxt:,}", "goal": nxt}
+
+
+async def chgoal_points(goal: int, pts: int, q: dict) -> None:
+    """📢 Channel goal: pichhle 7 din ke active users ko points — har user ek baar (ref se pakka)."""
+    n = 0
+    try:
+        async for u in users.find(q, {"_id": 1}):
+            try:
+                r = await wallet_apply(int(u["_id"]), pts, "chgoal", ref=f"chgoal:{goal}:{u['_id']}",
+                                       note=f"📢 Channel {goal:,} goal", earned_delta=pts)
+                if r.get("ok"):
+                    n += 1
+                    site_invalidate(int(u["_id"]))
+            except Exception:
+                logger.exception("chgoal points %s", u.get("_id"))
+            await asyncio.sleep(0)
+    except Exception:
+        logger.exception("chgoal_points")
+    live_state["v"] += 1
+    await notify_admin(f"✅ Channel goal {goal:,}: {n:,} users ko +{pts:,} pts de diye.")
 
 
 async def aa_chgoal(by: dict, b: dict) -> dict:
@@ -11379,7 +11432,7 @@ async def aa_chgoal(by: dict, b: dict) -> dict:
         return await chgoal_give(by["uid"], force=bool(b.get("force")))
     if do == "set":
         upd = {}
-        for k, lo, hi in (("base", 0, 10_000_000), ("step", 10, 1_000_000), ("spins", 1, 50)):
+        for k, lo, hi in (("base", 0, 10_000_000), ("step", 10, 1_000_000), ("spins", 1, 50), ("pts", 0, 5000)):
             if str(b.get(k) or "").strip():
                 try:
                     v = int(b.get(k))
@@ -11395,6 +11448,7 @@ async def aa_chgoal(by: dict, b: dict) -> dict:
     doc = await config.find_one({"_id": "chgoal"}) or {}
     return {"ok": True, "n": int(doc.get("n") or CHGOAL["n"]), "base": int(doc.get("base") or 0),
             "step": int(doc.get("step") or CHGOAL["step"]), "spins": int(doc.get("spins") or CHGOAL["spins"]),
+            "pts": int(doc["pts"]) if doc.get("pts") is not None else CHGOAL["pts"], "pts_days": CHGOAL["pts_days"],
             "given": [{"goal": g.get("goal"), "spins": g.get("spins"), "at": g["at"].isoformat() if hasattr(g.get("at"), "isoformat") else ""}
                       for g in (doc.get("given") or [])][-5:],
             "msg": "Save ho gaya" if do == "set" else ""}
