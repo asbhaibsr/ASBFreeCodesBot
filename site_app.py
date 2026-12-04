@@ -2047,7 +2047,9 @@ def create_app(ctx: dict) -> web.Application:
         if thumb and not thumb.startswith("https://"):
             thumb = ""
         cat = " ".join(str(it.get("category") or "").split())[:20]
-        gid = str(it.get("id") or "").strip()
+        # walkthrough ka gameid = game URL me jo 32 akshar ka code hai (html5.gamemonetize.co/<code>/)
+        m = re.search(r"/([a-z0-9]{24,40})/?(?:index\.html)?(?:[?#]|$)", url)
+        gid = m.group(1) if m else str(it.get("id") or "").strip()
         return {"id": gid[:64] if WALK_ID.match(gid) else "", "t": title, "u": url[:300], "i": thumb[:300], "c": cat}
 
     async def games_refresh():
