@@ -3384,7 +3384,7 @@ function renderEarn(d){
   b.appendChild(adTopCard(d));
   var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length, st=misDone(me);
   b.appendChild(earnRow("d_live",t("Video banao"),t("App ki video / Free Fire edit — sabse zyada points"),t("Dekho"),function(){go("video");},true));
-  var ow=walls().length;
+  var ow=1;
   b.appendChild(earnRow("d_tasks",t("Survey & Offers"),ow?t("Survey bharo, app try karo — bade points"):t("Jaldi aa raha hai 🚀"),ow?t("Kholo"):t("Jaldi"),function(){ if(ow){ S.tcat="survey"; go("tasks"); } else toast(t("🚀 Survey jald aa raha hai")); }));
   b.appendChild(earnRow("l_tasks",t("Tasks"),pend?pend+" "+t("naye task — turant points"):t("Abhi sab ho gaye — naye jaldi"),t("Karo"),function(){go("tasks");},pend>0));
   b.appendChild(earnRow("l_spin",t("Bonus Wheel"),(me.spins||0)+" "+t("spin aapke paas"),t("Ghumao"),function(){openWheel();},(me.spins||0)>0));
@@ -3425,6 +3425,73 @@ renderMe=function(d){
   var w=wdSimple(d); if(cards[0]&&cards[0].nextSibling) b.insertBefore(w,cards[0].nextSibling); else b.appendChild(w);
 };
 
+/* ================= CPAGrip: Custom Tasks (RSS feed) + Bonus Offer Wall =================
+   Feed backend se aati hai (/api/cpa/offers) — key browser me nahi aati. Yahan sirf POINTS dikhte hain ($ / ₹ nahi).
+   Offer Wall ka script sirf "Bonus Offer Wall" button dabane par load hota hai (poore app ke <head> me nahi). */
+function cpaLoad(force,done){
+  var c=S.cpa||(S.cpa={t:0,offers:[],wall:"",ok:false,busy:false,fail:false,cfg:true});
+  if(c.busy) return;
+  if(!force&&c.t&&Date.now()-c.t<(c.ok?90000:30000)){ if(done) done(); return; }   /* fail ho to 30 sec se pehle dobara nahi */
+  c.busy=true;
+  api("/api/cpa/offers",{}).then(function(r){
+    c.busy=false; c.t=Date.now(); c.ok=!!(r&&r.ok); c.offers=(r&&r.offers)||[]; c.wall=(r&&r.wall)||"";
+    c.cfg=!(r&&r.configured===false); c.fail=!c.ok||!!(r&&r.fail); if(done) done();
+  }).catch(function(){ c.busy=false; c.t=Date.now(); c.fail=true; if(done) done(); });
+}
+function cpaWall(){
+  offerGate(function(){
+    var c=S.cpa||{}, w=c.wall||"";
+    if(!w){ toast(t("Bonus Offer Wall abhi available nahi")); return; }
+    var me=(S.data&&S.data.me)||{}, uid=String(me.uid||"");
+    try{ window.tracking_id=uid; }catch(e){}
+    var oldSearch=location.search;
+    try{ var sp=new URLSearchParams(oldSearch); sp.set("tracking_id",uid); history.replaceState(null,"",location.pathname+"?"+sp.toString()+location.hash);
+         setTimeout(function(){ try{ history.replaceState(null,"",location.pathname+oldSearch+location.hash); }catch(e){} },20000); }catch(e){}
+    function fire(){ try{ if(typeof window.call_locker==="function"){ window.call_locker(); return true; } }catch(e){} return false; }
+    if(fire()) return;
+    if(S.cpaLoading) return; S.cpaLoading=1;
+    var sc=document.createElement("script"); sc.type="text/javascript"; sc.async=true; sc.src=w;
+    sc.onload=function(){ S.cpaLoading=0; setTimeout(function(){ if(!fire()) toast(t("Offer wall load nahi hua — thodi der baad try karo")); },300); };
+    sc.onerror=function(){ S.cpaLoading=0; try{ sc.remove(); }catch(e){} toast(t("Offer wall load nahi hua — ad-blocker band karke try karo")); };
+    document.body.appendChild(sc);
+  });
+}
+function cpaCard(o){
+  var c=el("div","ad");
+  var top=el("div","ad-top"); top.appendChild(el("span","tag","PARTNER TASK"));
+  if(o.pts>0){ var rw=el("div","rw"); rw.appendChild(el("span","chip","+"+pts(o.pts))); top.appendChild(rw); }
+  c.appendChild(top);
+  if(o.img){ var im=document.createElement("img"); im.alt=""; im.loading="lazy"; im.referrerPolicy="no-referrer"; im.src=o.img;
+    im.style.cssText="width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin-bottom:10px;display:block";
+    im.onerror=function(){ try{ im.remove(); }catch(e){} }; c.appendChild(im); }
+  c.appendChild(el("h4",null,o.title));
+  if(o.desc) c.appendChild(el("div","desc",o.desc));
+  var bw=el("div","abtns");
+  bw.appendChild(B("▶ "+t("Task shuru karo")+" ↗","vio",function(){ offerGate(function(){ openLink(o.link); }); }));
+  c.appendChild(bw);
+  c.appendChild(el("small","mut",t("Task poora hone par points partner confirm karte hi apne aap aate hain.")));
+  return c;
+}
+function cpaDraw(box){
+  var c=S.cpa||{}; box.textContent="";
+  var hc=card("hero"); hc.appendChild(el("h3",null,"📋 "+t("Survey & Offers")));
+  hc.appendChild(el("p",null,t("Partner tasks poore karo — har task par points (coins) milte hain.")));
+  var wb=B("🎁 "+t("Bonus Offer Wall"),"gold",cpaWall); wb.style.cssText+="width:100%;margin-top:6px"; hc.appendChild(wb);
+  var rf=el("button","lnk",t("🔄 Naye tasks dekho")); rf.type="button"; rf.addEventListener("click",function(){ haptic(); if(c.busy) return; box.textContent=""; box.appendChild(el("p","mut small","⏳ "+t("Tasks load ho rahe hain…"))); cpaLoad(true,function(){ cpaDraw(box); }); }); hc.appendChild(rf);
+  box.appendChild(hc);
+  if(c.busy||!c.t){ var ld=el("p","mut small","⏳ "+t("Tasks load ho rahe hain…")); ld.style.margin="8px 4px"; box.appendChild(ld); return; }
+  if(!c.cfg){ var nc=el("p","mut small",t("Survey & Offers jaldi aa rahe hain 🚀")); nc.style.margin="8px 4px"; box.appendChild(nc); return; }
+  if(c.fail&&!(c.offers||[]).length){ var ef=el("p","mut small",t("Abhi tasks load nahi ho paaye — thodi der baad 🔄 dabao.")); ef.style.margin="8px 4px"; box.appendChild(ef); return; }
+  if(!(c.offers||[]).length){ var em=el("div","empty"); em.appendChild(el("div",null,t("Abhi aapke liye koi task nahi — baad me dekho, ya Bonus Offer Wall try karo 👆"))); box.appendChild(em); return; }
+  c.offers.forEach(function(o){ box.appendChild(cpaCard(o)); });
+}
+function cpaSection(){
+  var box=el("div","cpabox");
+  cpaDraw(box);
+  cpaLoad(false,function(){ if(box.isConnected) cpaDraw(box); });
+  return box;
+}
+
 /* ================= v12: Tasks categories ================= */
 var TASK_CATS=[["social","📱 Social"],["video","▶️ Video"],["app","📲 App"],["survey","📋 Survey"],["other","✨ Aur"]];
 function adValue(a){ return (a.money_p||0)+(a.spins||0)*20; }
@@ -3449,7 +3516,8 @@ renderTasks=function(d){
     sc.appendChild(el("p",null,wl.length?t("Survey bharo, app try karo — har kaam par points (partner confirm kare tab)."):t("Survey jaldi aa raha hai 🚀 — tab tak baaki tasks karo.")));
     wl.forEach(function(w){ var ob=el("button","bigbtn","📋 "+w.name+" ↗"); ob.style.marginTop="10px"; ob.addEventListener("click",function(){ offerGate(function(){ openLink(wallUrl(w)); }); }); sc.appendChild(ob); });
     if(wl.length){ var nt=el("p","mut small",t("Points partner ke confirm karne par apne aap aate hain — notification milega.")); nt.style.marginTop="8px"; sc.appendChild(nt); }
-    b.appendChild(sc);
+    if(wl.length) b.appendChild(sc);     /* purana "jaldi aa raha hai" card ab nahi — uski jagah CPAGrip offers */
+    b.appendChild(cpaSection());
   }
   var list=ads.filter(function(a){ return S.tcat==="all"||a.cat===S.tcat; });
   list.sort(function(x,y){ var dx=done.indexOf(x.id)>-1, dy=done.indexOf(y.id)>-1; if(dx!==dy) return dx?1:-1; return adValue(y)-adValue(x); });
