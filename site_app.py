@@ -2187,6 +2187,43 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "gameping", build)
 
+    fb_cache: dict = {"t": 0.0, "v": None}
+
+    async def api_feedback(request):
+        """⭐ App ka review: 1-5 star + chhoti baat. Ek user ka ek hi (naya bheje to purana badal jata hai)."""
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        col = (ctx.get("db") or {}).get("feedback")
+        if col is None:
+            return jerr("starting", 503)
+        try:
+            st = int(body.get("stars") or 0)
+        except (TypeError, ValueError):
+            st = 0
+        if not 1 <= st <= 5:
+            return jerr("1 se 5 star chuno", 400)
+        txt = re.sub(r"\s+", " ", str(body.get("text") or "")).strip()[:200]
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"name": 1}) or {}
+        await col.replace_one({"_id": uid}, {"_id": uid, "name": disp_name(u.get("name"), 22) or "User", "stars": st, "text": txt,
+                                             "at": datetime.now(timezone.utc)}, upsert=True)
+        fb_cache["t"] = 0.0
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    async def api_feedback_list(_request):
+        """Sirf aakhri 10 log (naya aaye to sabse purana list se bahar) + kul average."""
+        col = (ctx.get("db") or {}).get("feedback")
+        if col is None:
+            return web.json_response({"ok": False})
+        if fb_cache["v"] is None or time.time() - fb_cache["t"] > 60:
+            rows = [d async for d in col.find({}).sort("at", -1).limit(10)]
+            agg = [a async for a in await col.aggregate([{"$group": {"_id": None, "n": {"$sum": 1}, "avg": {"$avg": "$stars"}}}])]
+            fb_cache["v"] = {"ok": True, "n": int(agg[0]["n"]) if agg else 0, "avg": round(float(agg[0]["avg"]), 1) if agg else 0,
+                             "rows": [{"name": d.get("name") or "User", "stars": int(d.get("stars") or 0), "text": d.get("text") or "",
+                                       "at": d["at"].isoformat() if hasattr(d.get("at"), "isoformat") else ""} for d in rows]}
+            fb_cache["t"] = time.time()
+        return web.json_response(fb_cache["v"], headers={"Cache-Control": "public, max-age=60"})
+
     async def api_hearts(request):
         return await action(request, "hearts", lambda uid, b: (uid, b.get("at")))
 
@@ -3366,6 +3403,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/gamer/claim", api_gamer_claim)
     app.router.add_post("/api/hearts", api_hearts)
     app.router.add_post("/api/why", api_why)
+    app.router.add_post("/api/feedback", api_feedback)
+    app.router.add_get("/api/feedback/list", api_feedback_list)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

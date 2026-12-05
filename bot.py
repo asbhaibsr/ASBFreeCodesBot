@@ -1150,7 +1150,7 @@ async def init_db() -> None:
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
-        ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"],
+        ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"],
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 

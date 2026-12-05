@@ -6595,8 +6595,8 @@ var _vidBtn89=vidBtn; vidBtn=function(kind,label){
 function gameContestCard(){
   var pts_=+(cfg&&cfg.game_contest_pts)||0; if(!pts_) return null;
   var g=((S.data&&S.data.board&&S.data.board.gamers)||[])[0], me=(S.data&&S.data.me)||{};
-  var c=el("div","gconb"); c.appendChild(el("b",null,"🏆 "+t("Weekly Game Contest")));
-  c.appendChild(el("small",null,t("Is hafte sabse zyada khelne wale ko")+" "+pts(pts_)+" · "+t("kam se kam")+" "+(+cfg.game_contest_min||30)+" min · "+t("Itwaar raat result")));
+  var c=el("div","gconb"); c.appendChild(el("b",null,"🏆 "+t("Weekly Contest")+" · "+pts(pts_)));
+  c.appendChild(el("small",null,t("Sabse zyada khelo, jeeto")+" · "+t("Itwaar raat")));
   var ln=el("div","gconl"); ln.appendChild(el("span",null,g?("🥇 "+g.name+" — "+g.count+" min"):t("Abhi koi aage nahi — aap pehle bano!")));
   if(me.gw_s!=null) ln.appendChild(el("span",null,"🙋 "+t("Aap")+": "+Math.floor((+me.gw_s||0)/60)+" min")); c.appendChild(ln);
   return c;
@@ -6607,9 +6607,7 @@ ogHub=function(){
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ haptic(); rmWordsSheet(); });
   body.appendChild(rmHead(t("ASB Games"),function(){ ogClose(); OGN.auto=false; },wb,["gm_offline","🎮"]));
   var sc=el("div","rmscroll"); body.appendChild(sc);
-  var nt=el("div","rmnote on"); nt.appendChild(rmImg("/brand/gm_offline.webp?v=1","","🎮"));
-  var nw=el("div"); nw.appendChild(el("b",null,rmOnline()?t("Hamare apne games — net ho ya na ho, chalte hain"):t("📴 Net band hai — koi baat nahi, ye games chalte rahenge!")));
-  nw.appendChild(el("small",null,rmOnline()?t("Net chalu ho to khelne ka time Gamer badge aur Weekly Contest me judta hai."):t("Net aate hi upar message aayega — wahan se wapas ja sakte ho."))); nt.appendChild(nw); sc.appendChild(nt);
+  if(!rmOnline()) sc.appendChild(el("div","ogoff","📴 "+t("Net band — games phir bhi chalenge")));
   var gc=gameContestCard(); if(gc) sc.appendChild(gc);
   var gr=el("div","oghgrid");
   OGAMES.forEach(function(g){
@@ -6620,10 +6618,8 @@ ogHub=function(){
     b.appendChild(el("span","oghplay","▶")); b.addEventListener("click",function(){ haptic(); g.go(); }); gr.appendChild(b);
   });
   sc.appendChild(gr);
-  var nx=el("div","ogsoon"); nx.appendChild(el("b",null,"🆕 "+t("Aur naye games jald aa rahe hain!"))); nx.appendChild(el("small",null,t("Hum har kuch din me naya game jod rahe hain — app update karte rehna 🎮"))); sc.appendChild(nx);
-  sc.appendChild(el("p","rmfoot",t("📱 Level aur words aapke phone me save hote hain — app uninstall ya data clear karne par mit jayenge.")));
-  sc.appendChild(el("p","rmfoot",t("🏅 Gamer badge (is mahine ka khel) aur Weekly Contest ke points milte hain. 10, 25, 50, 100 jeet par apna word-code bhi — kabhi Tasks me kaam aata hai.")));
-  sc.appendChild(el("p","rmfoot",t("🙂 Roz 30 min se 1 ghanta kaafi hai — padhai aur kaam pehle.")));
+  sc.appendChild(el("div","ogsoon","🆕 "+t("Naye games jald aa rahe hain")));
+  sc.appendChild(el("p","rmfoot",t("📱 Progress phone me save hota hai · roz 30-60 min kaafi")));
   if(OGN.back) ogNetBar();
 };
 gamesChooser=function(){ ogHub(); };
@@ -6673,6 +6669,56 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{embedBox:embed
   ".gconb{margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(255,200,61,.18),rgba(255,154,31,.08));border:1px solid rgba(255,200,61,.35);display:grid;gap:4px}.gconb b{font-size:1rem}.gconb small{opacity:.85}"+
   ".gconl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700;font-size:.85rem;margin-top:4px}"+
   ".ogsoon{margin:14px 0 6px;padding:12px 14px;border-radius:16px;border:1px dashed rgba(124,196,255,.5);background:rgba(124,196,255,.08);display:grid;gap:3px;text-align:center}.ogsoon small{opacity:.85}"; document.head.appendChild(st); })();
+/* ===== v8.10: ⭐ feedback (stars + dikkat) + aakhri 10 reviews · lambe text 2 line me (tap = poora) · progress patti sundar */
+var FB={v:null,t:0,shown:false};
+function fbSheet(){
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,"⭐ "+t("App kaisa laga?")));
+    var st=0, row=el("div","fbst");
+    for(var i=1;i<=5;i++)(function(k){ var b=el("button","fbs","★"); b.type="button"; b.addEventListener("click",function(){ haptic(); st=k; [].forEach.call(row.children,function(x,j){ x.classList.toggle("on",j<k); }); }); row.appendChild(b); })(i);
+    sh.appendChild(row);
+    var ta=document.createElement("textarea"); ta.className="inp fbta"; ta.maxLength=200; ta.rows=2; ta.placeholder=t("Koi dikkat ya sujhav? (optional)"); sh.appendChild(ta);
+    var r=el("div","row2 mt");
+    r.appendChild(B("✅ "+t("Bhejo"),"gold",function(btn){ if(!st){ toast(t("Pehle stars chuno")); return; } btn.disabled=true;
+      api("/api/feedback",{stars:st,text:ta.value}).then(function(x){ if(x&&x.ok){ try{ localStorage.setItem("asb_fb_done",String(Date.now())); }catch(e){} close(); toast("🙏 "+t("Shukriya!")); FB.v=null; try{ fbHome(); }catch(e){} } else { btn.disabled=false; toast((x&&x.error)||t("Error")); } }).catch(function(){ btn.disabled=false; toast(t("Network error")); }); }));
+    r.appendChild(B(t("Baad me"),"",close)); sh.appendChild(r);
+  });
+}
+function fbMaybe(){
+  if(FB.shown||!S.data||!S.data.me||document.querySelector(".sheet,.rmw")) return; var now=Date.now(), d=0, a=0;
+  try{ d=+localStorage.getItem("asb_fb_done")||0; a=+localStorage.getItem("asb_fb_ask")||0; }catch(e){}
+  if((d&&now-d<30*864e5)||(a&&now-a<3*864e5)) return;
+  FB.shown=true; try{ localStorage.setItem("asb_fb_ask",String(now)); }catch(e){} setTimeout(fbSheet,500);
+}
+function fbStars(n){ return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n); }
+function fbHome(){
+  var h=$("#t-home"); if(!h) return;
+  function draw(x){ if(!x||!x.ok) return; var c=card(); c.classList.add("fbcard");
+    var hd=el("div","fbhd"); hd.appendChild(el("b",null,"⭐ "+t("Log kya keh rahe hain"))); if(x.n) hd.appendChild(el("span","fbavg",x.avg+" ★ · "+x.n)); c.appendChild(hd);
+    (x.rows||[]).forEach(function(r){ var it=el("div","fbit"); var tp=el("div","fbtop"); tp.appendChild(el("b",null,r.name)); tp.appendChild(el("span","fbsv",fbStars(r.stars))); it.appendChild(tp); if(r.text) it.appendChild(el("small",null,r.text)); c.appendChild(it); });
+    if(!(x.rows||[]).length) c.appendChild(el("small","mut",t("Pehla review aap do!")));
+    var b=B("⭐ "+t("Aap bhi batao"),"vio",function(){ fbSheet(); }); b.style.marginTop="8px"; c.appendChild(b);
+    var o=h.querySelector(".fbcard"); if(o) o.replaceWith(c); else h.appendChild(c); }
+  if(FB.v&&Date.now()-FB.t<300000){ draw(FB.v); return; }
+  fetch("/api/feedback/list").then(function(r){ return r.json(); }).then(function(x){ FB.v=x; FB.t=Date.now(); draw(x); }).catch(function(){});
+}
+var _rh810=renderHome; renderHome=function(d){ _rh810(d); try{ fbHome(); }catch(e){} };
+/* kab puchna: pehli baar (90 sec), 5 min app me, game jeetne par, spin jeet / redeem request par. 3 din me ek baar; bhej diya to 30 din nahi */
+(function(){ var f=0; try{ f=+localStorage.getItem("asb_fb_seen")||0; if(!f) localStorage.setItem("asb_fb_seen",String(Date.now())); }catch(e){}
+  if(!f) setTimeout(fbMaybe,90000); setTimeout(fbMaybe,5*60000); })();
+var _gwd810=gmWinDeco; gmWinDeco=function(o,title){ var r=_gwd810.apply(this,arguments); setTimeout(function(){ if(!document.querySelector(".rmw")) fbMaybe(); else FB.later=1; },2500); return r; };
+var _ogc810=ogClose; ogClose=function(){ var r=_ogc810.apply(this,arguments); if(FB.later){ FB.later=0; setTimeout(fbMaybe,800); } return r; };
+var _toast810=toast; toast=function(m){ var r=_toast810.apply(this,arguments); if(/jeet|🎉|request bhej|Request bhej|redeem/i.test(String(m||""))) setTimeout(fbMaybe,3000); return r; };
+/* lambi baatein: 2 line, tap karo to poori */
+document.addEventListener("click",function(e){ var p=e.target&&e.target.closest&&e.target.closest("[id^='t-'] .card > p.mut"); if(p) p.classList.toggle("open"); },true);
+if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{fbSheet:fbSheet,fbHome:fbHome,fbMaybe:fbMaybe});
+(function(){ var st=document.createElement("style"); st.textContent=
+  ".fbst{display:flex;justify-content:center;gap:10px;margin:10px 0 12px}.fbs{font-size:2.1rem;line-height:1;background:none;border:0;color:rgba(255,255,255,.25);cursor:pointer;transition:transform .15s,color .15s}.fbs.on{color:#ffc83d;transform:scale(1.12);text-shadow:0 0 14px rgba(255,200,61,.6)}"+
+  ".fbta{width:100%;min-height:64px;resize:none}.fbhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fbavg{font-weight:800;color:#ffc83d;font-size:.85rem}"+
+  ".fbit{padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}.fbtop{display:flex;justify-content:space-between;gap:8px;font-size:.88rem}.fbsv{color:#ffc83d;letter-spacing:1px;font-size:.8rem}.fbit small{display:block;opacity:.8;margin-top:2px;font-size:.8rem}"+
+  "[id^='t-'] .card > p.mut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}[id^='t-'] .card > p.mut.open{display:block}"+
+  ".bar{height:12px!important;border-radius:999px!important;background:rgba(255,255,255,.08)!important;overflow:hidden}.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#a3e635,#ffc83d)!important;box-shadow:0 0 12px rgba(255,200,61,.45);transition:width .6s}"+
+  ".ogoff{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(255,107,107,.12);font-weight:700;font-size:.85rem;text-align:center}.ogsoon{font-weight:800;font-size:.85rem}"; document.head.appendChild(st); })();
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
