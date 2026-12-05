@@ -3443,14 +3443,11 @@ function cpaWall(){
     var c=S.cpa||{}, w=c.wall||"";
     if(!w){ toast(t("Bonus Offer Wall abhi available nahi")); return; }
     var me=(S.data&&S.data.me)||{}, uid=String(me.uid||"");
-    try{ window.tracking_id=uid; }catch(e){}
-    var oldSearch=location.search;
-    try{ var sp=new URLSearchParams(oldSearch); sp.set("tracking_id",uid); history.replaceState(null,"",location.pathname+"?"+sp.toString()+location.hash);
-         setTimeout(function(){ try{ history.replaceState(null,"",location.pathname+oldSearch+location.hash); }catch(e){} },20000); }catch(e){}
+    if(!uid){ toast(t("Pehle login karo")); return; }
     function fire(){ try{ if(typeof window.call_locker==="function"){ window.call_locker(); return true; } }catch(e){} return false; }
     if(fire()) return;
     if(S.cpaLoading) return; S.cpaLoading=1;
-    var sc=document.createElement("script"); sc.type="text/javascript"; sc.async=true; sc.src=w;
+    var sc=document.createElement("script"); sc.type="text/javascript"; sc.async=true; sc.src=w+(w.indexOf("?")>-1?"&":"?")+"tracking_id="+encodeURIComponent(uid);   /* CPAGrip: user ki ID script ke src me */
     sc.onload=function(){ S.cpaLoading=0; setTimeout(function(){ if(!fire()) toast(t("Offer wall load nahi hua — thodi der baad try karo")); },300); };
     sc.onerror=function(){ S.cpaLoading=0; try{ sc.remove(); }catch(e){} toast(t("Offer wall load nahi hua — ad-blocker band karke try karo")); };
     document.body.appendChild(sc);
