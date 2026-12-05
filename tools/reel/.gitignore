@@ -1,0 +1,9 @@
+# reel banate waqt bane files (repo me nahi jaate)
+parts/
+stills/
+stage.html
+*.mp4
+*.wav
+day*_script.txt
+day*test.json
+__pycache__/

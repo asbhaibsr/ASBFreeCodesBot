@@ -908,6 +908,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
         [btn("📣 Update Message Bhejo", "adx:upd"), btn("🎬 Reel Report", "adx:reel")],
+        [btn("🎥 Reel Video Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -2525,6 +2526,7 @@ OWNER_COMMANDS = [
     ("link", "👑 Photo/video ka app link banao"),
     ("dlink", "👑 App download link set karo"),
     ("reel", "👑 Reel report (roz ka data copy karo)"),
+    ("reelmake", "👑 Aaj ki reel video apne aap banao"),
 ]
 BOT_DESCRIPTION = (
     "🎁 ASB Rewards — roz free points aur FREE entry giveaways!\n\n"
@@ -5096,6 +5098,184 @@ async def cmd_reel(m: Message):
         await m.answer(f"<pre>{esc(await reel_report_text())}</pre>\n👆 Isko daba kar copy karo, khaali jagah bharo aur bhej do.")
 
 
+# ======================================================================
+#  🎥 REEL VIDEO APNE AAP: /reelmake -> GitHub Actions video banata hai -> admin ke Telegram par aati hai
+#  Koyeb par sirf data jutta hai aur GitHub ko ek chhoti request jaati hai (video yahan nahi banti).
+# ======================================================================
+GH_TOKEN = os.getenv("GH_TOKEN", "").strip()
+GH_REPO = os.getenv("GH_REPO", "asbhaibsr/ASBFreeCodesBot").strip()
+REEL_WORKFLOW = os.getenv("REEL_WORKFLOW", "reel.yml").strip()
+REEL_START = os.getenv("REEL_START", "2026-12-03").strip()          # Day 1 ki tareekh
+REEL_MOODS = {"khush": "😊 Khush", "naraz": "😤 Naraz", "rona": "😢 Udaas", "shocked": "😲 Shocked"}
+
+
+def reel_day_no() -> int:
+    try:
+        d0 = datetime.strptime(REEL_START, "%Y-%m-%d").date()
+    except ValueError:
+        return 1
+    return max(1, (datetime.now(IST).date() - d0).days + 1)
+
+
+async def reel_data(day: Optional[int] = None) -> dict:
+    """Reel ke liye aaj ka data database se (admin ko kuch copy nahi karna)."""
+    t0 = today_start_utc()
+    total = await users.count_documents({})
+    app_n = await users.count_documents({"app_user": True})
+    new_today = await users.count_documents({"joined_at": {"$gte": t0}})
+    refs = await referrals.count_documents({"status": "credited"})
+    refs_today = await referrals.count_documents({"credited_at": {"$gte": t0}})
+    top = []
+    try:
+        rows = [r async for r in await referrals.aggregate([
+            {"$match": {"credited_at": {"$gte": t0}}}, {"$group": {"_id": "$ref", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 2}])]
+        if rows:
+            names = {u["_id"]: u.get("name") async for u in users.find({"_id": {"$in": [r["_id"] for r in rows]}}, {"name": 1})}
+            top = [{"name": disp_name(names.get(r["_id"]), 22) or "User", "n": int(r["n"])} for r in rows]
+    except Exception:
+        logger.exception("reel_data top")
+    claims = []
+    async for c in drop_claims.find({"at": {"$gte": t0 - timedelta(days=1)}, "rank": {"$ne": None}}).sort("at", -1).limit(3):
+        claims.append({"name": disp_name(c.get("name"), 22) or "User", "drop": c.get("drop"),
+                       "when": "aaj" if c.get("at") and c["at"] >= t0 else "kal"})
+    liab = await sum_field(users, {}, "balance_p")
+    paid_p, _ = await paid_stats()
+    return {"day": int(day or reel_day_no()), "date": datetime.now(IST).strftime("%d %b %Y").upper(), "goal": 10000,
+            "users": total, "users_prev": max(0, total - new_today), "tg": max(0, total - app_n), "app": app_n,
+            "refs": refs, "refs_today": refs_today, "top": top, "claims": claims,
+            "wallet_rs": round(liab / 100, 2), "paid_rs": round(paid_p / 100, 2), "earn_rs": 0, "comments": [], "mood": "rona"}
+
+
+def reel_summary(d: dict) -> str:
+    new = max(0, d["users"] - d["users_prev"])
+    stars = ", ".join(f"{esc(t['name'])} ({t['n']})" for t in d.get("top") or []) or "—"
+    claims = ", ".join(f"{esc(c['name'])} ({c['when']})" for c in d.get("claims") or []) or "—"
+    com = "\n".join(f"   • {esc(c['name'])}: {esc(c['text'])}" for c in d.get("comments") or []) or "   —"
+    return (f"🎬 <b>Day {d['day']} reel ka data</b> (apne aap)\n"
+            f"👥 Users: <b>{d['users']:,}</b> (aaj +{new}) · bot {d['tg']:,} · app {d['app']:,}\n"
+            f"🤝 Refer: {d['refs']} (aaj +{d['refs_today']})  ·  ⭐ Stars: {stars}\n"
+            f"⚡ Free code: {claims}\n"
+            f"💼 Wallet: ₹{d['wallet_rs']:,}  ·  💸 Ab tak diya: ₹{d['paid_rs']:,}\n"
+            f"💰 Aaj ki kamai: ₹{d['earn_rs']:,}\n💬 Comments:\n{com}\n"
+            f"😊 Mood: {REEL_MOODS.get(d.get('mood'), '—')}")
+
+
+async def gh_dispatch_reel(data: dict) -> tuple:
+    import aiohttp
+    import json as _json
+    url = f"https://api.github.com/repos/{GH_REPO}/actions/workflows/{REEL_WORKFLOW}/dispatches"
+    hdr = {"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json",
+           "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "asb-rewards-bot"}
+    body = {"ref": "main", "inputs": {"data": _json.dumps(data, ensure_ascii=False)}}
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s:
+            async with s.post(url, json=body, headers=hdr) as r:
+                if r.status == 204:
+                    return True, ""
+                txt = (await r.text())[:200]
+                hint = {401: "GH_TOKEN galat / expire", 403: "token ko Actions: write permission nahi", 404: "repo ya reel.yml nahi mila (token me ye repo chuna?)"}
+                return False, f"{r.status} — {hint.get(r.status, txt)}"
+    except Exception as e:
+        return False, f"GitHub tak nahi pahunche ({type(e).__name__})"
+
+
+async def start_reelmake(uid: int, day: Optional[int] = None) -> None:
+    if not GH_TOKEN:
+        await bot.send_message(uid, "⚙️ <b>Reel system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
+                                    "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /reelmake.")
+        return
+    d = await reel_data(day)
+    await set_state(uid, "reel_kamai", {"d": d}, ttl_min=60)
+    await bot.send_message(uid, reel_summary(d) + "\n\n💰 <b>Aaj ki kamai kitni hui?</b> Sirf number bhejo (jaise <code>12.50</code>). Pata nahi to <code>0</code>.\n<i>Cancel: /cancel</i>")
+
+
+@router.message(Command("reelmake"))
+async def cmd_reelmake(m: Message, command: CommandObject):
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    await start_reelmake(m.from_user.id, int(arg) if arg.isdigit() and 0 < int(arg) < 1000 else None)
+
+
+def reel_mood_kb():
+    b = [btn(v, f"rlm:{k}") for k, v in REEL_MOODS.items()]
+    return kb(b[:2], b[2:], [btn("❌ Cancel", "rlm:x")])
+
+
+async def handle_reel_state(m: Message, st: dict) -> None:
+    uid, d = m.from_user.id, (st.get("data") or {}).get("d") or {}
+    txt = (m.text or "").strip()
+    if st["name"] == "reel_kamai":
+        try:
+            v = round(float(txt.replace("₹", "").replace(",", "").strip()), 2)
+            assert 0 <= v < 1_000_000
+        except (ValueError, AssertionError):
+            await m.answer("⚠️ Sirf number bhejo, jaise <code>12.50</code> ya <code>0</code>.")
+            return
+        d["earn_rs"] = v
+        await set_state(uid, "reel_comments", {"d": d}, ttl_min=60)
+        await m.answer("💬 <b>Comments wale naam bhejo</b> (max 3), har line me:\n<code>Naam - comment</code>\n\nKoi nahi hai to <code>nahi</code> likho.")
+        return
+    if st["name"] == "reel_comments":
+        rows = []
+        if txt.lower() not in ("nahi", "no", "skip", "0", "-", "none", "na"):
+            for line in txt.splitlines():
+                line = line.strip(" •-*\t")
+                if not line:
+                    continue
+                parts = re.split(r"\s+[-–:]\s+|:\s*", line, maxsplit=1)
+                name, text = (parts[0], parts[1]) if len(parts) == 2 else (parts[0], "")
+                rows.append({"name": name.strip()[:24], "text": text.strip()[:60]})
+                if len(rows) == 3:
+                    break
+        d["comments"] = rows
+        await set_state(uid, "reel_mood", {"d": d}, ttl_min=60)
+        await m.answer("😊 <b>Aaj ka mood?</b> (character waisa hi react karega)", reply_markup=reel_mood_kb())
+        return
+    await m.answer("👆 Upar wale button dabao (ya /cancel).")
+
+
+@router.callback_query(F.data.startswith("rlm:"))
+async def cb_reel_mood(cb: CallbackQuery):
+    uid = cb.from_user.id
+    if not is_admin(uid):
+        await cb.answer()
+        return
+    act = cb.data[4:]
+    st = await get_state(uid)
+    if act == "x":
+        await clear_state(uid)
+        await cb.answer("Cancel")
+        await safe_edit(cb, "❌ Reel cancel. Dobara: /reelmake")
+        return
+    if not st or st.get("name") not in ("reel_mood", "reel_ready"):
+        await cb.answer("Time khatam — /reelmake dobara chalao", show_alert=True)
+        return
+    d = (st.get("data") or {}).get("d") or {}
+    if act in REEL_MOODS:
+        d["mood"] = act
+        await set_state(uid, "reel_ready", {"d": d}, ttl_min=60)
+        await cb.answer()
+        await safe_edit(cb, reel_summary(d) + "\n\nSab sahi hai? 👇", kb([btn("✅ Video banao", "rlm:go", style="success")],
+                                                                        [btn("😊 Mood badlo", "rlm:back"), btn("❌ Cancel", "rlm:x")]))
+        return
+    if act == "back":
+        await set_state(uid, "reel_mood", {"d": d}, ttl_min=60)
+        await cb.answer()
+        await safe_edit(cb, "😊 <b>Aaj ka mood?</b>", reel_mood_kb())
+        return
+    if act == "go" and st.get("name") == "reel_ready":
+        await cb.answer("Bhej raha hu…")
+        d["chat"] = uid
+        ok, err = await gh_dispatch_reel(d)
+        if ok:
+            await clear_state(uid)
+            await safe_edit(cb, f"⏳ <b>Day {d['day']} ki reel ban rahi hai…</b>\n4-6 minute me video, voice script aur caption yahin aayenge. 🎬")
+        else:
+            await safe_edit(cb, f"⚠️ GitHub ne mana kiya: <code>{esc(err)}</code>\nToken / setup check karo, phir dobara 'Video banao'.",
+                            kb([btn("🔁 Dobara try", "rlm:go")], [btn("❌ Cancel", "rlm:x")]))
+
+
 @router.message(Command("dash"))
 async def cmd_dash(m: Message):
     if is_staff(m.from_user.id):
@@ -5857,6 +6037,8 @@ async def cb_adx(cb: CallbackQuery):
         await start_update_broadcast(cb.message.chat.id)
     elif act == "reel":
         await bot.send_message(cb.from_user.id, f"<pre>{esc(await reel_report_text())}</pre>\n👆 Daba kar copy karo, khaali jagah bharo aur bhej do.")
+    elif act == "reelmake":
+        await start_reelmake(cb.from_user.id)
     elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":
@@ -6055,6 +6237,9 @@ async def on_message(m: Message):
             return
         if st["name"] == "sq_join":
             await handle_sq_join(m)
+            return
+        if st["name"].startswith("reel_") and is_admin(uid):
+            await handle_reel_state(m, st)
             return
         if st["name"] == "wd_detail":
             await handle_wd_detail(m, st)
