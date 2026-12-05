@@ -6560,12 +6560,11 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{LIFE:LIFE});
 LIFE.REG=15*60*1000;
 function showChk(on){ var l=el("label","showchk"); var i=document.createElement("input"); i.type="checkbox"; i.checked=!!on&&on!=="0"; l.appendChild(i); l.appendChild(el("span",null,"📺 App me seedha dikhao (button nahi — video/photo/page wahin chalega)")); return l; }
 function confirmTap(btn){ if(btn._ok) return true; btn._ok=1; var o=btn.textContent; btn.textContent="Pakka?"; setTimeout(function(){ btn._ok=0; btn.textContent=o; },2500); return false; }
-/* ---- 📺 link ko app me seedha dikhana: hamara /m/ link (video/photo/likha page) ya YouTube */
+/* ---- 📺 link ko app me seedha dikhana: sirf hamara /link wala (video/photo/likha page, file Telegram log channel me) */
 function embedBox(u,label,onSeen){
   var w=el("div","embx"); if(label) w.appendChild(el("div","embl","📺 "+label));
   var bx=el("div","embb"); w.appendChild(bx); var seen=false; function sn(){ if(!seen&&onSeen){ seen=true; try{ onSeen(); }catch(e){} } }
-  var mm=String(u||"").match(/^https?:\/\/[^\/]+\/m\/([A-Za-z0-9]{4,16})\/?$/), yt=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,15})/);
-  if(yt){ var f=document.createElement("iframe"); f.src="https://www.youtube.com/embed/"+yt[1]+"?rel=0&playsinline=1"; f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"; f.setAttribute("allowfullscreen",""); f.loading="lazy"; f.className="embyt"; bx.appendChild(f); setTimeout(sn,4000); return w; }
+  var mm=String(u||"").match(/^https?:\/\/[^\/]+\/m\/([A-Za-z0-9]{4,16})\/?$/);    /* sirf /link wale (Telegram log channel) — baaki link = normal button */
   if(!mm){ bx.appendChild(B("🔗 "+(label||t("Kholo")),"vio",function(){ sn(); openLink(u); })); return w; }
   bx.appendChild(el("div","embld",t("Load ho raha hai…")));
   fetch("/m/"+mm[1]+"/info").then(function(r){ return r.json(); }).then(function(x){ bx.textContent="";

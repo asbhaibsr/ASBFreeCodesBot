@@ -2812,7 +2812,7 @@ def create_app(ctx: dict) -> web.Application:
 
     # ---- 📼 badi video (20MB+): Telegram MTProto se tukdon (512KB) me — pura file server par nahi aata
     mt = {"c": None, "fail": 0.0, "lock": asyncio.Lock(), "ch": {}}
-    mt_sem = asyncio.Semaphore(int(os.getenv("MT_STREAMS", "6")))
+    mt_sem = asyncio.Semaphore(int(os.getenv("MT_STREAMS", "25")))     # ek saath kitne video tukde (Koyeb me MT_STREAMS se badlo)
     MT_REQ = 512 * 1024
 
     async def _mt_client():
