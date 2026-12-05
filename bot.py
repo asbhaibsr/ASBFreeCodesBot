@@ -358,6 +358,7 @@ LINKS = {
     "entry_video": ENTRY_VIDEO_URL.strip(),
     "drop_video": DROP_VIDEO_URL.strip(),
     "bot_video": BOT_VIDEO_URL.strip(),
+    "entry_video_show": "", "drop_video_show": "", "bot_video_show": "",   # "1" = app me seedha dikhao
     "download": "",          # /dlink se set hota hai; khali = Mini App me "Coming soon"
 }
 
@@ -586,6 +587,7 @@ site_ctx = {
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
         "ref_game_s": REF_GAME_SEC,
         "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S, "gamer_day_cap_s": GAMER_DAY_CAP_S,
+        "game_contest_pts": int(os.getenv("GAME_CONTEST_PTS", "1000")), "game_contest_min": int(os.getenv("GAME_CONTEST_MIN_MIN", "30")),
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
         "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
@@ -1130,7 +1132,7 @@ async def init_db() -> None:
             ADS_CFG[_k] = _ads[_k]
     site_ctx["ads_cfg"] = ads_public()
     _tl = await config.find_one({"_id": "tut_links"}) or {}
-    for _k in ("entry_video", "drop_video", "bot_video", "welcome_image"):
+    for _k in ("entry_video", "drop_video", "bot_video", "welcome_image", "entry_video_show", "drop_video_show", "bot_video_show"):
         if _k in _tl:
             LINKS[_k] = str(_tl.get(_k) or "")
     nt = await config.find_one({"_id": "notice"})
@@ -4188,6 +4190,9 @@ def add_note_prompt(has_links: bool) -> str:
 
 
 # ---------------------------------------------------------------- giveaway: parsing
+SHOW_WORD_RE = re.compile(r"(?i)(?<![\w/])(show|dikhao)(?![\w/])")
+
+
 def parse_links(text: str) -> tuple:
     """Har line: 'Button ka naam - https://..' (naam link ke pehle ya baad, ya upar wali line me).
     Button par bilkul wahi naam jo admin ne likha. -> ([{'label','url'}], galat_links_ki_ginti)."""
@@ -4212,7 +4217,13 @@ def parse_links(text: str) -> tuple:
                 bad += 1
                 continue
             label = strip.sub("", seg) or pending
-            out.append({"label": label[:40], "url": url})
+            show = bool(SHOW_WORD_RE.search(line[:mt.start()] + " " + line[mt.end():]))
+            if show:
+                label = strip.sub("", SHOW_WORD_RE.sub(" ", label)) or pending
+            item = {"label": label[:40], "url": url}
+            if show:
+                item["show"] = True         # 📺 app me button ke bajay seedha box me dikhe
+            out.append(item)
             pending = ""
     return out[:MAX_LINKS], bad
 
@@ -5874,7 +5885,8 @@ async def funnel_text() -> str:
             f"🔁 Day-2 wapas: <b>{c['d2']}</b> ({pc(c['d2'])})\n"
             f"💸 Withdraw: <b>{c['wd']}</b> ({pc(c['wd'])})"
         )
-    return "📈 <b>Funnel</b> — log kahan chhod rahe hain\n\n" + "\n\n".join(parts) + "\n\n<i>Jis step par % achanak gire, wahi sudharna hai.</i>"
+    return ("📈 <b>Funnel</b> — log kahan chhod rahe hain\n\n" + "\n\n".join(parts) + "\n\n<i>Jis step par % achanak gire, wahi sudharna hai.</i>"
+            + await why_stats_text())
 
 
 async def user_card(uid: int) -> tuple:
@@ -9797,7 +9809,9 @@ AD_PROMPT = {
     ),
     "btns": (
         "Step 4/7 — <b>Buttons</b> bhejein, har line me ek (max 4):\n\n"
-        "<code>Channel Join - https://t.me/xyz</code>\n<code>Video Dekho - https://youtu.be/abc</code>\n\nSkip = koi button nahi."
+        "<code>Channel Join - https://t.me/xyz</code>\n<code>Video Dekho - https://youtu.be/abc</code>\n\n"
+        "📺 Link ke aage <code>show</code> likho to wo video/photo/page app me task ke upar seedha dikhega (button nahi):\n"
+        "<code>Kaise karein - https://.../m/abc show</code>\n\nSkip = koi button nahi."
     ),
     "spins": "Step 5/7 — Task poora karne par kitni <b>spin</b> milengi? Button dabayein ya number bhejein:",
     "money": "Step 6/7 — Task poora karne par kitna <b>paisa</b> milega? ₹ me bhejein (jaise <code>0.50</code>) ya button dabayein:",
@@ -10260,7 +10274,9 @@ def app_push(title: str, body: str, url: str = "/", uids=None, image: str = "") 
 # ---------------------------------------------------------------- 🖼 media links + 🔔 notifications + ⏳ inactive cleanup
 NOTICE_MAX = int(os.getenv("NOTICE_MAX", "4000"))
 MEDIA_CHAT_ID = int(os.getenv("MEDIA_CHAT_ID", "0") or 0)        # log channel jahan photo/video save hote hain
-MEDIA_MAX = 20 * 1024 * 1024                                      # Telegram Bot API 20MB tak hi file deta hai
+API_ID = int(os.getenv("API_ID", "29970536") or 0)                  # badi video (20MB+) tukdon me chalane ke liye (MTProto)
+API_HASH = os.getenv("API_HASH", "f4bfdcdd4a5c1b7328a7e4f25f024a09").strip()
+MEDIA_MAX = (2000 if API_ID and API_HASH else 20) * 1024 * 1024    # Bot API 20MB tak; MTProto se 2GB tak
 INACTIVE_DAYS = int(os.getenv("INACTIVE_DAYS", "21"))            # itne din app/bot na chalaye -> points expire (0 = band)
 INACTIVE_WARN_DAYS = int(os.getenv("INACTIVE_WARN_DAYS", "3"))   # expire se pehle itne din ki chetavni
 
@@ -10338,14 +10354,34 @@ def _media_of(m) -> Optional[tuple]:
     return None
 
 
+def _msg_html(m) -> str:
+    try:
+        return (m.html_text or "")[:6000]
+    except Exception:
+        return esc((getattr(m, "text", None) or getattr(m, "caption", None) or "")[:6000])
+
+
 async def media_save(m) -> tuple:
-    """Photo/video ko log channel me save + app ke liye link (WEBSITE/m/<id>). Return (url, error)."""
+    """Photo/video/likha hua text -> log channel me save + app ka link (WEBSITE/m/<id>). Return (url, error).
+    Text wala link ek saaf page khulta hai (shortlink ke baad user yahi dekhta hai — code, message, kuch bhi)."""
     info = _media_of(m)
     if not info:
-        return "", "Photo ya video bhejo"
+        txt = (getattr(m, "text", None) or "").strip()
+        if not txt:
+            return "", "Photo, video ya kuch likh kar bhejo"
+        mid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+        chat, msg = None, None
+        try:
+            cp = await bot.copy_message(MEDIA_CHAT_ID or video_chat(), m.chat.id, m.message_id)
+            chat, msg = MEDIA_CHAT_ID or video_chat(), cp.message_id
+        except TelegramAPIError:
+            logger.warning("media log channel copy failed (text)")
+        await media_col.insert_one({"_id": mid, "kind": "text", "html": _msg_html(m), "text": txt[:6000], "size": len(txt),
+                                    "chat": chat, "msg": msg, "at": now_utc(), "by": m.from_user.id})
+        return f"{WEBSITE_URL.rstrip('/')}/m/{mid}", ""
     kind, file_id, size, mime = info
     if size and size > MEDIA_MAX:
-        return "", "File 20MB se badi hai — Telegram itni badi file app ko nahi deta. Chhoti (compress) karke bhejo."
+        return "", f"File {MEDIA_MAX // (1024 * 1024)}MB se badi hai — chhoti (compress) karke bhejo."
     chat, msg = None, None
     try:
         cp = await bot.copy_message(MEDIA_CHAT_ID or video_chat(), m.chat.id, m.message_id)
@@ -10353,8 +10389,11 @@ async def media_save(m) -> tuple:
     except TelegramAPIError:
         logger.warning("media log channel copy failed")
     mid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
-    await media_col.insert_one({"_id": mid, "file_id": file_id, "kind": kind, "mime": mime, "size": size,
-                                "chat": chat, "msg": msg, "at": now_utc(), "by": m.from_user.id})
+    doc = {"_id": mid, "file_id": file_id, "kind": kind, "mime": mime, "size": size,
+           "chat": chat, "msg": msg, "at": now_utc(), "by": m.from_user.id}
+    if getattr(m, "caption", None):
+        doc["html"] = _msg_html(m)            # photo/video ke neeche likha hua bhi page par dikhe
+    await media_col.insert_one(doc)
     return f"{WEBSITE_URL.rstrip('/')}/m/{mid}", ""
 
 
@@ -10380,16 +10419,25 @@ async def cmd_link(m: Message):
     if not is_admin(m.from_user.id):
         return
     src = m.reply_to_message
-    if src is not None and _media_of(src):
+    if src is not None and (_media_of(src) or (src.text or "").strip()):
         url, err = await media_save(src)
-        await m.answer(("✅ Link ban gaya:\n" + url + "\n\nIse task button, notification ya giveaway me laga sakte ho.") if url else "⚠️ " + err)
+        await m.answer((LINK_DONE + url + LINK_TIP) if url else "⚠️ " + err, disable_web_page_preview=True)
         return
     await set_state(m.from_user.id, "admin_media", {}, ttl_min=15)
-    await m.answer("🖼 Ab photo ya video bhejo (20MB tak). Main log channel me save karke app ka link dunga.")
+    big = "badi bhi" if MEDIA_MAX > 20 * 1024 * 1024 else "20MB tak"
+    await m.answer(f"🖼 Ab bhejo: photo, video ({big}) ya kuch bhi likh kar (code, message, steps).\n"
+                   "Main ek link bana dunga — wo ek alag page khulega (shortlink ke baad yahi dikhega).\n\n<i>Cancel: /cancel</i>")
+
+
+LINK_DONE = "✅ Link ban gaya:\n"
+LINK_TIP = ("\n\nTask button, shortlink, notification ya giveaway me lagao. Task me link ke aage <code>show</code> likhoge to app me seedha dikhega.\n"
+            "Hatana ho to: App → Admin Panel → Settings → Media links → 🗑")
 
 
 async def _media_waiting(m: Message) -> bool:
-    if m.from_user is None or not is_admin(m.from_user.id) or not _media_of(m):
+    if m.from_user is None or not is_admin(m.from_user.id):
+        return False
+    if not _media_of(m) and (not (m.text or "").strip() or (m.text or "").startswith("/")):
         return False
     st = await get_state(m.from_user.id)
     return bool(st and st.get("name") == "admin_media")
@@ -10399,7 +10447,7 @@ async def _media_waiting(m: Message) -> bool:
 async def on_admin_media(m: Message):
     await clear_state(m.from_user.id)
     url, err = await media_save(m)
-    await m.answer(("✅ Link ban gaya:\n" + url + "\n\nTask / notification / giveaway me ye link lagao — app ke andar hi chalega.") if url else "⚠️ " + err)
+    await m.answer((LINK_DONE + url + LINK_TIP) if url else "⚠️ " + err, disable_web_page_preview=True)
 
 
 async def inactive_run() -> dict:
@@ -10447,6 +10495,119 @@ async def inactive_run() -> dict:
 
 
 _VID_NOTE = {"t": 0.0}
+
+
+# ======================================================================
+#  v8.9: 🏆 Weekly Game Contest · ❤️ dil bhar gaye (push) · 🙋 "kyun chhoda?" sawal
+# ======================================================================
+GAME_CONTEST_PTS = int(os.getenv("GAME_CONTEST_PTS", "1000"))      # is hafte sabse zyada khelne wale ko (100 pts = ₹1)
+GAME_CONTEST_MIN_S = int(os.getenv("GAME_CONTEST_MIN_MIN", "30")) * 60  # kam se kam itna khela ho
+WHY_AFTER_DAYS = int(os.getenv("WHY_AFTER_DAYS", "5"))              # itne din na aaye to ek baar pucho
+WHY_OPTS = [("paise", "💸 Kamai kam lagi"), ("time", "⏰ Time nahi milta"), ("bore", "😴 Bore ho gaya"),
+            ("dusra", "📱 Dusra app chalata hu"), ("dikkat", "🐞 App me dikkat"), ("aur", "🤷 Kuch aur")]
+
+
+async def game_contest_once() -> None:
+    """Itwaar raat 11:50 ke baad (IST): is hafte ka Top Gamer -> GAME_CONTEST_PTS points. Hafte me ek hi baar."""
+    if GAME_CONTEST_PTS <= 0:
+        return
+    now = datetime.now(IST)
+    if now.weekday() != 6 or (now.hour, now.minute) < (23, 50):
+        return
+    wk = week_key()
+    if await config.find_one({"_id": "gcontest", "wk": wk}):
+        return
+    top = await users.find_one({f"gwk.{wk}": {"$gte": GAME_CONTEST_MIN_S}, "banned": {"$ne": True}, "junk": {"$ne": True}},
+                               {"_id": 1, "name": 1, f"gwk.{wk}": 1}, sort=[(f"gwk.{wk}", -1)])
+    await config.replace_one({"_id": "gcontest"}, {"_id": "gcontest", "wk": wk, "uid": (top or {}).get("_id"),
+                                                    "name": disp_name((top or {}).get("name"), 30) if top else "", "at": now_utc()}, upsert=True)
+    if not top:
+        return
+    uid = int(top["_id"])
+    mins = int(((top.get("gwk") or {}).get(wk) or 0) // 60)
+    r = await wallet_apply(uid, GAME_CONTEST_PTS, "contest", ref=f"gc:{wk}", note=f"Weekly Game Contest {wk}")
+    if not (r or {}).get("ok", True):
+        logger.warning("game contest credit failed %s", r)
+    txt = (f"🏆 Badhai ho! Aap is hafte ke <b>Top Gamer</b> bane ({mins} min khela).\n"
+           f"🎁 Inaam: <b>{GAME_CONTEST_PTS:,} points</b> aapke wallet me aa gaye!\n\nAgle hafte phir khelo 🎮")
+    await deliver(uid, lambda c: bot.send_message(c, txt))
+    site_invalidate(uid)
+    spawn(alert_admin("gcontest", f"🏆 Weekly Game Contest: {esc(disp_name(top.get('name'), 30))} ({uid}) — {mins} min — {GAME_CONTEST_PTS} pts diye"))
+
+
+async def hearts_core(uid: int, at_ms) -> dict:
+    """❤️ Game me dil khatam -> kab bharenge (phone batata hai). Us waqt ek push: 'dil bhar gaye, wapas khelo'."""
+    try:
+        at = datetime.fromtimestamp(int(at_ms) / 1000, tz=timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return {"ok": False}
+    now = now_utc()
+    if not (now + timedelta(minutes=1) <= at <= now + timedelta(hours=6)):
+        return {"ok": False}
+    await users.update_one({"_id": uid}, {"$set": {"hfull": at}})
+    return {"ok": True}
+
+
+async def why_core(uid: int, k) -> dict:
+    k = str(k or "")
+    if k not in dict(WHY_OPTS):
+        return {"ok": False}
+    await users.update_one({"_id": uid}, {"$set": {"why": k, "why_at": now_utc()}})
+    return {"ok": True}
+
+
+async def retention_once() -> None:
+    now = now_utc()
+    # ❤️ dil bhar gaye
+    async for u in users.find({"hfull": {"$lte": now}}, {"_id": 1}).limit(300):
+        await users.update_one({"_id": u["_id"]}, {"$unset": {"hfull": ""}})
+        app_push("❤️ Dil bhar gaye!", "Aapke game ke saare dil wapas aa gaye — chalo agla level paar karein 🎮", "/?games=1", [int(u["_id"])])
+    # 🙋 kuch din se nahi aaye -> ek baar pucho kyun (sirf ek baar, kabhi dobara nahi)
+    if WHY_AFTER_DAYS <= 0:
+        return
+    q = {"last_seen": {"$lt": now - timedelta(days=WHY_AFTER_DAYS), "$gt": now - timedelta(days=WHY_AFTER_DAYS + 3)},
+         "why_asked": {"$ne": True}, "banned": {"$ne": True}, "junk": {"$ne": True}}
+    async for u in users.find(q, {"_id": 1}).limit(150):
+        uid = int(u["_id"])
+        await users.update_one({"_id": uid}, {"$set": {"why_asked": True}})
+        if uid >= APP_UID_BASE:
+            app_push("Aap kahan chale gaye? 🥺", "1 tap me batao kya kami lagi — hum use theek karenge", "/?why=1", [uid])
+            continue
+        kb_ = kb(*[[btn(lbl, f"why:{k}")] for k, lbl in WHY_OPTS])
+        try:
+            await bot.send_message(uid, "🙋 Kuch din se aap nahi aaye — sab theek?\nBas 1 tap me batao kya kami lagi, hum use theek karenge 🙏",
+                                   reply_markup=kb_)
+        except TelegramAPIError:
+            pass
+        await asyncio.sleep(0.05)
+
+
+@router.callback_query(F.data.startswith("why:"))
+async def cb_why(cb: CallbackQuery):
+    await why_core(cb.from_user.id, cb.data[4:])
+    await cb.answer("Shukriya! 🙏")
+    await safe_edit(cb, "🙏 Shukriya batane ke liye! Hum is par kaam karenge.\nKabhi bhi wapas aao — aapke points safe hain 💛",
+                    kb([btn("🎁 App kholo", url=f"{WEBSITE_URL.rstrip('/')}/")]))
+
+
+async def why_stats_text() -> str:
+    rows = [r async for r in await users.aggregate([{"$match": {"why": {"$exists": True}}}, {"$group": {"_id": "$why", "n": {"$sum": 1}}}])]
+    if not rows:
+        return ""
+    lbl = dict(WHY_OPTS)
+    rows.sort(key=lambda r: -r["n"])
+    return "\n\n🙋 <b>Log kyun chhod rahe hain</b> (unhi se pucha):\n" + "\n".join(f"{lbl.get(r['_id'], r['_id'])}: <b>{r['n']}</b>" for r in rows)
+
+
+async def retention_loop() -> None:
+    await asyncio.sleep(90)
+    while True:
+        for fn in (game_contest_once, retention_once):
+            try:
+                await fn()
+            except Exception:
+                logger.exception("retention_loop %s", fn.__name__)
+        await asyncio.sleep(120)
 
 
 async def inactive_loop() -> None:
@@ -10604,6 +10765,8 @@ async def aa_settings(by: dict, b: dict) -> dict:
                 return _aa_err(f"{k}: link sahi nahi")
             doc[k] = v
             LINKS[k] = v
+        for k in ("entry_video_show", "drop_video_show", "bot_video_show"):
+            doc[k] = LINKS[k] = "1" if b.get(k) in (True, 1, "1", "on", "true") else ""
         await config.replace_one({"_id": "tut_links"}, doc, upsert=True)
         live_state["v"] += 1
     elif b.get("set") == "ads":
@@ -10631,7 +10794,8 @@ async def aa_settings(by: dict, b: dict) -> dict:
     return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "", "ads": dict(ADS_CFG, default_direct=DEFAULT_DIRECT_LINK),
             "postback": {"key": await postback_key(), "pts_per_usd": OFFER_PTS_PER_USD, "max": OFFER_MAX_PTS},
             "spin_on": bool(SPIN_CFG.get("on")), "boost": ({"mult": bi["mult"], "until": bi["until"]} if bi else None),
-            "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image")},
+            "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image",
+                                                    "entry_video_show", "drop_video_show", "bot_video_show")},
             "inactive_days": INACTIVE_DAYS, "media_chat": MEDIA_CHAT_ID or video_chat()}
 
 
@@ -10639,11 +10803,44 @@ async def aa_media_list(by: dict, b: dict) -> dict:
     if media_col is None:
         return {"ok": True, "rows": []}
     rows = []
-    async for d in media_col.find({}).sort("at", -1).limit(30):
+    async for d in media_col.find({}).sort("at", -1).limit(40):
         at = d.get("at")
-        rows.append({"url": f"{WEBSITE_URL.rstrip('/')}/m/{d['_id']}", "kind": d.get("kind", ""), "size": int(d.get("size") or 0),
-                     "at": at.isoformat() if hasattr(at, "isoformat") else ""})
+        rows.append({"id": d["_id"], "url": f"{WEBSITE_URL.rstrip('/')}/m/{d['_id']}", "kind": d.get("kind", ""), "size": int(d.get("size") or 0),
+                     "preview": (d.get("text") or "")[:70], "at": at.isoformat() if hasattr(at, "isoformat") else ""})
     return {"ok": True, "rows": rows}
+
+
+async def aa_media_text(by: dict, b: dict) -> dict:
+    """📝 App Admin Panel se likh kar page banao (shortlink ke baad yahi khulega). `backtick` = tap-copy code."""
+    txt = str(b.get("text") or "").strip()[:4000]
+    if not txt or media_col is None:
+        return _aa_err("Pehle kuch likho")
+    h = esc(txt)
+    h = re.sub(r"`([^`\n]{1,200})`", r"<code>\1</code>", h)
+    h = re.sub(r"\*\*([^*\n]{1,200})\*\*", r"<b>\1</b>", h)
+    mid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+    await media_col.insert_one({"_id": mid, "kind": "text", "html": h, "text": txt, "size": len(txt),
+                                "chat": None, "msg": None, "at": now_utc(), "by": int(by.get("uid") or 0)})
+    return {"ok": True, "url": f"{WEBSITE_URL.rstrip('/')}/m/{mid}", "msg": "✅ Page ban gaya"}
+
+
+async def aa_media_del(by: dict, b: dict) -> dict:
+    """🗑 Media / text link hatao (link band ho jata hai)."""
+    mid = str(b.get("id") or "")
+    if media_col is None or not re.fullmatch(r"[A-Za-z0-9]{4,16}", mid):
+        return _aa_err("link nahi mila")
+    d = await media_col.find_one_and_delete({"_id": mid})
+    if not d:
+        return _aa_err("link nahi mila")
+    if d.get("chat") and d.get("msg"):
+        try:
+            await bot.delete_message(d["chat"], d["msg"])
+        except TelegramAPIError:
+            pass
+    hk = site_ctx.get("hooks") or {}
+    if hk.get("media_forget"):
+        hk["media_forget"](mid)
+    return {"ok": True, "msg": "🗑 Link hata diya"}
 
 
 async def media_from_upload(file_id: str, kind: str, mime: str, size: int, chat: int, msg: int, by: int) -> str:
@@ -11002,7 +11199,7 @@ APP_ADMIN_API = {
     "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel,
     "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
     "notice": aa_notice, "dlink": aa_dlink,
-    "user_find": aa_user_find, "user_act": aa_user_act, "settings": aa_settings, "media_list": aa_media_list,
+    "user_find": aa_user_find, "user_act": aa_user_act, "settings": aa_settings, "media_list": aa_media_list, "media_del": aa_media_del, "media_text": aa_media_text,
 }
 
 
@@ -12015,6 +12212,7 @@ async def main() -> None:
         "entercode": entry_web_core, "buyticket": buy_ticket_core, "lvclaim": level_core, "weekly": weekly_core,
         "gameping": game_ping_core,
         "gamerclaim": gamer_claim_core,
+        "hearts": hearts_core, "why": why_core,
     }
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
@@ -12039,6 +12237,7 @@ async def main() -> None:
     site_ctx["hooks"]["grant_spins"] = grant_spins
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["media_save"] = media_from_upload
+    site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral
     site_ctx["hooks"]["ref_joined"] = notify_ref_joined
@@ -12072,6 +12271,7 @@ async def main() -> None:
     spawn(weekly_lb_loop())
     spawn(referral_watch_loop())
     spawn(inactive_loop())
+    spawn(retention_loop())
     spawn(chgoal_loop())
     spawn(rm_words_load())
     spawn(autopost_loop())

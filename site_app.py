@@ -394,7 +394,8 @@ def ad_public(a: dict) -> dict:
     lim, done = int(a.get("limit") or 0), int(a.get("done_count") or 0)
     return {"cat": ad_cat(a),
         "id": a["_id"], "title": a.get("title", ""), "desc": a.get("desc", ""),
-        "buttons": [{"label": link_text(l), "url": l["url"]} for l in (a.get("buttons") or []) if l.get("url")],
+        "buttons": [dict({"label": link_text(l), "url": l["url"]}, **({"show": True} if l.get("show") else {}))
+                    for l in (a.get("buttons") or []) if l.get("url")],
         "spins": int(a.get("spins") or 0), "money_p": int(a.get("money_p") or 0),
         "has_code": bool(a.get("code")), "left": (max(0, lim - done) if lim else None),
     }
@@ -2144,6 +2145,8 @@ def create_app(ctx: dict) -> web.Application:
             games_cache["busy"] = False
 
     async def api_games(_request):
+        if os.getenv("ONLINE_GAMES", "0") != "1":        # v8.9: dusron ke online games hata diye — sirf apne games
+            return web.json_response({"games": [], "walk": False, "off": True}, headers={"Cache-Control": "public, max-age=600"})
         if time.time() - games_cache["t"] > 6 * 3600:
             if games_cache["v"]:
                 tk = asyncio.create_task(games_refresh())     # purani list turant, nayi peeche se
@@ -2183,6 +2186,12 @@ def create_app(ctx: dict) -> web.Application:
             except (TypeError, ValueError):
                 return None
         return await action(request, "gameping", build)
+
+    async def api_hearts(request):
+        return await action(request, "hearts", lambda uid, b: (uid, b.get("at")))
+
+    async def api_why(request):
+        return await action(request, "why", lambda uid, b: (uid, b.get("k")))
 
     async def api_gamer_claim(request):
         return await action(request, "gamerclaim", lambda uid, b: (uid,))
@@ -2389,7 +2398,8 @@ def create_app(ctx: dict) -> web.Application:
         btns = []
         for b in (body.get("buttons") or [])[:4]:
             if isinstance(b, dict) and URL_OK.match(str(b.get("url") or "")):
-                btns.append({"label": clean_name(b.get("label"))[:20] or "Open", "url": str(b["url"])})
+                btns.append(dict({"label": clean_name(b.get("label"))[:20] or "Open", "url": str(b["url"])},
+                                 **({"show": True} if b.get("show") else {})))
         try:
             spins = int(body.get("spins") or 0)
             limit = int(body.get("limit") or 0)
@@ -2784,10 +2794,160 @@ def create_app(ctx: dict) -> web.Application:
             media_http["s"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=60))
         return media_http["s"]
 
+    media_docs: dict = {}
+
     async def _media_doc(mid: str):
         if not re.fullmatch(r"[A-Za-z0-9]{4,16}", mid or "") or not ctx["db"] or ctx["db"].get("media") is None:
             return None
-        return await ctx["db"]["media"].find_one({"_id": mid})
+        hit = media_docs.get(mid)
+        if hit and time.time() - hit[1] < 300:            # video ke kai range request = DB par baar-baar nahi
+            return hit[0]
+        d = await ctx["db"]["media"].find_one({"_id": mid})
+        if len(media_docs) > 3000:
+            media_docs.clear()
+        media_docs[mid] = (d, time.time())
+        return d
+
+    (ctx.setdefault("hooks", {}))["media_forget"] = lambda mid: media_docs.pop(mid, None)
+
+    # ---- 📼 badi video (20MB+): Telegram MTProto se tukdon (512KB) me — pura file server par nahi aata
+    mt = {"c": None, "fail": 0.0, "lock": asyncio.Lock(), "ch": {}}
+    mt_sem = asyncio.Semaphore(int(os.getenv("MT_STREAMS", "6")))
+    MT_REQ = 512 * 1024
+
+    async def _mt_client():
+        cfg = ctx.get("mtproto")
+        if not cfg:
+            return None
+        c = mt["c"]
+        if c is not None and c.is_connected():
+            return c
+        if time.time() - mt["fail"] < 120:
+            return None
+        async with mt["lock"]:
+            c = mt["c"]
+            if c is not None and c.is_connected():
+                return c
+            try:
+                from telethon import TelegramClient
+                from telethon.sessions import StringSession
+            except Exception:
+                logger.warning("telethon install nahi — 20MB se badi video band")
+                mt["fail"] = time.time()
+                return None
+            conf = ctx["db"]["config"]
+            saved = ((await conf.find_one({"_id": "mt_session"})) or {}).get("s") or ""
+            try:
+                try:
+                    c = TelegramClient(StringSession(saved), int(cfg["api_id"]), str(cfg["api_hash"]), receive_updates=False)
+                except TypeError:
+                    c = TelegramClient(StringSession(saved), int(cfg["api_id"]), str(cfg["api_hash"]))
+                await c.start(bot_token=ctx["bot_token"])
+                ss = c.session.save()
+                if ss and ss != saved:
+                    await conf.replace_one({"_id": "mt_session"}, {"_id": "mt_session", "s": ss}, upsert=True)
+                mt["c"] = c
+                return c
+            except Exception:
+                logger.exception("mtproto start")
+                mt["fail"] = time.time()
+                return None
+
+    async def _mt_document(c, chat, msg_id):
+        from telethon.tl import functions, types as tlt
+        key = (int(chat), int(msg_id))
+        hit = mt["ch"].get(key)
+        if hit and time.time() - hit[1] < 1800:
+            return hit[0]
+        cs = str(chat)
+        ch_id = int(cs[4:]) if cs.startswith("-100") else abs(int(chat))
+        res = await c(functions.channels.GetChannelsRequest(id=[tlt.InputChannel(ch_id, 0)]))     # bot: access_hash 0 chalta hai
+        ch = res.chats[0]
+        got = await c(functions.channels.GetMessagesRequest(channel=tlt.InputChannel(ch.id, ch.access_hash), id=[tlt.InputMessageID(int(msg_id))]))
+        m = (got.messages or [None])[0]
+        media = getattr(m, "media", None)
+        docu = getattr(media, "document", None) or getattr(media, "photo", None)
+        if docu is None:
+            return None
+        if len(mt["ch"]) > 500:
+            mt["ch"].clear()
+        mt["ch"][key] = (docu, time.time())
+        return docu
+
+    async def _mt_stream(request, doc):
+        if not doc.get("chat") or not doc.get("msg"):
+            return web.Response(status=404, text="Ye video ab nahi mili")
+        c = await _mt_client()
+        if c is None:
+            return web.Response(status=503, text="Badi video abhi nahi chal rahi, thodi der baad try karo")
+        try:
+            docu = await _mt_document(c, doc["chat"], doc["msg"])
+        except Exception:
+            logger.exception("mt document")
+            docu = None
+        if docu is None:
+            return web.Response(status=404, text="Ye video ab nahi mili")
+        size = int(getattr(docu, "size", 0) or doc.get("size") or 0)
+        if size <= 0:
+            return web.Response(status=502)
+        start, end, part = 0, size - 1, False
+        rng = re.match(r"bytes=(\d*)-(\d*)", request.headers.get("Range", ""))
+        if rng and (rng.group(1) or rng.group(2)):
+            part = True
+            if rng.group(1):
+                start = int(rng.group(1))
+                end = min(int(rng.group(2)), size - 1) if rng.group(2) else size - 1
+            else:
+                start = max(0, size - int(rng.group(2)))
+            end = min(end, start + 8 * 1024 * 1024 - 1)     # ek request me max 8MB — player khud aage maang leta hai
+            if start >= size or end < start:
+                return web.Response(status=416, headers={"Content-Range": f"bytes */{size}"})
+        try:
+            await asyncio.wait_for(mt_sem.acquire(), 25)
+        except asyncio.TimeoutError:
+            return web.Response(status=503, text="Abhi bahut log video dekh rahe hain, thodi der baad try karo")
+        try:
+            resp = web.StreamResponse(status=206 if part else 200)
+            resp.content_type = doc.get("mime") or getattr(docu, "mime_type", None) or "video/mp4"
+            resp.headers["Accept-Ranges"] = "bytes"
+            resp.headers["Content-Length"] = str(end - start + 1)
+            if part:
+                resp.headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+            resp.headers["Cache-Control"] = "public, max-age=86400"
+            await resp.prepare(request)
+            aligned = start - start % MT_REQ
+            skip, left = start - aligned, end - start + 1
+            async for chunk in c.iter_download(docu, offset=aligned, request_size=MT_REQ, chunk_size=MT_REQ, file_size=size):
+                if skip:
+                    chunk, skip = chunk[skip:], 0
+                if len(chunk) > left:
+                    chunk = chunk[:left]
+                await resp.write(chunk)
+                left -= len(chunk)
+                if left <= 0:
+                    break
+            await resp.write_eof()
+            return resp
+        except (ConnectionResetError, asyncio.CancelledError):
+            raise
+        except Exception:
+            logger.exception("mt stream")
+            return web.Response(status=502)
+        finally:
+            mt_sem.release()
+
+    def _linkify(h: str) -> str:
+        return re.sub(r'(?<!href=")(?<!">)(https?://[^\s<"]+)', r'<a href="\1" target="_blank" rel="noopener">\1</a>', h or "")
+
+    async def media_info(request):
+        """App ke andar seedha dikhane ke liye (task ke upar video/photo/text ka box)."""
+        mid = request.match_info.get("mid", "")
+        doc = await _media_doc(mid)
+        if not doc:
+            return web.json_response({"ok": False}, status=404)
+        return web.json_response({"ok": True, "kind": doc.get("kind") or "file", "mime": doc.get("mime") or "",
+                                  "size": int(doc.get("size") or 0), "html": _linkify(doc.get("html") or ""),
+                                  "raw": f"/m/{mid}/raw"}, headers={"Cache-Control": "public, max-age=300"})
 
     async def _file_path(file_id: str):
         hit = fpath_cache.get(file_id)
@@ -2870,31 +3030,47 @@ def create_app(ctx: dict) -> web.Application:
         if not doc:
             return web.Response(status=404, text="Ye link nahi mila", content_type="text/plain")
         raw = f"/m/{mid}/raw"
-        if doc.get("kind") == "video":
+        cap = _linkify(doc.get("html") or "").replace("\n", "<br>")
+        if doc.get("kind") == "text":
+            body = '<div class="t">' + (cap or htmllib.escape(doc.get("text") or "")) + '</div>'
+            cap = ""
+        elif doc.get("kind") == "video":
             body = f'<video src="{raw}" controls playsinline autoplay preload="metadata"></video>'
         elif doc.get("kind") == "photo":
             body = f'<img src="{raw}" alt="">'
         else:
             body = f'<a class="b" href="{raw}">⬇️ File download karo</a>'
+        if cap:
+            body += '<div class="t c">' + cap + '</div>'
         page = ('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<meta name="theme-color" content="#0b0f1f"><title>ASB Rewards</title><style>'
                 'html,body{margin:0;background:#0b0f1f;color:#f3f5ff;font-family:system-ui,sans-serif;min-height:100%}'
                 '.w{max-width:720px;margin:0 auto;padding:16px;text-align:center}video,img{width:100%;max-height:78vh;border-radius:16px;background:#000;display:block}'
                 '.b{display:block;margin:16px auto 0;padding:14px;border-radius:14px;background:linear-gradient(135deg,#ffc83d,#ff9a1f);color:#2a1600;font-weight:800;text-decoration:none;max-width:320px}'
+                '.t{text-align:left;font-size:18px;line-height:1.6;background:#151b36;border:1px solid #2a3360;border-radius:18px;padding:18px 18px 20px;white-space:pre-wrap;word-wrap:break-word}'
+                '.t.c{margin-top:14px;font-size:16px}.t a{color:#7cc4ff}.t code,.t pre{background:#0b0f1f;border:1px dashed #ffc83d;color:#ffd76a;padding:2px 8px;border-radius:8px;cursor:pointer;font-size:1.05em}'
+                '.ok{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22c55e;color:#04210f;font-weight:800;padding:10px 18px;border-radius:999px;display:none}'
                 '</style></head><body><div class="w">' + body +
-                '<a class="b" href="/">🎁 ASB Rewards kholo</a></div></body></html>')
+                '<a class="b" href="/">🎁 ASB Rewards kholo</a></div><div class="ok" id="ok">✅ Copy ho gaya</div>'
+                '<script>document.querySelectorAll(".t code,.t pre").forEach(function(e){e.title="Tap = copy";e.addEventListener("click",function(){'
+                'try{navigator.clipboard.writeText(e.textContent);var o=document.getElementById("ok");o.style.display="block";setTimeout(function(){o.style.display="none"},1500)}catch(x){}})})</script>'
+                '</body></html>')
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=600"})
 
     async def media_raw(request):
         doc = await _media_doc(request.match_info.get("mid", ""))
-        if not doc:
+        if not doc or not doc.get("file_id"):
             return web.Response(status=404)
+        if int(doc.get("size") or 0) > 20 * 1024 * 1024:            # Bot API 20MB se badi nahi deta
+            return await _mt_stream(request, doc)
         try:
             fp = await _file_path(doc["file_id"])
         except Exception:
             logger.exception("getFile")
             fp = None
         if not fp:
+            if ctx.get("mtproto"):
+                return await _mt_stream(request, doc)
             return web.Response(status=502, text="Telegram se file nahi mili, thodi der baad try karo")
         hdr = {}
         if request.headers.get("Range"):
@@ -3148,6 +3324,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/get", get_page)
     app.router.add_get("/m/{mid}", media_page)
     app.router.add_get("/m/{mid}/raw", media_raw)
+    app.router.add_get("/m/{mid}/info", media_info)
     app.router.add_post("/api/admin/upload", api_admin_upload)
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
@@ -3187,6 +3364,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/games", api_games)
     app.router.add_post("/api/game/ping", api_game_ping)
     app.router.add_post("/api/gamer/claim", api_gamer_claim)
+    app.router.add_post("/api/hearts", api_hearts)
+    app.router.add_post("/api/why", api_why)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)
