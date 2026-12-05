@@ -11662,7 +11662,7 @@ async def offer_postback(net: str, uid: int, tx: str, pts_v, payout_usd, reverse
     res = await wallet_apply(uid, p, "offer", ref=ref, note=f"{net} offer poora", earned_delta=p)
     if res.get("ok"):
         spawn(deliver(uid, lambda cid: bot.send_message(
-            cid, f"🎉 <b>Partner offer poora!</b> +{p:,} pts aapke balance me aa gaye.\n<i>100 pts = ₹1</i>")))
+            cid, f"🎉 <b>Partner task poora!</b> +{p:,} pts aapke balance me aa gaye.")))
     return {"ok": True, "credited": p if res.get("ok") else 0, "dup": res.get("reason") == "dup"}
 
 
