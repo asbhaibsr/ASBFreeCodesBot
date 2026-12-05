@@ -2596,8 +2596,9 @@ function showAuth(){
     setErr(""); tgb.disabled=true;
     postJson("/api/auth/tg/start",{}).then(function(d){
       if(!d||!d.ok){ setErr((d&&d.error)||"Dobara try karo"); tgb.disabled=false; return; }
-      tgo.href=d.link; tgo.hidden=false;
-      try{ window.open(d.link,"_blank"); }catch(e){}
+      tgo.href=d.link; tgo.hidden=false; TGR.form=true; if(role==="user") keepRef();
+      try{ localStorage.setItem("asb_tglogin",JSON.stringify({t:d.token,r:role,e:Date.now()+9*60000})); }catch(e){}
+      tgOpen(d.link);
       setErr("Telegram me Start dabao, phir yahan wapas aao…",true);
       var n2=0; (function poll(){
         if(++n2>90){ setErr("Time out ho gaya — dobara try karo"); tgb.disabled=false; tgo.hidden=true; return; }
@@ -2605,10 +2606,10 @@ function showAuth(){
           if(x&&x.ok&&x.pending){ setTimeout(poll,n2<20?1000:2000); return; }
           if(x&&x.ok&&x.token){
             if(role==="admin"&&!x.admin){ setErr("Ye Telegram account admin nahi hai"); tgb.disabled=false; tgo.hidden=true; return; }
-            if(role==="user") keepRef();
+            if(role==="user") keepRef(); tgDone();
             if(saveSession(x,role==="admin"?"admin":null)) location.reload(); return;
           }
-          setErr((x&&x.error)||"Login nahi hua"); tgb.disabled=false; tgo.hidden=true;
+          tgDone(); setErr((x&&x.error)||"Login nahi hua"); tgb.disabled=false; tgo.hidden=true;
         }).catch(function(){ setTimeout(poll,3000); });
       })();
     }).catch(function(){ setErr("Internet check karo"); tgb.disabled=false; });
@@ -6719,6 +6720,36 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{fbSheet:fbShee
   "[id^='t-'] .card > p.mut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}[id^='t-'] .card > p.mut.open{display:block}"+
   ".bar{height:12px!important;border-radius:999px!important;background:rgba(255,255,255,.08)!important;overflow:hidden}.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#a3e635,#ffc83d)!important;box-shadow:0 0 12px rgba(255,200,61,.45);transition:width .6s}"+
   ".ogoff{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(255,107,107,.12);font-weight:700;font-size:.85rem;text-align:center}.ogsoon{font-weight:800;font-size:.85rem}"; document.head.appendChild(st); })();
+/* ===== v8.11: Telegram login — Chrome ke bina seedha Telegram app; wapas aane par app restart ho jaye tab bhi login apne aap pura */
+var TGR={on:false,form:false};
+function tgDone(){ try{ localStorage.removeItem("asb_tglogin"); }catch(e){} }
+function tgOpen(link){
+  var m=String(link||"").match(/t\.me\/([A-Za-z0-9_]+)\?start=([A-Za-z0-9_\-]+)/);
+  if(m&&/Android/i.test(navigator.userAgent)){
+    var gone=false, vis=function(){ if(document.hidden) gone=true; }; document.addEventListener("visibilitychange",vis);
+    try{ location.href="tg://resolve?domain="+m[1]+"&start="+m[2]; }catch(e){}
+    setTimeout(function(){ document.removeEventListener("visibilitychange",vis); if(!gone&&!document.hidden){ try{ window.open(link,"_blank"); }catch(e){} } },1800);
+    return;
+  }
+  try{ window.open(link,"_blank"); }catch(e){}
+}
+function tgResume(){
+  if(SESSION||inTG||TGR.on) return; var p=null; try{ p=JSON.parse(localStorage.getItem("asb_tglogin")||"null"); }catch(e){}
+  if(!p||!p.t||Date.now()>(+p.e||0)){ tgDone(); return; }
+  TGR.on=true; toast("⏳ "+t("Telegram login check ho raha hai…")); var n=0;
+  (function poll(){
+    if(++n>150){ TGR.on=false; tgDone(); return; }
+    postJson("/api/auth/tg/poll",{token:p.t}).then(function(x){
+      if(x&&x.ok&&x.pending){ setTimeout(poll,1500); return; }
+      tgDone();
+      if(x&&x.ok&&x.token){ if(p.r==="admin"&&!x.admin){ TGR.on=false; toast(t("Ye Telegram account admin nahi hai")); return; }
+        if(p.r==="user") keepRef(); if(saveSession(x,p.r==="admin"?"admin":null)) location.reload(); return; }
+      TGR.on=false; toast((x&&x.error)||t("Login nahi hua — dobara try karo"));
+    }).catch(function(){ setTimeout(poll,3000); });
+  })();
+}
+var _sa811=showAuth; showAuth=function(){ var r=_sa811.apply(this,arguments); setTimeout(tgResume,400); return r; };
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&!TGR.form) tgResume(); });
 /* ------------------------------------------------ boot */
 function boot(){
   loadLang();
