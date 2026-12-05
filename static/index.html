@@ -3438,17 +3438,35 @@ function cpaLoad(force,done){
     c.cfg=!(r&&r.configured===false); c.fail=!c.ok||!!(r&&r.fail); if(done) done();
   }).catch(function(){ c.busy=false; c.t=Date.now(); c.fail=true; if(done) done(); });
 }
+function cpaWallFrame(src){
+  /* Plan B: script seedha page me kaam na kare to usse ek khali page (iframe) me chalate hain — wahan script normal tareeke se load hoti hai */
+  var old=document.getElementById("cpaWallFrame"); if(old) old.remove();
+  var safe=String(src).replace(/&/g,"&amp;").replace(/"/g,"%22").replace(/</g,"%3C").replace(/>/g,"%3E");
+  var ov=el("div"); ov.id="cpaWallFrame"; ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6)";
+  var fr=document.createElement("iframe"); fr.style.cssText="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:transparent"; fr.setAttribute("allowtransparency","true");
+  var x=el("button",null,"✕"); x.type="button"; x.style.cssText="position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;font-size:20px;background:#fff;color:#000";
+  x.addEventListener("click",function(){ try{ ov.remove(); }catch(e){} });
+  fr.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent"><script src="'+safe+'"><\/script><script>window.addEventListener("load",function(){setTimeout(function(){try{call_locker();}catch(e){}},600);});<\/script></body></html>';
+  ov.appendChild(fr); ov.appendChild(x); document.body.appendChild(ov);
+}
 function cpaWall(){
   offerGate(function(){
     var c=S.cpa||{}, w=c.wall||"";
     if(!w){ toast(t("Bonus Offer Wall abhi available nahi")); return; }
     var me=(S.data&&S.data.me)||{}, uid=String(me.uid||"");
     if(!uid){ toast(t("Pehle login karo")); return; }
+    var src=w+(w.indexOf("?")>-1?"&":"?")+"tracking_id="+encodeURIComponent(uid);   /* CPAGrip: user ki ID script ke src me */
     function fire(){ try{ if(typeof window.call_locker==="function"){ window.call_locker(); return true; } }catch(e){} return false; }
     if(fire()) return;
     if(S.cpaLoading) return; S.cpaLoading=1;
-    var sc=document.createElement("script"); sc.type="text/javascript"; sc.async=true; sc.src=w+(w.indexOf("?")>-1?"&":"?")+"tracking_id="+encodeURIComponent(uid);   /* CPAGrip: user ki ID script ke src me */
-    sc.onload=function(){ S.cpaLoading=0; setTimeout(function(){ if(!fire()) toast(t("Offer wall load nahi hua — thodi der baad try karo")); },300); };
+    toast("⏳ "+t("Offer wall khul raha hai…"));
+    function waitFire(n){            /* script ko 6 sec tak time do */
+      if(fire()){ S.cpaLoading=0; return; }
+      if(n<=0){ S.cpaLoading=0; cpaWallFrame(src); return; }
+      setTimeout(function(){ waitFire(n-1); },250);
+    }
+    var sc=document.createElement("script"); sc.type="text/javascript"; sc.async=true; sc.src=src;
+    sc.onload=function(){ waitFire(24); };
     sc.onerror=function(){ S.cpaLoading=0; try{ sc.remove(); }catch(e){} toast(t("Offer wall load nahi hua — ad-blocker band karke try karo")); };
     document.body.appendChild(sc);
   });
