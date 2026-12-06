@@ -3430,9 +3430,9 @@ renderMe=function(d){
    Offer Wall ka script sirf "Bonus Offer Wall" button dabane par load hota hai (poore app ke <head> me nahi). */
 function cpaLoad(force,done){
   var c=S.cpa||(S.cpa={t:0,offers:[],wall:"",ok:false,busy:false,fail:false,cfg:true});
-  if(c.busy) return;
+  if(c.busy&&Date.now()-(c.bt||0)<15000) return;      /* atki hui purani request ho to naya try */
   if(!force&&c.t&&Date.now()-c.t<(c.ok?90000:30000)){ if(done) done(); return; }   /* fail ho to 30 sec se pehle dobara nahi */
-  c.busy=true;
+  c.busy=true; c.bt=Date.now();
   api("/api/cpa/offers",{}).then(function(r){
     c.busy=false; c.t=Date.now(); c.ok=!!(r&&r.ok); c.offers=(r&&r.offers)||[]; c.wall=(r&&r.wall)||"";
     c.cfg=!(r&&r.configured===false); c.fail=!c.ok||!!(r&&r.fail); if(done) done();
@@ -3444,6 +3444,7 @@ function cpaWallFrame(src){
   var safe=String(src).replace(/&/g,"&amp;").replace(/"/g,"%22").replace(/</g,"%3C").replace(/>/g,"%3E");
   var ov=el("div"); ov.id="cpaWallFrame"; ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.6)";
   var fr=document.createElement("iframe"); fr.style.cssText="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:transparent"; fr.setAttribute("allowtransparency","true");
+  fr.setAttribute("sandbox","allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-same-origin");   /* allow-top-navigation jaanbujhkar nahi: app ke bahar redirect nahi hoga */
   var x=el("button",null,"✕"); x.type="button"; x.style.cssText="position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;font-size:20px;background:#fff;color:#000";
   x.addEventListener("click",function(){ try{ ov.remove(); }catch(e){} });
   fr.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent"><script src="'+safe+'"><\/script><script>window.addEventListener("load",function(){setTimeout(function(){try{call_locker();}catch(e){}},600);});<\/script></body></html>';
@@ -3493,6 +3494,7 @@ function cpaDraw(box){
   hc.appendChild(el("p",null,t("Partner tasks poore karo — har task par points (coins) milte hain.")));
   var wb=B("🎁 "+t("Bonus Offer Wall"),"gold",cpaWall); wb.style.cssText+="width:100%;margin-top:6px"; hc.appendChild(wb);
   var rf=el("button","lnk",t("🔄 Naye tasks dekho")); rf.type="button"; rf.addEventListener("click",function(){ haptic(); if(c.busy) return; box.textContent=""; box.appendChild(el("p","mut small","⏳ "+t("Tasks load ho rahe hain…"))); cpaLoad(true,function(){ cpaDraw(box); }); }); hc.appendChild(rf);
+  var myid=((S.data&&S.data.me)||{}).uid; if(myid){ var ids=el("small","mut",t("Aapki ID")+": "+myid); ids.style.cssText="display:block;margin-top:8px"; hc.appendChild(ids); }
   box.appendChild(hc);
   if(c.busy||!c.t){ var ld=el("p","mut small","⏳ "+t("Tasks load ho rahe hain…")); ld.style.margin="8px 4px"; box.appendChild(ld); return; }
   if(!c.cfg){ var nc=el("p","mut small",t("Survey & Offers jaldi aa rahe hain 🚀")); nc.style.margin="8px 4px"; box.appendChild(nc); return; }
