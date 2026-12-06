@@ -140,6 +140,7 @@ TASK_CHANNEL_ID = int(os.getenv("TASK_CHANNEL_ID", "-1002892671107"))
 
 LOG_CHANNEL_LINK = os.getenv("LOG_CHANNEL_LINK", "https://t.me/+Te9_yU3XUQE4MTg1")
 LOG_CHANNEL_ID = int(os.getenv("LOG_CHANNEL_ID", "-1003099940809"))
+PROOF_REVIEW_CHAT_ID = int(os.getenv("PROOF_REVIEW_CHAT_ID", "0") or 0)     # task proof (screenshot) yahan aate hain; 0 = LOG_CHANNEL_ID
 
 MAX_WRONG_ATTEMPTS = int(os.getenv("MAX_WRONG_ATTEMPTS", "3"))   # isse zyada galat => lock
 LOCK_HOURS = int(os.getenv("LOCK_HOURS", "6"))
@@ -7682,7 +7683,7 @@ async def notify_withdrawal(w: dict, reminder: bool = False, from_list: bool = F
     )
     markup = kb(
         [btn("✅ Paid kar diya", f"wa:paid:{w['_id']}"), btn("❌ Reject", f"wa:rej:{w['_id']}")],
-        [btn("👥 Refers dekho", f"ar:{w['uid']}")],
+        [btn("👥 Refers dekho", f"ar:{w['uid']}"), btn("💬 Reply", f"rp:{w['uid']}:w")],
     )
     ok_any = False
     for aid in ([only] if only else sorted(STAFF)):
@@ -8015,7 +8016,7 @@ async def cb_wd_admin(cb: CallbackQuery):
         try:
             await cb.message.edit_reply_markup(reply_markup=kb(
                 [btn("✅ Paid kar diya", f"wa:paid:{wid}"), btn("❌ Reject", f"wa:rej:{wid}")],
-                [btn("👥 Refers dekho", f"ar:{w['uid']}")]))
+                [btn("👥 Refers dekho", f"ar:{w['uid']}"), btn("💬 Reply", f"rp:{w['uid']}:w")]))
         except Exception:
             pass
     elif action == "paidy":
@@ -9711,7 +9712,7 @@ async def ad_open_core(uid: int, adid: str) -> dict:
     return {"status": "ok", "wait": AD_OPEN_WAIT_SEC}
 
 
-async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
+async def ad_done_core(uid: int, adid: str, code: str = "", force: bool = False) -> dict:
     u = await get_user_cached(uid)
     if not u:
         return {"status": "unregistered"}
@@ -9727,9 +9728,13 @@ async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
         return {"status": "already"}
     if not ad.get("active"):
         return {"status": "closed"}
+    if ad.get("proof") and not force:       # 📸 proof wala task: screenshot bhejna padega, admin approve karega
+        return {"status": "proof_needed"}
     key = (uid, adid)
     mono = time.monotonic()
-    if ad.get("code"):
+    if force:
+        pass                                # admin ne proof approve kiya — code / wait ki zaroorat nahi
+    elif ad.get("code"):
         w = ad_wrong.get(key)
         if w and w[1] > mono:
             return {"status": "cooldown", "secs": int(w[1] - mono) + 1}
@@ -9800,8 +9805,8 @@ async def ad_done_core(uid: int, adid: str, code: str = "") -> dict:
 AD_FIELDS = ["title", "desc", "code", "btns", "spins", "money", "limit"]
 AD_DOCKEY = {"title": "title", "desc": "desc", "code": "code", "btns": "buttons", "spins": "spins", "money": "money_p", "limit": "limit"}
 AD_PROMPT = {
-    "title": "Step 1/7 — Ad ka <b>Title</b> bhejein (Mini App me bada bold dikhega, max 60 akshar):\n\n" + RISKY_HINT,
-    "desc": ("Step 2/7 — <b>Description</b> bhejein: user ko kya karna hai (task / steps / kuch bhi). Max 800 akshar.\n\n"
+    "title": "Step 1/7 — Ad ka <b>Title</b> bhejein (Mini App me bada bold dikhega, max 300 akshar):\n\n" + RISKY_HINT,
+    "desc": ("Step 2/7 — <b>Description</b> bhejein: user ko kya karna hai (task / steps / kuch bhi). Max 3500 akshar.\n\n"
              "🚫 <b>Mana hai:</b> Play Store review / rating / 5-star wale task, fake install, betting / gambling app."),
     "code": (
         "Step 3/7 — <b>Code / word</b> bhejein. User ko ye daalna hoga, tabhi task complete hoga.\n\n"
@@ -9822,12 +9827,12 @@ AD_PROMPT = {
 def ad_parse(field: str, text: str) -> tuple:
     t = (text or "").strip()
     if field == "title":
-        if not t or len(t) > 60:
-            return False, "⚠️ Title 1 se 60 akshar ka hona chahiye."
+        if not t or len(t) > 300:
+            return False, "⚠️ Title 1 se 300 akshar ka hona chahiye."
         return True, t
     if field == "desc":
-        if not t or len(t) > 800:
-            return False, "⚠️ Description 1 se 800 akshar ka hona chahiye."
+        if not t or len(t) > 3500:
+            return False, "⚠️ Description 1 se 3500 akshar ka hona chahiye."
         return True, t
     if field == "code":
         if t in ("", "-"):
@@ -11390,6 +11395,14 @@ def _vid_pts_kb(vid: str, base: int, mode: str) -> InlineKeyboardMarkup:
 
 
 def _vid_card_kb(v: dict) -> Optional[InlineKeyboardMarkup]:
+    """Purane buttons + 💬 Reply (admin user ko seedha reply kar sake)."""
+    base = _vid_card_kb0(v)
+    rows = [list(r) for r in base.inline_keyboard] if base else []
+    rows.append([btn("💬 Reply", f"rp:{v['uid']}:v")])
+    return kb(*rows)
+
+
+def _vid_card_kb0(v: dict) -> Optional[InlineKeyboardMarkup]:
     vid = v["_id"]
     if v.get("status") == "pending":
         return kb([btn("✅ Approve", f"va:ok:{vid}"), btn("❌ Reject", f"va:no:{vid}")])
@@ -11734,6 +11747,184 @@ async def aa_tg_entry(by: dict, b: dict) -> dict:
 
 
 APP_ADMIN_API.update(vid_list=aa_vid_list, vid_act=aa_vid_act, tg_entry=aa_tg_entry)
+
+
+# ======================================================================
+#  📸 TASK PROOF (screenshot)  +  💬 ADMIN REPLY (proof / video / withdraw)
+# ======================================================================
+def _ap():
+    return ads.database["ad_proofs"]
+
+
+async def _proof_card_refresh(d: dict, line: str) -> None:
+    """Log channel ke proof card ka caption badlo (kya hua) — sirf 💬 Reply button bachta hai."""
+    try:
+        cap = (f"📸 <b>Task Proof</b>\n👤 {esc(d.get('name') or 'User')}  (<code>{d['uid']}</code>)\n"
+               f"📝 {esc(str(d.get('title') or '')[:140])}\n\n{line}")[:1000]
+        await bot.edit_message_caption(chat_id=d["chat"], message_id=d["mid"], caption=cap,
+                                       reply_markup=kb([btn("💬 Reply", f"ap:re:{d['_id']}")]))
+    except Exception:
+        pass
+
+
+async def send_admin_reply(uid: int, text: str, by_name: str, label: str = "") -> dict:
+    """Admin ka reply user ko: Telegram user ko DM + app notification, app-only user ko app notification (inbox)."""
+    text = (text or "").strip()
+    if not text:
+        return {"ok": False, "error": "Message khali hai"}
+    head = "💬 <b>Admin ka reply</b>" + (f" · {esc(label)}" if label else "")
+    res = await deliver(int(uid), lambda cid: bot.send_message(cid, f"{head}\n\n{esc(text[:3000])}"))
+    if int(uid) < APP_UID_BASE:
+        await inbox_add(int(uid), "Admin ka reply: " + text)        # app ke 🔔 me bhi rahe (DM block ho to bhi)
+    try:
+        await ads.database["admin_replies"].insert_one({"uid": int(uid), "text": text[:3000], "by": by_name,
+                                                        "label": label, "at": now_utc(), "tg": res})
+    except Exception:
+        logger.exception("admin_replies")
+    if res != OK and int(uid) < APP_UID_BASE:
+        return {"ok": True, "msg": "DM nahi gaya (user ne bot block kiya) — app notification me save ho gaya"}
+    return {"ok": True, "msg": "Reply bhej diya ✅"}
+
+
+async def proof_decide(pid: str, action: str, by_uid: int, by_name: str, reason: str = "") -> dict:
+    d = await _ap().find_one({"_id": pid})
+    if not d:
+        return {"ok": False, "error": "Proof nahi mila"}
+    if d.get("status") != "pending":
+        return {"ok": False, "error": f"Ye proof pehle hi {d.get('status')} ho chuka hai"}
+    uid, adid, title = int(d["uid"]), str(d["ad"]), str(d.get("title") or "")
+    if action == "approve":
+        got = await _ap().find_one_and_update({"_id": pid, "status": "pending"},
+                                              {"$set": {"status": "approved", "by": by_uid, "by_name": by_name, "done_at": now_utc()}})
+        if not got:
+            return {"ok": False, "error": "Pehle hi process ho chuka hai"}
+        res = await ad_done_core(uid, adid, force=True)
+        st = res.get("status")
+        if st not in ("ok", "already"):
+            await _ap().update_one({"_id": pid}, {"$set": {"status": "pending"}, "$unset": {"done_at": ""}})
+            why = {"closed": "task band ho chuka hai", "full": "task ki limit poori ho chuki hai", "unverified": "user verified nahi hai",
+                   "banned": "user banned hai", "unregistered": "user register nahi hai"}.get(st, str(st))
+            return {"ok": False, "error": "Approve nahi hua — " + why}
+        extra = ""
+        if st == "ok":
+            if res.get("money_p"):
+                extra += f"\n💰 +{int(res['money_p']):,} pts"
+            if res.get("spins"):
+                extra += f"\n🎡 +{int(res['spins'])} spin"
+        await deliver(uid, lambda cid: bot.send_message(cid, f"✅ <b>Proof approve ho gaya!</b>\n📝 {esc(title[:120])}{extra}"))
+        await _proof_card_refresh(d, f"✅ <b>Approved</b> — {esc(by_name)}")
+        return {"ok": True, "msg": "Approve ho gaya — points mil gaye ✅"}
+    if action == "reject":
+        got = await _ap().find_one_and_update({"_id": pid, "status": "pending"},
+                                              {"$set": {"status": "rejected", "by": by_uid, "by_name": by_name,
+                                                        "done_at": now_utc(), "reason": reason[:200]}})
+        if not got:
+            return {"ok": False, "error": "Pehle hi process ho chuka hai"}
+        why = f"\nWajah: {esc(reason)}" if reason else ""
+        await deliver(uid, lambda cid: bot.send_message(
+            cid, f"❌ <b>Proof reject ho gaya.</b>\n📝 {esc(title[:120])}{why}\n\nTask ke hisaab se sahi screenshot ke saath dobara bhej sakte ho 🙂"))
+        await _proof_card_refresh(d, f"❌ <b>Rejected</b> — {esc(by_name)}")
+        return {"ok": True, "msg": "Reject ho gaya"}
+    return {"ok": False, "error": "Galat action"}
+
+
+@vrouter.callback_query(F.data.startswith("ap:"))
+async def cb_proof(cb: CallbackQuery):
+    if not is_staff(cb.from_user.id):
+        await cb.answer("⛔ Sirf admin", show_alert=True)
+        return
+    parts = cb.data.split(":", 2)
+    act, pid = (parts + ["", ""])[1:3]
+    if act == "re":
+        d = await _ap().find_one({"_id": pid})
+        if not d:
+            await cb.answer("Proof nahi mila", show_alert=True)
+            return
+        await set_state(cb.from_user.id, "adm_reply", {"uid": int(d["uid"]), "label": "Task proof"}, ttl_min=15)
+        await cb.answer("💬 Bot ke DM me reply likho")
+        await bot.send_message(cb.from_user.id, f"💬 <b>{esc(d.get('name') or 'User')}</b> ko kya reply bhejna hai?\n"
+                                                 f"Yahin likh kar bhejo. (Cancel: /cancel)")
+        return
+    if act not in ("ok", "no"):
+        await cb.answer("Galat button", show_alert=True)
+        return
+    try:
+        res = await proof_decide(pid, "approve" if act == "ok" else "reject", cb.from_user.id, cb.from_user.full_name)
+    except Exception as e:  # noqa: BLE001
+        logger.exception("proof decide")
+        res = {"ok": False, "error": f"Error: {type(e).__name__}"}
+    await cb.answer((res.get("msg") or res.get("error") or "OK")[:190], show_alert=not res.get("ok"))
+
+
+@vrouter.callback_query(F.data.startswith("rp:"))
+async def cb_reply_btn(cb: CallbackQuery):
+    if not is_staff(cb.from_user.id):
+        await cb.answer("⛔ Sirf admin", show_alert=True)
+        return
+    parts = cb.data.split(":")
+    try:
+        uid = int(parts[1])
+    except (IndexError, ValueError):
+        await cb.answer("Galat button", show_alert=True)
+        return
+    label = {"v": "Video", "w": "Withdraw"}.get(parts[2] if len(parts) > 2 else "", "")
+    u = await users.find_one({"_id": uid}, {"name": 1}) or {}
+    await set_state(cb.from_user.id, "adm_reply", {"uid": uid, "label": label}, ttl_min=15)
+    await cb.answer("💬 Reply likho")
+    await bot.send_message(cb.from_user.id, f"💬 <b>{esc(u.get('name') or uid)}</b> (<code>{uid}</code>) ko kya reply bhejna hai?\n"
+                                             f"Yahin likh kar bhejo. (Cancel: /cancel)")
+
+
+async def _reply_waiting(m: Message) -> bool:
+    if not m.text or not m.from_user or not is_staff(m.from_user.id):
+        return False
+    st = await get_state(m.from_user.id)
+    return bool(st and st.get("name") == "adm_reply")
+
+
+@vrouter.message(_reply_waiting)
+async def on_admin_reply_text(m: Message):
+    me = m.from_user.id
+    st = await get_state(me) or {}
+    data = st.get("data") or {}
+    txt = (m.text or "").strip()
+    if txt.startswith("/"):
+        await clear_state(me)
+        await m.answer("❌ Reply cancel ho gaya.")
+        return
+    await clear_state(me)
+    res = await send_admin_reply(int(data.get("uid") or 0), txt, m.from_user.full_name, str(data.get("label") or ""))
+    await m.answer(("✅ " if res.get("ok") else "⚠️ ") + esc(res.get("msg") or res.get("error") or "OK"))
+
+
+async def aa_reply(by: dict, b: dict) -> dict:
+    try:
+        uid = int(b.get("uid") or 0)
+    except (TypeError, ValueError):
+        uid = 0
+    if not uid:
+        return {"ok": False, "error": "User nahi mila"}
+    return await send_admin_reply(uid, str(b.get("text") or ""), by["name"], str(b.get("label") or "")[:30])
+
+
+async def aa_proof_list(by: dict, b: dict) -> dict:
+    st = str(b.get("status") or "pending")
+    q = {"status": st} if st in ("pending", "approved", "rejected") else {}
+    rows = []
+    async for d in _ap().find(q).sort("at", -1).limit(40):
+        at = d.get("at")
+        rows.append({"id": d["_id"], "uid": d["uid"], "name": d.get("name") or "User", "title": d.get("title") or "",
+                     "status": d.get("status"), "tries": int(d.get("tries") or 0), "at": at.isoformat() if at else "",
+                     "money_p": int(d.get("money_p") or 0), "spins": int(d.get("spins") or 0), "why": d.get("reason") or ""})
+    return {"ok": True, "rows": rows, "counts": {"pending": await _ap().count_documents({"status": "pending"})}}
+
+
+async def aa_proof_act(by: dict, b: dict) -> dict:
+    return await proof_decide(str(b.get("id") or "")[:60], str(b.get("action") or ""), by["uid"], by["name"],
+                              str(b.get("reason") or "")[:200])
+
+
+APP_ADMIN_API.update(reply=aa_reply, proof_list=aa_proof_list, proof_act=aa_proof_act)
 
 # ======================================================================
 #  👥 SQUAD CHEST  (4 dost ka squad — jis din sab Daily Bonus lein, sabko chest)
@@ -12236,6 +12427,7 @@ async def main() -> None:
     site_ctx["hooks"]["daily_spin"] = daily_free_spin
     site_ctx["hooks"]["grant_spins"] = grant_spins
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
+    site_ctx["hooks"]["proof_chat"] = lambda: PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
     site_ctx["hooks"]["media_save"] = media_from_upload
     site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info

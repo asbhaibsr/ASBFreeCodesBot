@@ -236,6 +236,11 @@ USER_REWARD_SHARE = _env_float("USER_REWARD_SHARE", 0.40)      # user ko payout 
 POINTS_PER_INR = 100                                            # 100 points = ₹1
 CPA_MIN_POINTS = max(1, int(_env_float("CPA_MIN_POINTS", 10)))  # 0 points kabhi nahi
 CPA_ROUND_TO = max(1, int(_env_float("CPA_ROUND_TO", 5)))       # clean figure: 5 ke multiple
+# Optional: sirf ek type ke offers (CPAGrip ke exact naam: "Mobile Install", "Pin-Submit", "Free Survey"). Survey pages par popups zyada hote hain —
+# CPAGRIP_OFFER_TYPE="Mobile Install" rakho to sirf app-install offers aate hain. Khaali = sab.
+CPAGRIP_OFFER_TYPE = os.getenv("CPAGRIP_OFFER_TYPE", "").strip()
+# Optional: jin offers par popups aate hain unki ID (comma se alag) — wo app me nahi dikhenge. Card par ID admin ko dikhti hai.
+CPA_BLOCK_IDS = {x.strip() for x in os.getenv("CPA_BLOCK_IDS", "").split(",") if x.strip()}
 CPA_CACHE_SEC = 120
 CPA_MAX_OFFERS = 30
 # Compliance: feed ke wo offers app me nahi dikhte jinke title/description me cash / gift card / phone jaise inaam ka wada ho.
@@ -306,7 +311,7 @@ def cpa_parse_feed(raw: bytes, uid: int) -> list:
         except Exception:
             q = {}
         oid = re.sub(r"[^\w-]", "", str(q.get("id") or ""))[:20] or hashlib.sha1(link.encode()).hexdigest()[:10]
-        if oid in seen:
+        if oid in seen or oid in CPA_BLOCK_IDS:
             continue
         seen.add(oid)
         out.append({"id": oid, "title": title, "desc": desc, "img": _cpa_url(g("offerphoto"), True),
@@ -331,6 +336,8 @@ async def cpa_fetch_offers(uid: int, ip: str, ua: str):
     if hit and time.time() - hit[0] < CPA_CACHE_SEC:
         return hit[1]
     params = {"user_id": CPAGRIP_USER_ID, "key": CPAGRIP_KEY, "ip": ip, "ua": (ua or "")[:250], "tracking_id": str(uid)}
+    if CPAGRIP_OFFER_TYPE:
+        params["offer_type"] = CPAGRIP_OFFER_TYPE
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as sess:
         async with sess.get(CPAGRIP_FEED_URL, params=params,
                             headers={"User-Agent": "Mozilla/5.0 (compatible; ASBRewards/1.0)"}) as r:
@@ -527,6 +534,7 @@ def ad_public(a: dict) -> dict:
                     for l in (a.get("buttons") or []) if l.get("url")],
         "spins": int(a.get("spins") or 0), "money_p": int(a.get("money_p") or 0),
         "has_code": bool(a.get("code")), "left": (max(0, lim - done) if lim else None),
+        "proof": bool(a.get("proof")),
     }
 
 
@@ -2544,7 +2552,8 @@ def create_app(ctx: dict) -> web.Application:
         return {"id": str(d["_id"]), "title": d.get("title"), "desc": d.get("desc"), "code": d.get("code") or "",
                 "buttons": d.get("buttons") or [], "spins": int(d.get("spins") or 0),
                 "money_p": int(d.get("money_p") or 0), "limit": int(d.get("limit") or 0),
-                "done": int(d.get("done_count") or 0), "active": bool(d.get("active"))}
+                "done": int(d.get("done_count") or 0), "active": bool(d.get("active")), "proof": bool(d.get("proof")),
+                "cat": d.get("cat") or ""}
 
     async def api_admin_ads(request):
         uid, _b, err = await admin_authed(request)
@@ -2557,7 +2566,7 @@ def create_app(ctx: dict) -> web.Application:
         uid, body, err = await admin_authed(request)
         if err:
             return err
-        title, desc = clean_name(body.get("title"))[:60], str(body.get("desc") or "").strip()[:800]
+        title, desc = " ".join(str(body.get("title") or "").split())[:300], str(body.get("desc") or "").strip()[:4000]
         code = str(body.get("code") or "").strip()[:40] or None
         if not title or not desc:
             return jerr("title aur description zaroori hain", 400)
@@ -2574,7 +2583,7 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("spins / limit / ₹ number me likhein", 400)
         if not (0 <= spins <= 20 and 0 <= limit <= 100000 and 0 <= money_p <= 50000):
             return jerr("spins 0-20, limit 0-100000, points 0-50,000 ke beech rakhein", 400)
-        fields = {"title": title, "desc": desc, "code": code, "buttons": btns, "spins": spins,
+        fields = {"title": title, "desc": desc, "code": code, "buttons": btns, "spins": spins, "proof": bool(body.get("proof")),
                   "money_p": money_p, "limit": limit, "cat": str(body.get("cat") or "") if str(body.get("cat") or "") in AD_CATS else ""}
         ads_c = ctx["db"]["ads"]
         aid = str(body.get("id") or "")[:24]
@@ -3263,6 +3272,141 @@ def create_app(ctx: dict) -> web.Application:
         url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
         return web.json_response({"ok": True, "url": url, "kind": kind}, headers={"Cache-Control": "no-store"})
 
+    # ------------------------------------------------ 📸 Task proof (screenshot): user bheje -> log channel me Approve / Reject / Reply buttons
+    proof_rate: dict = {}
+
+    async def api_ad_proof_submit(request):
+        # app/browser user: X-Token  ·  Telegram Mini App user: X-Init-Data (Telegram ka initData)
+        tu = verify_token(app_secret, request.headers.get("X-Token", "")) or \
+            verify_init_data(request.headers.get("X-Init-Data", ""), ctx["bot_token"])
+        if not tu or tu.get("role", "user") != "user":
+            return jerr("unauthorized", 401)
+        uid = int(tu["id"])
+        nowt = time.time()
+        if nowt - proof_rate.get(uid, 0) < 8:
+            return jerr("thoda ruko, phir bhejo", 429)
+        proof_rate[uid] = nowt
+        if len(proof_rate) > 5000:
+            proof_rate.clear()
+        hooks = ctx.get("hooks") or {}
+        chat = hooks["proof_chat"]() if hooks.get("proof_chat") else None
+        if not chat or not ctx.get("db"):
+            return jerr("server start ho raha hai", 503)
+        db = ctx["db"]
+        adid, fname, mime, buf = "", "proof.jpg", "image/jpeg", bytearray()
+        try:
+            reader = await request.multipart()
+            while True:
+                part = await reader.next()
+                if part is None:
+                    break
+                if part.name == "ad":
+                    adid = (await part.text()).strip()[:24]
+                elif part.name == "file":
+                    fname = (part.filename or "proof.jpg")[:80]
+                    mime = part.headers.get("Content-Type", "image/jpeg")
+                    while True:
+                        chunk = await part.read_chunk(256 * 1024)
+                        if not chunk:
+                            break
+                        buf += chunk
+                        if len(buf) > 8 * 1024 * 1024:
+                            return jerr("Screenshot 8MB se badi hai — chhoti karke bhejo", 413)
+        except Exception:
+            return jerr("file nahi mili", 400)
+        if not adid or not buf:
+            return jerr("pehle screenshot chuno", 400)
+        if not mime.startswith("image/") or "gif" in mime:
+            return jerr("sirf photo (screenshot) bhejo", 400)
+        u = await db["users"].find_one({"_id": uid}, {"banned": 1, "verified": 1, "name": 1})
+        if not u:
+            return jerr("pehle register karein", 403)
+        if u.get("banned"):
+            return jerr("account restricted hai", 403)
+        if not u.get("verified"):
+            return jerr("pehle bot me Verify karein", 403)
+        ad = await db["ads"].find_one({"_id": adid})
+        if not ad or not ad.get("active"):
+            return jerr("ye task band ho chuka hai", 410)
+        if not ad.get("proof"):
+            return jerr("is task me proof nahi chahiye", 400)
+        pid = f"{adid}:{uid}"
+        if await db["ad_done"].find_one({"_id": pid}, {"_id": 1}):
+            return jerr("ye task pehle hi complete hai", 409)
+        prev = await db["ad_proofs"].find_one({"_id": pid})
+        if prev and prev.get("status") == "pending":
+            return jerr("aapka proof check ho raha hai — thoda ruko", 409)
+        tries = int((prev or {}).get("tries") or 0)
+        if tries >= 5:
+            return jerr("proof bhejne ki limit poori — admin se sampark karein", 429)
+        name = " ".join(str(u.get("name") or "User").split())[:40]
+        title = " ".join(str(ad.get("title") or "").split())
+        cap = (f"📸 <b>Task Proof</b>  (koshish {tries + 1})\n👤 {esc(name)}  (<code>{uid}</code>)\n"
+               f"📝 {esc(title[:140])}\n💰 +{int(ad.get('money_p') or 0)} pts · 🎡 {int(ad.get('spins') or 0)} spin")
+        markup = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ap:ok:{pid}"},
+                                       {"text": "❌ Reject", "callback_data": f"ap:no:{pid}"}],
+                                      [{"text": "💬 Reply", "callback_data": f"ap:re:{pid}"}]]}
+        import aiohttp as _aiohttp
+        form = _aiohttp.FormData()
+        form.add_field("chat_id", str(chat))
+        form.add_field("photo", bytes(buf), filename=fname, content_type=mime)
+        form.add_field("caption", cap[:1000])
+        form.add_field("parse_mode", "HTML")
+        form.add_field("reply_markup", json.dumps(markup))
+        sess = await _tg_session()
+        try:
+            async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/sendPhoto", data=form) as r:
+                data = await r.json(content_type=None)
+        except Exception:
+            logger.exception("proof upload")
+            return jerr("Telegram tak photo nahi pahunchi, dobara try karo", 502)
+        if not (data or {}).get("ok"):
+            logger.warning("proof sendPhoto: %s", str((data or {}).get("description"))[:160])
+            return jerr("Proof bhej nahi paye — admin ko batao (log channel me bot admin hona chahiye)", 502)
+        res = data["result"]
+        try:
+            fid = res["photo"][-1]["file_id"]
+        except Exception:
+            return jerr("photo id nahi mili", 502)
+        await db["ad_proofs"].update_one(
+            {"_id": pid},
+            {"$set": {"ad": adid, "uid": uid, "name": name, "title": title[:200], "status": "pending", "fid": fid,
+                      "chat": chat, "mid": res.get("message_id"), "at": datetime.now(timezone.utc),
+                      "money_p": int(ad.get("money_p") or 0), "spins": int(ad.get("spins") or 0), "reason": ""},
+             "$inc": {"tries": 1}}, upsert=True)
+        return web.json_response({"ok": True, "status": "pending"}, headers={"Cache-Control": "no-store"})
+
+    async def api_ad_proofs(request):
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        out = {}
+        async for d in ctx["db"]["ad_proofs"].find({"uid": uid}).sort("at", -1).limit(80):
+            out[str(d.get("ad"))] = {"st": d.get("status"), "tries": int(d.get("tries") or 0), "why": str(d.get("reason") or "")[:300]}
+        return web.json_response({"ok": True, "proofs": out}, headers={"Cache-Control": "no-store"})
+
+    async def api_admin_proof_img(request):
+        """Admin Panel me screenshot dikhane ke liye (sirf admin, token header se)."""
+        tu = verify_token(app_secret, request.headers.get("X-Token", ""))
+        if not tu or not await is_admin(int(tu["id"])):
+            return web.Response(status=403)
+        d = await ctx["db"]["ad_proofs"].find_one({"_id": str(request.query.get("id", ""))[:60]}, {"fid": 1})
+        if not d or not d.get("fid"):
+            return web.Response(status=404)
+        try:
+            fp = await _file_path(d["fid"])
+            if not fp:
+                return web.Response(status=502)
+            sess = await _tg_session()
+            async with sess.get(f"https://api.telegram.org/file/bot{ctx['bot_token']}/{fp}") as up:
+                if up.status != 200:
+                    return web.Response(status=502)
+                body = await up.content.read(9 * 1024 * 1024)
+        except Exception:
+            logger.exception("proof img")
+            return web.Response(status=502)
+        return web.Response(body=body, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=600"})
+
     async def media_page(request):
         mid = request.match_info.get("mid", "")
         doc = await _media_doc(mid)
@@ -3565,6 +3709,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/m/{mid}/raw", media_raw)
     app.router.add_get("/m/{mid}/info", media_info)
     app.router.add_post("/api/admin/upload", api_admin_upload)
+    app.router.add_post("/api/ad/proof", api_ad_proof_submit)
+    app.router.add_post("/api/ad/proofs", api_ad_proofs)
+    app.router.add_get("/api/admin/proof_img", api_admin_proof_img)
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
     app.router.add_post("/api/pub/me", api_pub_me)
