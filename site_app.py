@@ -218,140 +218,6 @@ def client_ip(request: web.Request) -> str:
     return (fwd.split(",")[0].strip() if fwd else request.remote) or "unknown"
 
 
-# ---------------------------------------------------------------- CPAGrip (RSS offers + Offer Wall + postback)
-# SECRET (CPAGRIP_KEY) sirf env me rakho — code / GitHub me mat likho. Browser ko kabhi nahi jaati: feed backend se aati hai.
-def _env_float(name: str, default: float) -> float:
-    try:
-        return float(os.getenv(name, "").strip() or default)
-    except ValueError:
-        return float(default)
-
-
-CPAGRIP_USER_ID = os.getenv("CPAGRIP_USER_ID", "2568418").strip()
-CPAGRIP_KEY = os.getenv("CPAGRIP_KEY", "").strip()
-CPAGRIP_FEED_URL = os.getenv("CPAGRIP_FEED_URL", "https://www.cpagrip.com/common/offer_feed_rss.php").strip()
-CPAGRIP_WALL_SCRIPT = os.getenv("CPAGRIP_WALL_SCRIPT", "https://passwordomain.com/script_include.php?id=1923427").strip()
-USD_TO_INR_RATE = _env_float("USD_TO_INR_RATE", 84.0)          # offer payout USD me aata hai -> INR
-USER_REWARD_SHARE = _env_float("USER_REWARD_SHARE", 0.40)      # user ko payout ka 40% (baaki 60% app ka margin)
-POINTS_PER_INR = 100                                            # 100 points = ₹1
-CPA_MIN_POINTS = max(1, int(_env_float("CPA_MIN_POINTS", 10)))  # 0 points kabhi nahi
-CPA_ROUND_TO = max(1, int(_env_float("CPA_ROUND_TO", 5)))       # clean figure: 5 ke multiple
-# Optional: sirf ek type ke offers (CPAGrip ke exact naam: "Mobile Install", "Pin-Submit", "Free Survey"). Survey pages par popups zyada hote hain —
-# CPAGRIP_OFFER_TYPE="Mobile Install" rakho to sirf app-install offers aate hain. Khaali = sab.
-CPAGRIP_OFFER_TYPE = os.getenv("CPAGRIP_OFFER_TYPE", "").strip()
-# Optional: jin offers par popups aate hain unki ID (comma se alag) — wo app me nahi dikhenge. Card par ID admin ko dikhti hai.
-CPA_BLOCK_IDS = {x.strip() for x in os.getenv("CPA_BLOCK_IDS", "").split(",") if x.strip()}
-CPA_CACHE_SEC = 120
-CPA_MAX_OFFERS = 30
-# Compliance: feed ke wo offers app me nahi dikhte jinke title/description me cash / gift card / phone jaise inaam ka wada ho.
-# Band karne ke liye env CPA_FILTER=off.
-CPA_BLOCK_RE = re.compile(
-    r"(real\s*cash|\bcash\b|paypal|paytm|\bupi\b|gift\s*card|giftcard|\bi?phone\s*\d|\bipad\b|macbook|playstation|\bps[45]\b|xbox"
-    r"|sweepstake|lottery|\bprize|giveaway|\bwin\b|earn\s*money|₹|\brs\.?\s*\d|\$\s*\d)", re.I)
-_CPA_CACHE: dict = {}
-
-
-def cpa_points(payout_usd) -> int:
-    """Offer payout (USD) -> user ke points: payout * USD_TO_INR_RATE * USER_REWARD_SHARE * 100, 5 ke multiple me, kam se kam CPA_MIN_POINTS."""
-    try:
-        usd = float(payout_usd)
-    except (TypeError, ValueError):
-        return 0
-    if not math.isfinite(usd) or usd <= 0:
-        return 0
-    raw = usd * USD_TO_INR_RATE * USER_REWARD_SHARE * POINTS_PER_INR
-    pts = int(round(raw / CPA_ROUND_TO)) * CPA_ROUND_TO
-    return max(CPA_MIN_POINTS, pts)
-
-
-def _cpa_text(v, n: int) -> str:
-    s = re.sub(r"<[^>]+>", " ", str(v or ""))
-    s = re.sub(r"\s+", " ", s).strip()
-    return s[:n]
-
-
-def _cpa_url(u, upgrade_https: bool = False) -> str:
-    u = str(u or "").strip()
-    p = urlparse(u)
-    if p.scheme not in ("http", "https") or not p.netloc or len(u) > 900:
-        return ""
-    if upgrade_https and p.scheme == "http":
-        u = "https://" + u.split("://", 1)[1]
-    return u
-
-
-def _cpa_track(link: str, uid: int) -> str:
-    """Link me tracking_id = user ki ID pakki karo (postback me wahi wapas aati hai)."""
-    p = urlparse(link)
-    q = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True) if k != "tracking_id"]
-    q.append(("tracking_id", str(uid)))
-    return urlunparse(p._replace(query=urlencode(q)))
-
-
-def cpa_parse_feed(raw: bytes, uid: int) -> list:
-    """CPAGrip RSS/XML -> [{id,title,desc,img,link,pts}]. Payout ($) kabhi client ko nahi jaata — sirf points."""
-    low = raw[:30000].lower()
-    if b"<!doctype" in low or b"<!entity" in low:      # XML bomb / entity tricks se bachav
-        return []
-    root = ET.fromstring(raw)
-    nodes = list(root.iter("offer")) or list(root.iter("item"))
-    filt = os.getenv("CPA_FILTER", "on").strip().lower() != "off"
-    out, seen = [], set()
-    for it in nodes:
-        def g(tag):
-            return it.findtext(tag) or ""
-        title, desc = _cpa_text(g("title"), 90), _cpa_text(g("description"), 220)
-        link = _cpa_url(g("offerlink") or g("link"))
-        if not title or not link:
-            continue
-        if filt and CPA_BLOCK_RE.search(title + " " + desc):
-            continue
-        try:
-            q = dict(parse_qsl(urlparse(link).query))
-        except Exception:
-            q = {}
-        oid = re.sub(r"[^\w-]", "", str(q.get("id") or ""))[:20] or hashlib.sha1(link.encode()).hexdigest()[:10]
-        if oid in seen or oid in CPA_BLOCK_IDS:
-            continue
-        seen.add(oid)
-        out.append({"id": oid, "title": title, "desc": desc, "img": _cpa_url(g("offerphoto"), True),
-                    "link": _cpa_track(link, uid), "pts": cpa_points(g("payout"))})
-        if len(out) >= CPA_MAX_OFFERS:
-            break
-    out.sort(key=lambda x: -x["pts"])
-    return out
-
-
-async def cpa_fetch_offers(uid: int, ip: str, ua: str):
-    """Backend se feed lao (key frontend me nahi). IP, User-Agent aur tracking_id (= user ID) dynamically jaate hain.
-    Return: offers list, ya None (feed fail / key set nahi)."""
-    if not CPAGRIP_KEY:
-        return None
-    try:
-        ip = str(ipaddress.ip_address(ip))
-    except ValueError:
-        ip = ""
-    ck = (uid, ip)
-    hit = _CPA_CACHE.get(ck)
-    if hit and time.time() - hit[0] < CPA_CACHE_SEC:
-        return hit[1]
-    params = {"user_id": CPAGRIP_USER_ID, "key": CPAGRIP_KEY, "ip": ip, "ua": (ua or "")[:250], "tracking_id": str(uid)}
-    if CPAGRIP_OFFER_TYPE:
-        params["offer_type"] = CPAGRIP_OFFER_TYPE
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as sess:
-        async with sess.get(CPAGRIP_FEED_URL, params=params,
-                            headers={"User-Agent": "Mozilla/5.0 (compatible; ASBRewards/1.0)"}) as r:
-            if r.status != 200:
-                raise RuntimeError(f"feed http {r.status}")
-            raw = await r.content.read(600_000)
-    offers = cpa_parse_feed(raw, uid)
-    if len(_CPA_CACHE) > 500:
-        _CPA_CACHE.clear()
-    _CPA_CACHE[ck] = (time.time(), offers)
-    return offers
-
-
-
 # ---------------------------------------------------------------- app login (email + password)
 # App-only users ki ID Telegram ID ki range se bahut upar hoti hai, isliye kabhi takrati nahi.
 APP_UID_BASE = 100_000_000_000
@@ -2768,79 +2634,6 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(text="0 " + str(r.get("error", "fail"))[:40], status=400)
         return web.Response(text="1")
 
-    # ---------------- CPAGrip: Custom Tasks (RSS feed) + Bonus Offer Wall script + postback
-    async def api_cpa_offers(request):
-        """Logged-in user ke liye CPAGrip offers. Feed backend se aati hai (key chhupi rehti hai); user ki IP, User-Agent,
-        aur tracking_id (= user ID) dynamically jaati hai. Client ko sirf title / description / photo / link / points milte hain."""
-        uid, _u, _b, err = await authed(request, app["claim_limiter"])
-        if err:
-            return err
-        offers = None
-        try:
-            offers = await cpa_fetch_offers(uid, client_ip(request), request.headers.get("User-Agent", ""))
-        except Exception as e:            # URL me key hoti hai — isliye sirf error ka naam log karo, message nahi
-            logger.warning("cpagrip feed error: %s", type(e).__name__)
-        wall = CPAGRIP_WALL_SCRIPT if re.match(r"^https://[\w.-]+\.[a-z]{2,}/\S{0,200}$", CPAGRIP_WALL_SCRIPT, re.I) else ""
-        return web.json_response({"ok": True, "offers": offers or [], "wall": wall, "configured": bool(CPAGRIP_KEY),
-                                  "fail": offers is None and bool(CPAGRIP_KEY)}, headers={"Cache-Control": "no-store"})
-
-    async def cpagrip_postback(request):
-        """CPAGrip postback: ?key=SECRET&tracking_id={tracking_id}&offer_id={offer_id}&payout={payout}
-        -> duplicate lead rokta hai, sahi user ko turant points (payout * rate * 40%) deta hai. Reversal (status=reversed) par wapas leta hai."""
-        hooks = ctx.get("hooks") or {}
-        if not ctx["db"] or not hooks.get("offer_postback"):
-            return web.Response(text="0 starting", status=503)
-        q = dict(request.query)
-        if request.method == "POST":
-            try:
-                q.update({k: str(v) for k, v in (await request.post()).items()})
-            except Exception:
-                pass
-        want = await hooks["postback_key"]() if hooks.get("postback_key") else ""
-        if not want or not hmac.compare_digest(str(q.get("key", "")), str(want)):
-            logger.warning("cpagrip postback bad key from %s", client_ip(request))
-            return web.Response(text="0 bad key", status=403)
-        ips = [x.strip() for x in (os.getenv("CPAGRIP_POSTBACK_IPS") or os.getenv("POSTBACK_IPS", "")).split(",") if x.strip()]
-        if ips and client_ip(request) not in ips:
-            logger.warning("cpagrip postback ip not allowed: %s", client_ip(request))
-            return web.Response(text="0 ip", status=403)
-
-        def first(names):
-            for k in names:
-                if str(q.get(k, "")).strip() != "":
-                    return str(q[k]).strip()
-            return None
-        try:
-            uid = int(first(("tracking_id", "subid", "uid", "user_id")) or "x")
-        except ValueError:
-            return web.Response(text="0 tracking_id", status=400)
-        try:
-            payout = float(first(("payout", "revenue", "amount")) or "x")
-        except ValueError:
-            return web.Response(text="0 payout", status=400)
-        offer_id = re.sub(r"[^\w-]", "", first(("offer_id", "offerid", "oid")) or "")[:24]
-        lead = re.sub(r"[^\w-]", "", first(("lead_id", "txid", "transaction_id", "tx", "click_id")) or "")[:40]
-        if lead:                       # CPAGrip lead id ho to wahi sabse pakki pehchan
-            tx = "l" + lead
-        elif offer_id:                 # warna: ek user ko ek offer ka ek hi baar
-            tx = f"u{uid}o{offer_id}"
-        else:                          # dono nahi: user + payout + IP + 10 min ka bucket
-            tx = "h" + hashlib.sha1(f"{uid}|{payout}|{first(('ip_address', 'ip')) or ''}|{int(time.time() // 600)}".encode()).hexdigest()[:16]
-        st = str(first(("status", "type", "state", "event")) or "1").lower()
-        reverse = st in PB_REV or payout < 0
-        if payout == 0 and not reverse:
-            return web.Response(text="0 payout", status=400)
-        pts = cpa_points(abs(payout))
-        try:
-            r = await hooks["offer_postback"]("cpagrip", uid, tx, pts, abs(payout), reverse)
-        except Exception:
-            logger.exception("cpagrip postback")
-            return web.Response(text="0 error", status=500)
-        logger.info("cpagrip postback uid=%s offer=%s pts=%s -> %s", uid, offer_id or "-", pts, r)
-        if not r.get("ok"):
-            return web.Response(text="0 " + str(r.get("error", "fail"))[:40], status=400)
-        return web.Response(text="1")
-
     RULES_TPL = (static_dir / "rules.html").read_text(encoding="utf-8") if (static_dir / "rules.html").exists() else "<h1>Rules</h1>"
 
     async def rules_page(_request):
@@ -3479,24 +3272,77 @@ def create_app(ctx: dict) -> web.Application:
         finally:
             up.release()
 
-    # ------------------------------------------------ 📺 Rewarded ads (Monetag Rewarded Popup): gap + roz ki limit server par
-    AD_POINTS = int(os.getenv("AD_REWARD_POINTS", "0"))
-    AD_SPINS = int(os.getenv("AD_REWARD_SPINS", "1"))
-    AD_GAP = int(os.getenv("AD_GAP_SEC", "90"))
-    AD_DAILY = int(os.getenv("AD_DAILY_MAX", "10"))
+    # ------------------------------------------------ 📺 Rewarded ad (OPTIONAL) — user tick karke khud dekhe to +spin
+    # Ad dekhna kabhi zaroori nahi. Gap + roz ki limit + ek-baar-wala nonce + kam se kam dekhne ka time: sab server par.
+    AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
+    AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
+    AD_DAILY = max(1, int(os.getenv("AD_DAILY_MAX", "10")))
+    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "6")))   # start -> claim me itna time lagna hi chahiye
     ad_nonce: dict = {}
 
     def ist_day() -> str:
         return datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y%m%d")
 
+    def _adr(status: str, **kw):
+        return web.json_response({"ok": True, "status": status, **kw}, headers={"Cache-Control": "no-store"})
+
     async def api_adr_start(request):
-        # v9: ad dekhne ke badle koi inaam (spin / points) nahi — endpoint band. Purane app/APK cache ke liye route rakha hai.
-        return web.json_response({"ok": False, "status": "off", "error": "Ad dekhne par ab koi inaam nahi milta — ads optional hain."},
-                                 headers={"Cache-Control": "no-store"})
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        db = ctx.get("db") or {}
+        ar, users = db.get("ad_rewards"), db.get("users")
+        if ar is None or users is None:
+            return _adr("off")
+        u = await users.find_one({"_id": uid}, {"banned": 1}) or {}
+        if u.get("banned"):
+            return _adr("banned")
+        now = time.time()
+        doc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
+        n, last = int(doc.get("n") or 0), float(doc.get("last") or 0)
+        if n >= AD_DAILY:
+            return _adr("limit", n=n, max=AD_DAILY)
+        wait = max(0, int(AD_GAP - (now - last))) if last else 0
+        if wait > 0:
+            return _adr("wait", wait=wait, n=n, max=AD_DAILY)
+        if len(ad_nonce) > 5000:
+            for k in [k for k, v in ad_nonce.items() if now - v[1] > 900]:
+                ad_nonce.pop(k, None)
+        nonce = secrets.token_urlsafe(16)
+        ad_nonce[nonce] = (uid, now)
+        return _adr("ok", nonce=nonce, n=n, max=AD_DAILY, spins=AD_SPINS, min=AD_MIN_WATCH)
 
     async def api_adr_claim(request):
-        return web.json_response({"ok": False, "status": "off", "error": "Ad dekhne par ab koi inaam nahi milta — ads optional hain."},
-                                 headers={"Cache-Control": "no-store"})
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        db = ctx.get("db") or {}
+        ar, users = db.get("ad_rewards"), db.get("users")
+        if ar is None or users is None:
+            return _adr("off")
+        ent = ad_nonce.pop(str(body.get("nonce") or "")[:40], None)     # ek nonce = ek hi baar
+        now = time.time()
+        if not ent or ent[0] != uid or now - ent[1] > 900:
+            return _adr("expired")
+        if now - ent[1] < AD_MIN_WATCH:
+            return _adr("early")
+        key = f"{uid}:{ist_day()}"
+        try:
+            await ar.update_one(
+                {"_id": key, "n": {"$lt": AD_DAILY}, "last": {"$lte": now - AD_GAP}},
+                {"$inc": {"n": 1}, "$set": {"last": now, "at": datetime.now(timezone.utc)}},
+                upsert=True,
+            )
+        except DuplicateKeyError:        # doc pehle se hai par limit / gap abhi baaki — kuch nahi milega
+            doc = await ar.find_one({"_id": key}) or {}
+            n = int(doc.get("n") or 0)
+            return _adr("limit" if n >= AD_DAILY else "wait", n=n, max=AD_DAILY,
+                        wait=max(0, int(AD_GAP - (now - float(doc.get("last") or 0)))))
+        await users.update_one({"_id": uid}, {"$inc": {"spins": AD_SPINS}})
+        _invalidate(uid)
+        doc = await ar.find_one({"_id": key}) or {}
+        u = await users.find_one({"_id": uid}, {"spins": 1}) or {}
+        return _adr("ok", spins=int(u.get("spins") or 0), got=AD_SPINS, n=int(doc.get("n") or 1), max=AD_DAILY, gap=AD_GAP)
 
     # ------------------------------------------------ 🔓 ?view=<id> unlock — Upload Site API ka address (sirf URL, koi secret nahi)
     VIEW_API_URL = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
@@ -3706,9 +3552,6 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
     app.router.add_get("/walk", walk_page)
-    app.router.add_post("/api/cpa/offers", api_cpa_offers)
-    app.router.add_get("/api/postback/cpagrip", cpagrip_postback)       # generic {net} route se PEHLE (pehla match jeetta hai)
-    app.router.add_post("/api/postback/cpagrip", cpagrip_postback)
     app.router.add_get("/api/postback/{net}", offer_postback)
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))

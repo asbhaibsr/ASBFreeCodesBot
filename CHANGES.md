@@ -1,4 +1,44 @@
-# v9.0 — Ads policy cleanup + `?view=` 2-minute unlock
+# v10.0 — Optional rewarded ads (tick + Cancel) + CPAGrip poora hata diya
+
+Rule ek hi hai: **ad dekhna hamesha user ki marzi se** — pehle popup (kya milega saaf likha), tick, phir ad. Cancel kabhi bhi. Kuch bhi zabardasti nahi.
+
+## Files jo badli
+| File | Kya badla |
+|---|---|
+| `static/index.html` | Consent popup (`adConsent`) me "kya milega" line · rewarded ad (`ADS.rewarded`, `adReward`) · dil / hint ka ad · jama hints (`HSTASH`) · wheel ka extra-spin · kaam ke baad kabhi-kabhi ad · CPAGrip hataya |
+| `site_app.py` | `/api/adr/start` + `/api/adr/claim` wapas (nonce + gap + roz limit + min watch time) · CPAGrip (feed, Offer Wall script, postback, routes) hataya |
+| `bot.py` | Sirf `/ads` command ka text |
+| `static/sw.js` | Cache `v30`, game files `?v=9.1.0` |
+| `static/rules.html`, `static/privacy.html` | Optional ad ka zikr |
+| `.env.example` | `AD_REWARD_SPINS`, `AD_GAP_SEC`, `AD_DAILY_MAX`, `AD_MIN_WATCH_SEC` |
+
+## 1) Games (Rang Milao, Teer Nikalo, Dabba Jodo, Bhool Bhulaiya)
+- **Dil khatam:** timer waisa hi chalta hai (free). Saath me "📺 Ad dekho, ❤️ lo" — tick + Cancel ke baad ad poora dekhne par **1 dil turant** (timer ka intezar nahi).
+- **Madad (Hint / Boom / +30s / Bhoot dheere / Naye dabbe):** pehle **jama hint** kharch hota hai; na ho to tick + Cancel wala ad. Popup khulte hi game pause, band hote hi resume. Har level me pehle jaisi limit.
+- **Har 100 level par +5 hint** (kisi bhi game me, har game ka apna hisaab). Sirf phone me save (`asb_hints`, `asb_hint_ms`). `HSTASH.PER` (5) aur `HSTASH.STEP` (100) badal sakte ho. Jo player pehle se 100/200… level paar kar chuke hain unhe bhi mil jaata hai.
+- Game ke **beech me ya level ke baad koi zabardasti ad nahi**.
+
+## 2) Bonus Wheel — extra spin (optional)
+- Wheel me "📺 Extra spin (optional ad)", "Aur spin kaise paayein" panel me button, aur Home / Earn / Tasks ke upar "Bonus Spin (optional)" card.
+- Flow: `/api/adr/start` → tick + Cancel → ad poora → `/api/adr/claim` → +1 spin.
+- Server: ek-baar-wala nonce, kam se kam `AD_MIN_WATCH_SEC` (6) sec, do ad-spin me `AD_GAP_SEC` (90) sec, roz `AD_DAILY_MAX` (10).
+- Dhyan: ad "poora hua" client se aata hai (Monetag promise). Server nonce / time / gap / limit dekhta hai. Pakka verification ke liye Monetag postback lagana hoga.
+
+## 3) Kabhi-kabhi ads (zyada nahi)
+- **Leaderboard (Top) dekh kar** jab user dusre tab par jaye (kam se kam 4 sec dekha ho) · **task complete** hone ke baad · **Daily Bonus** ke baad.
+- Kisi bhi 2 ad ke beech **kam se kam 4 min** (auto + moment + user-wale sab milakar) · moment-ad ghante me **max 6** · app khulne ke pehle 90 sec me nahi.
+- Game / wheel / popup / typing ke waqt kabhi nahi. Admin `/ads inapp off` kare to ye sab band.
+- Pehle jaisa 5–10 min wala auto-ad aur Adsterra static banners waise hi.
+
+## 4) CPAGrip — poora hataya
+Client (Survey & Offers ke CPAGrip tasks, Bonus Offer Wall, iframe) aur server (feed, postback, routes, env) — sab. `CPAGRIP_*` / `CPA_*` env ab use nahi hote.
+**Nahi chhua:** admin ke generic survey partner links (`walls`, jaise TimeWall) aur `/api/postback/{net}`.
+
+## Test (Playwright, Monetag SDK nakli)
+Hints milna / kharch hona · consent popup (tick ke bina button band, Cancel par game resume) · dil 0→1 · wheel extra-spin start→claim · ad frequency limits · page me JS error nahi. Server endpoints ka sirf syntax check hua — deploy ke baad ek baar asli MongoDB par try karo.
+
+---
+# (purana) # v9.0 — Ads policy cleanup + `?view=` 2-minute unlock
 
 Sab changes safe rakhe gaye hain: games, wheel, daily claim, badges, levels, points, dil/lives timer, Mini App / PWA / APK ka code waisa hi hai. Sirf ads ke inaam hataye gaye.
 

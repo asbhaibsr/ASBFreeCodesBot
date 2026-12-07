@@ -1,5 +1,8 @@
 # 🎁 ASB FreeCodes Bot (v6.1)
 
+> ## v10.0 — Optional rewarded ads + CPAGrip hataya
+> Dil / hint / extra spin ke liye ad **sirf user ki marzi se** (tick + Cancel). Har 100 level par +5 hint (phone me save). Leaderboard / task ke baad kabhi-kabhi ad (4 min gap). CPAGrip poora hata diya. Poori list: **[CHANGES.md](CHANGES.md)**.
+>
 > ## v9.0 — Ads policy + `?view=` unlock
 > Ad dekhne par ab koi inaam nahi (spin / points / dil / hint), har ad-option se pehle tick + Cancel popup, Adsterra static banners (Social Bar nahi), Monetag auto-ad 5–10 min gap + gameplay me band, aur naya `?view=<id>` 2-minute unlock flow.
 > Poori list: **[CHANGES.md](CHANGES.md)**. Naya env: `VIEW_API_URL` (Upload Site ka URL).
