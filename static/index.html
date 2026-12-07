@@ -1668,7 +1668,7 @@ function adCard(a,done,me){
 function adResult(r,a,inp,card_){
   var me=S.data&&S.data.me;
   if(r.status==="ok"){
-    notify("success"); confetti();
+    notify("success"); confetti(); try{ ADS.later("task",2600); }catch(e){}
     var parts=[]; if(r.spins) parts.push("🎡 +"+r.spins+" spin"); if(r.money_p) parts.push("💰 +"+money(r.money_p));
     toast("🎉 "+t("Task complete!")+(parts.length?" "+parts.join(" · "):""));
     if(me){ me.spins=(me.spins||0)+(r.spins||0); if(r.balance_p!=null) me.balance_p=r.balance_p; (me.ads_done=me.ads_done||[]).push(a.id); S.dirty.home=1; S.dirty.tasks=1; renderTab(S.tab); }
@@ -2313,7 +2313,9 @@ function openWheel(){
   var pt=new Image(); pt.src=spUrl("pointer"); pt.className="w-ptr"; pt.alt=""; pt.draggable=false; wheel.appendChild(pt); sp.ptr=pt;
   bg.appendChild(wheel);
   var btn=el("button","wspin"); sp.btn=btn; btn.addEventListener("click",function(){ onSpinBtn(); }); bg.appendChild(btn);
-  sp.note=el("div","wnote"); bg.appendChild(sp.note); sp.tick=el("div","wtick");
+  sp.note=el("div","wnote"); bg.appendChild(sp.note);
+  var wab=el("button","wadbtn","📺 "+t("Extra spin (optional ad)")); wab.type="button"; wab.addEventListener("click",function(){ if(sp.busy) return; haptic(); adSpin(wab); }); bg.appendChild(wab);
+  sp.tick=el("div","wtick");
   var wins=(d.spin&&d.spin.wins)||[]; if(wins.length){ var w0=wins[0]; sp.tick.textContent="🔥 "+w0.name+" "+t("ko")+" "+ptsLabel(w0.label)+" "+t("mile"); } bg.appendChild(sp.tick);
   document.body.appendChild(bg);
   sp.onResize=wheelSize; window.addEventListener("resize",sp.onResize); wheelSize(); setSpinUI();
@@ -2428,8 +2430,9 @@ function earnPanel(){
   wPanel(function(p){
     var rc=el("div","wrc"); rc.appendChild(el("h2",null,"➕ "+t("Aur spin kaise paayein?")));
     var ul=el("ul");
-    ["🎁 "+t("Roz app kholo = 1 FREE spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
+    ["🎁 "+t("Roz app kholo = 1 FREE spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin"),"📺 "+t("Optional ad dekho = +1 spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
     rc.appendChild(ul);
+    rc.appendChild(B("📺 "+t("Extra spin (optional ad)"),"gold",function(x){ adSpin(x); }));
     rc.appendChild(B("📢 "+t("Sponsor tasks dekho"),"",function(){ closeWheel(); go("tasks"); }));
     rc.appendChild(B("👥 "+t("Dost bulao (share)"),"vio",function(){ doShare(me); }));
     rc.appendChild(B(t("Close"),"",function(){ p.remove(); }));
@@ -3283,7 +3286,49 @@ function bigBtn(icon,label,sub,fn,badge,hot){
   if(badge) x.appendChild(el("span","tb",badge)); x.addEventListener("click",function(){haptic();fn();}); return x;
 }
 function miniBtn(icon,label,fn){ var x=el("button","mini2"); x.appendChild(ico(icon)); x.appendChild(el("span",null,label)); x.addEventListener("click",function(){haptic();fn();}); return x; }
-adTopCard=function(d){ return document.createDocumentFragment(); };   /* v9: ad ke badle spin band — card hata diya */
+function adSpinMsg(r){
+  var s=r&&r.status;
+  if(s==="limit") toast("🌙 "+t("Aaj ke bonus spin pure ho gaye — kal phir milenge"));
+  else if(s==="wait") toast("⏳ "+t("Thoda ruko — agla bonus spin")+" "+((r&&r.wait)||1)+" "+t("sec baad"));
+  else if(s==="banned") toast(t("🚫 Account restricted hai"));
+  else if(s==="off") toast(t("Abhi bonus spin available nahi"));
+  else toast(t("Kuch gadbad hui, dobara try karein"));
+}
+function adSpin(btn,after){       /* optional: tick + Cancel -> ad poora -> server +1 spin (gap + roz limit server par) */
+  var me=S.data&&S.data.me; if(!me) return;
+  if(!me.registered){ toast(t("Pehle bot start karein")); return; }
+  if(!me.verified){ toast(t("🛡 Pehle bot me Verify karein")); return; }
+  if(btn) btn.disabled=true;
+  api("/api/adr/start",{}).then(function(r){
+    if(btn) btn.disabled=false;
+    if(!r||r.status!=="ok"||!r.nonce){ adSpinMsg(r); return; }
+    adReward({title:"Extra Bonus Spin (optional)",
+      body:"Ye ek optional sponsored ad hai. Poora dekhne par +1 Bonus Spin milti hai. Dekhna zaroori nahi — cancel karke bina dekhe wapas ja sakte ho.",
+      gain:"+"+(r.spins||1)+" Bonus Spin",btn:"Ad dekho, +1 spin"},function(ok){
+      if(!ok) return;
+      api("/api/adr/claim",{nonce:r.nonce}).then(function(c){
+        if(c&&c.status==="ok"){
+          me.spins=c.spins; me.ad={n:c.n,max:c.max,spins:c.got,wait:c.gap}; notify("success"); toast("🎡 "+t("+1 Bonus Spin mil gayi!"));
+          if(S.sp&&S.sp.open){ try{ setSpinUI(); S.sp.note.textContent=""; var rp=S.sp.bg.querySelector(".wres"); if(rp&&!S.sp.busy) rp.remove(); }catch(e){} }
+          S.dirty.home=1; S.dirty.tasks=1; try{ renderTab(S.tab); }catch(e){}
+          if(after) after(c);
+        } else adSpinMsg(c);
+      }).catch(function(){ toast(t("Network error")); });
+    });
+  }).catch(function(){ if(btn) btn.disabled=false; toast(t("Network error")); });
+}
+watchAd=function(btn,after){ adSpin(btn,after); };
+adTopCard=function(d){
+  var f=document.createDocumentFragment(), me=d&&d.me; if(!me||AD().inapp==="off") return f;
+  var ad=me.ad||{}, left=(ad.max||10)-(ad.n||0), c=card("adrc");
+  c.appendChild(el("h3",null,"🎁 "+t("Bonus Spin (optional)")));
+  c.appendChild(el("p","mut small",t("Chaho to ek chhota ad dekho aur +1 spin pao. Ye bilkul optional hai — tick karke hi ad chalega, cancel karna ho to kar sakte ho.")));
+  var b=B("▶ "+t("Ad dekho, +1 spin"),"gold",function(x){ adSpin(x); }); b.style.cssText+="width:100%;margin-top:6px";
+  if(ad.max&&left<=0){ b.disabled=true; b.textContent=t("Aaj ke bonus spin pure — kal phir"); }
+  c.appendChild(b);
+  if(ad.max) c.appendChild(el("small","mut",t("Aaj")+": "+(ad.n||0)+"/"+ad.max));
+  f.appendChild(c); return f;
+};
 function balanceCard(d){
   var me=d.me, min=cfg.min_withdraw_p||5000, h=card("hero balc");
   var top=el("div","top"), l=el("div","lft");
@@ -3400,85 +3445,6 @@ renderMe=function(d){
   var w=wdSimple(d); if(cards[0]&&cards[0].nextSibling) b.insertBefore(w,cards[0].nextSibling); else b.appendChild(w);
 };
 
-/* ================= CPAGrip: Custom Tasks (RSS feed) + Bonus Offer Wall =================
-   Feed backend se aati hai (/api/cpa/offers) — key browser me nahi aati. Yahan sirf POINTS dikhte hain ($ / ₹ nahi).
-   Offer Wall ka script sirf "Bonus Offer Wall" button dabane par load hota hai (poore app ke <head> me nahi). */
-function cpaLoad(force,done){
-  var c=S.cpa||(S.cpa={t:0,offers:[],wall:"",ok:false,busy:false,fail:false,cfg:true});
-  if(c.busy&&Date.now()-(c.bt||0)<15000) return;      /* atki hui purani request ho to naya try */
-  if(!force&&c.t&&Date.now()-c.t<(c.ok?90000:30000)){ if(done) done(); return; }   /* fail ho to 30 sec se pehle dobara nahi */
-  c.busy=true; c.bt=Date.now();
-  api("/api/cpa/offers",{}).then(function(r){
-    c.busy=false; c.t=Date.now(); c.ok=!!(r&&r.ok); c.offers=(r&&r.offers)||[]; c.wall=(r&&r.wall)||"";
-    c.cfg=!(r&&r.configured===false); c.fail=!c.ok||!!(r&&r.fail); if(done) done();
-  }).catch(function(){ c.busy=false; c.t=Date.now(); c.fail=true; if(done) done(); });
-}
-function cpaWallFrame(src){
-  /* Offer Wall ek saaf safed page (iframe) me khulta hai — app ke dark background par locker ka text/dibbe bigad jaate the.
-     iframe me allow-top-navigation nahi: locker poore app ko redirect nahi kar sakta. Offers naye tab me khulte hain (allow-popups). */
-  var old=document.getElementById("cpaWallFrame"); if(old) old.remove();
-  var safe=String(src).replace(/&/g,"&amp;").replace(/"/g,"%22").replace(/</g,"%3C").replace(/>/g,"%3E");
-  var ov=el("div"); ov.id="cpaWallFrame"; ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#fff";
-  var fr=document.createElement("iframe"); fr.style.cssText="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#fff";
-  fr.setAttribute("sandbox","allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-same-origin");
-  var x=el("button",null,"← App"); x.type="button";
-  x.style.cssText="position:absolute;top:10px;left:10px;z-index:2;padding:9px 14px;border-radius:20px;border:0;font-size:14px;font-weight:700;background:#222;color:#fff;opacity:.92";
-  x.addEventListener("click",function(){ try{ ov.remove(); }catch(e){} });
-  fr.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#fff">'
-   +'<div id="w" style="text-align:center;padding:42vh 20px 0;font:16px sans-serif;color:#555">⏳ Offer wall khul raha hai…</div>'
-   +'<script src="'+safe+'"><\/script>'
-   +'<script>var n=0;(function chk(){if(typeof call_locker==="function"){try{call_locker();}catch(e){}return;}'
-   +'if(++n>28){var d=document.getElementById("w");if(d)d.textContent="Offer wall load nahi hua — ad-blocker band karke dobara try karo.";return;}setTimeout(chk,250);})();<\/script>'
-   +'</body></html>';
-  ov.appendChild(fr); ov.appendChild(x); document.body.appendChild(ov);
-}
-function cpaWall(){
-  offerGate(function(){
-    var c=S.cpa||{}, w=c.wall||"";
-    if(!w){ toast(t("Bonus Offer Wall abhi available nahi")); return; }
-    var me=(S.data&&S.data.me)||{}, uid=String(me.uid||"");
-    if(!uid){ toast(t("Pehle login karo")); return; }
-    cpaWallFrame(w+(w.indexOf("?")>-1?"&":"?")+"tracking_id="+encodeURIComponent(uid));   /* CPAGrip: user ki ID script ke src me */
-  });
-}
-function cpaCard(o){
-  var c=el("div","ad");
-  var top=el("div","ad-top"); top.appendChild(el("span","tag","PARTNER TASK"));
-  if(o.pts>0){ var rw=el("div","rw"); rw.appendChild(el("span","chip","+"+pts(o.pts))); top.appendChild(rw); }
-  c.appendChild(top);
-  if(o.img){ var im=document.createElement("img"); im.alt=""; im.loading="lazy"; im.referrerPolicy="no-referrer"; im.src=o.img;
-    im.style.cssText="width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin-bottom:10px;display:block";
-    im.onerror=function(){ try{ im.remove(); }catch(e){} }; c.appendChild(im); }
-  c.appendChild(el("h4",null,o.title));
-  if(o.desc) c.appendChild(el("div","desc",o.desc));
-  var bw=el("div","abtns");
-  bw.appendChild(B("▶ "+t("Task shuru karo")+" ↗","vio",function(){ offerGate(function(){ openLink(o.link); }); }));
-  c.appendChild(bw);
-  c.appendChild(el("small","mut",t("Task poora hone par points partner confirm karte hi apne aap aate hain.")));
-  if(((S.data&&S.data.me)||{}).is_admin){ var oi=el("small","mut","Offer ID: "+o.id+"  (popup wala ho to Koyeb me CPA_BLOCK_IDS me daalo)"); oi.style.cssText="display:block;margin-top:6px;opacity:.7"; c.appendChild(oi); }   /* sirf admin ko */
-  return c;
-}
-function cpaDraw(box){
-  var c=S.cpa||{}; box.textContent="";
-  var hc=card("hero"); hc.appendChild(el("h3",null,"📋 "+t("Survey & Offers")));
-  hc.appendChild(el("p",null,t("Partner tasks poore karo — har task par points (coins) milte hain.")));
-  var wb=B("🎁 "+t("Bonus Offer Wall"),"gold",cpaWall); wb.style.cssText+="width:100%;margin-top:6px"; hc.appendChild(wb);
-  var rf=el("button","lnk",t("🔄 Naye tasks dekho")); rf.type="button"; rf.addEventListener("click",function(){ haptic(); if(c.busy) return; box.textContent=""; box.appendChild(el("p","mut small","⏳ "+t("Tasks load ho rahe hain…"))); cpaLoad(true,function(){ cpaDraw(box); }); }); hc.appendChild(rf);
-  var myid=((S.data&&S.data.me)||{}).uid; if(myid){ var ids=el("small","mut",t("Aapki ID")+": "+myid); ids.style.cssText="display:block;margin-top:8px"; hc.appendChild(ids); }
-  box.appendChild(hc);
-  if(c.busy||!c.t){ var ld=el("p","mut small","⏳ "+t("Tasks load ho rahe hain…")); ld.style.margin="8px 4px"; box.appendChild(ld); return; }
-  if(!c.cfg){ var nc=el("p","mut small",t("Survey & Offers jaldi aa rahe hain 🚀")); nc.style.margin="8px 4px"; box.appendChild(nc); return; }
-  if(c.fail&&!(c.offers||[]).length){ var ef=el("p","mut small",t("Abhi tasks load nahi ho paaye — thodi der baad 🔄 dabao.")); ef.style.margin="8px 4px"; box.appendChild(ef); return; }
-  if(!(c.offers||[]).length){ var em=el("div","empty"); em.appendChild(el("div",null,t("Abhi aapke liye koi task nahi — baad me dekho, ya Bonus Offer Wall try karo 👆"))); box.appendChild(em); return; }
-  c.offers.forEach(function(o){ box.appendChild(cpaCard(o)); });
-}
-function cpaSection(){
-  var box=el("div","cpabox");
-  cpaDraw(box);
-  cpaLoad(false,function(){ if(box.isConnected) cpaDraw(box); });
-  return box;
-}
-
 /* ================= v12: Tasks categories ================= */
 var TASK_CATS=[["social","📱 Social"],["video","▶️ Video"],["app","📲 App"],["survey","📋 Survey"],["other","✨ Aur"]];
 function adValue(a){ return (a.money_p||0)+(a.spins||0)*20; }
@@ -3503,8 +3469,7 @@ renderTasks=function(d){
     sc.appendChild(el("p",null,wl.length?t("Survey bharo, app try karo — har kaam par points (partner confirm kare tab)."):t("Survey jaldi aa raha hai 🚀 — tab tak baaki tasks karo.")));
     wl.forEach(function(w){ var ob=el("button","bigbtn","📋 "+w.name+" ↗"); ob.style.marginTop="10px"; ob.addEventListener("click",function(){ offerGate(function(){ openLink(wallUrl(w)); }); }); sc.appendChild(ob); });
     if(wl.length){ var nt=el("p","mut small",t("Points partner ke confirm karne par apne aap aate hain — notification milega.")); nt.style.marginTop="8px"; sc.appendChild(nt); }
-    if(wl.length) b.appendChild(sc);     /* purana "jaldi aa raha hai" card ab nahi — uski jagah CPAGrip offers */
-    b.appendChild(cpaSection());
+    if(wl.length) b.appendChild(sc);
   }
   var list=ads.filter(function(a){ return S.tcat==="all"||a.cat===S.tcat; });
   list.sort(function(x,y){ var dx=done.indexOf(x.id)>-1, dy=done.indexOf(y.id)>-1; if(dx!==dy) return dx?1:-1; return adValue(y)-adValue(x); });
@@ -5987,7 +5952,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{CARE:CARE,care
 
 /* ================================================================ v8.0 🎮 Games: Online / Offline chunao, net band = seedha Offline Games,
    🔊 ElevenLabs ki bolne wali awaaz (2 chhoti files), naye games (Dabba Jodo, Bhool Bhulaiya) alag file me — sirf kholne par aate hain. */
-var GV="9.0.0";
+var GV="9.1.0";
 /* ---- 🗣 VO: bolne wali awaaz. Ek line = [file me kahan se, kitni der]. 🔊 Awaaz band ho to kuch nahi bolta. */
 var VO=(function(){
   var MAP={game:{"shabash":[0.0,1.157],"zabardast":[1.277,1.007],"kamaal":[2.405,1.168],"combo":[3.693,0.833],"supercombo":[4.645,1.324],"excellent":[6.089,0.819],"levelpaar":[7.029,0.98],"badhiya":[8.129,0.905],"record":[9.154,0.987],"raasta":[10.261,0.96],"shuru":[11.341,1.185],"jaldi":[12.646,0.695],"timeup":[13.461,1.803],"dilkhatam":[15.384,1.277],"phirse":[16.781,2.815]},
@@ -6576,12 +6541,22 @@ var _gh87=gmHearts; gmHearts=function(G,lost){
   }
   _gh87(G,lost); if(G&&G._lg) lifeTag(G);
 };
+function lifeAd(g,after){
+  var mins=Math.max(1,Math.ceil(LIFE.next(g)/60000));
+  adReward({title:"Dil chahiye?",
+    body:"Ye ek optional ad hai. Dekhna aapki marzi hai — cancel karke timer ka intezar bhi kar sakte ho.",
+    gain:t("Abhi 1 ❤️ milega — timer ka intezar nahi")+" (~"+mins+" min)",
+    btn:"Ad dekho, ❤️ lo"},function(ok){
+      if(!ok) return; LIFE.set(g,Math.min(LIFE.MAX,LIFE.get(g)+1)); notify("success"); toast("❤️ +1"); if(after) after(); });
+}
 function lifeWall(G){
   var g=G._lg, wrap=document.querySelector("."+g+"w .rmcw"); G.pause=true; if(!wrap||!window.ASBG){ if((G._lw=(G._lw|0)+1)<20) setTimeout(function(){ lifeWall(G); },80); return; }
   var old=wrap.querySelector(".lifew"); if(old) old.remove();
   var on=rmOnline(), btns=[];
+  btns.push(["📺 "+t("Ad dekho, ❤️ lo"),"gold",function(){ lifeAd(g,function(){ done(); }); }]);
   var o=ASBG.over(wrap,"💔 "+t("Dil khatam!"),"",null,btns); if(!o) return; o.classList.add("lifew");
   var p=el("p","lifet",""); o.insertBefore(p,o.children[1]||null);
+  var p2=el("p","mut small",t("Chaho to ek optional ad dekhkar abhi 1 ❤️ pao (timer skip) — ya bas timer ka intezar karo.")); p2.style.margin="0 0 6px"; o.insertBefore(p2,p.nextSibling);
   function fmt(ms){ var x=Math.ceil(ms/1000); return Math.floor(x/60)+":"+("0"+(x%60)).slice(-2); }
   function done(){ clearInterval(iv); if(o.parentNode) o.remove(); G.pause=false; G.hearts=LIFE.get(g); if(G.hw){ _gh87(G); lifeTag(G); } }
   function tick(){ if(!o.isConnected){ clearInterval(iv); return; } if(LIFE.get(g)>0) return done();
@@ -6907,49 +6882,72 @@ Object.assign(EN,{
   "Theek hai":"OK","Unlock hone me":"Unlocks in","⏸ Timer ruka — app par wapas aao":"⏸ Timer paused — come back to the app",
   "🔓 Unlock ho gaya!":"🔓 Unlocked!","Report karo":"Report","Band karo":"Close","Ye post nahi mili ya hata di gayi.":"This post was not found or has been removed.",
   "Abhi link khul nahi pa raha — thodi der baad dobara kholo.":"Could not open the link right now — please try again later.",
-  "Is post ko report karein?":"Report this post?","Report bhej di — shukriya 🙏":"Report sent — thank you 🙏"
+  "Is post ko report karein?":"Report this post?","Report bhej di — shukriya 🙏":"Report sent — thank you 🙏",
+  "Net chalu karo — ad ke liye internet chahiye":"Turn on the internet — an ad needs a connection",
+  "Ad poora nahi hua — dobara try karo":"The ad did not finish — please try again",
+  "Madad chahiye?":"Need a hand?","Dil chahiye?":"Need a heart?","Extra Bonus Spin (optional)":"Extra Bonus Spin (optional)",
+  "Ye ek optional sponsored ad hai. Chaho to dekho, chaho to cancel karke bina madad ke khelo.":"This is an optional sponsored ad. Watch it if you like, or cancel and play without help.",
+  "Ya 100 level jeetkar jama hue hints use karo (har 100 level par +5, phone me save).":"Or use hints saved from winning 100 levels (+5 per 100 levels, stored on your phone).",
+  "Ye ek optional ad hai. Dekhna aapki marzi hai — cancel karke timer ka intezar bhi kar sakte ho.":"This is an optional ad. Watching is your choice — you can cancel and just wait for the timer.",
+  "Ye ek optional sponsored ad hai. Poora dekhne par +1 Bonus Spin milti hai. Dekhna zaroori nahi — cancel karke bina dekhe wapas ja sakte ho.":"This is an optional sponsored ad. Watching it fully gives +1 Bonus Spin. You do not have to — cancel and go back without watching.",
+  "is level ke liye":"for this level","Jama hint use hua":"Saved hint used","bache":"left","Jama hints":"Saved hints",
+  "level poore!":"levels done!","hint phone me save ho gaye":"hints saved on your phone",
+  "har 100 level jeetne par +5 (sirf aapke phone me save)":"+5 for every 100 levels you win (saved only on your phone)",
+  "Ad dekho, ❤️ lo":"Watch ad, get ❤️","Ad dekho, +1 spin":"Watch ad, get +1 spin","Abhi 1 ❤️ milega — timer ka intezar nahi":"Get 1 ❤️ now — no waiting for the timer",
+  "Chaho to ek optional ad dekhkar abhi 1 ❤️ pao (timer skip) — ya bas timer ka intezar karo.":"If you like, watch an optional ad to get 1 ❤️ now (skips the timer) — or just wait for the timer.",
+  "Bonus Spin (optional)":"Bonus Spin (optional)",
+  "Chaho to ek chhota ad dekho aur +1 spin pao. Ye bilkul optional hai — tick karke hi ad chalega, cancel karna ho to kar sakte ho.":"If you like, watch a short ad and get +1 spin. It is completely optional — the ad plays only after you tick the box, and you can cancel any time.",
+  "Aaj":"Today","Aaj ke bonus spin pure — kal phir":"Today's bonus spins are done — back tomorrow",
+  "Aaj ke bonus spin pure ho gaye — kal phir milenge":"Today's bonus spins are done — more tomorrow",
+  "Thoda ruko — agla bonus spin":"Hold on — next bonus spin in","sec baad":"sec","Abhi bonus spin available nahi":"Bonus spin is not available right now",
+  "+1 Bonus Spin mil gayi!":"+1 Bonus Spin added!","Extra spin (optional ad)":"Extra spin (optional ad)","Optional ad dekho = +1 spin":"Watch an optional ad = +1 spin"
 });
 
-/* ---------- 2) tick + Cancel popup ---------- */
-function adConsent(onOk){
+/* ---------- 2) tick + Cancel popup (v10: kya milega saaf likha, dekhna hamesha user ki marzi) ---------- */
+function adConsent(onOk,o){
+  o=o||{}; var ended=false, iv=0;
+  function end(ch){ if(ended) return; ended=true; clearInterval(iv); if(o.onEnd){ try{ o.onEnd(ch); }catch(e){} } }
   sheet(function(sh,close){
-    sh.appendChild(el("h3",null,"📺 "+t("Ad dekhna hai?")));
-    var p=el("p","mut small",t("Ye ek sponsored ad hai. Dekhna poori tarah aapki marzi par hai — cancel karke bina dekhe wapas ja sakte ho.")); p.style.margin="8px 0 14px"; sh.appendChild(p);
+    sh.appendChild(el("h3",null,"📺 "+t(o.title||"Ad dekhna hai?")));
+    var p=el("p","mut small",t(o.body||"Ye ek sponsored ad hai. Dekhna poori tarah aapki marzi par hai — cancel karke bina dekhe wapas ja sakte ho.")); p.style.margin="8px 0 10px"; sh.appendChild(p);
+    if(o.gain){ var g=el("p",null,"🎁 "+t(o.gain)); g.style.cssText="margin:0 0 10px;font-weight:700"; sh.appendChild(g); }
+    if(o.alt){ var al=el("p","mut small","⏳ "+t(o.alt)); al.style.margin="0 0 12px"; sh.appendChild(al); }
     var lb=el("label","small"); lb.style.cssText="display:flex;gap:10px;align-items:flex-start;margin:6px 0 16px;cursor:pointer;text-align:left";
     var cb=document.createElement("input"); cb.type="checkbox"; cb.style.cssText="width:20px;height:20px;flex:none;margin-top:1px";
     lb.appendChild(cb); lb.appendChild(el("span",null,t("Main yeh ad apni marzi se dekh raha/rahi hoon"))); sh.appendChild(lb);
-    var go=B(t("Ad dekho"),"gold",function(){ if(!cb.checked){ toast(t("Pehle tick karo")); return; } close(); onOk(); });
+    var go=B(t(o.btn||"Ad dekho"),"gold",function(){ if(!cb.checked){ toast(t("Pehle tick karo")); return; } close(); end(true); onOk(); });
     go.style.cssText+="width:100%"; go.disabled=true; cb.addEventListener("change",function(){ go.disabled=!cb.checked; });
-    var cn=B(t("Cancel"),"",close); cn.style.cssText+="width:100%;margin-top:8px";
+    var cn=B(t("Cancel"),"",function(){ close(); end(false); }); cn.style.cssText+="width:100%;margin-top:8px";
     sh.appendChild(go); sh.appendChild(cn);
+    iv=setInterval(function(){ if(!sh.isConnected) end(false); },250);     /* bahar tap karke band kiya to bhi "cancel" maana jaye */
   });
 }
 
 /* ---------- 4) Monetag auto-ad controller ---------- */
 var ADS={
-  KEY:"asb_ad_next", MIN:300000, MAX:600000, FIRST:90000, t0:Date.now(), quiet:0, busy:false, started:false, _m:0,
+  KEY:"asb_ad_next", MIN:300000, MAX:600000, FIRST:90000, MG:240000, HOURLY:6, t0:Date.now(), quiet:0, busy:false, started:false, _m:0,
   rd:function(){ var v=0; try{ v=+localStorage.getItem(this.KEY)||0; }catch(e){ v=this._m; } return v; },
   wr:function(v){ this._m=v; try{ localStorage.setItem(this.KEY,String(v)); }catch(e){} },
   schedule:function(){ this.wr(Date.now()+this.MIN+Math.floor(Math.random()*(this.MAX-this.MIN+1))); },   /* agla ad 5–10 min baad */
   sdk:function(){ return typeof window.show_12395325==="function"; },
-  playing:function(){      /* game / wheel / task / popup — in me koi auto-ad nahi */
-    if(document.querySelector(".gmw,.gmp,.rmw,.bbw,.djw,.tnw,[data-asb-gameplay],#cpaWallFrame,.sheet-bg,.hp,.drawer-bg,.wbg,.vuw")) return true;
+  playing:function(skipTask){      /* game / wheel / task / popup — in me koi auto-ad nahi */
+    if(document.querySelector(".gmw,.gmp,.rmw,.bbw,.djw,.tnw,[data-asb-gameplay],.sheet-bg,.hp,.drawer-bg,.wbg,.vuw")) return true;
     if(S.sp&&S.sp.open) return true;
     if(document.body.classList.contains("rm-open")||document.body.classList.contains("wlock")) return true;
-    var o=S.adOpen||{}, now=Date.now(); for(var k in o){ if(now-o[k]<180000) return true; }       /* abhi task khola hai */
+    if(!skipTask){ var o=S.adOpen||{}, now=Date.now(); for(var k in o){ if(now-o[k]<180000) return true; } }       /* abhi task khola hai */
     return false;
   },
   blocked:function(){
     var now=Date.now();
     if(document.hidden||!navigator.onLine||!this.sdk()||this.busy) return true;
-    if(now-this.t0<this.FIRST||now<this.quiet||now<this.rd()) return true;                       /* cooldown (5–10 min) abhi baaki */
+    if(now-this.t0<this.FIRST||now<this.quiet||now<this.rd()) return true; if(now-this.lastAny()<this.MG) return true;                       /* cooldown (5–10 min) abhi baaki */
     if(this.playing()){ this.quiet=now+60000; return true; }                                    /* game band hone ke 1 min baad tak bhi nahi */
     if(typeof ADSX!=="undefined"&&now-ADSX.lastLoad<8000) return true;                          /* Adsterra abhi load ho raha hai */
     var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
     return false;
   },
   show:function(){
-    var self=this; this.busy=true; var pr; try{ pr=window.show_12395325(); }catch(e){ pr=null; }
+    var self=this; this.busy=true; this.mark(); var pr; try{ pr=window.show_12395325(); }catch(e){ pr=null; }
     var fin=function(){ self.busy=false; };
     Promise.resolve(pr).catch(function(){}).then(fin); setTimeout(fin,60000);
   },
@@ -6966,14 +6964,86 @@ var ADS={
       return p; }).catch(function(){}).then(function(){ self.busy=false; });
   }
 };
+/* ---------- v10: kisi bhi 2 ad ke beech kam se kam 4 min (auto + moment + user-wala sab milakar), ghante me max 6 moment-ad ---------- */
+ADS.lastAny=function(){ var v=0; try{ v=+localStorage.getItem("asb_ad_last")||0; }catch(e){ v=this._l||0; } return v; };
+ADS.mark=function(){ this._l=Date.now(); try{ localStorage.setItem("asb_ad_last",String(this._l)); }catch(e){} };
+ADS.momentOk=function(skipTask){
+  var now=Date.now();
+  if(document.hidden||!navigator.onLine||!this.sdk()||this.busy) return false;
+  if(now-this.t0<this.FIRST||now<this.quiet) return false;
+  if(now-this.lastAny()<this.MG) return false;
+  if(this.playing(skipTask)) return false;                                         /* game / wheel / popup / typing ke waqt kabhi nahi */
+  if(typeof ADSX!=="undefined"&&now-ADSX.lastLoad<8000) return false;
+  var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+  return true;
+};
+ADS.moment=function(kind){        /* kaam poora hone ke baad ka ad (leaderboard dekh kar / task complete / daily bonus) */
+  var now=Date.now(); if(AD().inapp==="off") return false;
+  if(!this.momentOk(kind==="task")) return false;
+  this._h=(this._h||[]).filter(function(x){ return now-x<3600000; }); if(this._h.length>=this.HOURLY) return false;
+  this._h.push(now); this.schedule(); this.show(); return true;
+};
+ADS.later=function(kind,ms){ var self=this; setTimeout(function(){ try{ self.moment(kind); }catch(e){} },ms||1500); };
+/* user ne tick karke khud dekha: ad POORA hone par hi resolve; skip / fail par reject (inaam tabhi) */
+ADS.rewarded=function(){
+  var self=this; this.busy=true; this.mark(); this.schedule();
+  function fin(){ self.busy=false; self.mark(); }
+  return waitSdk(5000).then(function(ok){
+    if(!ok) return adFallback();
+    var t0=Date.now();
+    return Promise.resolve().then(function(){ return window.show_12395325(); }).catch(function(e){
+      if(Date.now()-t0>3000) throw e;                     /* user ne beech me band kiya — dusra ad nahi dikhayenge */
+      return Promise.resolve().then(function(){ return window.show_12395325("pop"); }).catch(function(){ return adFallback(); });
+    });
+  }).then(function(v){ fin(); return v; },function(e){ fin(); throw e; });
+};
+function adReward(o,cb){          /* tick + Cancel popup -> ad -> cb(true) sirf poora ad dekhne par; warna cb(false,why) */
+  if(navigator.onLine===false){ toast("📶 "+t("Net chalu karo — ad ke liye internet chahiye")); cb(false,"offline"); return; }
+  var o2={}; for(var k in o) o2[k]=o[k];
+  o2.onEnd=function(ch){ if(!ch) cb(false,"cancel"); };
+  adConsent(function(){
+    ADS.rewarded().then(function(){ cb(true); },function(){ toast("⚠️ "+t("Ad poora nahi hua — dobara try karo")); cb(false,"fail"); });
+  },o2);
+}
 startInApp=function(){ ADS.start(); };           /* Monetag ka apna auto inApp mode ab kabhi nahi chalta */
 loadInpage=function(){};                          /* floating In-Page Push band */
-dailyAd=function(){};                             /* Daily Bonus ke turant baad ad band */
+dailyAd=function(){ ADS.later("daily",2600); };    /* v10: Daily Bonus ke baad kabhi-kabhi (4 min gap + ghante ki limit) */
 
 /* ---------- games: madad ab ad se alag (free, har level me limit) ---------- */
+/* 💡 Jama hints: kisi bhi game me har 100 level jeetne par +5 — sirf phone me save (localStorage). Madad lete waqt pehle yahi kharch hote hain. */
+var HSTASH={ K:"asb_hints", MSK:"asb_hint_ms", PER:5, STEP:100,
+  get:function(){ var n=0; try{ n=+localStorage.getItem(this.K)||0; }catch(e){ n=this._m|0; } return Math.max(0,n|0); },
+  set:function(n){ n=Math.max(0,n|0); this._m=n; try{ localStorage.setItem(this.K,String(n)); }catch(e){} },
+  use:function(){ var n=this.get(); if(n<=0) return false; this.set(n-1); return true; },
+  wins:function(){ var w={rm:0,tn:0,dj:0,bb:0};
+    try{ var s_=rmLoad(); RM.sizes.forEach(function(n){ w.rm+=rmGs(s_,n).wins|0; }); }catch(e){}
+    try{ w.tn=tnLoad().wins|0; }catch(e){} try{ w.dj=ogSt("asb_dj").wins|0; }catch(e){} try{ w.bb=ogSt("asb_bb").wins|0; }catch(e){}
+    return w; },
+  sync:function(){
+    var ms={}; try{ ms=JSON.parse(localStorage.getItem(this.MSK)||"{}")||{}; }catch(e){}
+    var w=this.wins(), add=0, hit=0, k;
+    for(k in w){ var m=Math.floor((w[k]|0)/this.STEP), have=ms[k]|0; if(m>have){ add+=(m-have)*this.PER; hit=m*this.STEP; ms[k]=m; } }
+    if(add>0){ this.set(this.get()+add); try{ localStorage.setItem(this.MSK,JSON.stringify(ms)); }catch(e){}
+      toast("🎉 "+hit+" "+t("level poore!")+" +"+add+" "+t("hint phone me save ho gaye")); try{ notify("success"); }catch(e){} }
+    return add; },
+  hubNote:function(){
+    var sc=document.querySelector(".rmw.oghubw .rmscroll"); if(!sc||sc.querySelector(".hsnote")) return;
+    var p=el("p","rmfoot hsnote","💡 "+t("Jama hints")+": "+this.get()+" · "+t("har 100 level jeetne par +5 (sirf aapke phone me save)")); sc.insertBefore(p,sc.firstChild); }
+};
+/* Madad (hint / boom / +30s / bhoot dheere / naye dabbe): pehle jama hint, warna user ki marzi se (tick + Cancel) ek ad. Game ke beech koi zabardasti ad nahi. */
 function gmHelp(G,key,cap,onOk){
-  if(G){ G._hf=G._hf||{}; if((G._hf[key]|0)>=cap){ toast("🧠 "+t("Is level me ye madad pehle hi use ho chuki — ab khud try karo!")); return; } G._hf[key]=(G._hf[key]|0)+1; }
-  notify("success"); try{ onOk(); }catch(e){}
+  try{ HSTASH.sync(); }catch(e){}
+  if(G){ G._hf=G._hf||{}; if((G._hf[key]|0)>=cap){ toast("🧠 "+t("Is level me ye madad pehle hi use ho chuki — ab khud try karo!")); return; } if(G._hbusy) return; }
+  function ok(){ if(G){ G._hf=G._hf||{}; G._hf[key]=(G._hf[key]|0)+1; } notify("success"); try{ onOk(); }catch(e){} }
+  if(HSTASH.use()){ toast("💡 "+t("Jama hint use hua")+" · "+HSTASH.get()+" "+t("bache")); ok(); return; }
+  var was=G?G.pause:false; if(G){ G.pause=true; G._hbusy=true; }
+  function back(){ if(G){ G.pause=was; G._hbusy=false; } }
+  var nm={hint:"Hint",boom:"Boom",time:"+30 sec",slow:"Bhoot dheere",tray:"Naye dabbe"}[key]||"Madad";
+  adReward({title:"Madad chahiye?",
+    body:"Ye ek optional sponsored ad hai. Chaho to dekho, chaho to cancel karke bina madad ke khelo.",
+    gain:t(nm)+" — "+t("is level ke liye"),
+    alt:"Ya 100 level jeetkar jama hue hints use karo (har 100 level par +5, phone me save).",
+    btn:"Ad dekho"},function(done){ back(); if(done) ok(); });
 }
 
 /* ---------- 3) Adsterra: static, normal jagah ---------- */
@@ -7044,10 +7114,20 @@ var ADSX={
 ".adslot .adlbl{display:block;font-size:.64rem;opacity:.55;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}"+
 ".adslot .adbox{max-width:100%;overflow:hidden;margin:0 auto}.adslot-b320 .adbox{min-height:50px}.adslot-b300 .adbox{min-height:250px;width:300px}"+
 ".adnative{max-width:100%;overflow:hidden;min-height:60px}";
+st.textContent+=".wlock .sheet-bg{z-index:95!important}.wadbtn{position:relative;z-index:3;margin-top:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:9px 16px;font-size:.82rem;font-weight:800}.wadbtn:disabled{opacity:.5}.adrc h3{margin:0 0 4px}";
 document.head.appendChild(st); })();
 var _renderTab9=renderTab; renderTab=function(x){ var r=_renderTab9.apply(this,arguments); try{ ADSX.after(x); }catch(e){} return r; };
-var _ogHub9=ogHub; ogHub=function(){ var r=_ogHub9.apply(this,arguments); try{ ADSX.hub(); }catch(e){} return r; };
-if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{ADS:ADS,ADSX:ADSX,adConsent:adConsent,gmHelp:gmHelp});
+var _ogHub9=ogHub; ogHub=function(){ var r=_ogHub9.apply(this,arguments); try{ ADSX.hub(); }catch(e){} try{ HSTASH.sync(); HSTASH.hubNote(); }catch(e){} return r; };
+/* v10: Leaderboard (Top) dekh kar jab user dusre tab par jaye (kam se kam 4 sec dekha ho) tab kabhi-kabhi ad — dekhte waqt kabhi nahi */
+var _go10=go;
+go=function(x,noPush){ var from=S.tab, r=_go10.apply(this,arguments);
+  try{ if(x==="top"&&from!=="top") S._topAt=Date.now(); else if(from==="top"&&S.tab!=="top"&&Date.now()-(S._topAt||0)>=4000) ADS.later("lb",1500); }catch(e){}
+  return r; };
+/* 100 level poore hone par jama hint: har jeet ke baad check */
+var _rmWin10=rmWin; rmWin=function(){ var r=_rmWin10.apply(this,arguments); setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; };
+var _tnWin10=tnWin; tnWin=function(){ var r=_tnWin10.apply(this,arguments); setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; };
+(function(){ var o=ASBG.over; ASBG.over=function(wrap,title,sub,word,btns,wins,unit){ var r=o.apply(this,arguments); if(wins) setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; }; })();
+if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{ADS:ADS,ADSX:ADSX,adConsent:adConsent,gmHelp:gmHelp,HSTASH:HSTASH,adReward:adReward,adSpin:adSpin,lifeWall:lifeWall,LIFE:LIFE,openWheel:openWheel});
 
 /* ================= v9.0: ?view=<viewId> — 2 minute unlock + verified view =================
    Link: https://MAIN-APP/?view=<viewId>. Post ka data Upload Site API (VIEW_API_URL) par hai.
