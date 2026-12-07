@@ -319,10 +319,10 @@ def ads_status_text() -> str:
     b = {"off": "⛔ Band", "tg": "📱 Sirf Mini App", "all": "✅ App + Mini App"}.get(ADS_CFG["banner"], ADS_CFG["banner"])
     links = ads_public()["direct"]
     return ("📺 <b>Ads (Monetag)</b>\n\n"
-            "🎁 <b>Reward ad</b> (Ad dekh kar +1 Spin) — hamesha chalu (zone 12395325)\n"
-            f"⏱ <b>In-App ad</b> (apne aap ~2 min me): <b>{'✅ ON' if ADS_CFG['inapp'] != 'off' else '⛔ OFF'}</b>\n"
+            "🚫 <b>Reward ad</b>: band — ad ke badle spin / points / dil / hint nahi milta\n"
+            f"⏱ <b>Auto ad</b> (5–10 min gap, game / wheel / task me kabhi nahi): <b>{'✅ ON' if ADS_CFG['inapp'] != 'off' else '⛔ OFF'}</b>\n"
             f"🖼 <b>Banner</b>: <b>{b}</b> · zone {esc(ADS_CFG['banner_zone'])}\n"
-            f"🔗 <b>Direct Links</b> ({len(links)}) — reward ad na chale to + 'Sponsored' link:\n"
+            f"🔗 <b>Direct Links</b> ({len(links)}) — sirf 'Sponsored ↗' link par (tick + Cancel popup ke baad):\n"
             + "\n".join(f"  {i + 1}. <code>{esc(x)}</code>" for i, x in enumerate(links)) + "\n\n"
             "<b>Badlo:</b>\n<code>/ads inapp on</code> · <code>/ads inapp off</code>\n"
             "<code>/ads banner off</code> · <code>/ads banner tg</code> · <code>/ads banner all</code>\n"

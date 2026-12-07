@@ -1,5 +1,10 @@
 # 🎁 ASB FreeCodes Bot (v6.1)
 
+> ## v9.0 — Ads policy + `?view=` unlock
+> Ad dekhne par ab koi inaam nahi (spin / points / dil / hint), har ad-option se pehle tick + Cancel popup, Adsterra static banners (Social Bar nahi), Monetag auto-ad 5–10 min gap + gameplay me band, aur naya `?view=<id>` 2-minute unlock flow.
+> Poori list: **[CHANGES.md](CHANGES.md)**. Naya env: `VIEW_API_URL` (Upload Site ka URL).
+
+
 Telegram Giveaway Bot + Website + Mini App — **Python · aiogram 3 · MongoDB Atlas · aiohttp**, Koyeb par deploy hone ke liye ready.
 Bot: http://t.me/ASBFreeCodesBot
 

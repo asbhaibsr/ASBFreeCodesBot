@@ -3490,57 +3490,20 @@ def create_app(ctx: dict) -> web.Application:
         return datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y%m%d")
 
     async def api_adr_start(request):
-        uid, _tg, body, err = await authed(request, app["uid_limiter"])
-        if err:
-            return err
-        coll = ctx["db"].get("ad_rewards")
-        if coll is None:
-            return jerr("starting", 503)
-        doc = await coll.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
-        n, last = int(doc.get("n") or 0), float(doc.get("last") or 0)
-        if n >= AD_DAILY:
-            return web.json_response({"ok": False, "status": "limit", "error": "Aaj ke ads poore ho gaye, kal aana 🙏"})
-        wait = int(AD_GAP - (time.time() - last))
-        if wait > 0:
-            return web.json_response({"ok": False, "status": "wait", "secs": wait,
-                                      "error": f"Agla ad {wait // 60}:{wait % 60:02d} min baad"})
-        nonce = secrets.token_urlsafe(12)
-        if len(ad_nonce) > 5000:
-            ad_nonce.clear()
-        ad_nonce[nonce] = (uid, time.time())
-        return web.json_response({"ok": True, "nonce": nonce, "points": AD_POINTS, "left": AD_DAILY - n},
+        # v9: ad dekhne ke badle koi inaam (spin / points) nahi — endpoint band. Purane app/APK cache ke liye route rakha hai.
+        return web.json_response({"ok": False, "status": "off", "error": "Ad dekhne par ab koi inaam nahi milta — ads optional hain."},
                                  headers={"Cache-Control": "no-store"})
 
     async def api_adr_claim(request):
-        uid, _tg, body, err = await authed(request, app["uid_limiter"])
-        if err:
-            return err
-        ent = ad_nonce.pop(str(body.get("nonce") or ""), None)
-        if not ent or ent[0] != uid or not (4 <= time.time() - ent[1] <= 900):
-            return jerr("ad poora nahi dekha gaya", 400)
-        coll, day = ctx["db"]["ad_rewards"], ist_day()
-        key = f"{uid}:{day}"
-        try:
-            got = await coll.find_one_and_update(
-                {"_id": key, "n": {"$lt": AD_DAILY}},
-                {"$inc": {"n": 1}, "$set": {"last": time.time(), "at": datetime.now(timezone.utc)}},
-                upsert=True, return_document=ReturnDocument.AFTER)
-        except DuplicateKeyError:
-            return jerr("Aaj ke ads poore ho gaye", 429)
-        n = int((got or {}).get("n") or 1)
-        hooks = ctx.get("hooks") or {}
-        try:
-            if AD_SPINS > 0 and hooks.get("grant_spins"):
-                await hooks["grant_spins"](uid, AD_SPINS, f"ads:{key}:{n}", "ad watch")
-            if AD_POINTS > 0 and hooks.get("credit"):
-                await hooks["credit"](uid, AD_POINTS, "ad_watch", f"adw:{key}:{n}", "Ad bonus")
-        except Exception:
-            logger.exception("ad reward")
-            return jerr("Inaam add nahi hua, thodi der baad try karo", 500)
-        _invalidate(uid)
-        return web.json_response({"ok": True, "points": AD_POINTS, "spins": AD_SPINS, "left": max(0, AD_DAILY - n),
-                                  "gap": AD_GAP},
+        return web.json_response({"ok": False, "status": "off", "error": "Ad dekhne par ab koi inaam nahi milta — ads optional hain."},
                                  headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ 🔓 ?view=<id> unlock — Upload Site API ka address (sirf URL, koi secret nahi)
+    VIEW_API_URL = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+
+    async def api_view_cfg(request):
+        ok = bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", VIEW_API_URL) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", VIEW_API_URL))
+        return web.json_response({"api": VIEW_API_URL if ok else ""}, headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
     # ---- 🖼 profile photo
@@ -3731,6 +3694,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/admin/op", api_admin_op)
     app.router.add_post("/api/adr/start", api_adr_start)
     app.router.add_post("/api/adr/claim", api_adr_claim)
+    app.router.add_get("/api/view/cfg", api_view_cfg)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)
     app.router.add_post("/api/avatar", api_avatar)
