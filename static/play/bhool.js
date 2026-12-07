@@ -73,7 +73,7 @@ function menu(){
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   sc.appendChild(A.img("/brand/bb_logo.webp?v=1","gmlogo",""));
   var nt=el("div","rmnote"+(A.online()?" on":"")); nt.appendChild(A.img("/brand/gm_offline.webp?v=1","","📴")); var nw=el("div");
-  nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai. Net chalu ho to level ke baad kabhi-kabhi chhota ad aata hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
+  nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
   sc.appendChild(el("p","rmhow",t("ASB wale ladke se ungli rakh kar raasta khincho — wo usi raaste par daudega. Khazane 🧰 tak pahuncho! 👻 Bhoot ko chhua to ek ❤️ gaya. 🔑 Chaabi lekar hi 🚪 darwaza khulega. Daudte hue screen chhuo to wo ruk jayega.")));
   var hw=el("div","bbhow");
@@ -100,11 +100,10 @@ function play(){
   b.appendChild(top); A.hearts(G);
   var wrap=el("div","rmcw bbcw"), cv=document.createElement("canvas"); cv.className="bbcv"; wrap.appendChild(cv); b.appendChild(wrap);
   if(A.hand) A.hand(wrap,t("Stickman se ungli khincho — rasta banao, wo chalega"),"bb",true);
-  var bt=el("div","rmbtns "+(M.timed?"b4":"b3"));
-  var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta (ad)"))); bt.appendChild(hb);
-  if(M.ghosts.length) bt.appendChild(B("🐢 "+t("Bhoot dheere (ad)"),"vio",function(){ if(G.done) return; A.reward(G,t("20 sec bhoot dheere"),function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }));
+  var bt=el("div","rmbtns b3");
+  var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta"))); bt.appendChild(hb);
+  if(M.ghosts.length) bt.appendChild(B("🐢 "+t("Bhoot dheere"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"slow",1,function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }));
   else bt.appendChild(B("🏠 "+t("Menu"),"",function(){ menu(); }));
-  if(M.timed) bt.appendChild(B("⏱ +30s",'',function(){ if(G.done) return; A.reward(G,t("+30 sec milenge"),function(){ G.used=Math.max(0,G.used-30); A.toast("⏱ +30 sec"); }); }));
   bt.appendChild(B("↺",'',function(){ play(); }));
   bt.classList.add("bbbtns"); b.appendChild(bt);
   if(M.fog) A.toast("🌑 "+t("Andhera level — dhyan se, sirf paas ka dikhega!"));
@@ -214,10 +213,9 @@ function timeUp(){
 }
 function fail(time){
   var wrap=document.querySelector(".bbw .rmcw"), btns=[];
-  if(A.online()) btns.push(["📺 "+t("Ad dekho — 1 ❤️ aur yahin se khelo"),"gold",function(){ A.reward(G,t("1 dil milega"),function(){ var o=wrap&&wrap.querySelector(".rmover"); if(o) o.remove(); G.done=false; G.failed=false; G.hearts=1; A.hearts(G); if(time){ G.used=Math.max(0,G.M.tlim-40); G.said10=false; } }); }]);
-  btns.push(["🔄 "+t("Level dobara"),A.online()?"":"gold",function(){ play(); }]);
+  btns.push(["🔄 "+t("Level dobara"),"gold",function(){ play(); }]);
   btns.push(["🏠 "+t("Menu"),"",function(){ menu(); }]);
-  A.over(wrap,"💔 "+t("Dil khatam!"),t("Naya ❤️ 30 min mein milta hai. Ad dekh kar abhi yahin se aage khelo."),null,btns);
+  A.over(wrap,"💔 "+t("Dil khatam!"),t("Naya ❤️ 30 min mein milta hai. Tab tak ruko ya dusra game khelo."),null,btns);
 }
 function win(){
   if(G.done) return; G.done=true; G.won=true; G.walk=null; G.path=[]; var st=load(), word=null; st.lv=G.L+1; st.wins++;
@@ -229,7 +227,7 @@ function win(){
 }
 function hint(){
   if(!G||G.done) return; if(G.hints>=2){ A.toast("🧠 "+t("Is level me 2 baar raasta dekh liya — ab khud dhundo!")); return; }
-  A.reward(G,t("raasta 4 sec dikhega"),function(){
+  (A.help||function(g,k,c,f){ f(); })(G,"hint",2,function(){
     var M=G.M, block={}; if(M.door>=0&&!G.doorOpen&&!G.key) block[M.door]=1;
     var tgt=(M.key>=0&&!G.key)?M.key:M.goal, b=bfs(M,G.pos,block), p=pathTo(b,tgt);
     if(p&&tgt===M.key){ var b2=bfs(M,M.key), p2=pathTo(b2,M.goal); if(p2) p=p.concat(p2.slice(1)); }

@@ -98,8 +98,8 @@ function play(mode,keep){
   var wrap=el("div","rmcw djcw"), cv=document.createElement("canvas"); cv.className="djcv"; wrap.appendChild(cv); b.appendChild(wrap);
   if(A.hand) A.hand(wrap,t("Neeche se dabba ungli se uthao aur board par rakho"),"dj",true);
   var bt=el("div","rmbtns b3");
-  bt.appendChild(B("💣 "+t("Boom (ad)"),"vio",function(){ if(G.done) return; A.reward(G,t("💣 Boom milega"),function(){ G.boom=true; A.toast("💣 "+t("Board par kahin bhi tap karo — 3x3 saaf!")); draw(); }); }));
-  bt.appendChild(B("🔄 "+t("Naye dabbe (ad)"),"gold",function(){ if(G.done) return; A.reward(G,t("naye dabbe milenge"),function(){ easyTray(); A.toast("🔄 "+t("Naye dabbe aa gaye")); draw(); }); }));
+  bt.appendChild(B("💣 "+t("Boom"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"boom",1,function(){ G.boom=true; A.toast("💣 "+t("Board par kahin bhi tap karo — 3x3 saaf!")); draw(); }); }));
+  bt.appendChild(B("🔄 "+t("Naye dabbe"),"gold",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"tray",1,function(){ easyTray(); A.toast("🔄 "+t("Naye dabbe aa gaye")); draw(); }); }));
   bt.appendChild(B("↺",'',function(){ if(confirm(t("Dobara shuru karein?"))) play(mode); }));
   b.appendChild(bt);
   G.cv=cv; G.cx=cv.getContext("2d"); size(); draw(); bind(cv); loop();
@@ -256,10 +256,9 @@ function stuck(){
   G.done=true; G.failed=true; G.hearts=Math.max(0,(G.hearts|0)-1); A.hearts(G,true); A.sfx("fail"); A.vo.say("phirse",{force:true,delay:900}); var st=load(), wrap=document.querySelector(".djw .rmcw");
   if(G.mode==="c"&&G.score>st.best){ st.best=G.score; save(st); }
   var btns=[];
-  if(A.online()&&G.conts<2) btns.push(["📺 "+t("Ad dekho — 2 line saaf + chhote dabbe"),"gold",function(){ A.reward(G,t("jagah ban jayegi"),function(){ var o=wrap&&wrap.querySelector(".rmover"); if(o) o.remove(); G.conts++; G.done=false; G.failed=false; rescue(); }); }]);
-  btns.push(["🔄 "+(G.mode==="m"?t("Mission dobara"):t("Naya game")),A.online()&&G.conts<2?"":"gold",function(){ play(G.mode); }]);
+  btns.push(["🔄 "+(G.mode==="m"?t("Mission dobara"):t("Naya game")),"gold",function(){ play(G.mode); }]);
   btns.push(["🏠 "+t("Menu"),"",function(){ menu(); }]);
-  A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya. Ad dekh kar wahi se aage khelo."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
+  A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
 }
 function rescue(){
   var cnt=[]; for(var r=0;r<N;r++){ var n=0; for(var c=0;c<N;c++) if(G.board[r*N+c]) n++; cnt.push([n,r]); }
