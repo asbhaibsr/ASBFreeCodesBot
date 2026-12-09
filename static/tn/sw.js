@@ -1,5 +1,5 @@
 /* TRUST NOTHING — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v2";
+var C = "tn-v3";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js"]
