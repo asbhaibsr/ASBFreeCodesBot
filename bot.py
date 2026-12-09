@@ -23,6 +23,8 @@ v6.1: naya Mini App (icon grid, alag tabs, notification), code bot + app dono me
 """
 
 import asyncio
+import contextvars
+import functools
 import hashlib
 import math
 import html
@@ -69,7 +71,8 @@ from aiogram.types import (
     WebAppInfo,
 )
 from aiogram.methods import (
-    AnswerCallbackQuery, CopyMessage, EditMessageText, SendAnimation, SendDocument, SendMessage, SendPhoto, SendVideo,
+    AnswerCallbackQuery, CopyMessage, EditMessageCaption, EditMessageMedia, EditMessageReplyMarkup, EditMessageText, ForwardMessage,
+    SendAnimation, SendAudio, SendDocument, SendMediaGroup, SendMessage, SendPhoto, SendSticker, SendVideo, SendVoice,
 )
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure
@@ -171,6 +174,11 @@ MEM_ALERT_MB = float(os.getenv("MEM_ALERT_MB", "380"))
 LOAD_ALERT_PER_MIN = int(os.getenv("LOAD_ALERT_PER_MIN", "900"))
 ALERT_COOLDOWN_SEC = float(os.getenv("ALERT_COOLDOWN_SEC", "600"))
 MINIAPP_LINK = os.getenv("MINIAPP_LINK", "").strip()              # optional: https://t.me/ASBFreeCodesBot/app (BotFather /newapp)
+# v11: sab kuch Telegram Mini App me. Bot sirf /start par ek jawab deta hai; baaki notification / nudge / broadcast / referral ping band.
+BOT_SILENT = os.getenv("BOT_SILENT", "1").strip().lower() not in ("0", "no", "off", "false")
+# Paisa / code wale 1-to-1 DM (Redeem Code, withdraw paid/reject, proof result, admin reply, winner): 1 = DM bhi + app ke 🔔 me bhi, 0 = sirf app ke 🔔 me
+BOT_TX_DM = os.getenv("BOT_TX_DM", "1").strip().lower() not in ("0", "no", "off", "false")
+PAYOUT_NOTE = os.getenv("PAYOUT_NOTE", "⏳ Payout abhi slow chal raha hai — request daal sakte ho, admin ek-ek karke bhejta hai.").strip()
 
 # ---- v3: wallet / invite / weekly leaderboard
 REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "2")) * 100))         # har pakke refer par (200 pts)
@@ -320,7 +328,7 @@ def ads_status_text() -> str:
     links = ads_public()["direct"]
     return ("📺 <b>Ads (Monetag)</b>\n\n"
             "🎁 <b>Reward ad</b> (optional — user tick + Cancel ke baad khud dekhe): bonus spin (roz limit + gap), game me dil / hint\n"
-            f"⏱ <b>Auto ad</b> (5–10 min gap + leaderboard dekhne / task complete / daily bonus ke baad kabhi-kabhi; do ad ke beech kam se kam 4 min; game / wheel / popup me kabhi nahi): <b>{'✅ ON' if ADS_CFG['inapp'] != 'off' else '⛔ OFF'}</b>\n"
+            f"⏱ <b>Auto ad</b> (4–7 min gap + leaderboard dekhne / task complete / daily bonus ke baad kabhi-kabhi; do ad ke beech kam se kam 3 min; game / wheel / popup me kabhi nahi): <b>{'✅ ON' if ADS_CFG['inapp'] != 'off' else '⛔ OFF'}</b>\n"
             f"🖼 <b>Banner</b>: <b>{b}</b> · zone {esc(ADS_CFG['banner_zone'])}\n"
             f"🔗 <b>Direct Links</b> ({len(links)}) — sirf 'Sponsored ↗' link par (tick + Cancel popup ke baad):\n"
             + "\n".join(f"  {i + 1}. <code>{esc(x)}</code>" for i, x in enumerate(links)) + "\n\n"
@@ -604,7 +612,8 @@ site_ctx = {
         "inapp": os.getenv("INAPP_AD", "on"),       # Monetag In-App Interstitial (apne aap, time ke hisaab se)
         "inactive_days": int(os.getenv("INACTIVE_DAYS", "21")),   # Monetag In-Page Push: all = app + Mini App, tg = sirf Mini App, off = band
         "streak_grace": STREAK_GRACE_DAYS,
-        "drop_app_only": DROP_APP_ONLY,       # drop claim sirf ASB Rewards app me (Mini App me sirf countdown)
+        "drop_app_only": False,               # v11: drop claim Mini App ke andar hota hai (app / APK hata diya)
+        "miniapp_link": MINIAPP_LINK or BOT_LINK, "payout_note": PAYOUT_NOTE,
         "google_client_id": (lambda v: "" if v.lower() in ("off", "0", "no") else v)(os.getenv("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID_DEFAULT).strip()),   # Google login (env "off" = band)
     },
 }
@@ -790,25 +799,23 @@ def giveaway_post_text(gw: dict) -> str:
 
 
 def giveaway_post_kb(gw: dict) -> InlineKeyboardMarkup:
-    rows = [[btn("📲 App Download karo", url=dl_link())]] + list(code_links_rows(gw))
-    rows.append([btn("🔑 Enter Code", url=f"https://t.me/{BOT_USERNAME}?start=code"), btn("📜 Rules", url=f"{WEBSITE_URL}/rules")])
+    rows = [[btn("🚀 Mini App kholo", url=app_link())]] + list(code_links_rows(gw))
+    rows.append([btn("🔑 Code daalo (Mini App)", url=app_link()), btn("📜 Rules", url=f"{WEBSITE_URL}/rules")])
     rows += entry_video_row()
     return kb(*rows)
 
 
 def dl_link() -> str:
-    """Android app download page (admin ka set kiya link, warna website/get)."""
-    return LINKS.get("download") or f"{WEBSITE_URL.rstrip('/')}/get"
+    """v11: app download hata diya — ab sab Mini App me. (purane buttons ke liye Mini App link)"""
+    return app_link()
 
 
-APP_INSTALL_NOTE = ("📲 <b>ASB Rewards app</b> (Android) — points redeem sirf app me.\n"
-                    "<i>Abhi Play Store par nahi hai, isliye install par phone warning dega: "
-                    "'Unknown apps' me <b>Allow</b> karo, Play Protect aaye to <b>More details → Install anyway</b>. App 100% safe hai.</i>")
+APP_INSTALL_NOTE = "📲 <b>Telegram Mini App</b> me sab kuch — redeem bhi."
 
 
 def app_drop_url() -> str:
-    """ASB Rewards app ka Drops page (app installed ho to app me khulta hai, warna website)."""
-    return f"{WEBSITE_URL.rstrip('/')}/?tab=drops"
+    """v11: Drop Mini App me claim hota hai — channel post ka button Mini App kholta hai."""
+    return app_link()
 
 
 def app_link() -> str:
@@ -1152,6 +1159,7 @@ async def init_db() -> None:
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"],
+        ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1228,6 +1236,36 @@ async def touch_user(u: User, force: bool = False) -> bool:
         except Exception:
             logger.exception("tombstone check")
     return is_new
+
+
+async def site_register(uid: int, name: str, username: str = "") -> bool:
+    """v11: user seedha Mini App kholta hai (bot /start kiye bina) — account khud ban jaye. True = naya."""
+    res = await users.update_one(
+        {"_id": uid},
+        {"$set": {"name": (name or "User")[:60], "username": username or None, "last_seen": now_utc(), "nudge_n": 0, "junk": False},
+         "$setOnInsert": {"joined_at": now_utc(), "wrong_count": 0, "locked_until": None, "verified": False, "ref_count": 0,
+                          "bonus_tickets": 0, "streak": 0, "balance_p": 0, "earned_p": 0, "withdrawn_p": 0}},
+        upsert=True,
+    )
+    if res.upserted_id is not None:
+        try:
+            if await deleted_users.find_one({"_id": uid, "no_welcome": True}, {"_id": 1}):
+                await users.update_one({"_id": uid}, {"$set": {"spin_welcome": True}})
+        except Exception:
+            logger.exception("tombstone check")
+        invalidate_user(uid)
+    return res.upserted_id is not None
+
+
+async def site_verify_done(uid: int) -> dict:
+    """v11: in-app captcha sahi hua — bot wale verify jaisa hi: verified + referral credit + welcome spins."""
+    r = await users.update_one({"_id": uid, "verified": {"$ne": True}}, {"$set": {"verified": True, "verified_at": now_utc()}})
+    invalidate_user(uid)
+    res = None
+    if r.modified_count:
+        res = await maybe_credit_referral(uid)
+    got = await ensure_welcome(uid)
+    return {"welcome": int(got or 0), "ref": res}
 
 
 async def mark_junk(uid: int) -> None:
@@ -1378,18 +1416,24 @@ async def deliver(uid: int, sender: Callable[[int], Awaitable]) -> str:
 
 async def run_broadcast(uids: list, sender: Callable[[int], Awaitable], on_progress=None) -> dict:
     stats = {"total": len(uids), "sent": 0, "junk": 0, "failed": 0}
-    for i, uid in enumerate(uids, 1):
-        await bulk_limiter.wait()
-        res = await deliver(uid, sender)
-        if res == OK:
-            stats["sent"] += 1
-        elif res == JUNK:
-            stats["junk"] += 1
-            await mark_junk(uid)  # blocked user -> Junk List
-        else:
-            stats["failed"] += 1
-        if on_progress:
-            await on_progress(i, stats)
+    tok = _TX_DM.set(False)      # v11: mass message kabhi 'transactional' nahi — BOT_SILENT par ye user tak nahi jate
+    if BOT_SILENT and uids:
+        logger.warning("BOT_SILENT=1: broadcast (%s users) user tak nahi jayega — DM chahiye to BOT_SILENT=0", len(uids))
+    try:
+        for i, uid in enumerate(uids, 1):
+            await bulk_limiter.wait()
+            res = await deliver(uid, sender)
+            if res == OK:
+                stats["sent"] += 1
+            elif res == JUNK:
+                stats["junk"] += 1
+                await mark_junk(uid)  # blocked user -> Junk List
+            else:
+                stats["failed"] += 1
+            if on_progress:
+                await on_progress(i, stats)
+    finally:
+        _TX_DM.reset(tok)
     return stats
 
 
@@ -1506,6 +1550,58 @@ class AppUserInbox(BaseRequestMiddleware):
                 logger.exception("app inbox")
                 return True
         return await make_request(bot, method)
+
+
+_TX_DM = contextvars.ContextVar("asb_tx_dm", default=False)        # paisa / code wale 1-to-1 DM ka scope
+_ALLOW_CID = contextvars.ContextVar("asb_allow_cid", default=0)       # is chat ko jawab dena allowed (/start)
+SILENT_METHODS = (SendMessage, SendPhoto, SendDocument, SendVideo, SendAnimation, SendAudio, SendVoice, SendSticker, SendMediaGroup,
+                  CopyMessage, ForwardMessage, EditMessageText, EditMessageCaption, EditMessageMedia, EditMessageReplyMarkup)
+
+
+def tx(fn):
+    """Decorator: is function ke andar jo DM user ko jayein wo 'transactional' (paisa / code / admin jawab) maane jayein."""
+    @functools.wraps(fn)
+    async def wrapper(*a, **k):
+        tok = _TX_DM.set(True)
+        try:
+            return await fn(*a, **k)
+        finally:
+            _TX_DM.reset(tok)
+    return wrapper
+
+
+def _silent_result(method, cid: int):
+    if isinstance(method, (EditMessageText, EditMessageCaption, EditMessageMedia, EditMessageReplyMarkup)):
+        return True
+    if isinstance(method, CopyMessage):
+        return MessageId(message_id=0)
+    if isinstance(method, SendMediaGroup):
+        return []
+    return Message(message_id=0, date=now_utc(), chat=Chat(id=cid, type="private"))
+
+
+class SilentBot(BaseRequestMiddleware):
+    """v11: Mini App-only. User ko bot se koi message nahi jata — siwaye (1) /start ka ek jawab, (2) paisa / code wale 1-to-1 DM
+    (ye app ke 🔔 inbox me bhi save hote hain; BOT_TX_DM=0 par sirf inbox). Channel / group / admin / staff ke message pehle jaise."""
+
+    async def __call__(self, make_request, bot, method):
+        if not BOT_SILENT or not isinstance(method, SILENT_METHODS):
+            return await make_request(bot, method)
+        cid = getattr(method, "chat_id", None)
+        if not isinstance(cid, int) or cid <= 0 or cid >= APP_UID_BASE or cid in STAFF or cid == _ALLOW_CID.get():
+            return await make_request(bot, method)
+        if _TX_DM.get():
+            if isinstance(method, (SendMessage, SendPhoto, SendDocument, SendVideo, SendAnimation)):
+                txt = getattr(method, "text", None) or getattr(method, "caption", None) or ""
+                m = re.search(r"<code>(.*?)</code>", txt, re.S)
+                try:
+                    await inbox_add(cid, txt, code=html.unescape(m.group(1)).strip() if m else "")
+                except Exception:
+                    logger.exception("tx inbox")
+            if BOT_TX_DM:
+                return await make_request(bot, method)
+        logger.debug("BOT_SILENT: %s -> %s band", type(method).__name__, cid)
+        return _silent_result(method, cid)
 
 
 class PacedRequests(BaseRequestMiddleware):
@@ -2315,6 +2411,7 @@ async def cmd_start(m: Message, command: CommandObject):
 
     args = (command.args or "").strip()
     if args.startswith("login_"):
+        _ALLOW_CID.set(uid)
         await tg_login_confirm(m, args[6:])
         return
     if is_new and args.startswith("ref_"):
@@ -2328,6 +2425,14 @@ async def cmd_start(m: Message, command: CommandObject):
             spawn(check_ref_fraud(ref))
             spawn(notify_ref_joined(ref, uid, m.from_user.first_name))
 
+    if BOT_SILENT:      # v11: Mini App-only — bas ek jawab + Mini App button
+        _ALLOW_CID.set(uid)
+        await m.answer(
+            "🎁 <b>ASB Rewards ab Telegram Mini App me chalta hai.</b>\n\n"
+            "Daily bonus, spin, tasks, drops, giveaway, redeem — sab Mini App ke andar. Neeche button dabao 👇",
+            reply_markup=kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL)]),
+        )
+        return
     if args == "video":
         await cmd_video(m)
         return
@@ -4617,6 +4722,7 @@ async def risky_block(m: Message, name: str, data: dict) -> bool:
     return True
 
 
+@tx
 async def handle_admin_state(m: Message, st: dict) -> None:
     name, data = st["name"], st.get("data", {})
     if await risky_block(m, name, data):
@@ -6334,6 +6440,7 @@ def _wlabel(x: dict) -> str:
     return esc(x["name"]) + (f" (@{esc(x['username'])})" if x.get("username") else "")
 
 
+@tx
 async def _declare_winner(wl: list) -> None:
     gw = await get_giveaway() or {}
     paid = list(gw.get("paid_winners") or [])  # pehle ke attempt me jinko code ja chuka hai
@@ -6758,6 +6865,7 @@ async def send_reward_card(r: dict, reminder: bool = False) -> None:
 
 
 @router.callback_query(F.data.startswith("rw:"))
+@tx
 async def cb_reward_admin(cb: CallbackQuery):
     if not is_admin(cb.from_user.id):
         await cb.answer("⛔ Sirf admin ke liye", show_alert=True)
@@ -7969,6 +8077,7 @@ def who_did(w: dict) -> str:
 
 
 @router.callback_query(F.data.startswith("wa:"))
+@tx
 async def cb_wd_admin(cb: CallbackQuery):
     me = cb.from_user.id
     if not is_staff(me):
@@ -8071,6 +8180,7 @@ async def cb_wd_admin(cb: CallbackQuery):
         spawn(sync_admin_cards(wid, f"❌ <b>Reject</b> — {esc(cb.from_user.full_name)} ne reject kiya.\n\n{info}"))
 
 
+@tx
 async def ask_user_confirm(w: dict) -> None:
     if w.get("method") == "gplay":
         await deliver(
@@ -8102,6 +8212,7 @@ async def ask_user_confirm(w: dict) -> None:
 
 
 @router.callback_query(F.data.startswith("wc:"))
+@tx
 async def cb_wd_user_confirm(cb: CallbackQuery):
     parts = cb.data.split(":", 2)
     if len(parts) < 3:
@@ -8329,8 +8440,7 @@ def render_teaser(drop: dict) -> str:
         f"⚡ <b>FREE CODE DROP</b> — {esc(drop['label'])}\n\n"
         f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST  ·  👥 {drop['total']} codes\n"
         + (f"⏱ Timed Draw: {LUCKY_WINDOW} sec me JOIN karo, random winners\n" if lucky else "")
-        + ("\n📲 Claim sirf <b>ASB Rewards app</b> me — abhi app install karke login kar lo 👇" if DROP_APP_ONLY
-           else "\n📲 Claim sirf <b>App / Mini App</b> me 👇")
+        + "\n📲 Claim <b>Telegram Mini App</b> me 👇"
     )
 
 
@@ -8339,12 +8449,12 @@ def render_live(drop: dict) -> str:
         return (
             f"⏱ <b>TIMED DRAW LIVE!</b> — {esc(drop['label'])}\n\n"
             f"⏱ {LUCKY_WINDOW} sec me <b>JOIN</b> karo · {drop['total']} random winners"
-            + ("\n📲 <b>ASB Rewards app</b> me 👇" if DROP_APP_ONLY else "")
+            + "\n📲 <b>Mini App</b> me 👇"
         )
     return (
         f"🔥 <b>DROP LIVE!</b> — {esc(drop['label'])}\n\n"
         f"📦 {drop['total']} codes · jo pehle claim kare 👇"
-        + ("\n📲 Claim sirf <b>ASB Rewards app</b> me" if DROP_APP_ONLY else "")
+        + "\n📲 Claim <b>Mini App</b> me"
     )
 
 
@@ -8369,23 +8479,15 @@ def render_done(drop: dict, wall: list, reason: str) -> str:
 
 
 def teaser_kb(no: int) -> InlineKeyboardMarkup:
-    if DROP_APP_ONLY:
-        return kb([btn("🔔 Remind Me", f"drop:remind:{no}")], [btn("📲 ASB Rewards app kholo", url=app_drop_url())],
-                  [btn("⬇️ App download karo", url=dl_link())], *drop_video_row())
-    return kb([btn("🔔 Remind Me", f"drop:remind:{no}")], [btn("📱 Open App", url=app_link())], *drop_video_row())
+    return kb([btn("🚀 Mini App kholo", url=app_drop_url())], *drop_video_row())
 
 
 def live_kb(no: int, lucky: bool = False) -> InlineKeyboardMarkup:
-    if DROP_APP_ONLY:
-        return kb([btn("⏱ App me Timed Draw JOIN karo" if lucky else "🎁 App me CLAIM karo", url=app_drop_url())],
-                  [btn("⬇️ App download karo", url=dl_link())], *drop_video_row())
-    return kb([btn("⏱ JOIN TIMED DRAW" if lucky else "🎁 CLAIM NOW", f"drop:claim:{no}")], [btn("📱 Open App", url=app_link())], *drop_video_row())
+    return kb([btn("⏱ Mini App me JOIN karo" if lucky else "🎁 Mini App me CLAIM karo", url=app_drop_url())], *drop_video_row())
 
 
 def done_kb() -> InlineKeyboardMarkup:
-    if DROP_APP_ONLY:
-        return kb([btn("📲 ASB Rewards app kholo", url=app_drop_url())], *drop_video_row())
-    return kb([btn("📱 Open App", url=app_link())], *drop_video_row())
+    return kb([btn("🚀 Mini App kholo", url=app_drop_url())], *drop_video_row())
 
 
 # ---------------------------------------------------------------- channel helpers
@@ -8815,9 +8917,8 @@ async def cb_drop(cb: CallbackQuery):
     uid = cb.from_user.id
     start_url = f"https://t.me/{BOT_USERNAME}?start=drop"
     try:
-        if action == "claim" and DROP_APP_ONLY:
-            await cb.answer("📲 Drop ab sirf ASB Rewards app me claim hota hai.\n\nChannel post ke 'App me CLAIM karo' "
-                            "button se app kholo (app nahi hai to 'App download karo').", show_alert=True)
+        if action == "claim":       # v11: claim Mini App me hota hai (channel post ka button Mini App kholta hai)
+            await cb.answer("📲 Drop Telegram Mini App me claim hota hai — channel post ke 'Mini App me CLAIM karo' button se kholo.", show_alert=True)
             return
         if action == "claim":
             r = await claim_drop_core(uid, no)
@@ -11120,6 +11221,7 @@ async def aa_wd_paid(by: dict, b: dict) -> dict:
     return {"ok": True, "msg": "Paid mark ho gaya, user se confirmation maangi gayi"}
 
 
+@tx
 async def aa_wd_reject(by: dict, b: dict) -> dict:
     wid = str(b.get("id") or "")
     w = await withdrawals.find_one_and_update(
@@ -11304,6 +11406,7 @@ def _pts_or(pts, default: int) -> int:
         return int(default)
 
 
+@tx
 async def vid_action(vid: str, action: str, by_uid: int, by_name: str, pts=None) -> dict:
     """approve -> 5 din -> m0 = Complete (views paar) ya close = views kam (band).
     v8.5: approve / complete par admin khud tay karta hai kitne points (pts); na de to default."""
@@ -11767,6 +11870,7 @@ async def _proof_card_refresh(d: dict, line: str) -> None:
         pass
 
 
+@tx
 async def send_admin_reply(uid: int, text: str, by_name: str, label: str = "") -> dict:
     """Admin ka reply user ko: Telegram user ko DM + app notification, app-only user ko app notification (inbox)."""
     text = (text or "").strip()
@@ -11786,6 +11890,7 @@ async def send_admin_reply(uid: int, text: str, by_name: str, label: str = "") -
     return {"ok": True, "msg": "Reply bhej diya ✅"}
 
 
+@tx
 async def proof_decide(pid: str, action: str, by_uid: int, by_name: str, reason: str = "") -> dict:
     d = await _ap().find_one({"_id": pid})
     if not d:
@@ -12423,6 +12528,8 @@ async def main() -> None:
     )
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome
+    site_ctx["hooks"]["register"] = site_register
+    site_ctx["hooks"]["verify_done"] = site_verify_done
     site_ctx["hooks"]["spin_cfg"] = SPIN_CFG
     site_ctx["hooks"]["daily_spin"] = daily_free_spin
     site_ctx["hooks"]["grant_spins"] = grant_spins
@@ -12445,6 +12552,7 @@ async def main() -> None:
     dp.include_router(vrouter)      # video program (pehle, taaki catch-all se pehle chale)
     dp.include_router(router)
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
+    bot.session.middleware(SilentBot())       # v11: Mini App-only — user ko bot se message nahi
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry
     dp.update.outer_middleware(LoadGuard())   # concurrency cap + spam throttle + load shedding
     dp.errors.register(on_handler_error)      # v8.5: koi button/command toote to user ko jawab + admin ko saaf wajah

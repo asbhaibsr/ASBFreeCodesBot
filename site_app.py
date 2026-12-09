@@ -981,6 +981,14 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
     users, entries, drop_claims, rewards = db["users"], db["entries"], db["drop_claims"], db["rewards"]
     ref_link = f"https://t.me/{ctx['public']['bot_username']}?start=ref_{uid}"
     u = await users.find_one({"_id": uid})
+    if not u and uid < APP_UID_BASE:      # v11: Mini App-only — user seedha Mini App khole (bot /start kiye bina) to account khud ban jaye
+        reg = (ctx.get("hooks") or {}).get("register")
+        if reg:
+            try:
+                await reg(uid, tg_user.get("first_name") or tg_user.get("name") or "", tg_user.get("username") or "")
+                u = await users.find_one({"_id": uid})
+            except Exception:
+                logger.exception("auto register")
     if not u:
         return {"registered": False, "name": tg_user.get("first_name", ""), "ref_link": ref_link,
                 "invite_code": str(uid), "my_claims": [], "rewards": [], "withdrawals": [],
@@ -2073,11 +2081,8 @@ def create_app(ctx: dict) -> web.Application:
 
     app["_app_extras"] = app_extras      # tests ke liye
 
-    GET_HTML = (static_dir / "get.html").read_bytes() if (static_dir / "get.html").exists() else b"<h1>ASB Rewards</h1>"
-
-    async def get_page(_request):
-        return web.Response(body=GET_HTML, content_type="text/html", charset="utf-8",
-                            headers={"Cache-Control": "no-cache"})
+    async def get_page(_request):      # v11: app download hata diya — purane /get links Mini App par bhejo
+        raise web.HTTPFound(ctx["public"].get("miniapp_link") or ctx["public"].get("bot_link") or "/")
 
     # ------------------------------------------------ 📄 ads.txt (GameMonetize sabse upar, baaki neeche)
     async def ads_txt(_request):
@@ -2236,15 +2241,76 @@ def create_app(ctx: dict) -> web.Application:
     async def api_gamer_claim(request):
         return await action(request, "gamerclaim", lambda uid, b: (uid,))
 
-    async def apk_file(_request):
-        f = static_dir / "ASB-FreeCodes.apk"
-        if not f.exists():
-            return web.Response(status=404, text="APK abhi upload nahi hua. Thodi der baad try karein.",
-                                content_type="text/plain", charset="utf-8")
-        # file ko tukdon me bhejo (poori RAM me nahi) — 100 log ek saath download karein to bhi server na atke
-        return web.FileResponse(f, headers={"Content-Type": "application/vnd.android.package-archive",
-                                            "Content-Disposition": 'attachment; filename="ASB-Rewards.apk"',
-                                            "Cache-Control": "no-cache"})
+    # ------------------------------------------------ 🛡 Verify (captcha) — ab Mini App ke andar (pehle bot me hota tha)
+    cap_fail: dict = {}
+
+    def _cap_sig(uid: int, ans: int, exp: int) -> str:
+        return hmac.new(app_secret, f"cap|{uid}|{ans}|{exp}".encode(), hashlib.sha256).hexdigest()[:32]
+
+    def _vr(status: str, **kw):
+        return web.json_response({"ok": True, "status": status, **kw}, headers={"Cache-Control": "no-store"})
+
+    async def api_verify_q(request):
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        users = (ctx.get("db") or {}).get("users")
+        if users is None:
+            return _vr("off")
+        u = await users.find_one({"_id": uid}, {"verified": 1, "banned": 1})
+        if not u:
+            return _vr("unregistered")
+        if u.get("banned"):
+            return _vr("banned")
+        if u.get("verified"):
+            return _vr("already")
+        a, b = secrets.randbelow(8) + 2, secrets.randbelow(8) + 2
+        ans = a + b
+        opts = {ans}
+        while len(opts) < 4:
+            opts.add(max(2, ans + secrets.choice([-4, -3, -2, -1, 1, 2, 3, 4])))
+        options = sorted(opts)
+        secrets.SystemRandom().shuffle(options)
+        exp = int(time.time()) + 600
+        return _vr("ok", q=f"{a} + {b}", options=options, exp=exp, sig=_cap_sig(uid, ans, exp))
+
+    async def api_verify_a(request):
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        users = (ctx.get("db") or {}).get("users")
+        hk = (ctx.get("hooks") or {}).get("verify_done")
+        if users is None or not hk:
+            return _vr("off")
+        try:
+            pick, exp = int(body.get("pick")), int(body.get("exp"))
+        except (TypeError, ValueError):
+            return _vr("bad")
+        now = time.time()
+        f = cap_fail.get(uid)
+        if f and f[0] >= 5 and now - f[1] < 600:
+            return _vr("locked", wait=int(600 - (now - f[1])))
+        if exp < now:
+            return _vr("expired")
+        if not hmac.compare_digest(str(body.get("sig") or ""), _cap_sig(uid, pick, exp)):
+            n = (f[0] if f and now - f[1] < 600 else 0) + 1
+            if len(cap_fail) > 20000:
+                cap_fail.clear()
+            cap_fail[uid] = (n, now)
+            return _vr("wrong")
+        cap_fail.pop(uid, None)
+        u = await users.find_one({"_id": uid}, {"banned": 1})
+        if not u:
+            return _vr("unregistered")
+        if u.get("banned"):
+            return _vr("banned")
+        res = await hk(uid)
+        _invalidate(uid)
+        return _vr("ok", welcome=int(res.get("welcome") or 0), ref=res.get("ref"))
+
+    async def apk_file(_request):      # v11: APK hata diya — purane link par saaf jawab
+        return web.Response(status=410, text="ASB Rewards ab Telegram Mini App me chalta hai — app download nahi hai.",
+                            content_type="text/plain", charset="utf-8")
 
 
     # ------------------------------------------------ admin check (server-side, token par bharosa nahi)
@@ -3540,6 +3606,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/admin/op", api_admin_op)
     app.router.add_post("/api/adr/start", api_adr_start)
     app.router.add_post("/api/adr/claim", api_adr_claim)
+    app.router.add_post("/api/verify/q", api_verify_q)
+    app.router.add_post("/api/verify/a", api_verify_a)
     app.router.add_get("/api/view/cfg", api_view_cfg)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)

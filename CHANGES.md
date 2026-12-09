@@ -1,3 +1,32 @@
+# v11.0 — Sab kuch Telegram Mini App me (app / APK hata diya)
+
+| Kya | Detail |
+|---|---|
+| 📲 **App / APK / download hata** | `ASB-FreeCodes.apk` aur `get.html` delete. `/get` ab Mini App par redirect, `/ASB-FreeCodes.apk` ab 410. "App Download" card / tab / buttons, PWA manifest link, channel post ke download buttons — sab hata. |
+| 🚪 **Browser / purane app ke liye gate** | Telegram ke bahar index page par sirf "Telegram me kholo" + Rules / Privacy / Terms + chhota "Staff login". Admin / publisher browser me pehle jaise (login ke baad). `?view=` unlock page alag chalta hai. |
+| 💸 **Withdraw / Drop claim ab Mini App me** | Pehle Telegram ke andar "sirf app me" ka rok tha (`appOnlySheet`, `drop_app_only`). Hata diya. Withdraw screen par `PAYOUT_NOTE` dikhta hai. Drop post ka button Mini App kholta hai, claim wahin hota hai (code app me dikhta hai). |
+| 🛡 **Verify ab Mini App me** | Pehle bot ke andar captcha tha. Ab `/api/verify/q` + `/api/verify/a` (signed captcha, 5 galat par 10 min lock). Sahi hone par bot jaisa hi: verified + referral credit + welcome spins. "Pehle Verify karein" wala koi bhi toast verify sheet khol deta hai. |
+| 👤 **Auto-register** | User seedha Mini App khole (bot `/start` kiye bina) to account khud ban jata hai (`site_register`). |
+| 🤫 **Bot chup (`BOT_SILENT=1`)** | `SilentBot` middleware: user ko koi DM nahi (nudge, reminder, broadcast, referral ping, drop alert, menu...). Bacha: (1) `/start` par ek jawab + "Mini App kholo" button, (2) channel / group / admin / staff ke message pehle jaise, (3) **paisa / code wale 1-to-1 DM** (Redeem Code, withdraw paid / reject, proof result, admin reply, winner) — ye DM bhi jate hain aur app ke 🔔 inbox me bhi save hote hain. `BOT_TX_DM=0` karo to ye sirf 🔔 me aayenge. Admin ka `/broadcast` `BOT_SILENT=1` par user tak nahi jayega. |
+| 📺 **Rewarded ad: Monetag ke rules ke hisaab se** | Sirf Telegram ke andar (`inTG`). Inaam sirf jab Monetag ka `result.reward_event_type` = `"valued"` (pehle beech me band karne par bhi inaam mil jata tha — bug). Sponsor-link fallback hata diya. `ymid` = Telegram user id bheja jata hai. Button par sirf "▶ Ad"; popup me "Ye ek sponsored ad hai — Cancel kar sakte ho" (inaam ka zikr nahi). |
+| 🐞 **Gate ka purana dead HTML hata** | Purana `#gate` block (Telegram-only version ka bacha hua) hata diya. |
+
+**Test:** Playwright (Telegram mock + Monetag stub): gate, TG boot, withdraw sheet, verify (sahi / galat / re-open), valued / not_valued, wheel ad-spin, heart / hint ad, banner storage — sab pass. `SilentBot` aur verify endpoints ke alag unit test (14 + 12) pass. **Asli Telegram / MongoDB / Monetag par nahi chala.**
+
+---
+# v10.1 — Proof bug fix, banner fix, Advertiser page, chamakte Bonus buttons
+
+| Kya | Detail |
+|---|---|
+| 🐞 **Proof screenshot admin tak nahi pahunchta tha** | Wajah: web-server ko `ad_proofs` collection di hi nahi gayi thi (`bot.py` ke `site_ctx["db"]` me missing) → upload `KeyError` se 500 deta tha, photo Telegram tak jaati hi nahi thi, user ko generic "dobara try karein". Ab `ad_proofs=db["ad_proofs"]` jodi. (Baaki saari collections check kar li — sirf yehi missing thi.) |
+| 🐞 **Banner (Earn / Top / Games menu) khali** | Wajah: ad iframe `sandbox` me `allow-same-origin` nahi tha → ad script `localStorage` / cookie chhoote hi error (browser test me BLOCKED aaya). Ab `allow-same-origin` hai; `top-navigation` ab bhi band. Dhyan: ye iframe ab app ke origin ka hai (Home ka native banner aur Monetag SDK pehle se page me chalte hain). Wapas purana karna ho to `index.html` me `setAttribute("sandbox"` wali line se `allow-same-origin` hata do. |
+| 🐞 **Naam-takraav (meri galti)** | Mera naya helper `adReward` purane `adReward(a)` (task ka reward chip) ko override kar raha tha → Tasks tab toot sakta tha. Naam `rewardedAd` kiya. |
+| ✨ **Advertiser page** | Naya page `adv`: saare sponsor / direct links chamakte cards me, "ADVERTISER" label ke saath. Kholne se pehle popup: "Ye ek ad hai" + Kholo / Cancel. Koi "click karo" jaisa text nahi. Home aur Earn ke chhote "Sponsored ↗" link ki jagah ab "✨ Advertiser ✨" tile. |
+| 🎁 **Chamakta Bonus button** | Wheel, Home, Earn, Tasks: button par sirf "🎁 Bonus" (chamak ke saath). Tap karne par popup me saaf likha aata hai ki ye ad hai aur poora dekhne par kya milega — ye jaan-bujhkar rakha (ad se pehle disclosure). Drops / Daily screen se ye button hata diya. Bonus Wheel tile Home / Earn me hamesha chamakta. |
+| 📋 **Tasks chhote** | Shuru me sirf title + inaam + "Task dekho ▾"; tap par poora task khulta hai. |
+| ⏱ **Auto-ad thoda jaldi** | 4–7 min (pehle 5–10). Kisi bhi 2 ad ke beech kam se kam 3 min, ghante me max 8 moment-ad. |
+
+---
 # v10.0 — Optional rewarded ads (tick + Cancel) + CPAGrip poora hata diya
 
 Rule ek hi hai: **ad dekhna hamesha user ki marzi se** — pehle popup (kya milega saaf likha), tick, phir ad. Cancel kabhi bhi. Kuch bhi zabardasti nahi.

@@ -1,5 +1,8 @@
 # 🎁 ASB FreeCodes Bot (v6.1)
 
+> ## v11.0 — Sab kuch Telegram Mini App me
+> App / APK / download hata diya. Bot chup (sirf `/start` par ek jawab). Verify, drop claim, withdraw — sab Mini App ke andar. Browser me gate. Poori list: **[CHANGES.md](CHANGES.md)**.
+>
 > ## v10.0 — Optional rewarded ads + CPAGrip hataya
 > Dil / hint / extra spin ke liye ad **sirf user ki marzi se** (tick + Cancel). Har 100 level par +5 hint (phone me save). Leaderboard / task ke baad kabhi-kabhi ad (4 min gap). CPAGrip poora hata diya. Poori list: **[CHANGES.md](CHANGES.md)**.
 >
@@ -263,6 +266,8 @@ Naye variables (v4 se v6.1 tak) `.env.example` ke neeche wale block me hain. Doo
 ---
 
 ## 📱 App (APK) — Phase 1: email + password login
+> ⚠️ **v11: APK / app download hata diya (ye section purana hai).** Ab sab Telegram Mini App me.
+
 
 Ab Telegram ke bina bhi chalta hai: website kholo ya APK install karo → **Naya account banao** (naam + email + password). Purane Telegram users bilkul waise hi chalte rahenge.
 
