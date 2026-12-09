@@ -7,7 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards</title>
 <meta name="theme-color" content="#0b0f1f">
-<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
@@ -621,15 +620,6 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 <div id="boot"><img src="/brand/logo.webp?v=21" alt="ASB Rewards"><div class="ring"></div><small>Aapka reward wallet khul raha hai…</small></div>
 <script>(function(){var i=new Image();i.onload=function(){var b=document.getElementById("boot");if(b){b.classList.add("splash");var l=b.querySelector("img");if(l)l.style.display="none";}};i.src="/brand/splash.webp?v=21";})();</script>
 
-<div id="gate" class="gate" hidden>
-  <div class="card">
-    <div class="big">🎁</div>
-    <h3 style="font-size:1.3rem;margin:6px 0">ASB Rewards</h3>
-    <p>Ye ek <b>Telegram Mini App</b> hai. Isse Telegram ke andar bot se kholein — daily bonus, reward cards, free code drops sab wahin milega.</p>
-    <a id="gateBtn" class="btn gold mt" style="text-decoration:none" href="#">🤖 Bot kholo</a>
-  </div>
-</div>
-
 <div id="auth" hidden>
   <div class="au-top">
     <img class="alogo2" src="/brand/logo.webp?v=21" alt="ASB Rewards">
@@ -712,6 +702,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
     <section class="tab" id="t-giveaway"></section>
     <section class="tab" id="t-tasks"></section>
     <section class="tab" id="t-daily"></section>
+    <section class="tab" id="t-adv"></section>
     <section class="tab" id="t-refer"></section>
     <section class="tab" id="t-cards"></section>
     <section class="tab" id="t-notif"></section>
@@ -784,7 +775,7 @@ var EN = {
 "Admin kabhi bhi Google Play redeem code drop karta hai (stock rehne tak). Channel ke notification ON rakhein 🔔 — drop se pehle teaser aata hai, tab Google Play Store ka Redeem screen kholkar ready baith jao!":"The admin drops Google Play redeem codes anytime (while stock lasts). Keep channel notifications ON 🔔 — a teaser comes first, then open the Google Play Store Redeem screen and get ready!",
 "Live hoga:":"Goes live:","📲 Ready ho jao!":"📲 Get ready!","Abhi Google Play Store kholo → Menu → Payments → Redeem code screen par ruko. Drop live hote hi CLAIM dabao — sabse pehle wale ko code milega.":"Open Google Play Store → Menu → Payments → stay on the Redeem code screen. Tap CLAIM the moment it's live — the fastest gets the code.",
 "✅ Reminder ON hai":"✅ Reminder is ON","🔔 Mujhe yaad dilao (DM)":"🔔 Remind me (DM)","🔥 DROP LIVE":"🔥 DROP LIVE","⏱ TIMED DRAW LIVE":"⏱ TIMED DRAW LIVE",
-"Claimed":"Claimed","✅ Aapne claim kar liya! Rank #":"✅ You claimed it! Rank #","😔 Saare codes claim ho chuke hain.":"😔 All codes are claimed.","🛡 Pehle bot me Verify karein":"🛡 Verify in the bot first",
+"Claimed":"Claimed","✅ Aapne claim kar liya! Rank #":"✅ You claimed it! Rank #","😔 Saare codes claim ho chuke hain.":"😔 All codes are claimed.","🛡 Pehle Verify karein":"🛡 Please verify first",
 "🎁 CLAIM NOW":"🎁 CLAIM NOW","⏱ JOIN TIMED DRAW":"⏱ JOIN TIMED DRAW","✅ Entry mil gayi — result aane wala hai":"✅ You're in — result coming up","⏳ Winners chune ja rahe hain…":"⏳ Picking winners…",
 "Join window band hone me":"Join window closes in","🏁 Claim Wall":"🏁 Claim Wall","⏱ Timed Draw winners":"⏱ Timed Draw winners","Abhi koi claim nahi — pehle aap bano! 🚀":"No claims yet — be the first! 🚀",
 "📜 Pichhle Drops":"📜 Past Drops","Sab codes claim ho gaye":"All codes claimed","Drop khatam":"Drop ended",
@@ -835,7 +826,7 @@ var EN = {
 "Claim Now dabao, paisa seedha balance me add ho jayega.":"Tap Claim Now and the money goes straight to your balance."
 };
 var EN2={"Entry":"Entry","Kamai":"Earn","▶️ Entry kaise karein? Video dekho":"▶️ How to enter? Watch video","▶️ Drop kaise claim karein? Video dekho":"▶️ How to claim a drop? Watch video","▶️ Poora bot kaise chalta hai? Video dekho":"▶️ How the whole bot works? Watch video","🎟 Zyada entries = winner list me naam aane ke zyada mauke (random selection).":"🎟 More entries = better odds (random selection).",
-"Aapki entries 🎟":"Your entries 🎟","📝 Entry kaise karein?":"📝 How to enter?","1️⃣ Bot me 🛡 Verify karo":"1️⃣ Verify in the bot 🛡","2️⃣ 📢 Channel join karo":"2️⃣ Join the channel 📢",
+"Aapki entries 🎟":"Your entries 🎟","📝 Entry kaise karein?":"📝 How to enter?","1️⃣ 🛡 Verify karo":"1️⃣ Verify in the bot 🛡","2️⃣ 📢 Channel join karo":"2️⃣ Join the channel 📢",
 "3️⃣ 🔍 Channel me chhupa code dhundo":"3️⃣ Find the hidden code 🔍","4️⃣ 🔑 Bot me code bhejo — entry pakki ✅":"4️⃣ Send the code in the bot — entry done ✅",
 "▶️ Video dekho: entry kaise karein":"▶️ Watch video: how to enter","👥 Entry list dekho":"👥 See entry list","⬅️ Wapas":"⬅️ Back",
 "✅ Entry confirm! Extra entries ke liye dost bulao aur daily bonus lo.":"✅ Entry confirmed! Invite friends and claim daily bonus for extra entries.",
@@ -962,7 +953,7 @@ function loadFail(err){
   var auth=err==="unauthorized", box=el("div","card loaderr"); box.id="loadErr";
   box.appendChild(el("div","le-ic",auth?"🔑":"😴"));
   box.appendChild(el("h3",null,auth?t("Telegram session purana ho gaya"):t("Data load nahi hua")));
-  box.appendChild(el("p",null,auth?t("Mini App band karo aur bot me 📱 App button se dobara kholo."):t("Server abhi jaag raha hai — kuch second me apne aap dobara try hoga.")));
+  box.appendChild(el("p",null,auth?t("Mini App band karke dobara kholo."):t("Server abhi jaag raha hai — kuch second me apne aap dobara try hoga.")));
   var r=el("div","row2 mt");
   r.appendChild(B("🔄 "+t("Dobara try karo"),"gold",function(){ S.loadTry=0; load(); }));
   if(inTG&&tg.close) r.appendChild(B("✖ "+t("Band karo"),"",function(){ try{ tg.close(); }catch(e){} }));
@@ -994,7 +985,7 @@ function burst(){var n=0;(function b(){pollState().then(function(){var k=S.data?
 /* ------------------------------------------------ tabs */
 var NAVIDS={home:1,drops:1,earn:1,top:1,me:1,app:1};
 var TGBLOCK={};   /* Mini App me sab chalta hai — sirf paisa nikalna app me */   /* Telegram Mini App me ye sab hata diye — App me milenge */
-var SUBMAP={giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"earn",cards:"earn",rewards:"me",settings:"me",help:"me",video:"home"};
+var SUBMAP={giveaway:"home",tasks:"home",daily:"home",notif:"home",entries:"home",refer:"earn",cards:"earn",rewards:"me",settings:"me",help:"me",video:"home",adv:"home"};
 function go(x,noPush){
   if(x==="rewards") x="me";   /* wallet ab Profile me */
   if(inTG&&TGBLOCK[x]) x="app";
@@ -1046,7 +1037,7 @@ function render(){
 }
 function renderTab(x){
   var d=S.data; if(!d||!S.dirty[x]) return; S.dirty[x]=0;
-  var fn={earn:function(d){renderEarn(d);},home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp,app:renderApp,video:renderVideo}[x]; if(fn){ fn(d); addHint(x); }
+  var fn={earn:function(d){renderEarn(d);},home:renderHome,entries:renderEntries,drops:renderDrops,rewards:renderRewards,top:renderTop,me:renderMe,giveaway:renderGiveaway,tasks:renderTasks,daily:renderDaily,refer:renderRefer,cards:renderCardsPage,notif:renderNotif,settings:renderSettings,help:renderHelp,app:renderApp,video:renderVideo,adv:renderAdv}[x]; if(fn){ fn(d); addHint(x); }
   tick();
 }
 
@@ -1093,7 +1084,7 @@ function vidBtn(kind,label){
 function stepsCard(){
   var c=card(); c.appendChild(el("h3",null,t("📝 Entry kaise karein?")));
   var ol=el("div","steps");
-  (inTG?["1️⃣ Bot me 🛡 Verify karo","2️⃣ 📢 Channel join karo","3️⃣ 🔍 Channel me chhupa code dhundo","4️⃣ 🔑 Upar box me code daalo — entry pakki ✅"]
+  (inTG?["1️⃣ 🛡 Verify karo","2️⃣ 📢 Channel join karo","3️⃣ 🔍 Channel me chhupa code dhundo","4️⃣ 🔑 Upar box me code daalo — entry pakki ✅"]
         :["1️⃣ ▶️ Upar wali video / post dekho","2️⃣ 🔍 Usme chhupa code dhundo","3️⃣ 🔑 Upar box me code daalo","4️⃣ ✅ Entry pakki — result channel aur app dono me"]).forEach(function(x){ol.appendChild(el("p",null,t(x)));});
   c.appendChild(ol);
   return c;
@@ -1130,7 +1121,7 @@ function wallList(wall,limit){
 }
 function renderDrops(d){
   var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me;
-  b.appendChild(adTopCard(d));
+  
   b.appendChild(art("d_ninja")); var h=el("div","h2"); h.appendChild(el("span",null,t("⚡ Free Code Drops"))); b.appendChild(h);
   var gr=el("div"); gr.style.marginBottom="12px"; var g1=B(t("❓ Drop kaise lein?"),"",showDropGuide); g1.style.marginBottom="8px"; gr.appendChild(g1);
   var dv=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(dv) gr.appendChild(dv); b.appendChild(gr);
@@ -1145,7 +1136,7 @@ function renderDrops(d){
     b.appendChild(c1);
     var tip=card("notice"); tip.appendChild(el("h3",null,t("📲 Ready ho jao!"))); tip.appendChild(el("p",null,t("Abhi Google Play Store kholo → Menu → Payments → Redeem code screen par ruko. Drop live hote hi CLAIM dabao — sabse pehle wale ko code milega.")));
     b.appendChild(tip);
-    var rb=B(cur.reminded?t("✅ Reminder ON hai"):t("🔔 Mujhe yaad dilao (DM)"),"vio",function(btn){btn.disabled=true;api("/api/remind",{drop:cur.no}).then(function(r){toast(r.status==="ok"?t("🔔 Reminder set! Drop se pehle DM aayega"):r.status==="already"?t("Reminder pehle se ON hai"):r.status==="unregistered"?t("Pehle bot start karein"):"…");load();});});
+    var rb=B(cur.reminded?t("✅ Reminder ON hai"):t("🔔 Mujhe yaad dilao (DM)"),"vio",function(btn){btn.disabled=true;api("/api/remind",{drop:cur.no}).then(function(r){toast(r.status==="ok"?t("🔔 Reminder set! Drop se pehle DM aayega"):r.status==="already"?t("Reminder pehle se ON hai"):r.status==="unregistered"?t("Mini App dobara kholo"):"…");load();});});
     if(cur.reminded) rb.disabled=true; rb.style.marginBottom="14px"; b.appendChild(rb);
   } else {
     var lucky=cur.mode==="lucky";
@@ -1164,7 +1155,7 @@ function renderDrops(d){
       if(windowOpen){var wp=el("p","mut"); wp.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws=el("b"); ws.setAttribute("data-cdw",cur.window_ends); wp.appendChild(ws); act.appendChild(wp);}
     } else if(lucky&&!windowOpen){ act.appendChild(el("p",null,t("⏳ Winners chune ja rahe hain…")));
     } else if(!lucky&&cur.claimed>=cur.total){ act.appendChild(el("p",null,t("😔 Saare codes claim ho chuke hain.")));
-    } else if(!me.verified){ act.appendChild(B(t("🛡 Pehle bot me Verify karein"),"gold",openBot));
+    } else if(!me.verified){ act.appendChild(B(t("🛡 Pehle Verify karein"),"gold",verifySheet));
     } else { var cb=el("button","claim"+(lucky?" lucky":""),lucky?t("⏱ JOIN TIMED DRAW"):t("🎁 CLAIM NOW")); cb.addEventListener("click",function(){claimDrop(cur.no,cb,lucky);}); act.appendChild(cb);
       if(lucky){var wp2=el("p","mut mt"); wp2.style.textAlign="center"; wp2.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws2=el("b"); ws2.setAttribute("data-cdw",cur.window_ends); wp2.appendChild(ws2); act.appendChild(wp2);} }
     c2.appendChild(act); b.appendChild(c2);
@@ -1286,10 +1277,10 @@ function sheet(build){
   var bg=el("div","sheet-bg"); var sh=el("div","sheet"); build(sh,function(){bg.remove();});
   bg.appendChild(sh); bg.addEventListener("click",function(e){if(e.target===bg)bg.remove();}); document.body.appendChild(bg); return bg;
 }
-var INV_MSG={need_join:"📢 Pehle channel join karo, fir dobara code daalo",need_verify:"🛡 Bot me Verify karo — phir refer ginega",
+var INV_MSG={need_join:"📢 Pehle channel join karo, fir dobara code daalo",need_verify:"🛡 Pehle Verify karo — phir refer ginega",
   already:"Aapka invite code pehle hi lag chuka hai",self:"😅 Apna hi code nahi chalega",not_found:"❌ Ye invite code nahi mila",
   reciprocal:"⚠️ Is dost ne pehle hi aapka code lagaya hai",check_failed:"⏳ Abhi check nahi ho pa raha, baad me try karo",banned:"🚫 Account restricted hai",
-  invalid:"❌ Ye invite code nahi mila",unregistered:"Pehle bot start karein",too_old:"⌛ Invite code sirf naye users ke liye hai. Ab nahi lag sakta.",
+  invalid:"❌ Ye invite code nahi mila",unregistered:"Mini App dobara kholo",too_old:"⌛ Invite code sirf naye users ke liye hai. Ab nahi lag sakta.",
   blocked:"⏳ Bahut galat koshish — baad me try karo"};
 function showInvite(){
   sheet(function(sh,close){
@@ -1357,6 +1348,7 @@ function showWithdraw(me,chk){
   var method="upi", min=cfg.min_withdraw_p||5000; chk=chk||{};
   sheet(function(sh,close){
     var _i=ico("d_upi",96); _i.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(_i);
+    if(cfg.payout_note){ var pn=el("div","pill warn",cfg.payout_note); pn.style.cssText+="display:block;margin:0 0 10px;text-align:center;white-space:normal"; sh.appendChild(pn); }
     if(chk.starter){ sh.appendChild(el("h3",null,"🎁 "+rupee(chk.bill.net_p)+" "+t("Redeem"))); sh.appendChild(el("p","mut",t("Koi charge nahi")+" 🎉 · 🕒 "+(cfg.wd_eta||"24-48 ghante"))); }
     else { sh.appendChild(el("h3",null,t("💸 Withdraw")+" "+money(me.balance_p)+" = "+rupee(me.balance_p)));
     sh.appendChild(el("p","mut","🕒 "+(cfg.wd_eta||"24-48 ghante")+(chk.free_left?" · 🔁 "+t("Is baar dost ki zaroorat nahi"):""))); }
@@ -1547,7 +1539,7 @@ function showCode(r){
 function claimDrop(no,btn,lucky){
   btn.disabled=true; haptic("heavy");
   api("/api/claim",{drop:no}).then(function(r){
-    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare codes claim ho chuke",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle bot me Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein"};
+    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare codes claim ho chuke",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein"};
     if(r.spins>0&&(r.status==="ok"||r.status==="queued")) setTimeout(function(){toast("🎡 +"+r.spins+" spin!");},2200);
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
@@ -1560,7 +1552,7 @@ function claimDaily(btn){
   api("/api/daily").then(function(r){
     if(r.status==="ok"){notify("success");confetti();try{setTimeout(function(){SFX.play("gift");},140);}catch(e){}toast("🎁 "+r.streak+" "+t("din")+(r.reward?" +"+r.reward+" 🎟":"")+(r.card?" · 🎯 "+rsPts(r.card.amount)+" card!":"")+(r.spin?" · 🎡 +"+r.spin+" spin!":""));}
     else if(r.status==="already") toast(t("✅ Aaj ka bonus pehle hi le liya"));
-    else if(r.status==="unverified") toast(t("🛡 Pehle bot me Verify karein"));
+    else if(r.status==="unverified") toast(t("🛡 Pehle Verify karein"));
     else if(r.status==="banned") toast(t("🚫 Account restricted hai"));
     else toast(t("Kuch gadbad hui, dobara try karein"));
     load();
@@ -1637,6 +1629,15 @@ function adReward(a){
   if(a.money_p) w.appendChild(el("span","chip","💰 +"+money(a.money_p)));
   return w;
 }
+function taskFold(a,done,me){      /* v10: task shuru me chhota (sirf title + inaam) — "Task dekho" dabane par poora khulta hai */
+  S.tkOpen=S.tkOpen||{};
+  var w=el("div","tkf"), full=adCard(a,done,me), row=card("tkrow");
+  var tt=el("div","tkt"); tt.appendChild(el("b",null,(done?"✅ ":"")+(a.title||"Task"))); try{ tt.appendChild(adReward(a)); }catch(e){}
+  row.appendChild(tt);
+  function sync(){ var o=!!S.tkOpen[a.id]; full.style.display=o?"":"none"; bt.textContent=t(o?"Chhupao ▴":"Task dekho ▾"); }
+  var bt=B("","sm",function(){ S.tkOpen[a.id]=!S.tkOpen[a.id]; sync(); });
+  row.appendChild(bt); w.appendChild(row); w.appendChild(full); sync(); return w;
+}
 function adCard(a,done,me){
   var c=el("div","ad"+(done?" done":""));
   var top=el("div","ad-top"); top.appendChild(el("span","tag","SPONSORED")); top.appendChild(adReward(a)); c.appendChild(top);
@@ -1675,7 +1676,7 @@ function adResult(r,a,inp,card_){
     load(); return;
   }
   var m={already:"✅ Ye task pehle hi complete hai",closed:"😔 Ye ad band ho chuka hai",full:"😔 Is ad ki saari jagah bhar gayi",
-    unverified:"🛡 Pehle bot me Verify karein",banned:"🚫 Account restricted hai",open_first:"👆 Pehle link kholo",proof_needed:"📸 Is task me Send Proof se screenshot bhejna hai",unregistered:"Pehle bot start karein"};
+    unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",open_first:"👆 Pehle link kholo",proof_needed:"📸 Is task me Send Proof se screenshot bhejna hai",unregistered:"Mini App dobara kholo"};
   if(r.status==="wrong"&&r.gword){ toast("🎮 "+t("Game me jo aapka poora code dikha (jaise WORD-AB12), wahi daalo")+" — "+r.left+" "+t("koshish baaki")); notify("error"); if(inp){inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");} return; }
   if(r.status==="wrong"){ toast("❌ "+t("Code galat hai")+" — "+r.left+" "+t("koshish baaki")); notify("error"); if(inp){inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");} }
   else if(r.status==="cooldown") toast("⏳ "+t("Bahut galat koshish — baad me try karein")+" ("+Math.ceil((r.secs||60)/60)+" min)");
@@ -1793,7 +1794,7 @@ function openDrawer(){
   if(inTG) it("d_megaphone",t("Channel"),t("Proof aur updates"),function(){close();openLink(cfg.channel_link);});
   else it("l_winners",t("Winners proof"),t("Winners list — app me hi"),function(){close();S.top="winners";S.dirty.top=1;go("top");});
   it("d_faq",t("Support se baat karo"),t("Telegram ya Email — koi dikkat ho"),function(){close();contactSheet();});
-  it("d_banned",t("Problem report"),inTG?t("Bot me report bhejo"):t("Email se batao"),function(){close(); if(!inTG){ location.href="mailto:arshadbulandshahr@gmail.com?subject=ASB%20Rewards%20problem"; return; } openLink((cfg.bot_link||("https://t.me/"+cfg.bot_username))+"?start=report");});
+  it("d_banned",t("Problem report"),t("Dikkat batao"),function(){close(); fbSheet();});
   if(SESSION){ dr.appendChild(el("div","dr-sep")); it("d_banned",t("🚪 Logout"),t("Account se bahar niklo"),function(){close(); askLogout();}); }
   bg.addEventListener("click",function(e){if(e.target===bg)close();}); document.body.appendChild(bg);
 }
@@ -1843,7 +1844,7 @@ function doShare(me){
 function renderDaily(d){
   var b=$("#t-daily"); b.textContent=""; var me=d.me, st=misDone(me), n=misCount(st);
   b.appendChild(subHead(t("Daily Bonus & 4 kaam"),"l_daily",t("Roz ke 4 kaam poore karo, bonus spin pao")));
-  b.appendChild(adTopCard(d));
+  
   var hc=card("hero"); var tp=el("div","flex sp"); var tpl=el("div","flex"); tpl.appendChild(ico("l_chest",52)); tpl.appendChild(el("h3",null,t("Aaj ka progress"))); tp.appendChild(tpl); tp.appendChild(el("span","pill "+(n===4?"ok":"warn"),n+"/4")); hc.appendChild(tp);
   var bar=el("div","bar mt"); var bi=el("i"); bi.style.width=(n*25)+"%"; bar.appendChild(bi); hc.appendChild(bar);
   var bonus=B(st.claimed?t("✅ Bonus spin mil gaya"):(n===4?t("🎁 Bonus spin lo"):t("4 kaam poore karo → bonus spin")),"gold",claimMis); bonus.style.marginTop="12px";
@@ -1852,7 +1853,7 @@ function renderDaily(d){
   MIS_KEYS.forEach(function(k){
     var u=MIS_UI[k], ok=st[k], r=el("div","mis-row"+(ok?" ok":"")); r.appendChild(ico(u[0]));
     var nm=el("div","nm"); nm.appendChild(el("b",null,t(u[1]))); nm.appendChild(el("small",null,t(u[2]))); r.appendChild(nm);
-    if(ok) r.appendChild(el("span","chk","✓")); else { var go_=B(k==="daily"?t("Lo"):k==="share"?t("Share"):t("Karo"),"gold sm",function(){ if(k==="daily"){ if(!me.verified||me.banned){toast(t("🛡 Pehle bot me Verify karein"));return;} claimDaily($("#dailyBtn")||go_);} else acts[k](); }); r.appendChild(go_); }
+    if(ok) r.appendChild(el("span","chk","✓")); else { var go_=B(k==="daily"?t("Lo"):k==="share"?t("Share"):t("Karo"),"gold sm",function(){ if(k==="daily"){ if(!me.verified||me.banned){toast(t("🛡 Pehle Verify karein"));return;} claimDaily($("#dailyBtn")||go_);} else acts[k](); }); r.appendChild(go_); }
     b.appendChild(r);
   });
   b.appendChild(weeklyCard(d));
@@ -1926,17 +1927,7 @@ function tile(icon,label,sub,fn,badge,gold,hot){
 var renderHome;   /* v21: purana version hata diya — naya neeche */
 
 /* ---- Telegram Mini App: sirf Entry + Drop (baaki sab App me) */
-function renderApp(d){
-  var b=$("#t-app"); b.textContent="";
-  b.appendChild(subHead(t("ASB Rewards App"),"l_gift",t("Zyada features sirf app me")));
-  var c=card("hero"); c.appendChild(el("h3",null,t("📲 Ye sab app me milega")));
-  ["🎁 Giveaway entry + Refer","🎬 Video banao, points pao","📅 Daily Bonus + Streak","🎡 Bonus Wheel","✅ Tasks — inaam pao","💰 Wallet aur Withdraw","👥 Refer rewards + Leaderboard","🎁 Rewards cards"].forEach(function(x){ var p=el("p",null,x); p.style.margin="6px 0"; c.appendChild(p); });
-  var link=(d.links&&d.links.download)||"";
-  if(!link){ c.appendChild(el("div","pill warn mt",t("Coming soon 🚀"))); }
-  var bt=B(t("📲 App Download karo"),"gold",function(){ if(link) openLink(link); else toast(t("🚀 Coming soon — app jald aa raha hai!")); }); bt.style.marginTop="12px"; c.appendChild(bt);
-  b.appendChild(c);
-  var n=card(); n.appendChild(el("p","mut",t("Drops aur Leaderboard yahan Telegram me chalte rahenge."))); b.appendChild(n);
-}
+function renderApp(d){ go("home"); }      /* v11: App page hata diya */
 function tgModeNav(){ return;   /* ab Mini App me poora nav */
   var nv=$("#nav"); if(!nv) return;
   ["rewards","me"].forEach(function(k){ var x=nv.querySelector('[data-t="'+k+'"]'); if(x) x.remove(); });
@@ -2031,7 +2022,7 @@ function renderHelp(d){
     var r=el("div","mis-row"); r.style.marginTop="8px"; r.appendChild(ico(x[1])); var nm=el("div","nm"); nm.appendChild(el("b",null,x[0]+" "+x[2])); nm.appendChild(el("small",null,x[3])); r.appendChild(nm); gc.appendChild(r); });
   b.appendChild(gc);
   var bc=card(); bc.appendChild(el("h3",null,t("🤖 Bot vs 📱 App — kahan jaun?")));
-  [["🔑",t("Giveaway code"),t("App ya Mini App — dono me same entry")],["⚡",t("Drop claim"),t("Sirf ASB Rewards app me — Mini App me sirf countdown")],["💰",t("Points & Withdraw"),t("Points dono jagah judte hain, withdraw sirf app me")],["🔔",t("Alerts"),t("App notification pehle, phir Telegram")]].forEach(function(x){
+  [["🔑",t("Giveaway code"),t("Mini App me entry")],["⚡",t("Drop claim"),t("Mini App ke andar — live hote hi CLAIM")],["💰",t("Points & Withdraw"),t("Points aur withdraw dono Mini App me")],["🔔",t("Alerts"),t("🔔 bell me dikhte hain")]].forEach(function(x){
     var r=el("div","mis-row"); r.style.marginTop="8px"; r.appendChild(el("span",null,x[0])).style.fontSize="1.5rem"; var nm=el("div","nm"); nm.appendChild(el("b",null,x[1])); nm.appendChild(el("small",null,x[2])); r.appendChild(nm); bc.appendChild(r); });
   b.appendChild(bc);
   var hc=card(); hc.appendChild(el("h3",null,t("ℹ️ Madad & FAQ")));
@@ -2040,7 +2031,7 @@ function renderHelp(d){
    [t("Entries kya hain?"),t("Winner random chuna jata hai. Jiske paas zyada 🎟 entries, uska naam aane ke mauke zyada.")],
    [t("Refer ka paisa kab milta hai?"),t("Dost 1 giveaway entry + 1 task kare — refer turant pakka. Aapko 200 pts + uski kamai ka 10% hamesha, dost ko +100 pts.")],
    [t("Withdraw kaise hota hai?"),t("5,000 points (₹50) se withdraw. UPI / Bank / Mobile par paisa, ya Google Play Redeem Code (₹50, ₹100, ₹200…) — jo chaho. Admin khud bhejta hai aur har payment ka proof channel par daalta hai.")],
-   [t("Drop me code kaise milta hai?"),t("Drop sirf ASB Rewards app me claim hota hai. Live hote hi app me CLAIM dabao — sabse pehle tap karne walon ko code milta hai. Timed Draw mode me 10 sec me JOIN karo, random winners chune jate hain.")],
+   [t("Drop me code kaise milta hai?"),t("Drop Mini App ke andar claim hota hai. Live hote hi CLAIM dabao — sabse pehle tap karne walon ko code milta hai. Timed Draw mode me 10 sec me JOIN karo, random winners chune jate hain.")],
    [t("Video se points kaise?"),t("2 program hain: (1) App ki video apne YouTube/Instagram par daalo aur link bhejo — aadhe points approve par, baaki 5 din me views aane par. (2) Free Fire edit video Telegram par ya Drive link se bhejo. Home → Video banao.")],
    [t("Points kab expire hote hain?"),t("Agar")+" "+(cfg.inactive_days||21)+" "+t("din tak app ya bot nahi kholte, to points aur spin expire ho jaate hain. 3 din pehle message aata hai — bas ek baar app khol lo, sab safe.")],
    [t("Kya galat hai?"),t("Fake account ya khud ko refer karna = refer cancel + ban.")]
@@ -2050,7 +2041,7 @@ function renderHelp(d){
   });
   hc.appendChild(el("p","mut small mt",t("Ab bhi dikkat? Hamse baat karo:"))); hc.appendChild(contactRow());
   var bb=B(t("📢 Channel (updates + proof)"),"",function(){openLink(cfg.channel_link);}); bb.style.marginTop="10px"; hc.appendChild(bb);
-  var rp=B(t("🆘 Problem report"),"vio",function(){ if(!inTG){ location.href="mailto:arshadbulandshahr@gmail.com?subject=ASB%20Rewards%20problem"; return; } openLink((cfg.bot_link||("https://t.me/"+cfg.bot_username))+"?start=report");}); rp.style.marginTop="10px"; hc.appendChild(rp);
+  var rp=B(t("🆘 Problem report"),"vio",function(){ fbSheet(); }); rp.style.marginTop="10px"; hc.appendChild(rp);
   b.appendChild(hc);
 }
 
@@ -2073,8 +2064,7 @@ function codeBox(d){
   inp.autocomplete="off"; inp.autocapitalize="off"; inp.spellcheck=false; inp.setAttribute("enterkeyhint","send"); w.appendChild(inp);
   var msg=el("div","cb-msg"); var bt=B(t("🔑 Entry karo"),"gold",submit); bt.style.marginTop="10px"; w.appendChild(bt); w.appendChild(msg);
   w.appendChild(el("p","mut",t("⚠️ Galat code ")+(cfg.max_wrong||3)+"+ "+t("baar = ")+(cfg.lock_hours||6)+" "+t("ghante lock — dhyan se daalo"))).style.fontSize=".74rem";
-  if(inTG){ var bl=el("button","lnk",t("🤖 Bot me code daalna ho to yahan dabao")); bl.addEventListener("click",openBot); w.appendChild(bl); }
-  w.appendChild(gwDisclaimer());
+    w.appendChild(gwDisclaimer());
   inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){e.preventDefault();submit();} });
   function say(txt,cls){ msg.textContent=""; msg.className="cb-msg "+(cls||""); msg.appendChild(document.createTextNode(txt)); }
   function submit(){
@@ -2094,7 +2084,7 @@ function codeBox(d){
     if(st==="no_giveaway") return say("⏳ "+t("Abhi koi giveaway nahi hai."),"bad");
     if(st==="closing") return say("🏆 "+t("Winner declare ho raha hai."),"bad");
     if(st==="closed") return say("⏰ "+t("Entries band ho chuki hain."),"bad");
-    if(st==="unverified"||st==="unregistered"){ say("🛡 "+t("Pehle bot me Verify karo."),"bad"); openBot(); return; }
+    if(st==="unverified"||st==="unregistered"){ say("🛡 "+t("Pehle Verify karo."),"bad"); verifySheet(); return; }
     if(st==="banned") return say("🚫 "+t("Account restricted hai."),"bad");
     say(t("Kuch gadbad hui, dobara try karein"),"bad");
   }
@@ -2119,7 +2109,7 @@ function shopCard(d){
 function starterCard(d){
   var me=d.me; if(lsGet("asb_starter_off")==="1") return null;
   var st=misDone(me), steps=[
-    [me.verified,"d_shield",t("Verify karo (1 tap)"),t("3 free spin turant milti hain"),function(){openBot();}],
+    [me.verified,"d_shield",t("Verify karo (1 tap)"),t("3 free spin turant milti hain"),function(){verifySheet();}],
     [(me.spin_n||0)>0||st.spin,"l_gem",t("Pehla spin ghumao"),t("Neeche Bonus Wheel dabao"),function(){setTimeout(openWheel,50);}],
     [(me.ads_done||[]).length>0||st.task,"l_tasks",t("Pehla task karo"),t("Chhota kaam, turant inaam"),function(){go("tasks");}]];
   var n=steps.filter(function(x){return x[0];}).length; if(n===3){ lsSet("asb_starter_off","1"); return null; }
@@ -2288,8 +2278,8 @@ function setSpinUI(){
 function openWheel(){
   var d=S.data, sp=S.sp; if(!d||sp.open) return;
   var me=d.me;
-  if(!me.registered){toast(t("Pehle bot start karein"));return;}
-  if(!me.verified){toast(t("🛡 Pehle bot me Verify karein"));return;}
+  if(!me.registered){toast(t("Mini App dobara kholo"));return;}
+  if(!me.verified){toast(t("🛡 Pehle Verify karein"));return;}
   if(d.spin&&d.spin.on===false){toast(t("🎡 Spin abhi band hai"));return;}
   spPreload(); sp.open=true; sp.busy=false; sp.ang=0; document.body.classList.add("wlock");
   var bg=el("div","wbg"); sp.bg=bg; bg.appendChild(el("div","stars"));
@@ -2314,7 +2304,7 @@ function openWheel(){
   bg.appendChild(wheel);
   var btn=el("button","wspin"); sp.btn=btn; btn.addEventListener("click",function(){ onSpinBtn(); }); bg.appendChild(btn);
   sp.note=el("div","wnote"); bg.appendChild(sp.note);
-  var wab=el("button","wadbtn","📺 "+t("Extra spin (optional ad)")); wab.type="button"; wab.addEventListener("click",function(){ if(sp.busy) return; haptic(); adSpin(wab); }); bg.appendChild(wab);
+  var wab=el("button","wadbtn glowbtn","▶ "+t("Ad")); wab.type="button"; if(!inTG) wab.style.display="none"; wab.addEventListener("click",function(){ if(sp.busy) return; haptic(); adSpin(wab); }); bg.appendChild(wab);
   sp.tick=el("div","wtick");
   var wins=(d.spin&&d.spin.wins)||[]; if(wins.length){ var w0=wins[0]; sp.tick.textContent="🔥 "+w0.name+" "+t("ko")+" "+ptsLabel(w0.label)+" "+t("mile"); } bg.appendChild(sp.tick);
   document.body.appendChild(bg);
@@ -2367,7 +2357,7 @@ function startSpin(){
   requestAnimationFrame(frame);
 }
 function spinError(r){
-  var sp=S.sp; sp.busy=false; var m={off:"🎡 Spin abhi band hai",no_spins:"😔 Aapke paas spin nahi bachi",unverified:"🛡 Pehle bot me Verify karein",banned:"🚫 Account restricted hai",unregistered:"Pehle bot start karein",net:"Network error"};
+  var sp=S.sp; sp.busy=false; var m={off:"🎡 Spin abhi band hai",no_spins:"😔 Aapke paas spin nahi bachi",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",unregistered:"Mini App dobara kholo",net:"Network error"};
   if(r&&r.status==="no_spins"){ S.data.me.spins=0; setSpinUI(); earnPanel(); return; }
   toast(t(m[r&&r.status]||"Kuch gadbad hui, dobara try karein")); setSpinUI();
 }
@@ -2432,7 +2422,7 @@ function earnPanel(){
     var ul=el("ul");
     ["🎁 "+t("Roz app kholo = 1 FREE spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin"),"📺 "+t("Optional ad dekho = +1 spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
     rc.appendChild(ul);
-    rc.appendChild(B("📺 "+t("Extra spin (optional ad)"),"gold",function(x){ adSpin(x); }));
+    rc.appendChild(B("▶ "+t("Ad"),"gold glowbtn",function(x){ adSpin(x); }));
     rc.appendChild(B("📢 "+t("Sponsor tasks dekho"),"",function(){ closeWheel(); go("tasks"); }));
     rc.appendChild(B("👥 "+t("Dost bulao (share)"),"vio",function(){ doShare(me); }));
     rc.appendChild(B(t("Close"),"",function(){ p.remove(); }));
@@ -3113,7 +3103,7 @@ function pushAsk(btn){
 function pushStatusCard(){
   var c=card(); c.appendChild(el("h3",null,"🔔 "+t("Phone notification")));
   var st=el("p","mut small",t("Check ho raha hai…")); c.appendChild(st); var res=el("p","small"); c.appendChild(res);
-  if(!pushSupported()){ st.textContent=inTG?t("Telegram Mini App me phone notification bot ke message se aati hai."):t("Is phone/browser me notification support nahi hai."); return c; }
+  if(!pushSupported()){ st.textContent=inTG?t("Telegram Mini App me alerts 🔔 bell me dikhte hain."):t("Is phone/browser me notification support nahi hai."); return c; }
   var perm=Notification.permission;
   var btn;
   if(perm==="denied"){ st.textContent="❌ "+t("Band hai. Phone Settings → Apps → ASB Rewards → Notifications → ON karo, phir neeche dabao."); }
@@ -3256,27 +3246,9 @@ function showProfile(pid,name){
     var cb=B(t("Close"),"",close); cb.style.marginTop="12px"; sh.appendChild(cb);
   });
 }
-/* 💸 Mini App: paisa nikalna sirf app me */
-function appOnlySheet(){
-  var link=(S.data&&S.data.links&&S.data.links.download)||"";
-  sheet(function(sh,close){
-    sh.appendChild(el("h3",null,t("💸 Paise nikalna sirf ASB Rewards app me")));
-    sh.appendChild(el("p","mut",t("Aapke saare points/coins safe hain. App me 'Telegram se Login' karo — wahi account, wahi balance, aur wahan se withdraw.")));
-    var b=B(t("📲 App download karo"),"gold",function(){ openLink(dlUrl()); }); b.style.marginTop="10px"; sh.appendChild(b);
-    sh.appendChild(el("p","mut small",t("Play Store par abhi nahi hai — install par phone warning dega: 'Allow' / 'Install anyway' dabao. App safe hai."))).style.marginTop="8px";
-    var c=B(t("Close"),"",close); c.style.marginTop="8px"; sh.appendChild(c);
-  });
-}
-function dlUrl(){ var l=(S.data&&S.data.links&&S.data.links.download)||""; return l||((cfg.app_url||location.origin).replace(/\/$/,"")+"/get"); }
-function appWithdrawCard(d){
-  var c=card("adb dlc"); c.appendChild(ico("l_withdraw"));
-  var nm=el("div","nm"); nm.appendChild(el("b",null,t("Points redeem karne ke liye App lo")));
-  nm.appendChild(el("small",null,t("Same balance — app me 'Telegram se Login' karo. Play Store par abhi nahi hai: install par 'Install anyway' dabana.")));
-  c.appendChild(nm);
-  var b=el("button","bigbtn","📲 "+t("App Download karo")); b.addEventListener("click",function(){ haptic(); openLink(dlUrl()); });
-  c.style.flexWrap="wrap"; b.style.marginTop="4px"; c.appendChild(b); return c;
-}
-if(inTG){ var _sw=showWithdraw; showWithdraw=function(){ appOnlySheet(); }; var _wf=wdFlow; wdFlow=function(){ appOnlySheet(); }; }
+/* v11: app / APK hata diya — sab Mini App ke andar. Withdraw bhi yahin (pehle yahan "sirf app me" ka rok tha). */
+function miniLink(){ return cfg.miniapp_link||cfg.bot_link||("https://t.me/"+(cfg.bot_username||"")); }
+function dlUrl(){ return miniLink(); }
 var _rgw=renderGiveaway; renderGiveaway=function(d){ _rgw(d); var gb=$("#t-giveaway"); if(gb) gb.appendChild(rulesCard(d)); };
 
 /* ================= v9: aasan app — Home / Kamao / Profile ================= */
@@ -3296,15 +3268,15 @@ function adSpinMsg(r){
 }
 function adSpin(btn,after){       /* optional: tick + Cancel -> ad poora -> server +1 spin (gap + roz limit server par) */
   var me=S.data&&S.data.me; if(!me) return;
-  if(!me.registered){ toast(t("Pehle bot start karein")); return; }
-  if(!me.verified){ toast(t("🛡 Pehle bot me Verify karein")); return; }
+  if(!me.registered){ toast(t("Mini App dobara kholo")); return; }
+  if(!me.verified){ toast(t("🛡 Pehle Verify karein")); return; }
   if(btn) btn.disabled=true;
   api("/api/adr/start",{}).then(function(r){
     if(btn) btn.disabled=false;
     if(!r||r.status!=="ok"||!r.nonce){ adSpinMsg(r); return; }
-    adReward({title:"Extra Bonus Spin (optional)",
-      body:"Ye ek optional sponsored ad hai. Poora dekhne par +1 Bonus Spin milti hai. Dekhna zaroori nahi — cancel karke bina dekhe wapas ja sakte ho.",
-      gain:"+"+(r.spins||1)+" Bonus Spin",btn:"Ad dekho, +1 spin"},function(ok){
+    rewardedAd({title:"Ad chalega",
+      body:"Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke wapas ja sakte ho.",
+      btn:"Chalao ▶"},function(ok){
       if(!ok) return;
       api("/api/adr/claim",{nonce:r.nonce}).then(function(c){
         if(c&&c.status==="ok"){
@@ -3318,17 +3290,40 @@ function adSpin(btn,after){       /* optional: tick + Cancel -> ad poora -> serv
   }).catch(function(){ if(btn) btn.disabled=false; toast(t("Network error")); });
 }
 watchAd=function(btn,after){ adSpin(btn,after); };
-adTopCard=function(d){
-  var f=document.createDocumentFragment(), me=d&&d.me; if(!me||AD().inapp==="off") return f;
-  var ad=me.ad||{}, left=(ad.max||10)-(ad.n||0), c=card("adrc");
-  c.appendChild(el("h3",null,"🎁 "+t("Bonus Spin (optional)")));
-  c.appendChild(el("p","mut small",t("Chaho to ek chhota ad dekho aur +1 spin pao. Ye bilkul optional hai — tick karke hi ad chalega, cancel karna ho to kar sakte ho.")));
-  var b=B("▶ "+t("Ad dekho, +1 spin"),"gold",function(x){ adSpin(x); }); b.style.cssText+="width:100%;margin-top:6px";
-  if(ad.max&&left<=0){ b.disabled=true; b.textContent=t("Aaj ke bonus spin pure — kal phir"); }
-  c.appendChild(b);
-  if(ad.max) c.appendChild(el("small","mut",t("Aaj")+": "+(ad.n||0)+"/"+ad.max));
-  f.appendChild(c); return f;
+adTopCard=function(d){      /* v10: chhota chamakta button — kya milega wo button par nahi, ad-popup me saaf likha aata hai */
+  var f=document.createDocumentFragment(), me=d&&d.me; if(!me||!inTG||AD().inapp==="off") return f;
+  var ad=me.ad||{}, left=(ad.max||10)-(ad.n||0);
+  var b=B("▶ "+t("Ad"),"gold glowbtn",function(x){ adSpin(x); }); b.style.cssText+="width:100%;margin:10px 0;font-size:1rem";
+  if(ad.max&&left<=0){ b.disabled=true; b.textContent="▶ "+t("Ad — kal phir"); b.classList.remove("glowbtn"); }
+  f.appendChild(b); return f;
 };
+/* ✨ Advertiser: sab sponsor / direct links ek page par, chamakte cards me. "Click karo" jaisa kuch likha nahi; kholne se pehle saaf popup: ye ad hai. */
+function advTile(){
+  var c=el("button","advtile glowbtn"); c.type="button";
+  c.appendChild(el("span",null,"✨ "+t("Advertiser")+" ✨")); c.appendChild(el("b",null,"›"));
+  c.addEventListener("click",function(){ haptic(); go("adv"); }); return c;
+}
+function advOpen(u){
+  sheet(function(sh,close){
+    sh.appendChild(el("h3",null,"📢 "+t("Ye ek ad hai")));
+    var p=el("p","mut small",t("Ye advertiser ka page hai, ASB ka nahi. ASB iski guarantee nahi leta — koi paise / OTP / password kisi ko mat do.")); p.style.margin="8px 0 14px"; sh.appendChild(p);
+    var go_=B(t("Kholo")+" ↗","gold",function(){ close(); try{ ADS.mark(); }catch(e){} openLink(u); }); go_.style.cssText+="width:100%";
+    var cn=B(t("Cancel"),"",close); cn.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(go_); sh.appendChild(cn);
+  });
+}
+function renderAdv(d){
+  var b=$("#t-adv"); b.textContent="";
+  b.appendChild(subHead(t("Advertiser"),null,t("Hamare advertisers")));
+  var l=AD().direct.filter(function(u){ return /^https?:\/\//i.test(u); }).slice(0,6);
+  b.appendChild(el("p","mut small",t("Ye advertisers ke ads hain. Page tabhi khulega jab aap chaho.")));
+  if(!l.length){ b.appendChild(empty(t("Abhi koi advertiser nahi"))); return; }
+  l.forEach(function(u,i){
+    var c=el("div","advcard glowbtn"); c.appendChild(el("span","advtag","ADVERTISER"));
+    c.appendChild(el("h3",null,"✨ "+t("Advertiser")+" "+(i+1)));
+    c.appendChild(el("p","small",t("Advertiser ka page")));
+    var bt=B(t("Dekho")+" ↗","gold",function(){ advOpen(u); }); bt.style.cssText+="width:100%"; c.appendChild(bt); b.appendChild(c);
+  });
+}
 function balanceCard(d){
   var me=d.me, min=cfg.min_withdraw_p||5000, h=card("hero balc");
   var top=el("div","top"), l=el("div","lft");
@@ -3365,9 +3360,9 @@ renderHome=function(d){
   var pc0=pushCard(); if(pc0) b.appendChild(pc0);
   if(!me.registered||!me.verified){
     var n=card("notice"); var nf=el("div","flex"); nf.appendChild(ico(me.banned?"d_banned":"d_shield",56)); var nw=el("div");
-    nw.appendChild(el("h3",null,!me.registered?t("⚠️ Pehle bot start karein"):t("🛡 Verification baaki hai")));
-    nw.appendChild(el("p",null,t("Bot me Verify Now dabayein — fir sab unlock ho jayega."))); nf.appendChild(nw); n.appendChild(nf);
-    var w=el("div","mt"); w.appendChild(B(t("🤖 Bot kholo"),"gold",openBot)); n.appendChild(w); b.appendChild(n);
+    nw.appendChild(el("h3",null,t("🛡 Verification baaki hai")));
+    nw.appendChild(el("p",null,t("Verify Now dabayein — fir sab unlock ho jayega."))); nf.appendChild(nw); n.appendChild(nf);
+    var w=el("div","mt"); w.appendChild(B(t("🛡 Verify karo"),"gold",verifySheet)); n.appendChild(w); b.appendChild(n);
   }
   b.appendChild(balanceCard(d));
   var bo=boostBar(d); if(bo) b.appendChild(bo);
@@ -3375,7 +3370,7 @@ renderHome=function(d){
   var done=me.ads_done||[], pend=(d.ads||[]).filter(function(a){return done.indexOf(a.id)<0;}).length;
   var gr=el("div","bigs");
   gr.appendChild(bigBtn("d_live",t("Video banao"),t("App ki video ya FF edit"),function(){go("video");},"NEW",true));
-  gr.appendChild(bigBtn("l_spin",t("Bonus Wheel"),(me.spins||0)+" "+t("spin aapke paas"),function(){openWheel();},(me.spins||0)>0?String(me.spins):"",(me.spins||0)>0));
+  gr.appendChild(bigBtn("l_spin",t("Bonus Wheel"),(me.spins||0)+" "+t("spin aapke paas"),function(){openWheel();},(me.spins||0)>0?String(me.spins):"",true));
   gr.appendChild(bigBtn("l_tasks",t("Tasks"),pend?pend+" "+t("naye task"):t("Kaam karo, points pao"),function(){go("tasks");},pend?String(pend):"",pend>0));
   gr.appendChild(bigBtn("l_referral",t("Dost bulao"),t("Har dost par")+" "+pts(cfg.ref_reward_p||20),function(){go("refer");}));
   b.appendChild(gr);
@@ -3389,9 +3384,9 @@ renderHome=function(d){
   mr.appendChild(miniBtn("d_faq",t("Madad"),function(){go("help");}));
   b.appendChild(mr);
   var pc_=payoutCard(d); if(pc_) b.appendChild(pc_);
-  if(inTG) b.appendChild(appWithdrawCard(d));
+  
   var tr=el("p","small trust"); tr.style.marginTop="6px"; tr.textContent=t("🔒 Free hai · Hum kabhi paise / OTP nahi maangte · Har payment ka proof @asbfreecodes par"); b.appendChild(tr);
-  b.appendChild(sponsorLink());
+  b.appendChild(advTile());
 };
 function earnRow(icon,title,sub,btnLabel,fn,hot){
   var r=el("div","mis-row"+(hot?" ok":"")); r.appendChild(ico(icon)); var nm=el("div","nm"); nm.appendChild(el("b",null,title)); nm.appendChild(el("small",null,sub)); r.appendChild(nm);
@@ -3407,11 +3402,11 @@ function renderEarn(d){
   var ow=1;
   b.appendChild(earnRow("d_tasks",t("Survey & Offers"),ow?t("Survey bharo, app try karo — bade points"):t("Jaldi aa raha hai 🚀"),ow?t("Kholo"):t("Jaldi"),function(){ if(ow){ S.tcat="survey"; go("tasks"); } else toast(t("🚀 Survey jald aa raha hai")); }));
   b.appendChild(earnRow("l_tasks",t("Tasks"),pend?pend+" "+t("naye task — turant points"):t("Abhi sab ho gaye — naye jaldi"),t("Karo"),function(){go("tasks");},pend>0));
-  b.appendChild(earnRow("l_spin",t("Bonus Wheel"),(me.spins||0)+" "+t("spin aapke paas"),t("Ghumao"),function(){openWheel();},(me.spins||0)>0));
+  b.appendChild(earnRow("l_spin",t("Bonus Wheel"),(me.spins||0)+" "+t("spin aapke paas"),t("Ghumao"),function(){openWheel();},true));
   b.appendChild(earnRow("l_daily",t("Daily Bonus + 4 kaam"),misCount(st)+"/4 "+t("aaj — bonus spin"),t("Dekho"),function(){go("daily");},!me.claimed_today));
   b.appendChild(earnRow("l_referral",t("Dost bulao"),t("Har pakke dost par")+" "+pts(cfg.ref_reward_p||20)+" + 🎡",t("Share"),function(){go("refer");}));
   b.appendChild(earnRow("l_rewards",t("Reward Cards"),t("Streak / refer poore karo"),t("Dekho"),function(){go("cards");}));
-  b.appendChild(sponsorLink());
+  b.appendChild(advTile());
 }
 function wdSimple(d){
   var me=d.me, min=cfg.min_withdraw_p||5000, wg=me.wdg||{need:cfg.wd_min_refs||0,have:me.refs||0}, need=wg.need, hv=wg.have, bal=me.balance_p||0, okB=bal>=min, okR=hv>=need;
@@ -3474,7 +3469,7 @@ renderTasks=function(d){
   var list=ads.filter(function(a){ return S.tcat==="all"||a.cat===S.tcat; });
   list.sort(function(x,y){ var dx=done.indexOf(x.id)>-1, dy=done.indexOf(y.id)>-1; if(dx!==dy) return dx?1:-1; return adValue(y)-adValue(x); });
   if(!list.length&&S.tcat!=="survey"){ var e=el("div","empty"); e.appendChild(ico("d_gift_no",96,"popimg")); e.appendChild(el("div",null,t("Is category me abhi task nahi — dusri category dekho 👆"))); b.appendChild(e); }
-  list.forEach(function(a){ b.appendChild(adCard(a,done.indexOf(a.id)>-1,d.me)); });
+  list.forEach(function(a){ b.appendChild(taskFold(a,done.indexOf(a.id)>-1,d.me)); });
   if(d.sponsors&&d.sponsors.length){var pc=card(); pc.appendChild(el("h3",null,t("🤝 Partner channels")));
     d.sponsors.forEach(function(s){var it=el("div","item"); it.style.marginTop="10px"; it.appendChild(avatar(s.title,38)); var n2=el("div","nm"); n2.appendChild(el("b",null,s.title)); n2.appendChild(el("small",null,t("Partner channel"))); it.appendChild(n2); it.appendChild(B(t("Join"),"sm",function(){openLink(s.link);})); pc.appendChild(it);}); b.appendChild(pc);}
 };
@@ -3823,7 +3818,6 @@ var HELP_FAQ=[
   [t("Kya isme paise lagte hain?"),t("Nahi, sab kuch free hai. Hum kabhi OTP, UPI PIN, password ya paise nahi maangte. Koi hamare naam se maange to wo fraud hai — turant Support ko batao.")],
   [t("Kaunsa login chunu?"),t("Google sabse aasan hai — ek tap. Telegram bot pehle se chalate ho to Telegram chuno, purane points saath aayenge. Email me koi bhi email chalega, bas email aur password yaad rakhna.")],
   [t("Password bhool gaya"),t("Agar account Gmail se bana tha to 'Continue with Google' dabao — wahi account khul jayega. Warna Support ko apni registered email bhejo.")],
-  [t("App install par warning aa rahi hai"),t("App abhi Play Store par nahi hai, isliye phone warning deta hai. 'Unknown apps' me Allow karo; Play Protect aaye to 'More details → Install anyway'. App safe hai.")],
   [t("Paise kaise nikalte hain?"),t("5,000 points (₹50) hone par Profile → Redeem karo. Admin khud UPI par bhejta hai aur proof channel par daalta hai.")],
   [t("Account delete karna hai"),t("App → ⋮ Menu → Settings → Account delete. Ya website par /delete-account dekho.")]
 ];
@@ -3923,7 +3917,7 @@ renderVideo=function(d){
       pc.appendChild(vpRules([t("✅ Video aapki apni ho — chehra dikhana zaroori nahi"),t("✅ #ad ya 'Paid partnership' likhna zaroori (ASCI rule)"),
         t("❌ 'Pakka paisa', 'guaranteed kamai' jaise jhoothe daawe nahi"),t("❌ Private / unlisted video ya kisi aur ki copy nahi"),t("❌ Copyright wala gaana nahi — sirf copyright-free music"),"ℹ️ "+(c.lim_txt?t(c.lim_txt):t("Hafte me")+" "+c.week+" "+t("video tak"))]));
       var lb=B(t("🔗 Video ka link bhejo"),"gold",function(){ vidForm("promo",c.consent); }); lb.style.marginTop="10px"; pc.appendChild(lb);
-      var cp=B(t("📋 Caption ke liye app link copy karo"),"",function(){ copy(dlUrl(),t("✅ App link copy ho gaya")); }); cp.style.marginTop="8px"; pc.appendChild(cp);
+      var cp=B(t("📋 Caption ke liye Mini App link copy karo"),"",function(){ copy(dlUrl(),t("✅ Mini App link copy ho gaya")); }); cp.style.marginTop="8px"; pc.appendChild(cp);
     } else {
       pc.appendChild(el("h3",null,t("🎮 Free Fire video edit karke bhejo")));
       pc.appendChild(el("p","small",t("Koi bhi Free Fire video — funny moment, headshot, clutch, montage, kuch bhi. Tagda edit karo aur hamein bhejo. Hum ise apne channel par daalenge.")));
@@ -4035,7 +4029,6 @@ function dropAppCard(live){
   c.appendChild(el("h3",null,live?t("📲 Claim sirf ASB Rewards app me"):t("📲 Drop ka code app me milega")));
   c.appendChild(el("p","small",t("Free redeem code ab sirf ASB Rewards app me claim hota hai. App me 'Telegram se continue' karo — wahi points, wahi account.")));
   var a=B(live?t("🎁 App me CLAIM karo"):t("📲 App kholo"),"gold",function(){ openLink(appDropUrl()); }); a.style.marginTop="10px"; c.appendChild(a);
-  var d=B(t("⬇️ App download karo"),"",function(){ openLink(dlUrl()); }); d.style.marginTop="8px"; c.appendChild(d);
   return c;
 }
 var _renderDrops17=renderDrops;
@@ -4941,7 +4934,7 @@ function gamerClaim(btn){
       gamerRefresh(); load(); return;
     }
     if(r&&r.status==="need_game"){ toast("🎮 "+r.tier_name+" "+t("ke liye")+" "+gDur(r.need_s-r.have_s)+" "+t("aur khelo")); return; }
-    var m={already:"✅ Ye badge pehle hi claim ho chuka hai",all_done:"👑 Saare badge claim ho gaye",unverified:"🛡 Pehle bot me Verify karein",banned:"🚫 Account restricted hai"};
+    var m={already:"✅ Ye badge pehle hi claim ho chuka hai",all_done:"👑 Saare badge claim ho gaye",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai"};
     toast(t(m[r&&r.status]||"Kuch gadbad hui, dobara try karein")); if(r&&(r.status==="already")){ if(me) me.gcl=r.gcl; gamerRefresh(); }
   }).catch(function(){ if(btn) btn.disabled=false; toast(t("Network error")); });
 }
@@ -6543,20 +6536,19 @@ var _gh87=gmHearts; gmHearts=function(G,lost){
 };
 function lifeAd(g,after){
   var mins=Math.max(1,Math.ceil(LIFE.next(g)/60000));
-  adReward({title:"Dil chahiye?",
-    body:"Ye ek optional ad hai. Dekhna aapki marzi hai — cancel karke timer ka intezar bhi kar sakte ho.",
-    gain:t("Abhi 1 ❤️ milega — timer ka intezar nahi")+" (~"+mins+" min)",
-    btn:"Ad dekho, ❤️ lo"},function(ok){
+  rewardedAd({title:"Ad chalega",
+    body:"Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke timer ka intezar bhi kar sakte ho.",
+    btn:"Chalao ▶"},function(ok){
       if(!ok) return; LIFE.set(g,Math.min(LIFE.MAX,LIFE.get(g)+1)); notify("success"); toast("❤️ +1"); if(after) after(); });
 }
 function lifeWall(G){
   var g=G._lg, wrap=document.querySelector("."+g+"w .rmcw"); G.pause=true; if(!wrap||!window.ASBG){ if((G._lw=(G._lw|0)+1)<20) setTimeout(function(){ lifeWall(G); },80); return; }
   var old=wrap.querySelector(".lifew"); if(old) old.remove();
   var on=rmOnline(), btns=[];
-  btns.push(["📺 "+t("Ad dekho, ❤️ lo"),"gold",function(){ lifeAd(g,function(){ done(); }); }]);
+  btns.push(["▶ "+t("Ad"),"gold",function(){ lifeAd(g,function(){ done(); }); }]);
   var o=ASBG.over(wrap,"💔 "+t("Dil khatam!"),"",null,btns); if(!o) return; o.classList.add("lifew");
   var p=el("p","lifet",""); o.insertBefore(p,o.children[1]||null);
-  var p2=el("p","mut small",t("Chaho to ek optional ad dekhkar abhi 1 ❤️ pao (timer skip) — ya bas timer ka intezar karo.")); p2.style.margin="0 0 6px"; o.insertBefore(p2,p.nextSibling);
+
   function fmt(ms){ var x=Math.ceil(ms/1000); return Math.floor(x/60)+":"+("0"+(x%60)).slice(-2); }
   function done(){ clearInterval(iv); if(o.parentNode) o.remove(); G.pause=false; G.hearts=LIFE.get(g); if(G.hw){ _gh87(G); lifeTag(G); } }
   function tick(){ if(!o.isConnected){ clearInterval(iv); return; } if(LIFE.get(g)>0) return done();
@@ -6900,7 +6892,17 @@ Object.assign(EN,{
   "Aaj":"Today","Aaj ke bonus spin pure — kal phir":"Today's bonus spins are done — back tomorrow",
   "Aaj ke bonus spin pure ho gaye — kal phir milenge":"Today's bonus spins are done — more tomorrow",
   "Thoda ruko — agla bonus spin":"Hold on — next bonus spin in","sec baad":"sec","Abhi bonus spin available nahi":"Bonus spin is not available right now",
-  "+1 Bonus Spin mil gayi!":"+1 Bonus Spin added!","Extra spin (optional ad)":"Extra spin (optional ad)","Optional ad dekho = +1 spin":"Watch an optional ad = +1 spin"
+  "+1 Bonus Spin mil gayi!":"+1 Bonus Spin added!","Bonus":"Bonus","Bonus — kal phir":"Bonus — back tomorrow","Ad":"Ad","Ad — kal phir":"Ad — back tomorrow","Ad chalega":"An ad will play","Chalao ▶":"Play ▶",
+  "Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke wapas ja sakte ho.":"This is a sponsored ad. Watching is your choice — you can cancel and go back.",
+  "Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke timer ka intezar bhi kar sakte ho.":"This is a sponsored ad. Watching is your choice — you can cancel and wait for the timer.",
+  "Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke bina madad ke khel sakte ho.":"This is a sponsored ad. Watching is your choice — you can cancel and play without help.",
+  "Ab sab kuch Telegram Mini App me chalta hai — daily bonus, spin, tasks, drops aur redeem.":"Everything now runs inside the Telegram Mini App — daily bonus, spin, tasks, drops and redeem.",
+  "Telegram me kholo":"Open in Telegram","Staff login":"Staff login","🛡 Verify karo":"🛡 Verify now","Human Verification":"Human Verification",
+  "Fake accounts / bots rokne ke liye ek chhota sawaal:":"One small question to keep fake accounts and bots out:","Verify ho gaya!":"Verified!",
+  "Galat jawab — dobara try karo":"Wrong answer — try again","Bahut galat try — thodi der baad karo":"Too many wrong tries — try again later",
+  "Dikkat batao":"Report a problem","Mini App dobara kholo":"Please reopen the Mini App","Mini App band karke dobara kholo.":"Close the Mini App and open it again.","Mini App me entry":"Entry in the Mini App",
+  "Mini App ke andar — live hote hi CLAIM":"Inside the Mini App — CLAIM as soon as it goes live","Points aur withdraw dono Mini App me":"Points and withdraw both in the Mini App",
+  "🔔 bell me dikhte hain":"Shown in the 🔔 bell","Telegram Mini App me alerts 🔔 bell me dikhte hain.":"In the Telegram Mini App, alerts show in the 🔔 bell.","Advertiser":"Advertiser","Hamare advertisers":"Our advertisers","Ye advertisers ke ads hain. Page tabhi khulega jab aap chaho.":"These are advertisers' ads. A page opens only when you choose.","Advertiser ka page":"Advertiser's page","Abhi koi advertiser nahi":"No advertiser right now","Ye ek ad hai":"This is an ad","Ye advertiser ka page hai, ASB ka nahi. ASB iski guarantee nahi leta — koi paise / OTP / password kisi ko mat do.":"This is the advertiser's page, not ASB's. ASB does not guarantee it — never share money / OTP / passwords.","Kholo":"Open","Task dekho ▾":"Show task ▾","Chhupao ▴":"Hide ▴","Extra spin (optional ad)":"Extra spin (optional ad)","Optional ad dekho = +1 spin":"Watch an optional ad = +1 spin"
 });
 
 /* ---------- 2) tick + Cancel popup (v10: kya milega saaf likha, dekhna hamesha user ki marzi) ---------- */
@@ -6925,7 +6927,7 @@ function adConsent(onOk,o){
 
 /* ---------- 4) Monetag auto-ad controller ---------- */
 var ADS={
-  KEY:"asb_ad_next", MIN:300000, MAX:600000, FIRST:90000, MG:240000, HOURLY:6, t0:Date.now(), quiet:0, busy:false, started:false, _m:0,
+  KEY:"asb_ad_next", MIN:240000, MAX:420000, FIRST:90000, MG:180000, HOURLY:8, t0:Date.now(), quiet:0, busy:false, started:false, _m:0,
   rd:function(){ var v=0; try{ v=+localStorage.getItem(this.KEY)||0; }catch(e){ v=this._m; } return v; },
   wr:function(v){ this._m=v; try{ localStorage.setItem(this.KEY,String(v)); }catch(e){} },
   schedule:function(){ this.wr(Date.now()+this.MIN+Math.floor(Math.random()*(this.MAX-this.MIN+1))); },   /* agla ad 5–10 min baad */
@@ -6985,24 +6987,22 @@ ADS.moment=function(kind){        /* kaam poora hone ke baad ka ad (leaderboard 
 };
 ADS.later=function(kind,ms){ var self=this; setTimeout(function(){ try{ self.moment(kind); }catch(e){} },ms||1500); };
 /* user ne tick karke khud dekha: ad POORA hone par hi resolve; skip / fail par reject (inaam tabhi) */
-ADS.rewarded=function(){
+ADS.rewarded=function(o){     /* Monetag Rewarded Interstitial: inaam SIRF jab result.reward_event_type==="valued" (beech me band karne par bhi promise resolve hota hai) */
   var self=this; this.busy=true; this.mark(); this.schedule();
   function fin(){ self.busy=false; self.mark(); }
   return waitSdk(5000).then(function(ok){
-    if(!ok) return adFallback();
-    var t0=Date.now();
-    return Promise.resolve().then(function(){ return window.show_12395325(); }).catch(function(e){
-      if(Date.now()-t0>3000) throw e;                     /* user ne beech me band kiya — dusra ad nahi dikhayenge */
-      return Promise.resolve().then(function(){ return window.show_12395325("pop"); }).catch(function(){ return adFallback(); });
-    });
-  }).then(function(v){ fin(); return v; },function(e){ fin(); throw e; });
+    if(!ok||typeof window.show_12395325!=="function") throw new Error("nosdk");
+    return window.show_12395325(o&&o.ymid?{ymid:String(o.ymid)}:undefined);
+  }).then(function(r){ fin(); if(r&&r.reward_event_type==="valued") return true; throw new Error("notvalued"); },function(e){ fin(); throw e; });
 };
-function adReward(o,cb){          /* tick + Cancel popup -> ad -> cb(true) sirf poora ad dekhne par; warna cb(false,why) */
+function ymidNow(){ try{ var u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user; return u?String(u.id):""; }catch(e){ return ""; } }
+function rewardedAd(o,cb){          /* tick + Cancel popup -> ad -> cb(true) sirf poora ad dekhne par; warna cb(false,why) */
+  if(!inTG){ cb(false,"notg"); return; }          /* Monetag: ad ke badle inaam sirf Telegram Mini App me */
   if(navigator.onLine===false){ toast("📶 "+t("Net chalu karo — ad ke liye internet chahiye")); cb(false,"offline"); return; }
   var o2={}; for(var k in o) o2[k]=o[k];
   o2.onEnd=function(ch){ if(!ch) cb(false,"cancel"); };
   adConsent(function(){
-    ADS.rewarded().then(function(){ cb(true); },function(){ toast("⚠️ "+t("Ad poora nahi hua — dobara try karo")); cb(false,"fail"); });
+    ADS.rewarded({ymid:ymidNow()}).then(function(){ cb(true); },function(){ toast("⚠️ "+t("Ad poora nahi hua — dobara try karo")); cb(false,"fail"); });
   },o2);
 }
 startInApp=function(){ ADS.start(); };           /* Monetag ka apna auto inApp mode ab kabhi nahi chalta */
@@ -7039,11 +7039,10 @@ function gmHelp(G,key,cap,onOk){
   var was=G?G.pause:false; if(G){ G.pause=true; G._hbusy=true; }
   function back(){ if(G){ G.pause=was; G._hbusy=false; } }
   var nm={hint:"Hint",boom:"Boom",time:"+30 sec",slow:"Bhoot dheere",tray:"Naye dabbe"}[key]||"Madad";
-  adReward({title:"Madad chahiye?",
-    body:"Ye ek optional sponsored ad hai. Chaho to dekho, chaho to cancel karke bina madad ke khelo.",
-    gain:t(nm)+" — "+t("is level ke liye"),
+  rewardedAd({title:"Ad chalega",
+    body:"Ye ek sponsored ad hai. Dekhna aapki marzi hai — Cancel karke bina madad ke khel sakte ho.",
     alt:"Ya 100 level jeetkar jama hue hints use karo (har 100 level par +5, phone me save).",
-    btn:"Ad dekho"},function(done){ back(); if(done) ok(); });
+    btn:"Chalao ▶"},function(done){ back(); if(done) ok(); });
 }
 
 /* ---------- 3) Adsterra: static, normal jagah ---------- */
@@ -7062,7 +7061,7 @@ var ADSX={
   frame:function(kind){      /* har banner apne iframe me: atOptions kisi dusre banner se overwrite nahi hota */
     var w=kind==="b300"?300:320, h=kind==="b300"?250:50, key=this.KEY[kind];
     var f=document.createElement("iframe"); f.width=w; f.height=h; f.title="Advertisement"; f.setAttribute("scrolling","no"); f.setAttribute("referrerpolicy","origin");
-    f.setAttribute("sandbox","allow-scripts allow-popups allow-popups-to-escape-sandbox");     /* top-navigation / same-origin nahi: ad app ko redirect ya padh nahi sakta */
+    f.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");     /* v10: same-origin ke bina ad script storage / cookie nahi chhu pati thi (banner khali rehta tha). top-navigation ab bhi band: ad app ko redirect nahi kar sakta */
     f.style.cssText="border:0;display:block;margin:0 auto;max-width:100%;background:transparent";
     f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}</style></head><body>'
       +'<script>atOptions={"key":"'+key+'","format":"iframe","height":'+h+',"width":'+w+',"params":{}};<\/script>'
@@ -7114,7 +7113,8 @@ var ADSX={
 ".adslot .adlbl{display:block;font-size:.64rem;opacity:.55;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}"+
 ".adslot .adbox{max-width:100%;overflow:hidden;margin:0 auto}.adslot-b320 .adbox{min-height:50px}.adslot-b300 .adbox{min-height:250px;width:300px}"+
 ".adnative{max-width:100%;overflow:hidden;min-height:60px}";
-st.textContent+=".wlock .sheet-bg{z-index:95!important}.wadbtn{position:relative;z-index:3;margin-top:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:9px 16px;font-size:.82rem;font-weight:800}.wadbtn:disabled{opacity:.5}.adrc h3{margin:0 0 4px}";
+st.textContent+=".mgate{position:fixed;inset:0;z-index:9000;background:#0b0f1f;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}.gbox{max-width:380px;width:100%;text-align:center;color:#fff}.glogo{width:84px;height:84px;border-radius:20px;margin-bottom:8px}.gp{opacity:.85;margin:8px 0}.gfoot{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:24px}.gfoot a,.glink{color:#aab3d6;background:none;border:0;text-decoration:underline;font-size:.8rem;cursor:pointer}";
+st.textContent+="@keyframes asbglow{0%,100%{box-shadow:0 0 6px 1px rgba(255,200,60,.45),0 0 14px 2px rgba(255,140,0,.25)}50%{box-shadow:0 0 14px 4px rgba(255,214,90,.85),0 0 30px 8px rgba(255,150,0,.45)}}@keyframes asbshine{0%{transform:translateX(-130%) skewX(-20deg)}60%,100%{transform:translateX(330%) skewX(-20deg)}}.glowbtn{position:relative;overflow:hidden;animation:asbglow 2s ease-in-out infinite}.glowbtn::after,.wspin::after{content:'';position:absolute;top:0;left:0;width:35%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:asbshine 2.6s ease-in-out infinite;pointer-events:none}.wspin{overflow:hidden}.glowbtn:disabled{animation:none}.glowbtn:disabled::after{display:none}.advtile{display:flex;width:100%;justify-content:space-between;align-items:center;margin:12px 0;padding:14px 18px;border-radius:16px;border:1px solid rgba(255,215,100,.7);background:linear-gradient(135deg,#3a1670,#7a2fd0 55%,#e09200);color:#fff;font-weight:900;font-size:1rem;letter-spacing:.04em}.advcard{border-radius:18px;padding:16px;margin:12px 0;background:linear-gradient(135deg,#2a1450,#5b1fa8 55%,#d98a00);border:1px solid rgba(255,215,100,.65);color:#fff}.advcard h3{margin:8px 0 2px}.advcard p{margin:0 0 12px;opacity:.9}.advtag{display:inline-block;font-size:.66rem;font-weight:900;letter-spacing:.16em;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.45)}.tkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:10px 0 0}.tkt{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left}.tkt b{font-size:.95rem;line-height:1.25}.tkf .ad{margin-top:6px}@media (prefers-reduced-motion:reduce){.glowbtn,.glowbtn::after,.wspin::after{animation:none}}.wlock .sheet-bg{z-index:95!important}.wadbtn{position:relative;z-index:3;margin-top:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:9px 16px;font-size:.82rem;font-weight:800}.wadbtn:disabled{opacity:.5}.adrc h3{margin:0 0 4px}";
 document.head.appendChild(st); })();
 var _renderTab9=renderTab; renderTab=function(x){ var r=_renderTab9.apply(this,arguments); try{ ADSX.after(x); }catch(e){} return r; };
 var _ogHub9=ogHub; ogHub=function(){ var r=_ogHub9.apply(this,arguments); try{ ADSX.hub(); }catch(e){} try{ HSTASH.sync(); HSTASH.hubNote(); }catch(e){} return r; };
@@ -7127,7 +7127,7 @@ go=function(x,noPush){ var from=S.tab, r=_go10.apply(this,arguments);
 var _rmWin10=rmWin; rmWin=function(){ var r=_rmWin10.apply(this,arguments); setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; };
 var _tnWin10=tnWin; tnWin=function(){ var r=_tnWin10.apply(this,arguments); setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; };
 (function(){ var o=ASBG.over; ASBG.over=function(wrap,title,sub,word,btns,wins,unit){ var r=o.apply(this,arguments); if(wins) setTimeout(function(){ try{ HSTASH.sync(); }catch(e){} },120); return r; }; })();
-if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{ADS:ADS,ADSX:ADSX,adConsent:adConsent,gmHelp:gmHelp,HSTASH:HSTASH,adReward:adReward,adSpin:adSpin,lifeWall:lifeWall,LIFE:LIFE,openWheel:openWheel});
+if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{ADS:ADS,ADSX:ADSX,adConsent:adConsent,gmHelp:gmHelp,HSTASH:HSTASH,rewardedAd:rewardedAd,adSpin:adSpin,lifeWall:lifeWall,LIFE:LIFE,openWheel:openWheel,taskFold:taskFold,renderAdv:renderAdv,adTopCard:adTopCard,advOpen:advOpen,adCard:adCard,showWithdraw:showWithdraw,verifySheet:verifySheet,toast:function(){ return toast.apply(this,arguments); },cfg:cfg});
 
 /* ================= v9.0: ?view=<viewId> — 2 minute unlock + verified view =================
    Link: https://MAIN-APP/?view=<viewId>. Post ka data Upload Site API (VIEW_API_URL) par hai.
@@ -7244,8 +7244,49 @@ setTimeout(vuInit,600);
 if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{VU:VU,vuInit:vuInit});
 
 /* ------------------------------------------------ boot */
+/* ================= v11: sab kuch Telegram Mini App me — browser / purane app ke visitor ko gate ================= */
+function showGate(){
+  var g=document.createElement("div"); g.id="mgate"; g.className="mgate"; var box=el("div","gbox");
+  var lg=document.createElement("img"); lg.src="/icon-192.png"; lg.alt="ASB Rewards"; lg.className="glogo"; box.appendChild(lg);
+  box.appendChild(el("h2",null,"ASB Rewards"));
+  box.appendChild(el("p","gp",t("Ab sab kuch Telegram Mini App me chalta hai — daily bonus, spin, tasks, drops aur redeem.")));
+  var b=B("🚀 "+t("Telegram me kholo"),"gold glowbtn",function(){ openLink(miniLink()); }); b.style.cssText+="width:100%;margin-top:14px;font-size:1.05rem"; box.appendChild(b);
+  var f=el("div","gfoot"); [["Rules","/rules"],["Privacy","/privacy"],["Terms","/terms"]].forEach(function(x){ var a=document.createElement("a"); a.href=x[1]; a.textContent=x[0]; a.target="_blank"; a.rel="noopener"; f.appendChild(a); });
+  var st=el("button","glink",t("Staff login")); st.type="button"; st.addEventListener("click",function(){ g.remove(); showAuth(); }); f.appendChild(st);
+  box.appendChild(f); g.appendChild(box); document.body.appendChild(g);
+}
+function verifySheet(){      /* v11: verify ab Mini App ke andar (pehle bot me hota tha) */
+  if(S._vsOpen) return; S._vsOpen=1;
+  api("/api/verify/q",{}).then(function(r){
+    if(r&&r.status==="already"){ S._vsOpen=0; load(); return; }
+    if(!r||r.status!=="ok"){ S._vsOpen=0; toast(r&&r.status==="banned"?t("🚫 Account restricted hai"):t("Kuch gadbad hui, dobara try karein")); return; }
+    sheet(function(sh,close0){
+      function close(){ S._vsOpen=0; close0(); }
+      var iv=setInterval(function(){ if(!sh.isConnected){ clearInterval(iv); S._vsOpen=0; } },300);
+      sh.appendChild(el("h3",null,"🛡 "+t("Human Verification")));
+      var p=el("p","mut small",t("Fake accounts / bots rokne ke liye ek chhota sawaal:")); p.style.margin="6px 0 10px"; sh.appendChild(p);
+      var q=el("div",null,r.q+" = ?"); q.style.cssText="font-size:1.9rem;font-weight:900;text-align:center;margin:8px 0 14px"; sh.appendChild(q);
+      var row=el("div"); row.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:10px";
+      r.options.forEach(function(o){ row.appendChild(B(String(o),"gold",function(x){
+        x.disabled=true;
+        api("/api/verify/a",{pick:o,exp:r.exp,sig:r.sig}).then(function(a){
+          if(a&&a.status==="ok"){ close(); notify("success"); try{ confetti(); }catch(e){} toast("✅ "+t("Verify ho gaya!")+(a.welcome?" 🎡 +"+a.welcome+" spin":"")); S.dirty.home=1; load(); }
+          else if(a&&a.status==="wrong"){ close(); toast("❌ "+t("Galat jawab — dobara try karo")); setTimeout(verifySheet,450); }
+          else if(a&&a.status==="locked"){ close(); toast("⏳ "+t("Bahut galat try — thodi der baad karo")); }
+          else if(a&&a.status==="expired"){ close(); setTimeout(verifySheet,300); }
+          else { x.disabled=false; toast(t("Kuch gadbad hui, dobara try karein")); }
+        }).catch(function(){ x.disabled=false; toast(t("Network error")); });
+      })); });
+      sh.appendChild(row);
+    });
+  }).catch(function(){ S._vsOpen=0; toast(t("Network error")); });
+}
+var _toast11=toast;       /* "Pehle Verify karein" jaisa koi bhi toast aaye to verify sheet khud khul jaye */
+toast=function(m){ var r=_toast11.apply(this,arguments); try{ if(/Pehle Verify|Please verify first|Verify first|Verify karo — phir/.test(String(m))) setTimeout(function(){ try{ verifySheet(); }catch(e){} },350); }catch(e){} return r; };
 function boot(){
   loadLang();
+  var staffSess=SESSION&&(SESSION.role==="publisher"||(SESSION.admin&&SESSION.mode==="admin"));
+  if(!inTG && !staffSess){ bootDone(); showGate(); return; }      /* v11: Mini App-only. Sirf admin / publisher browser me
   if(!inTG && "serviceWorker" in navigator){ try{ navigator.serviceWorker.register("/sw.js"); }catch(e){} }
   if(!inTG){ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }   /* games/files phone me lambe samay tak rahein */
   if(!inTG && !SESSION){ bootDone(); showAuth(); if(!navigator.onLine) setTimeout(function(){ netBar("net"); },400); return; }
