@@ -3658,6 +3658,7 @@ def create_app(ctx: dict) -> web.Application:
                 + (f'<p class="by">📤 {name}</p>' if name else "")
                 + ('<p class="nt">Poori post Telegram Mini App me dekho 👇</p>' if found else '<p class="nt">Ye post ab nahi hai 🙁</p>')
                 + f'<a class="b" href="{_q(tg_url)}">🚀 Telegram me dekho</a>'
+                + ADSTERRA_WEB
                 + '<p class="ft">ASB Rewards · <a href="/rules">Rules</a></p></div>')
         og_img = f"https://{request.host}{img}"
         page = ("<!doctype html><html lang='hi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -3671,6 +3672,14 @@ def create_app(ctx: dict) -> web.Application:
                 "font-weight:800;text-decoration:none;font-size:1.05rem}.ft{opacity:.5;font-size:.8rem}.ft a{color:#fff}"
                 "</style></head><body>" + body + "</body></html>")
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
+
+    # v12.1: Adsterra sirf website par (Mini App me nahi). Key / host Koyeb env se badal sakte ho.
+    _ak = re.sub(r"[^a-f0-9]", "", os.getenv("ADSTERRA_WEB_KEY", "537e277af151e247b32bc1c08a000dc9"))[:40]
+    _ah = os.getenv("ADSTERRA_WEB_HOST", "https://bauval.org").rstrip("/")
+    ADSTERRA_WEB = ("" if not _ak or os.getenv("ADSTERRA_WEB", "1") == "0" else
+                    '<div style="margin:14px auto;width:300px;min-height:250px">'
+                    f"<script>atOptions={{'key':'{_ak}','format':'iframe','height':250,'width':300,'params':{{}}}};</script>"
+                    f'<script src="{htmllib.escape(_ah)}/22/{_ak}"></script></div>')
 
     # ------------------------------------------------ 😂 v12: TRUST NOTHING (alag games app, /tn/ par bhi khulta hai)
     tn_dir = BASE_DIR / "static" / "tn"
@@ -3687,6 +3696,13 @@ def create_app(ctx: dict) -> web.Application:
         if name == "sw.js":
             hdr["Service-Worker-Allowed"] = "/tn/"
         return web.Response(body=(tn_dir / name).read_bytes(), content_type=ct, headers=hdr)
+
+    async def tn_asset(request):
+        name = request.match_info.get("name", "")
+        if not re.fullmatch(r"[a-z0-9_\-]+\.webp", name) or not (tn_dir / "a" / name).is_file():
+            return web.Response(status=404)
+        return web.Response(body=(tn_dir / "a" / name).read_bytes(), content_type="image/webp",
+                            headers={"Cache-Control": "public, max-age=2592000"})
 
     async def tn_root(_request):
         raise web.HTTPFound("/tn/")
@@ -3864,6 +3880,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/tn", tn_root)
     app.router.add_get("/tn/", tn_file)
     app.router.add_get("/tn/{name}", tn_file)
+    app.router.add_get("/tn/a/{name}", tn_asset)
     app.router.add_post("/api/tn/score", api_tn_score)
     app.router.add_get("/api/tn/top", api_tn_top)
     app.router.add_get("/sw.js", service_worker)

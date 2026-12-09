@@ -2304,7 +2304,7 @@ function openWheel(){
   bg.appendChild(wheel);
   var btn=el("button","wspin"); sp.btn=btn; btn.addEventListener("click",function(){ onSpinBtn(); }); bg.appendChild(btn);
   sp.note=el("div","wnote"); bg.appendChild(sp.note);
-  var wab=el("button","wadbtn glowbtn","▶ "+t("Ad")); wab.type="button"; if(!inTG) wab.style.display="none"; wab.addEventListener("click",function(){ if(sp.busy) return; haptic(); adSpin(wab); }); bg.appendChild(wab);
+  var wab=el("button","wadbtn glowbtn","▶ "+t("Ad")); wab.type="button"; wab.style.display="none"; wab.addEventListener("click",function(){ if(sp.busy) return; haptic(); adSpin(wab); }); bg.appendChild(wab);
   sp.tick=el("div","wtick");
   var wins=(d.spin&&d.spin.wins)||[]; if(wins.length){ var w0=wins[0]; sp.tick.textContent="🔥 "+w0.name+" "+t("ko")+" "+ptsLabel(w0.label)+" "+t("mile"); } bg.appendChild(sp.tick);
   document.body.appendChild(bg);
@@ -2420,9 +2420,8 @@ function earnPanel(){
   wPanel(function(p){
     var rc=el("div","wrc"); rc.appendChild(el("h2",null,"➕ "+t("Aur spin kaise paayein?")));
     var ul=el("ul");
-    ["🎁 "+t("Roz app kholo = 1 FREE spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin"),"📺 "+t("Optional ad dekho = +1 spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
+    ["🎁 "+t("Roz app kholo = 1 FREE spin"),"👥 "+t("1 pakka dost = +1 spin"),"✅ "+t("Tasks / 4 kaam = bonus spin")].forEach(function(x){ul.appendChild(el("li",null,x));});
     rc.appendChild(ul);
-    rc.appendChild(B("▶ "+t("Ad"),"gold glowbtn",function(x){ adSpin(x); }));
     rc.appendChild(B("📢 "+t("Sponsor tasks dekho"),"",function(){ closeWheel(); go("tasks"); }));
     rc.appendChild(B("👥 "+t("Dost bulao (share)"),"vio",function(){ doShare(me); }));
     rc.appendChild(B(t("Close"),"",function(){ p.remove(); }));
@@ -7719,6 +7718,19 @@ function webStudio(){
 document.head.appendChild(st); })();
 if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{cpOpen:cpOpen,cpFeed:cpFeed,cpStudio:cpStudio,cpForm:cpForm,gamesAppSheet:gamesAppSheet,postsAdminCard:postsAdminCard,webStudio:webStudio});
 
+
+/* ================= v12.1: ads — Adsterra Mini App se hata (website par lagega), Monetag chup-chaap (koi "ad dekho" button / inaam nahi) ================= */
+ADSX.ON=false;
+[].forEach.call(document.querySelectorAll(".adslot"),function(x){ x.remove(); });
+adSlot12=function(){ var x=el("div"); x.hidden=true; x.appendChild(el("div","adbox")); return x; };
+var _adsxLoad121=ADSX.load; ADSX.load=function(h,k){ if(!ADSX.ON) return; return _adsxLoad121.apply(this,arguments); };
+adTopCard=function(){ return document.createDocumentFragment(); };
+advTile=function(){ var x=el("span"); x.hidden=true; return x; };
+/* Monetag in-app interstitial: apne aap, sahi waqt par (tab badalte waqt, kaam poora hone ke baad, post band karne ke baad) — game / popup / typing ke beech kabhi nahi */
+ADS.MIN=150000; ADS.MAX=270000; ADS.FIRST=60000; ADS.MG=120000; ADS.HOURLY=12;
+var _go121=go;
+go=function(x,noPush){ var from=S.tab, r=_go121.apply(this,arguments); try{ if(from&&S.tab!==from&&Date.now()-(S._tabAt||0)>=6000) ADS.later("tab",900); S._tabAt=Date.now(); }catch(e){} return r; };
+(function(){ var st=document.createElement("style"); st.textContent=".adslot,.advtile,.wadbtn{display:none!important}"; document.head.appendChild(st); })();
 boot();
 })();
 </script>

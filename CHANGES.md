@@ -1,3 +1,16 @@
+# v12.1 — Ads saaf (Adsterra sirf website par, Monetag chup-chaap) · TRUST NOTHING me ChatGPT wali images · Level 1 haath se bana · maut ka video share
+
+| Kya | Detail |
+|---|---|
+| 📢 **Adsterra Mini App se hata** | `ADSX.ON=false`: tab / feed / post ke saare Adsterra banner band. Adsterra ab sirf website par: `/p/<id>` (bahar share hone wala post page) me ek 300x250 banner. Env: `ADSTERRA_WEB=0` (band), `ADSTERRA_WEB_KEY`, `ADSTERRA_WEB_HOST`. |
+| 🤫 **Monetag chup-chaap** | App me kahin "Ad dekho" / "▶ Ad" / "Bonus spin" / "Advertiser" button nahi (wheel, home, earn, tasks se hata). Ad ke badle koi inaam nahi. Monetag in-app interstitial apne aap sahi waqt par: tab badalne par, kaam poora hone par, post band karne par — gap 2½–4½ min, 2 ad ke beech kam se kam 2 min, ghante me max 12. Game / popup / typing / post dekhte waqt kabhi nahi. |
+| 🎨 **ChatGPT images game me** | `tools/tn_assets/build.py`: hari sheets -> atlas (`static/tn/a/*.webp`) + `static/tn/assets.js`. Background hari cheezon (ghaas, slime, hara jhanda) ko nahi kaat-ta — sirf kinare se juda pakka hara. Hero ke 15 pose (daudna, kudna, darna, aankh bahar, ulta udna, pichakna, jalna, current), 12 kapde (skins), jaal, pyaari-khatarnak cheezein, chalti cheezein (toilet, fridge, joota, machhli, chammach…), 10 boss, buttons + logo, 18 background (Desi Gaon, Jungle, Shehar, Registan, Bhootiya Gaon, Barf…). |
+| 😂 **Level 1 haath se bana** | Desi Gaon: "Level 1 😇 bahut aasan" board → 3ra sikka phatta hai → nakli zameen (gire to zameen hansti hai) → kaatne wala phool → nakli checkpoint → mushroom aasmaan me → "SAFE HAI 👉" → aasmaan se chammach → chhupe kaante → **peeche se toilet bhaagta hai** → nakli Exit darwaza (pair nikal kar bhaagta) + udta joota + aakhri gaddha → asli darwaza. |
+| 📹 **Maut ka video** | Har koshish ka chhota video (sirf game, buttons nahi; neeche "TRUST NOTHING 😂 · asbrewards.online/tn" likha). Maut ke baad "📹 Ye maut share karo" → Instagram / WhatsApp (MP4 jahan phone support kare). Menu me 📹 se on/off. Maut ka funny message ab game ke andar likha aata hai (video me bhi dikhe). Har 10 maut par "Dost ko bhejo" yaad. |
+
+**Test:** Playwright: 25 level har hisse me draw (koi error nahi), god-mode se Level 1 aur boss Level 5 poore, maut ke baad video button aaya. Mini App JS `node --check` saaf. **Asli phone par video share test nahi hua.**
+
+---
 # v12.0 — Broadcast + /start photo theek · 📤 Creator posts · 😂 TRUST NOTHING (alag game) · ads beech me · domain taiyar
 
 | Kya | Detail |

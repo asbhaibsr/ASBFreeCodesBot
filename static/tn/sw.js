@@ -1,6 +1,10 @@
 /* TRUST NOTHING — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v1";
-var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png"];
+var C = "tn-v2";
+importScripts("/tn/assets.js");
+var A = self.TN_ASSETS || { atlas: {}, bg: {} };
+var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js"]
+  .concat(Object.keys(A.atlas).map(function (k) { return "/tn/" + A.atlas[k].src; }))
+  .concat(Object.keys(A.bg).map(function (k) { return "/tn/" + A.bg[k].src; }));
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
