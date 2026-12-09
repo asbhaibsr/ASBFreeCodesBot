@@ -1856,6 +1856,14 @@ def create_app(ctx: dict) -> web.Application:
         device = re.sub(r"[^a-zA-Z0-9]", "", str(body.get("device") or ""))[:64]
         fp, ip = clean_fp(body.get("fp")), client_ip(request)
         acc = await accounts.find_one({"google_sub": g["sub"]})
+        if acc and acc.get("tg") and int(acc["_id"]) < APP_UID_BASE:     # v12: Telegram account jisse Google juda hai
+            uid = int(acc["_id"])
+            u = await ctx["db"]["users"].find_one({"_id": uid}, {"name": 1, "banned": 1}) or {}
+            if u.get("banned"):
+                return jerr("account restricted", 403)
+            return auth_ok(uid, clean_name(u.get("name")) or acc.get("name") or g["name"], g["email"], "user")
+        if not acc and body.get("existing_only"):
+            return jerr("Ye Google abhi kisi ASB account se juda nahi — pehle 'Telegram se login' karo, phir Google jodo", 404)
         if not acc:
             acc = await accounts.find_one({"email": g["email"]})
             if acc:
@@ -1908,8 +1916,6 @@ def create_app(ctx: dict) -> web.Application:
         uid, _tg, body, err = await authed(request, app["auth_limiter"])
         if err:
             return err
-        if uid < APP_UID_BASE:
-            return jerr("Telegram account ko Google ki zaroorat nahi", 400)
         g = await app["google_verify"](str(body.get("credential") or ""))
         if not g:
             return jerr("Google se jod nahi paya — dobara try karo", 401)
@@ -1917,6 +1923,15 @@ def create_app(ctx: dict) -> web.Application:
         other = await accounts.find_one({"google_sub": g["sub"], "_id": {"$ne": uid}}, {"_id": 1})
         if other:
             return jerr("Ye Google account pehle se dusre ASB account se juda hai", 409)
+        if uid < APP_UID_BASE:          # v12: Telegram account + Google — website par agli baar Google se seedha login
+            u = await ctx["db"]["users"].find_one({"_id": uid}, {"name": 1}) or {}
+            try:      # email unique index hai — Telegram wale doc me nakli (kabhi login na hone wala) email "tg:<id>"
+                await accounts.update_one({"_id": uid}, {"$set": {"google_sub": g["sub"], "gmail": g["email"], "role": "user", "tg": True},
+                                                         "$setOnInsert": {"email": f"tg:{uid}", "pw": "", "name": clean_name(u.get("name")) or g["name"],
+                                                                          "created": datetime.now(timezone.utc)}}, upsert=True)
+            except DuplicateKeyError:
+                return jerr("Ye Google account pehle se dusre ASB account se juda hai", 409)
+            return web.json_response({"ok": True, "gmail": g["email"]}, headers={"Cache-Control": "no-store"})
         r = await accounts.update_one({"_id": uid, "role": {"$ne": "publisher"}},
                                       {"$set": {"google_sub": g["sub"], "gmail": g["email"]}})
         if not r.matched_count:
@@ -3492,6 +3507,210 @@ def create_app(ctx: dict) -> web.Application:
         return await action(request, "vid_claim", build)
 
 
+    # ------------------------------------------------ 📤 v12: Creator posts (user ki 1 post, link Mini App me khulta hai, view par points)
+    def _hdr_user(request):
+        """Multipart upload me JSON body nahi hoti — login header se: X-Token (website) ya X-Init-Data (Mini App)."""
+        tu = verify_token(app_secret, request.headers.get("X-Token", "")) if request.headers.get("X-Token") else None
+        if not tu and request.headers.get("X-Init-Data"):
+            tu = verify_init_data(request.headers.get("X-Init-Data", ""), ctx["bot_token"])
+        if not tu or tu.get("role", "user") != "user":
+            return None
+        return int(tu["id"])
+
+    async def api_post_upload(request):
+        """Creator ki photo / chhota video -> Telegram log channel (unlimited jagah) -> media id. Video max ~40 sec, file 20MB."""
+        if not ctx["db"]:
+            return jerr("starting", 503)
+        if not app["ip_limiter"].allow(client_ip(request)):
+            return jerr("too many requests", 429)
+        uid = _hdr_user(request)
+        if not uid:
+            return jerr("unauthorized", 401)
+        if not app["claim_limiter"].allow(f"up{uid}"):
+            return jerr("thoda ruko", 429)
+        hooks = ctx.get("hooks") or {}
+        if not hooks.get("media_save") or not hooks.get("media_chat"):
+            return jerr("server start ho raha hai", 503)
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"banned": 1, "post_ban": 1})
+        if not u or u.get("banned") or u.get("post_ban"):
+            return jerr("Aap abhi post nahi daal sakte", 403)
+        try:
+            reader = await request.multipart()
+            part = await reader.next()
+            while part is not None and part.name != "file":
+                part = await reader.next()
+        except Exception:
+            return jerr("file nahi mili", 400)
+        if part is None:
+            return jerr("file nahi mili", 400)
+        mime = (part.headers.get("Content-Type") or "").lower()
+        if mime not in ("image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm", "video/3gpp"):
+            return jerr("Sirf photo (JPG/PNG) ya video (MP4) daalo", 415)
+        kind = "video" if mime.startswith("video/") else "photo"
+        cap = (20 if kind == "video" else 8) * 1024 * 1024
+        buf = bytearray()
+        while True:
+            chunk = await part.read_chunk(256 * 1024)
+            if not chunk:
+                break
+            buf += chunk
+            if len(buf) > cap:
+                return jerr(("Video" if kind == "video" else "Photo") + f" {cap // 1048576}MB se badi hai — chhoti karke daalo", 413)
+        if len(buf) < 200:
+            return jerr("khali file", 400)
+        import aiohttp as _aiohttp
+        chat = hooks["media_chat"]()
+        method, field = ("sendVideo", "video") if kind == "video" else ("sendPhoto", "photo")
+        form = _aiohttp.FormData()
+        form.add_field("chat_id", str(chat))
+        form.add_field("caption", f"📤 creator upload · {uid}")
+        form.add_field(field, bytes(buf), filename=("v.mp4" if kind == "video" else "p.jpg"), content_type=mime)
+        if kind == "video":
+            form.add_field("supports_streaming", "true")
+        sess = await _tg_session()
+        try:
+            async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/{method}", data=form) as r:
+                data = await r.json(content_type=None)
+        except Exception:
+            logger.exception("post upload")
+            return jerr("Upload nahi hua, dobara try karo", 502)
+        if not (data or {}).get("ok"):
+            return jerr("Ye file nahi chali: " + str((data or {}).get("description") or "")[:100], 502)
+        res = data["result"]
+        if kind == "photo":
+            fid = res["photo"][-1]["file_id"]
+        else:
+            obj = res.get("video") or res.get("animation") or res.get("document") or {}
+            fid = obj.get("file_id")
+            mx = int(ctx["public"].get("post_max_vid") or 40)
+            if int(obj.get("duration") or 0) > mx + 3:
+                try:
+                    async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/deleteMessage",
+                                         json={"chat_id": chat, "message_id": res.get("message_id")}) as _r:
+                        pass
+                except Exception:
+                    pass
+                return jerr(f"Video {mx} second se lamba hai — chhota karke daalo", 413)
+        if not fid:
+            return jerr("file id nahi mili", 502)
+        url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
+        return web.json_response({"ok": True, "mid": url.rstrip("/").split("/")[-1], "kind": kind}, headers={"Cache-Control": "no-store"})
+
+    def _pid(b):
+        return re.sub(r"[^A-Za-z0-9]", "", str(b.get("id") or ""))[:20]
+
+    async def api_post_me(request):
+        return await action(request, "post_me", lambda uid, b: (uid,))
+
+    async def api_post_save(request):
+        return await action(request, "post_save", lambda uid, b: (
+            uid, str(b.get("title") or ""), str(b.get("desc") or ""), str(b.get("btn_t") or ""), str(b.get("btn_u") or ""),
+            re.sub(r"[^A-Za-z0-9_\-]", "", str(b.get("mid") or ""))[:40]))
+
+    async def api_post_del(request):
+        return await action(request, "post_del", lambda uid, b: (uid, _pid(b)))
+
+    async def api_post_feed(request):
+        def build(uid, b):
+            try:
+                return (uid, str(b.get("sort") or "new")[:5], int(b.get("skip") or 0))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "post_feed", build)
+
+    async def api_post_get(request):
+        return await action(request, "post_get", lambda uid, b: (uid, _pid(b)))
+
+    async def api_post_view(request):
+        def build(uid, b):
+            try:
+                return (uid, _pid(b), int(b.get("s") or 0))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "post_view", build)
+
+    async def api_post_report(request):
+        return await action(request, "post_report", lambda uid, b: (uid, _pid(b), str(b.get("why") or "")[:40]))
+
+    async def api_post_click(request):
+        return await action(request, "post_click", lambda uid, b: (uid, _pid(b)))
+
+    async def post_page(request):
+        """asbrewards.online/p/<id> — bahar (WhatsApp / YouTube) share hone wala link. Jhalak + 'Telegram me dekho'.
+        Poori post aur view sirf Mini App me (wahi creator ke points banate hain)."""
+        _q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
+        pid = re.sub(r"[^A-Za-z0-9]", "", request.match_info.get("pid", ""))[:20]
+        col = (ctx.get("db") or {}).get("posts")
+        d = await col.find_one({"_id": pid, "status": "live"}, {"title": 1, "name": 1, "media": 1}) if (col is not None and pid) else None
+        pub = ctx.get("public") or {}
+        bot_user = pub.get("bot_username") or ""
+        ml = str(pub.get("miniapp_link") or "")
+        tg_url = (f"{ml}?startapp=p_{pid}" if re.fullmatch(r"https://t\.me/[A-Za-z0-9_]+/[A-Za-z0-9_]+", ml)
+                  else f"https://t.me/{bot_user}?start=p_{pid}")
+        if request.query.get("go") == "1":
+            raise web.HTTPFound(tg_url)
+        title = _q((d or {}).get("title") or "ASB Rewards")
+        name = _q((d or {}).get("name") or "")
+        md = (d or {}).get("media") or {}
+        img = f"/m/{md['mid']}/raw" if md.get("kind") == "photo" else "/brand/splash.webp?v=21"
+        found = bool(d)
+        body = (f'<div class="c"><img class="ph" src="{img}" alt=""><h1>{title}</h1>'
+                + (f'<p class="by">📤 {name}</p>' if name else "")
+                + ('<p class="nt">Poori post Telegram Mini App me dekho 👇</p>' if found else '<p class="nt">Ye post ab nahi hai 🙁</p>')
+                + f'<a class="b" href="{_q(tg_url)}">🚀 Telegram me dekho</a>'
+                + '<p class="ft">ASB Rewards · <a href="/rules">Rules</a></p></div>')
+        og_img = f"https://{request.host}{img}"
+        page = ("<!doctype html><html lang='hi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                f"<title>{title} · ASB Rewards</title><meta property='og:title' content='{title}'>"
+                f"<meta property='og:description' content='📤 {name} ki post — ASB Rewards par dekho'><meta property='og:image' content='{og_img}'>"
+                "<meta name='twitter:card' content='summary_large_image'><style>"
+                "body{margin:0;background:#0b0f1f;color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;justify-content:center;padding:18px}"
+                ".c{max-width:420px;width:100%;text-align:center}.ph{width:100%;max-height:60vh;object-fit:cover;border-radius:18px;background:#1a2040}"
+                "h1{font-size:1.35rem;margin:14px 0 4px}.by{opacity:.7;margin:0}.nt{opacity:.85}"
+                ".b{display:block;margin:16px 0;padding:15px;border-radius:16px;background:linear-gradient(135deg,#ffcf3d,#ff9d00);color:#1a1200;"
+                "font-weight:800;text-decoration:none;font-size:1.05rem}.ft{opacity:.5;font-size:.8rem}.ft a{color:#fff}"
+                "</style></head><body>" + body + "</body></html>")
+        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
+
+    # ------------------------------------------------ 😂 v12: TRUST NOTHING (alag games app, /tn/ par bhi khulta hai)
+    tn_dir = BASE_DIR / "static" / "tn"
+    tn_top_cache: dict = {"t": 0.0, "v": None}
+
+    async def tn_file(request):
+        name = request.match_info.get("name", "") or "index.html"
+        m = re.fullmatch(r"[a-z0-9_\-]+\.(html|js|png|webp|json|webmanifest|mp3|svg)", name)
+        if not m or not (tn_dir / name).is_file():
+            return web.Response(status=404)
+        ct = {"html": "text/html", "js": "application/javascript", "png": "image/png", "webp": "image/webp", "json": "application/json",
+              "webmanifest": "application/manifest+json", "mp3": "audio/mpeg", "svg": "image/svg+xml"}[m.group(1)]
+        hdr = {"Cache-Control": "no-cache" if m.group(1) in ("html", "js", "webmanifest") else "public, max-age=604800"}
+        if name == "sw.js":
+            hdr["Service-Worker-Allowed"] = "/tn/"
+        return web.Response(body=(tn_dir / name).read_bytes(), content_type=ct, headers=hdr)
+
+    async def tn_root(_request):
+        raise web.HTTPFound("/tn/")
+
+    async def api_tn_score(request):
+        def build(uid, b):
+            try:
+                return (uid, int(b.get("lv") or 1), int(b.get("d") or 0))
+            except (TypeError, ValueError):
+                return None
+        return await action(request, "tn_score", build)
+
+    async def api_tn_top(_request):
+        col = (ctx.get("db") or {}).get("users")
+        if col is None:
+            return web.json_response({"ok": False})
+        if tn_top_cache["v"] is None or time.time() - tn_top_cache["t"] > 60:
+            rows = [d async for d in col.find({"tn_best": {"$gte": 1}, "banned": {"$ne": True}}, {"name": 1, "tn_best": 1, "tn_deaths": 1})
+                    .sort([("tn_best", -1), ("tn_deaths", 1)]).limit(20)]
+            tn_top_cache["v"] = {"ok": True, "rows": [{"name": disp_name(d.get("name"), 18) or "Player", "lv": int(d.get("tn_best") or 1),
+                                                       "d": int(d.get("tn_deaths") or 0)} for d in rows]}
+            tn_top_cache["t"] = time.time()
+        return web.json_response(tn_top_cache["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
+
     # ------------------------------------------------ 👤 Public profile (naam par tap — app ke andar)
     async def api_profile(request):
         uid, _tg, body, err = await authed(request, app["uid_limiter"])
@@ -3632,6 +3851,21 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/why", api_why)
     app.router.add_post("/api/feedback", api_feedback)
     app.router.add_get("/api/feedback/list", api_feedback_list)
+    app.router.add_post("/api/post/upload", api_post_upload)
+    app.router.add_post("/api/post/me", api_post_me)
+    app.router.add_post("/api/post/save", api_post_save)
+    app.router.add_post("/api/post/del", api_post_del)
+    app.router.add_post("/api/post/feed", api_post_feed)
+    app.router.add_post("/api/post/get", api_post_get)
+    app.router.add_post("/api/post/view", api_post_view)
+    app.router.add_post("/api/post/report", api_post_report)
+    app.router.add_post("/api/post/click", api_post_click)
+    app.router.add_get("/p/{pid}", post_page)
+    app.router.add_get("/tn", tn_root)
+    app.router.add_get("/tn/", tn_file)
+    app.router.add_get("/tn/{name}", tn_file)
+    app.router.add_post("/api/tn/score", api_tn_score)
+    app.router.add_get("/api/tn/top", api_tn_top)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

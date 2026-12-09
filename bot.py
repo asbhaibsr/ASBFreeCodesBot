@@ -174,6 +174,7 @@ MEM_ALERT_MB = float(os.getenv("MEM_ALERT_MB", "380"))
 LOAD_ALERT_PER_MIN = int(os.getenv("LOAD_ALERT_PER_MIN", "900"))
 ALERT_COOLDOWN_SEC = float(os.getenv("ALERT_COOLDOWN_SEC", "600"))
 MINIAPP_LINK = os.getenv("MINIAPP_LINK", "").strip()              # optional: https://t.me/ASBFreeCodesBot/app (BotFather /newapp)
+GAMES_APP_URL = os.getenv("GAMES_APP_URL", "").strip()            # v12: TRUST NOTHING games app ka download link (khali = /tn/ web game)
 # v11: sab kuch Telegram Mini App me. Bot sirf /start par ek jawab deta hai; baaki notification / nudge / broadcast / referral ping band.
 BOT_SILENT = os.getenv("BOT_SILENT", "1").strip().lower() not in ("0", "no", "off", "false")
 # Paisa / code wale 1-to-1 DM (Redeem Code, withdraw paid/reject, proof result, admin reply, winner): 1 = DM bhi + app ke 🔔 me bhi, 0 = sirf app ke 🔔 me
@@ -627,6 +628,7 @@ users = entries = states = config = winners = sponsors = sponsor_joins = None
 drops = drop_codes = drop_claims = rewards = withdrawals = None
 ledger = referrals = deleted_users = None
 spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = None
+posts = post_views = post_reports = None          # v12: creator posts
 drop_tasks: dict = {}
 
 router = Router()
@@ -1061,6 +1063,7 @@ async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
+    global posts, post_views, post_reports
     mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
         maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
@@ -1082,7 +1085,12 @@ async def init_db() -> None:
     vids = db["vids"]
     media_col = db["media"]
     squads = db["squads"]
+    posts, post_views, post_reports = db["posts"], db["post_views"], db["post_reports"]
     await asyncio.gather(
+        posts.create_index([("status", 1), ("at", -1)]),
+        posts.create_index([("status", 1), ("views", -1)]),
+        posts.create_index([("uid", 1), ("status", 1)]),
+        users.create_index([("tn_best", -1)], sparse=True),
         squads.create_index("members"),
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
@@ -1147,6 +1155,11 @@ async def init_db() -> None:
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
     NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:30]
+    pc = await config.find_one({"_id": "posts"})
+    if pc:
+        POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid") if k in pc})
+        site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]),
+                                                 post_max_vid=int(POST_CFG["max_vid"]))
     bs = await config.find_one({"_id": "boost"})
     if bs:
         BOOST.update(mult=int(bs.get("mult", 1)), until=bs.get("until"))
@@ -1160,6 +1173,7 @@ async def init_db() -> None:
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"],
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
+        posts=posts,                    # v12: creator posts
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -1414,11 +1428,14 @@ async def deliver(uid: int, sender: Callable[[int], Awaitable]) -> str:
     return (await deliver_result(uid, sender))[0]
 
 
-async def run_broadcast(uids: list, sender: Callable[[int], Awaitable], on_progress=None) -> dict:
+async def run_broadcast(uids: list, sender: Callable[[int], Awaitable], on_progress=None, allow_silent: bool = False) -> dict:
+    """allow_silent=True: admin ka khud bheja broadcast (aur drop reminder jo user ne khud manga) BOT_SILENT me bhi jata hai.
+    Bot ke apne auto nudge (streak yaad, entry yaad...) silent hi rehte hain."""
     stats = {"total": len(uids), "sent": 0, "junk": 0, "failed": 0}
-    tok = _TX_DM.set(False)      # v11: mass message kabhi 'transactional' nahi — BOT_SILENT par ye user tak nahi jate
-    if BOT_SILENT and uids:
-        logger.warning("BOT_SILENT=1: broadcast (%s users) user tak nahi jayega — DM chahiye to BOT_SILENT=0", len(uids))
+    tok = _TX_DM.set(False)      # v11: mass message kabhi 'transactional' nahi
+    btok = _BCAST_OK.set(bool(allow_silent))
+    if BOT_SILENT and uids and not allow_silent:
+        logger.info("BOT_SILENT=1: auto message (%s users) silent rakha", len(uids))
     try:
         for i, uid in enumerate(uids, 1):
             await bulk_limiter.wait()
@@ -1434,6 +1451,7 @@ async def run_broadcast(uids: list, sender: Callable[[int], Awaitable], on_progr
                 await on_progress(i, stats)
     finally:
         _TX_DM.reset(tok)
+        _BCAST_OK.reset(btok)
     return stats
 
 
@@ -1554,6 +1572,7 @@ class AppUserInbox(BaseRequestMiddleware):
 
 _TX_DM = contextvars.ContextVar("asb_tx_dm", default=False)        # paisa / code wale 1-to-1 DM ka scope
 _ALLOW_CID = contextvars.ContextVar("asb_allow_cid", default=0)       # is chat ko jawab dena allowed (/start)
+_BCAST_OK = contextvars.ContextVar("asb_bcast_ok", default=False)    # v12: admin ka broadcast BOT_SILENT me bhi user tak jaye
 SILENT_METHODS = (SendMessage, SendPhoto, SendDocument, SendVideo, SendAnimation, SendAudio, SendVoice, SendSticker, SendMediaGroup,
                   CopyMessage, ForwardMessage, EditMessageText, EditMessageCaption, EditMessageMedia, EditMessageReplyMarkup)
 
@@ -1588,7 +1607,7 @@ class SilentBot(BaseRequestMiddleware):
         if not BOT_SILENT or not isinstance(method, SILENT_METHODS):
             return await make_request(bot, method)
         cid = getattr(method, "chat_id", None)
-        if not isinstance(cid, int) or cid <= 0 or cid >= APP_UID_BASE or cid in STAFF or cid == _ALLOW_CID.get():
+        if not isinstance(cid, int) or cid <= 0 or cid >= APP_UID_BASE or cid in STAFF or cid == _ALLOW_CID.get() or _BCAST_OK.get():
             return await make_request(bot, method)
         if _TX_DM.get():
             if isinstance(method, (SendMessage, SendPhoto, SendDocument, SendVideo, SendAnimation)):
@@ -2338,10 +2357,56 @@ WELCOME_IMG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sta
 _welcome_fid: dict = {}      # ek baar upload, phir Telegram ka file_id (har /start par dobara upload nahi)
 
 
+async def welcome_photo_src() -> str:
+    """Admin ki welcome image. /link se bani photo ka link (.../m/<id>) ek web page hai, photo nahi —
+    Telegram use photo nahi maanta tha (isi liye /start par photo nahi aati thi). Ab us link ki asli photo (file_id) bhejte hain."""
+    img = (LINKS.get("welcome_image") or "").strip()
+    mm = re.search(r"/m/([A-Za-z0-9_\-]{4,40})(?:/raw)?/?(?:[?#].*)?$", img)
+    if mm and media_col is not None:
+        try:
+            d = await media_col.find_one({"_id": mm.group(1)}, {"file_id": 1, "kind": 1})
+        except Exception:
+            d = None
+        if d and d.get("file_id") and d.get("kind") == "photo":
+            return d["file_id"]
+    return img
+
+
+async def send_photo_or_text(m: Message, text: str, markup) -> None:
+    """Pehle admin ki welcome image, phir apni default image, dono na chalein to sirf text."""
+    img = await welcome_photo_src()
+    if img:
+        try:
+            await m.answer_photo(img, caption=text, reply_markup=markup)
+            return
+        except TelegramAPIError as e:
+            logger.warning("Welcome image nahi gayi (%s) — default image try", e)
+    if os.path.isfile(WELCOME_IMG_FILE):
+        try:
+            sent = await m.answer_photo(_welcome_fid.get("id") or FSInputFile(WELCOME_IMG_FILE), caption=text, reply_markup=markup)
+            if sent and sent.photo:
+                _welcome_fid["id"] = sent.photo[-1].file_id
+            return
+        except TelegramAPIError as e:
+            _welcome_fid.pop("id", None)
+            logger.warning("Default welcome image nahi gayi (%s) — text bhej raha hu", e)
+    await m.answer(text, reply_markup=markup)
+
+
+async def start_silent(m: Message) -> None:
+    """v12: /start — photo (admin ki /link wali) + chhota saaf message + Mini App button."""
+    name = esc((m.from_user.first_name or "Dost")[:30])
+    text = (f"👋 <b>Salaam {name}!</b>\n\n"
+            "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
+            "📤 Apni post daalo, views par points kamao\n\n"
+            "👇 Sab kuch Mini App me hai")
+    await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")]))
+
+
 async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:
     """Welcome message: admin ki image (/links) ya apni default welcome image; image na chale to sirf text."""
     text = welcome_text(name, c)
-    img = (LINKS.get("welcome_image") or "").strip()
+    img = await welcome_photo_src()
     if img:
         try:
             await m.answer_photo(img, caption=text, reply_markup=markup)
@@ -2425,13 +2490,13 @@ async def cmd_start(m: Message, command: CommandObject):
             spawn(check_ref_fraud(ref))
             spawn(notify_ref_joined(ref, uid, m.from_user.first_name))
 
-    if BOT_SILENT:      # v11: Mini App-only — bas ek jawab + Mini App button
+    if args.startswith("p_"):           # v12: creator post ka link
         _ALLOW_CID.set(uid)
-        await m.answer(
-            "🎁 <b>ASB Rewards ab Telegram Mini App me chalta hai.</b>\n\n"
-            "Daily bonus, spin, tasks, drops, giveaway, redeem — sab Mini App ke andar. Neeche button dabao 👇",
-            reply_markup=kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL)]),
-        )
+        await post_start(m, args[2:])
+        return
+    if BOT_SILENT:      # v11/v12: Mini App-only — photo + chhota message + Mini App button
+        _ALLOW_CID.set(uid)
+        await start_silent(m)
         return
     if args == "video":
         await cmd_video(m)
@@ -6706,6 +6771,7 @@ async def run_admin_broadcast(
                 uids,
                 lambda uid: bot.copy_message(uid, src_chat_id, src_message_id, reply_markup=markup),
                 make_progress(status, "📢 Broadcast"),
+                allow_silent=True,
             )
             await notify_admin(
                 "✅ <b>Broadcast complete!</b>\n\n"
@@ -8579,7 +8645,7 @@ async def dm_subscribers(no: int, text: str, markup: Optional[InlineKeyboardMark
     d = await drops.find_one({"_id": no})
     ids = list((d or {}).get("reminders", []))
     if ids:
-        await run_broadcast(ids, lambda uid: bot.send_message(uid, text, reply_markup=markup))
+        await run_broadcast(ids, lambda uid: bot.send_message(uid, text, reply_markup=markup), allow_silent=True)
 
 
 async def go_live(no: int, drop: dict) -> bool:
@@ -11245,7 +11311,7 @@ async def _app_broadcast(text: str, seg: Optional[str]) -> None:
     async with broadcast_lock:
         try:
             uids = [d["_id"] async for d in users.find(seg_query(seg), {"_id": 1})]
-            stats = await run_broadcast(uids, lambda uid: bot.send_message(uid, text))
+            stats = await run_broadcast(uids, lambda uid: bot.send_message(uid, text), allow_silent=True)
             await notify_admin(f"✅ <b>App broadcast complete</b>\n✅ {stats['sent']} / {stats['total']}  ·  🚫 {stats['junk']}")
         except Exception:
             logger.exception("app broadcast")
@@ -12492,6 +12558,341 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 
 
 # ======================================================================
+#  📤 CREATOR POSTS (v12) — har user apni 1 post daale: title + baat + button (link) + photo ya chhota video (40 sec).
+#  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
+#  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
+# ======================================================================
+POST_CFG = {"on": True, "rate": int(os.getenv("POST_RATE_PTS", "100")),     # 1000 views par itne points (100 pts = ₹1)
+            "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
+POST_MIN_VIEW_S = 10
+POST_HIDE_REPORTS = 3
+POST_LIVE = ("live", "hidden")
+POST_BAD = re.compile(r"(?i)(sex|porn|xxx|nude|nangi|chudai|bhosd|randi|1xbet|aviator|satta|matka|casino|teen ?patti|rummy|"
+                      r"betting|bet ?app|lottery|loan ?app|instant ?loan|otp ?bhejo|upi ?pin)")
+POST_URL_OK = re.compile(r"^https?://[^\s<>\"']{4,300}$")
+_post_save_at: dict = {}
+_post_hit_at: dict = {}
+_post_feed_cache: dict = {}
+
+
+def cpost_link(pid: str) -> str:
+    return f"{WEBSITE_URL.rstrip('/')}/p/{pid}"
+
+
+def _post_clean(v, n: int) -> str:
+    return re.sub(r"[ \t]+", " ", re.sub(r"\n{3,}", "\n\n", str(v or ""))).strip()[:n]
+
+
+def post_pub(d: dict, uid: int = 0, own: bool = False) -> dict:
+    md = d.get("media") or {}
+    out = {"id": d["_id"], "title": d.get("title") or "", "desc": d.get("desc") or "", "btn_t": (d.get("btn") or {}).get("t") or "",
+           "btn_u": (d.get("btn") or {}).get("u") or "", "kind": md.get("kind") or "", "media": f"/m/{md['mid']}/raw" if md.get("mid") else "",
+           "name": d.get("name") or "User", "views": int(d.get("views") or 0),
+           "at": d["at"].isoformat() if hasattr(d.get("at"), "isoformat") else "", "mine": bool(uid and d.get("uid") == uid),
+           "link": cpost_link(d["_id"])}
+    if own:
+        out.update(status=d.get("status") or "live", earned=int(d.get("earned") or 0), clicks=int(d.get("clicks") or 0),
+                   reports=int(d.get("reports") or 0))
+    return out
+
+
+async def post_me_core(uid: int) -> dict:
+    d = await posts.find_one({"uid": uid, "status": {"$in": list(POST_LIVE)}}, sort=[("at", -1)])
+    return {"status": "ok", "post": post_pub(d, uid, True) if d else None, "rate": int(POST_CFG["rate"]),
+            "on": bool(POST_CFG["on"]), "max_vid": int(POST_CFG["max_vid"])}
+
+
+async def post_save_core(uid: int, title: str, desc: str, btn_t: str, btn_u: str, mid: str) -> dict:
+    if not POST_CFG["on"]:
+        return {"status": "off"}
+    u = await users.find_one({"_id": uid}, {"name": 1, "banned": 1, "post_ban": 1, "junk": 1})
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned") or u.get("post_ban"):
+        return {"status": "banned"}
+    now = time.monotonic()
+    if now - _post_save_at.get(uid, -1e9) < 120:
+        return {"status": "wait"}
+    if await posts.find_one({"uid": uid, "status": {"$in": list(POST_LIVE)}}, {"_id": 1}):
+        return {"status": "exists"}
+    title, desc = _post_clean(title, 60), _post_clean(desc, 300)
+    btn_t, btn_u = _post_clean(btn_t, 24), str(btn_u or "").strip()[:300]
+    if len(title) < 3:
+        return {"status": "bad", "msg": "Title kam se kam 3 akshar"}
+    if btn_u and not POST_URL_OK.match(btn_u):
+        return {"status": "bad", "msg": "Button ka link https:// se shuru hona chahiye"}
+    if btn_u and not btn_t:
+        btn_t = "Kholo"
+    if btn_t and not btn_u:
+        btn_t = ""
+    if POST_BAD.search(" ".join((title, desc, btn_t, btn_u))):
+        return {"status": "bad", "msg": "Ye post rules ke khilaf hai (18+ / betting / loan / OTP wali cheez allowed nahi)"}
+    media = None
+    if mid:
+        md = await media_col.find_one({"_id": str(mid)[:40], "by": uid}, {"kind": 1, "chat": 1, "msg": 1, "file_id": 1})
+        if not md or md.get("kind") not in ("photo", "video"):
+            return {"status": "bad", "msg": "Photo / video dobara upload karo"}
+        media = {"mid": md["_id"], "kind": md["kind"]}
+    _post_save_at[uid] = now
+    pid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+    doc = {"_id": pid, "uid": uid, "name": (u.get("name") or "User")[:40], "title": title, "desc": desc,
+           "btn": {"t": btn_t, "u": btn_u} if btn_u else None, "media": media, "status": "live", "at": now_utc(),
+           "views": 0, "acc_m": 0, "earned": 0, "clicks": 0, "reports": 0}
+    await posts.insert_one(doc)
+    _post_feed_cache.clear()
+    spawn(post_review(doc))
+    return {"status": "ok", "post": post_pub(doc, uid, True)}
+
+
+async def post_review(d: dict, head: str = "📤 <b>Nayi creator post</b>") -> None:
+    """Admin ke review chat me post + 🗑 Hatao / 🚫 Ban (approval ka wait nahi — post pehle se live hai)."""
+    chat = PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
+    b = d.get("btn") or {}
+    cap = (f"{head}\n👤 {esc(d.get('name'))} · <code>{d['uid']}</code>\n\n<b>{esc(d.get('title'))}</b>\n{esc(d.get('desc'))[:600]}"
+           + (f"\n\n🔗 {esc(b.get('t'))} → {esc(b.get('u'))}" if b.get("u") else ""))[:1000]
+    markup = kb([btn("🗑 Hatao", data=f"pst:del:{d['_id']}", style="danger"), btn("🚫 Post ban", data=f"pst:ban:{d['uid']}")],
+                [btn("👀 Dekho", url=cpost_link(d["_id"]))])
+    md = d.get("media") or {}
+    try:
+        if md.get("mid"):
+            src = await media_col.find_one({"_id": md["mid"]}, {"chat": 1, "msg": 1})
+            if src and src.get("chat") and src.get("msg"):
+                await bot.copy_message(chat, src["chat"], src["msg"], caption=cap, reply_markup=markup)
+                return
+        await bot.send_message(chat, cap, reply_markup=markup)
+    except TelegramAPIError as e:
+        logger.warning("post review: %s", e)
+
+
+async def post_del_core(uid: int, pid: str) -> dict:
+    r = await posts.update_one({"_id": str(pid)[:20], "uid": uid, "status": {"$in": list(POST_LIVE)}},
+                               {"$set": {"status": "deleted", "del_at": now_utc()}})
+    _post_feed_cache.clear()
+    return {"status": "ok" if r.modified_count else "gone"}
+
+
+async def post_feed_core(uid: int, sort: str, skip: int) -> dict:
+    sort = "top" if sort == "top" else "new"
+    skip = max(0, min(400, int(skip or 0)))
+    key = (sort, skip)
+    hit = _post_feed_cache.get(key)
+    if not hit or time.monotonic() - hit[0] > 30:
+        order = [("views", -1), ("at", -1)] if sort == "top" else [("at", -1)]
+        rows = [d async for d in posts.find({"status": "live"}, {"acc_m": 0}).sort(order).skip(skip).limit(20)]
+        if len(_post_feed_cache) > 60:
+            _post_feed_cache.clear()
+        hit = (time.monotonic(), rows)
+        _post_feed_cache[key] = hit
+    rows = hit[1]
+    return {"status": "ok", "posts": [post_pub(d, uid) for d in rows], "more": len(rows) == 20}
+
+
+async def post_get_core(uid: int, pid: str) -> dict:
+    d = await posts.find_one({"_id": str(pid)[:20]}, {"acc_m": 0})
+    if not d or (d.get("status") != "live" and not (d.get("uid") == uid and d.get("status") in POST_LIVE)):
+        return {"status": "gone"}
+    seen = d.get("uid") == uid or bool(await post_views.find_one({"_id": f"{d['_id']}:{uid}"}, {"_id": 1}))
+    return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S}
+
+
+async def post_view_core(uid: int, pid: str, sec: int) -> dict:
+    """Asli view: Mini App me post 10+ sec saamne rahi. 1 user = 1 view. Apni post ka view nahi ginta."""
+    if int(sec or 0) < POST_MIN_VIEW_S:
+        return {"status": "short"}
+    now = time.monotonic()
+    if now - _post_hit_at.get(uid, -1e9) < 6:
+        return {"status": "wait"}
+    if len(_post_hit_at) > 50000:
+        _post_hit_at.clear()
+    _post_hit_at[uid] = now
+    pid = str(pid)[:20]
+    d = await posts.find_one({"_id": pid, "status": "live"}, {"uid": 1})
+    if not d:
+        return {"status": "gone"}
+    if d["uid"] == uid:
+        return {"status": "own"}
+    u = await get_user_cached(uid)
+    if not u or u.get("banned"):
+        return {"status": "skip"}
+    try:
+        await post_views.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "at": now_utc()})
+    except DuplicateKeyError:
+        return {"status": "dup"}
+    rate = max(0, int(POST_CFG["rate"]))
+    d2 = await posts.find_one_and_update({"_id": pid}, {"$inc": {"views": 1, "acc_m": rate}},
+                                         projection={"views": 1, "acc_m": 1, "uid": 1}, return_document=ReturnDocument.AFTER)
+    if d2 and int(d2.get("acc_m") or 0) >= 1000:
+        spawn(post_pay(pid))
+    return {"status": "ok", "views": int((d2 or {}).get("views") or 0)}
+
+
+async def post_pay(pid: str) -> None:
+    """Jama 'milli-points' me se pure points creator ke wallet me (rate badle tab bhi hisaab sahi)."""
+    d = await posts.find_one({"_id": pid}, {"acc_m": 1, "uid": 1, "views": 1, "earned": 1})
+    k = int((d or {}).get("acc_m") or 0) // 1000
+    if k <= 0:
+        return
+    r = await posts.find_one_and_update({"_id": pid, "acc_m": {"$gte": k * 1000}},
+                                        {"$inc": {"acc_m": -k * 1000, "earned": k}}, projection={"earned": 1, "uid": 1, "views": 1},
+                                        return_document=ReturnDocument.AFTER)
+    if not r:
+        return
+    res = await wallet_apply(r["uid"], k, "creator", ref=f"pv:{pid}:{int(r.get('earned') or 0)}",
+                             note=f"📤 Post ke views ({int(r.get('views') or 0)})", earned_delta=k)
+    if res.get("ok"):
+        invalidate_user(r["uid"])
+        site_invalidate(r["uid"])
+
+
+async def post_report_core(uid: int, pid: str, why: str) -> dict:
+    pid = str(pid)[:20]
+    d = await posts.find_one({"_id": pid, "status": "live"}, {"uid": 1})
+    if not d:
+        return {"status": "gone"}
+    if d["uid"] == uid:
+        return {"status": "own"}
+    try:
+        await post_reports.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "why": str(why or "")[:40], "at": now_utc()})
+    except DuplicateKeyError:
+        return {"status": "dup"}
+    d2 = await posts.find_one_and_update({"_id": pid}, {"$inc": {"reports": 1}}, return_document=ReturnDocument.AFTER)
+    if d2 and int(d2.get("reports") or 0) >= POST_HIDE_REPORTS and d2.get("status") == "live":
+        await posts.update_one({"_id": pid, "status": "live"}, {"$set": {"status": "hidden"}})
+        _post_feed_cache.clear()
+        d2["status"] = "hidden"
+        markup = kb([btn("✅ Wapas live", data=f"pst:live:{pid}", style="success"), btn("🗑 Hatao", data=f"pst:del:{pid}", style="danger")])
+        try:
+            await bot.send_message(PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID,
+                                   f"⚠️ <b>Post {POST_HIDE_REPORTS} report ke baad chhup gayi</b>\n👤 {esc(d2.get('name'))} · "
+                                   f"<code>{d2['uid']}</code>\n<b>{esc(d2.get('title'))}</b>\n👀 {cpost_link(pid)}", reply_markup=markup)
+        except TelegramAPIError:
+            pass
+    return {"status": "ok"}
+
+
+async def post_click_core(uid: int, pid: str) -> dict:
+    now = time.monotonic()
+    if now - _post_hit_at.get(-uid, -1e9) < 3:
+        return {"status": "wait"}
+    _post_hit_at[-uid] = now
+    await posts.update_one({"_id": str(pid)[:20], "status": "live", "uid": {"$ne": uid}}, {"$inc": {"clicks": 1}})
+    return {"status": "ok"}
+
+
+async def post_admin_do(do: str, target: str, by: int) -> str:
+    """Admin: del / live / ban / unban. Telegram button aur Admin Panel dono yahi use karte hain."""
+    if do == "del":
+        d = await posts.find_one_and_update({"_id": target, "status": {"$in": ["live", "hidden"]}},
+                                            {"$set": {"status": "removed", "del_at": now_utc(), "del_by": by}})
+        _post_feed_cache.clear()
+        if d:
+            spawn(inbox_add(d["uid"], f"📤 Aapki post \"{d.get('title') or ''}\" hata di gayi (rules ke khilaf). Nayi post rules ke hisaab se daalo."))
+        return "🗑 Post hata di" if d else "Post pehle hi hat chuki"
+    if do == "live":
+        r = await posts.update_one({"_id": target, "status": "hidden"}, {"$set": {"status": "live", "reports": 0}})
+        _post_feed_cache.clear()
+        return "✅ Post wapas live" if r.modified_count else "Post live nahi ho sakti"
+    if do in ("ban", "unban"):
+        try:
+            uid = int(target)
+        except ValueError:
+            return "ID galat"
+        await users.update_one({"_id": uid}, {"$set": {"post_ban": do == "ban"}})
+        invalidate_user(uid)
+        if do == "ban":
+            await posts.update_many({"uid": uid, "status": {"$in": ["live", "hidden"]}}, {"$set": {"status": "removed", "del_by": by}})
+            _post_feed_cache.clear()
+            return "🚫 User ab post nahi daal sakta (post bhi hat gayi)"
+        return "✅ User ab phir post daal sakta hai"
+    return "?"
+
+
+@router.callback_query(F.data.startswith("pst:"))
+async def cb_post_admin(cb: CallbackQuery):
+    if not is_staff(cb.from_user.id):
+        await cb.answer("Sirf admin", show_alert=True)
+        return
+    parts = (cb.data or "").split(":", 2)
+    if len(parts) != 3 or parts[1] == "done":
+        await cb.answer()
+        return
+    msg = await post_admin_do(parts[1], parts[2], cb.from_user.id)
+    await cb.answer(msg, show_alert=True)
+    try:
+        await cb.message.edit_reply_markup(reply_markup=kb([btn(f"✔️ {msg}"[:60], data="pst:done:0")]))
+    except TelegramAPIError:
+        pass
+
+
+async def post_start(m: Message, pid: str) -> None:
+    """/start p_<id>: post ki jhalak + Mini App me poori post (view wahin ginta hai)."""
+    d = await posts.find_one({"_id": str(pid)[:20], "status": "live"}) if posts is not None else None
+    if not d:
+        await start_silent(m)
+        return
+    text = f"📤 <b>{esc(d.get('title'))}</b>\n👤 {esc(d.get('name'))}\n\n👇 Poori post Mini App me dekho"
+    markup = kb([btn("▶️ Post dekho", web_app=f"{WEBSITE_URL.rstrip('/')}/?post={d['_id']}", style="success")])
+    md = d.get("media") or {}
+    if md.get("kind") == "photo":
+        src = await media_col.find_one({"_id": md["mid"]}, {"file_id": 1})
+        if src and src.get("file_id"):
+            try:
+                await m.answer_photo(src["file_id"], caption=text, reply_markup=markup)
+                return
+            except TelegramAPIError:
+                pass
+    await m.answer(text, reply_markup=markup)
+
+
+async def aa_posts(by: dict, b: dict) -> dict:
+    st = b.get("st") if b.get("st") in ("live", "hidden", "removed") else None
+    q = {"status": st} if st else {"status": {"$in": ["live", "hidden"]}}
+    rows = [post_pub(d, 0, True) | {"uid": d["uid"]} async for d in posts.find(q, {"acc_m": 0}).sort("at", -1).limit(40)]
+    tot = await posts.count_documents({"status": "live"})
+    return {"ok": True, "posts": rows, "live": tot, "rate": int(POST_CFG["rate"]), "on": bool(POST_CFG["on"]),
+            "max_vid": int(POST_CFG["max_vid"])}
+
+
+async def aa_post_do(by: dict, b: dict) -> dict:
+    do = str(b.get("do") or "")
+    if do not in ("del", "live", "ban", "unban"):
+        return _aa_err("Galat kaam")
+    return {"ok": True, "msg": await post_admin_do(do, str(b.get("id") or "")[:20], int(by.get("uid") or 0))}
+
+
+async def aa_posts_cfg(by: dict, b: dict) -> dict:
+    try:
+        rate = int(b.get("rate"))
+        mv = int(b.get("max_vid") or POST_CFG["max_vid"])
+    except (TypeError, ValueError):
+        return _aa_err("Number sahi likho")
+    if not 0 <= rate <= 100000 or not 10 <= mv <= 120:
+        return _aa_err("Rate 0-100000 pts aur video 10-120 sec")
+    POST_CFG.update(rate=rate, on=b.get("on") is not False, max_vid=mv)
+    await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG}, upsert=True)
+    site_ctx["public"].update(post_rate=rate, post_on=bool(POST_CFG["on"]), post_max_vid=mv)
+    return {"ok": True, "msg": f"✅ Save — 1000 views = {rate} pts" + ("" if POST_CFG["on"] else " · Posts band")}
+
+
+# ---- 😂 TRUST NOTHING (alag games app) — best level ka leaderboard (paisa nahi; khelne ka time weekly contest me judta hai)
+_tn_at: dict = {}
+
+
+async def tn_score_core(uid: int, lv: int, deaths: int) -> dict:
+    now = time.monotonic()
+    if now - _tn_at.get(uid, -1e9) < 20:
+        return {"status": "wait"}
+    _tn_at[uid] = now
+    lv, deaths = max(1, min(100000, int(lv or 1))), max(0, min(10 ** 7, int(deaths or 0)))
+    r = await users.update_one({"_id": uid, "$or": [{"tn_best": {"$lt": lv}}, {"tn_best": {"$exists": False}}]},
+                               {"$set": {"tn_best": lv, "tn_deaths": deaths, "tn_at": now_utc()}})
+    return {"status": "ok", "new": bool(r.modified_count)}
+
+
+APP_ADMIN_API.update(posts=aa_posts, post_do=aa_post_do, posts_cfg=aa_posts_cfg)
+
+
+# ======================================================================
 #  MAIN
 # ======================================================================
 async def main() -> None:
@@ -12509,7 +12910,13 @@ async def main() -> None:
         "gameping": game_ping_core,
         "gamerclaim": gamer_claim_core,
         "hearts": hearts_core, "why": why_core,
+        # v12: creator posts + TRUST NOTHING score
+        "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
+        "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
+        "tn_score": tn_score_core,
     }
+    site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
+                              games_app=GAMES_APP_URL)
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API

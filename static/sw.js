@@ -19,7 +19,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/tn/") || url.pathname.startsWith("/p/")) return;   // /tn/ = alag game app (apna SW)
   // App ka main page: cache se TURANT kholo (server so raha ho to bhi safed screen nahi), peeche se naya le aao
   if (req.mode === "navigate" && url.pathname === "/") {
     const fresh = fetch(req).then((res) => {

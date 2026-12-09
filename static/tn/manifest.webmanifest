@@ -1,0 +1,19 @@
+{
+  "id": "/tn/",
+  "name": "TRUST NOTHING — ASB Games",
+  "short_name": "Trust Nothing",
+  "description": "Troll platformer: har cheez jhooth bolti hai! Unlimited levels, 25+ jaal, boss, skins. Bina net ke chalta hai, koi ad nahi.",
+  "start_url": "/tn/?src=app",
+  "scope": "/tn/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120a2e",
+  "theme_color": "#120a2e",
+  "lang": "hi",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src": "/tn/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/tn/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/tn/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
