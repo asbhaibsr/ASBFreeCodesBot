@@ -69,7 +69,7 @@ export default {
         c.headers.set("cache-control", "public, max-age=" + Math.max(ttl, 86400));
         c.headers.set("x-edge-at", String(Date.now()));
         c.headers.delete("set-cookie");
-        await cache.put(key, c);
+        ctx.waitUntil(cache.put(key, c));
       }
       return r;
     };
