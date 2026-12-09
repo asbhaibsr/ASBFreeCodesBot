@@ -31,6 +31,7 @@ import zlib
 import hashlib
 import traceback
 import hmac
+import random
 import html as htmllib
 import ipaddress
 import json
@@ -3674,12 +3675,81 @@ def create_app(ctx: dict) -> web.Application:
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
 
     # v12.1: Adsterra sirf website par (Mini App me nahi). Key / host Koyeb env se badal sakte ho.
-    _ak = re.sub(r"[^a-f0-9]", "", os.getenv("ADSTERRA_WEB_KEY", "537e277af151e247b32bc1c08a000dc9"))[:40]
+    _ak = re.sub(r"[^a-f0-9]", "", os.getenv("ADSTERRA_WEB_KEY", "73a1c508623f890c9e36381257e316b9"))[:40]
     _ah = os.getenv("ADSTERRA_WEB_HOST", "https://bauval.org").rstrip("/")
     ADSTERRA_WEB = ("" if not _ak or os.getenv("ADSTERRA_WEB", "1") == "0" else
                     '<div style="margin:14px auto;width:300px;min-height:250px">'
                     f"<script>atOptions={{'key':'{_ak}','format':'iframe','height':250,'width':300,'params':{{}}}};</script>"
                     f'<script src="{htmllib.escape(_ah)}/22/{_ak}"></script></div>')
+
+    # ------------------------------------------------ 🧩 v12.2: Roz ki Puzzle (3x3) — server chalein dobara chala kar check karta hai
+    PUZ_DONE = list(range(1, 9)) + [0]
+
+    def _puz_adj(a, z):
+        return abs(a - z) == 3 or (abs(a - z) == 1 and a // 3 == z // 3)
+
+    def _puz_board(seed: str):
+        rnd = random.Random(seed)
+        b, z, last = PUZ_DONE[:], 8, -1
+        for _ in range(90):
+            nb = [i for i in range(9) if _puz_adj(i, z) and i != last]
+            n = rnd.choice(nb)
+            b[z], b[n] = b[n], b[z]
+            last, z = z, n
+        return b if b != PUZ_DONE else _puz_board(seed + "x")
+
+    def _puz_sig(uid, day, ts, board):
+        return hmac.new(app_secret, f"puz|{uid}|{day}|{ts}|{board}".encode(), hashlib.sha256).hexdigest()[:32]
+
+    async def api_puz_start(request):
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        day = datetime.now(IST).strftime("%Y-%m-%d")
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"puz_d": 1}) or {}
+        ts = int(time.time())
+        board = _puz_board(f"{uid}|{day}|{ts // 600}")
+        bs = "".join(map(str, board))
+        return web.json_response({"ok": True, "board": board, "ts": ts, "sig": _puz_sig(uid, day, ts, bs), "done": u.get("puz_d") == day},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_puz_claim(request):
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        day = datetime.now(IST).strftime("%Y-%m-%d")
+        bs = re.sub(r"[^0-8]", "", str(body.get("board") or ""))[:9]
+        try:
+            ts = int(body.get("ts") or 0)
+            moves = [int(m) for m in (body.get("moves") or [])][:600]
+        except (TypeError, ValueError):
+            return jerr("bad request", 400)
+        if len(bs) != 9 or sorted(bs) != list("012345678") or not hmac.compare_digest(_puz_sig(uid, day, ts, bs), str(body.get("sig") or "")):
+            return web.json_response({"ok": True, "status": "bad"}, headers={"Cache-Control": "no-store"})
+        if not 8 <= time.time() - ts <= 3600:
+            return web.json_response({"ok": True, "status": "bad"}, headers={"Cache-Control": "no-store"})
+        b = [int(x) for x in bs]
+        z = b.index(0)
+        for m in moves:
+            if not 0 <= m < 9 or not _puz_adj(m, z):
+                return web.json_response({"ok": True, "status": "bad"}, headers={"Cache-Control": "no-store"})
+            b[z], b[m] = b[m], 0
+            z = m
+        if b != PUZ_DONE:
+            return web.json_response({"ok": True, "status": "bad"}, headers={"Cache-Control": "no-store"})
+        r = await ctx["db"]["users"].update_one({"_id": uid, "puz_d": {"$ne": day}, "banned": {"$ne": True}}, {"$set": {"puz_d": day}})
+        if not r.modified_count:
+            return web.json_response({"ok": True, "status": "done"}, headers={"Cache-Control": "no-store"})
+        gs = (ctx.get("hooks") or {}).get("grant_spins")
+        if gs:
+            await gs(uid, 1, f"puz:{uid}:{day}", "🧩 Roz ki puzzle")
+        _invalidate(uid)
+        return web.json_response({"ok": True, "status": "ok"}, headers={"Cache-Control": "no-store"})
+
+    async def api_games_dl(_request):
+        h = (ctx.get("hooks") or {}).get("games_dl")
+        url = (h() if h else "") or ""
+        return web.json_response({"url": url if re.match(r"^https?://", url) else ""}, headers={"Cache-Control": "public, max-age=120"})
 
     # ------------------------------------------------ 😂 v12: TRUST NOTHING (alag games app, /tn/ par bhi khulta hai)
     tn_dir = BASE_DIR / "static" / "tn"
@@ -3882,6 +3952,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
     app.router.add_post("/api/tn/score", api_tn_score)
+    app.router.add_post("/api/puzzle/start", api_puz_start)
+    app.router.add_post("/api/puzzle/claim", api_puz_claim)
+    app.router.add_get("/api/games/dl", api_games_dl)
     app.router.add_get("/api/tn/top", api_tn_top)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)

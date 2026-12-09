@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#120a2e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>TRUST NOTHING 😂 — ASB Games</title>
+<title>ASB Games — TRUST NOTHING 😂</title>
 <link rel="manifest" href="/tn/manifest.webmanifest">
 <link rel="icon" href="/tn/icon-192.png">
 <style>
@@ -66,6 +66,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   <span class="chip">☠ <b id="hD">0</b></span>
   <span class="chip">⭐ <b id="hS">0</b></span>
   <span class="chip" id="hM">0 M</span>
+  <span class="chip" id="hSt">⭐ 0/3</span>
+  <span class="chip" id="hK" hidden>🔑 ✖</span>
   <span class="sp"></span>
   <button class="pz" id="pz" aria-label="Pause">⏸</button>
 </div>
@@ -76,13 +78,15 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   <div class="box">
     <h1 class="logo"><span>TRUST</span> <span style="animation-delay:.3s">NOTHING</span> <span style="animation-delay:.6s">😂</span></h1>
     <p class="sub">Har cheez jhooth bolti hai. Phool kaatte hain, sikke phat-te hain, checkpoint bhaag jaate hain.</p>
-    <div class="stats"><div><b id="mLv">1</b><small>Level</small></div><div><b id="mBest">1</b><small>Best</small></div><div><b id="mD">0</b><small>Kul maut ☠</small></div></div>
+    <div class="stats"><div><b id="mLv">1</b><small>Level</small></div><div><b id="mStar">0</b><small>Star ⭐</small></div><div><b id="mD">0</b><small>Kul maut ☠</small></div></div>
     <div class="row"><button class="btn" id="bPlay">▶ KHELO</button></div>
     <div class="row">
       <button class="btn s" id="bTop">🏆 Top</button>
       <button class="btn s" id="bSkin">👕 Skins</button>
       <button class="btn s" id="bAcc">🔗 ASB account</button>
       <button class="btn s" id="bSnd">🔊</button>
+      <button class="btn s" id="bMus">🎵</button>
+      <button class="btn s" id="bVo">🗣</button>
       <button class="btn s" id="bClip">📹</button>
     </div>
     <p class="note" id="mNote">📶 Bina net ke chalta hai · koi ad nahi · progress phone me save hota hai</p>
@@ -124,7 +128,7 @@ var cv=document.getElementById("cv"), c=cv.getContext("2d");
 var $=function(id){ return document.getElementById(id); };
 var W=640,H=360,SC=1,DPR=1;
 function resize(){
-  DPR=Math.min(2,window.devicePixelRatio||1);
+  DPR=Math.min(1.5,window.devicePixelRatio||1);
   cv.width=Math.round(innerWidth*DPR); cv.height=Math.round(innerHeight*DPR);
   SC=cv.height/H; W=cv.width/SC;
   if(W<420){ SC=cv.width/420; W=420; H=cv.height/SC; } else H=360;
@@ -151,9 +155,12 @@ function dsr(sh,n,x,y,w,h){ var q=spr(sh,n); if(!q) return false; var f=q.f; c.d
 var FX=[];   /* chhote effect: dhamaka, hansti zameen... (level dobara banne par bhi chalte rehte) */
 
 /* ================= save ================= */
-var SV={lv:1,best:1,deaths:0,skin:0,snd:1,score:0,clip:1};
+var SV={lv:1,best:1,deaths:0,skin:0,snd:1,score:0,clip:0,mus:1,voice:1,st:{},v:2};
 try{ var _s=JSON.parse(localStorage.getItem("tn_save")||"null"); if(_s) for(var k in SV) if(_s[k]!=null) SV[k]=_s[k]; }catch(e){}
+if(SV.v!==2){ SV.clip=0; SV.v=2; }
+if(!SV.st||typeof SV.st!=="object") SV.st={};
 function save(){ try{ localStorage.setItem("tn_save",JSON.stringify(SV)); }catch(e){} }
+function starsTotal(){ var n=0; for(var k in SV.st) n+=SV.st[k]|0; return n; }
 
 /* ================= sound (khud bani, file nahi) ================= */
 var AC=null;
@@ -162,11 +169,35 @@ function snd(kind){
   try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){ return; }
   var t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain(); o.connect(g); g.connect(AC.destination);
   var P={jump:["square",420,820,.12,.09],die:["sawtooth",520,70,.55,.14],coin:["triangle",880,1760,.12,.1],cp:["triangle",520,1040,.3,.1],
-         win:["square",523,1046,.5,.1],boom:["sawtooth",160,40,.5,.2],boing:["sine",180,620,.25,.16],zap:["square",900,300,.3,.08],step:["triangle",140,90,.05,.03]}[kind];
+         win:["square",523,1046,.5,.1],boom:["sawtooth",160,40,.5,.2],boing:["sine",180,620,.25,.16],zap:["square",900,300,.3,.08],step:["triangle",140,90,.05,.03],star:["triangle",1046,2093,.25,.12],stomp:["square",300,80,.15,.12],key:["triangle",660,1320,.3,.12],lock:["sawtooth",200,120,.2,.1]}[kind];
   if(!P) return; o.type=P[0]; o.frequency.setValueAtTime(P[1],t); o.frequency.exponentialRampToValueAtTime(Math.max(30,P[2]),t+P[3]);
   g.gain.setValueAtTime(P[4],t); g.gain.exponentialRampToValueAtTime(.0005,t+P[3]); o.start(t); o.stop(t+P[3]+.02);
   if(kind==="win"){ setTimeout(function(){ snd("coin"); },180); setTimeout(function(){ snd("cp"); },360); }
 }
+
+function audioUnlock(){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){} }
+document.addEventListener("pointerdown",function un(){ audioUnlock(); voInit(); document.removeEventListener("pointerdown",un); });
+/* 🎵 chhota chiptune gaana (file nahi, khud banta hai) */
+var MUS={timer:0,next:0,step:0};
+var MEL=[76,-1,79,-1,81,79,76,-1,74,-1,76,-1,72,-1,74,-1,76,-1,79,-1,84,81,79,-1,81,79,76,74,76,-1,-1,-1];
+var BAS=[45,-1,45,-1,52,-1,45,-1,43,-1,43,-1,50,-1,43,-1,41,-1,41,-1,48,-1,41,-1,43,-1,43,-1,47,-1,43,-1];
+function mf(n){ return 440*Math.pow(2,(n-69)/12); }
+function tone(f,t,d,type,v){ var o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.02); }
+function musTick(){ if(!AC) return; while(MUS.next<AC.currentTime+.3){ var i=MUS.step%32, m=MEL[i], b=BAS[i];
+    if(m>0) tone(mf(m),MUS.next,.14,"square",.028); if(b>0) tone(mf(b),MUS.next,.26,"triangle",.06);
+    if(i%4===0) tone(90,MUS.next,.06,"sine",.05); MUS.next+=.15; MUS.step++; } }
+function musStart(){ if(!SV.mus||!SV.snd) return; audioUnlock(); if(!AC||MUS.timer) return; MUS.next=AC.currentTime+.1; MUS.timer=setInterval(musTick,100); }
+function musStop(){ clearInterval(MUS.timer); MUS.timer=0; }
+/* 🗣 Hindi awaaz (phone ki apni Hindi voice — net ke bina bhi, agar phone me Hindi voice ho) */
+var VO_={ok:false,v:null,last:0};
+var VL={start:["चलो शुरू करते हैं! किसी पे भरोसा मत करना!","नया लेवल! आँखें खुली रखो!","यहाँ हर चीज़ झूठ बोलती है!"],
+ die:["हा हा हा! भरोसा किया?","फिर से मर गए!","ट्रस्ट नथिंग!","ये तो होना ही था!","अरे अरे अरे!","दिमाग लगाओ भाई!","इतना आसान नहीं है!","एक बार और!"],
+ cp:["चेकपॉइंट मिल गया!"],fakecp:["हा हा! चेकपॉइंट भाग गया!"],bomb:["ये सिक्का नहीं, बम था!"],boss:["भागो! बॉस आ गया!"],
+ win:["शाबाश! लेवल पार!","वाह! क्या बात है!","कमाल कर दिया!"],key:["चाबी मिल गई!"],locked:["दरवाज़ा बंद है! पीछे जाकर चाबी ढूंढो!"],
+ laugh:["ज़मीन भी हँस रही है!"],star:["स्टार मिला!"],toilet:["अरे! टॉयलेट पीछे पड़ गया! भागो!"],fakedoor:["नकली दरवाज़ा! असली आगे है!"]};
+function voInit(){ if(!("speechSynthesis" in window)||VO_.init) return; VO_.init=1; var pick=function(){ var vs=speechSynthesis.getVoices()||[]; VO_.v=vs.filter(function(v){ return /^hi/i.test(v.lang); })[0]||null; VO_.ok=!!VO_.v; }; pick(); try{ speechSynthesis.onvoiceschanged=pick; }catch(e){} }
+function say(k,force){ if(!SV.voice||!VO_.ok) return; var L=VL[k]; if(!L) return; var now=Date.now(); if(!force&&now-VO_.last<1400) return; VO_.last=now;
+  try{ var u=new SpeechSynthesisUtterance(L[Math.floor(Math.random()*L.length)]); u.voice=VO_.v; u.lang=VO_.v.lang; u.rate=1.08; u.pitch=1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
 
 /* ================= themes (har level ka naya MAP) ================= */
 var THEMES=[
@@ -236,7 +267,18 @@ var SEG={
  revenge:function(x,r,d){ G(x,T*14); E({k:"spk",x:x+T*3,y:GY-14,w:T*2,h:14}); E({k:"chasespk",x:x+T*3,y:GY-14,w:T*2,h:14,go:0,sp:95+d*40,trig:x+T*8,hide:1}); return T*14; },
  butterfly:function(x,r,d){ G(x,T*4); E({k:"pit",x:x+T*4,y:GY+60,w:T*2,h:10}); G(x+T*6,T*4); E({k:"fly",x:x+T*4+16,y:GY-60,w:16,h:14,push:1}); return T*10; }
 };
+var WALKERS=["robot","bin","egg","banana","tv","chair","fish"];
+SEG.walkers=function(x,r,d){ G(x,T*13); var n=2+(d>.4?1:0); for(var i=0;i<n;i++){ var sp=(45+d*55+r()*15)*(r()<.5?-1:1);
+  E({k:"walker",x:x+T*3+i*T*3,y:GY-26,w:20,h:26,ax:x+T,bx:x+T*12,sp:sp,spr:WALKERS[Math.floor(r()*WALKERS.length)]}); }
+  for(var q=0;q<5;q++) coin(x+T*2+q*T*2,GY-70-Math.sin(q/4*Math.PI)*30); return T*13; };
+SEG.islands=function(x,r,d){ G(x,T*3); var cx=x+T*3; E({k:"pit",x:cx,y:GY+60,w:T*14,h:10});
+  for(var i=0;i<4;i++){ cx+=40+Math.floor(r()*20+d*12); var up=[0,26,48,22][i]; G(cx,T*2,"g",{y:GY-up}); coin(cx+18,GY-up-30); cx+=T*2; }
+  cx+=44; G(cx,T*3); return cx+T*3-x; };
+SEG.stairs=function(x,r,d){ G(x,T*14); var hs=[34,66,98,66]; for(var i=0;i<4;i++){ PL(x+T*2+i*T*3,GY-hs[i],T*2); coin(x+T*2+i*T*3+18,GY-hs[i]-24); }
+  if(r()<.6) E({k:"walker",x:x+T*9,y:GY-26,w:20,h:26,ax:x+T,bx:x+T*13,sp:-60,spr:WALKERS[Math.floor(r()*WALKERS.length)]}); return T*14; };
+SEG.tower=function(x,r,d){ G(x,T*10); var p=[[2,36],[4,72],[2,108],[4,144]]; p.forEach(function(q){ PL(x+T*q[0],GY-q[1],T*2); }); perches.push({x:x+T*4+16,y:GY-176,hi:1}); return T*10; };
 var POOL=Object.keys(SEG).filter(function(k){ return k!=="flat"; });
+var stars=[], perches=[];
 var CUR=1;
 /* ---- 😂 Level 1: haath se bana — har 10 qadam par ek dhoka (reel ke liye mazedaar) */
 function buildL1(x,r,segs){
@@ -244,6 +286,7 @@ function buildL1(x,r,segs){
   function seg(k){ segs.push([k,Math.round(x)]); x+=SEG[k](x,r,0,segs.length); }
   E({k:"sign",x:T*7,y:GY-44,w:70,h:44,txt:"Level 1 😇 bahut aasan"});
   seg("coinBomb");                 // 3ra sikka phatega
+  seg("walkers");                  // pehle dushman — sir par kudo
   seg("fakeGround");               // zameen hans degi
   cp();
   seg("flower");                   // pyaara phool kaatega
@@ -252,6 +295,7 @@ function buildL1(x,r,segs){
   seg("mushroom");                 // mushroom aasmaan me phenkega
   seg("friend");                   // "SAFE HAI 👉"
   cp();
+  seg("stairs");                   // seedhiyan (upar sikke)
   ents_spoon=true; seg("icicle"); ents_spoon=false;   // aasmaan se chammach
   seg("hiddenSpikes");
   segs.push(["toilet",Math.round(x)]);                 // toilet peeche bhaagega
@@ -262,6 +306,9 @@ function buildL1(x,r,segs){
   G(x,T*10); E({k:"fakedoor",x:x+T*4,y:GY-48,w:30,h:48,st:0}); E({k:"bird",x:x+T*9,y:GY-120,hx:x+T*9,hy:GY-120,w:22,h:16,st:0,cd:1.6});
   G(x+T*10,T*2,"g",{trap:"open",trig:x+T*10-18}); G(x+T*12,T*16); E({k:"door",x:x+T*15,y:GY-48,w:30,h:48});
   x+=T*12;
+  function sx_(k){ for(var i=0;i<segs.length;i++) if(segs[i][0]===k) return segs[i][1]; return 0; }
+  [[T*20,GY-110],[sx_("mushroom")+T*5,GY-210],[sx_("stairs")+T*8+10,GY-134]].forEach(function(q){ stars.push({x:q[0],y:q[1],w:16,h:16,got:false,t:0}); });
+  PL(T*18,GY-50,T*2); PL(T*20+8,GY-82,T*2);
   return x;
 }
 var ents_spoon=false;
@@ -274,7 +321,7 @@ var BOSSES=[["🍌","Gussail Kela","banana"],["🚽","Toilet Raja","toilet"],["�
 
 function buildLevel(lv,keepCP){
   var r=rng(lv*7919+13), d=clamp((lv-1)/30,0,1), th=themeOf(lv); bgImg(th.bg); bgImg(themeOf(lv+1).bg);
-  solids=[]; ents=[]; decos=[]; coins=[]; cps=[];
+  solids=[]; ents=[]; decos=[]; coins=[]; cps=[]; stars=[]; perches=[];
   CUR=lv;
   var x=0; G(0,T*10); x=T*10;
   var segs=[], boss=lv%5===0;
@@ -284,7 +331,7 @@ function buildLevel(lv,keepCP){
   for(var s=0;s<n;s++){
     var key=pool[s%pool.length]; segs.push([key,Math.round(x)]);
     x+=SEG[key](x,r,d,si++);
-    if(s%3===2){ x+=SEG.flat(x,r); cps.push({x:x-T*3,y:GY-40,on:false}); }
+    if(s%3===2){ var fx=x; x+=SEG.flat(x,r); cps.push({x:x-T*3,y:GY-40,on:false}); if(r()<.75){ PL(fx+T,GY-46,T*2); PL(fx+T*3+8,GY-92,T*2); perches.push({x:fx+T*3+26,y:GY-124}); } }
   }
   if(boss){ var bw=T*40; G(x,bw); var b=BOSSES[Math.floor(lv/5-1)%BOSSES.length]; E({k:"boss",x:x-T*8,y:GY-70,w:64,h:64,e:b[0],nm:b[1],spr:b[2],go:0,trig:x+T*2,sp:140+d*30,jt:1.5,vy:0}); [12,22,31].forEach(function(q){ E({k:"spk",x:x+T*q,y:GY-14,w:T,h:14}); }); x+=bw; }
   var fakeEnd=r()<.45;
@@ -293,8 +340,14 @@ function buildLevel(lv,keepCP){
   var dx=x+T*(fakeEnd?11:6); E({k:"door",x:dx,y:GY-48,w:30,h:48});
   G(x+T*14,T*20); x+=T*14;
   }
+  var needKey=lv>=3&&r()<.55&&perches.length>=2;
+  if(lv>1){ var pk=perches.slice(); var keyAt=null;
+    if(needKey){ var ki=Math.min(pk.length-1,Math.floor(pk.length*.6)); keyAt=pk.splice(ki,1)[0]; }
+    pk.sort(function(a,b){ return (b.hi?1:0)-(a.hi?1:0); }).slice(0,3).forEach(function(q){ stars.push({x:q.x,y:q.y,w:16,h:16,got:false,t:0}); });
+    var tries=0; while(stars.length<3&&tries++<40){ var sx=T*14+r()*(x-T*30); stars.push({x:sx,y:GY-92,w:16,h:16,got:false,t:0,float:1}); PL(sx-16,GY-50,T*2); }
+    if(keyAt) E({k:"key",x:keyAt.x-4,y:keyAt.y-4,w:20,h:20}); }
   for(var q=0;q<Math.ceil(x/180);q++) decos.push({x:q*180+r()*120,s:.6+r()*.6,v:Math.floor(r()*4)});
-  LV={lv:lv,len:x,segs:segs,th:th,d:d,boss:boss,dl:(keepCP&&LV&&LV.lv===lv)?(LV.dl||0):0,cp:keepCP&&LV&&LV.lv===lv?LV.cp:null,mystery:(lv>2&&r()<.22)?["tiny","zoom","dark"][Math.floor(r()*3)]:null,seen:(LV&&LV.lv===lv)?LV.seen:{}};
+  LV={lv:lv,len:x,segs:segs,needKey:needKey,key:false,st:0,th:th,d:d,boss:boss,dl:(keepCP&&LV&&LV.lv===lv)?(LV.dl||0):0,cp:keepCP&&LV&&LV.lv===lv?LV.cp:null,mystery:(lv>2&&r()<.22)?["tiny","zoom","dark"][Math.floor(r()*3)]:null,seen:(LV&&LV.lv===lv)?LV.seen:{}};
   var sp=LV.cp||{x:40,y:GY-40};
   P={x:sp.x,y:sp.y-22,w:14,h:22,vx:0,vy:0,gnd:false,face:1,crouch:false,coy:0,buf:0,dead:0,anim:0,scale:LV.mystery==="tiny"?.7:1,bal:null,deathT:"",rag:null,scare:0,ice:false};
   if(LV.mystery==="tiny"){ P.w=10; P.h=16; }
@@ -357,9 +410,10 @@ function upd(dt){
   for(var i=0;i<ents.length;i++){ var e=ents[i]; e.t+=dt; var f=EU[e.k]; if(f){ var r=f(e,dt,px); if(r){ die(r,e); return; } }
     var dd=Math.abs((e.x+e.w/2)-px); if(dd<near&&e.k!=="pit"&&e.k!=="btrig"&&e.k!=="door"&&!e.nice&&!e.fake&&!(e.green)) near=dd; }
   P.scare=near<60?1:0;
+  for(i=0;i<stars.length;i++){ var sr=stars[i]; if(sr.got) continue; sr.t+=dt; if(ov(P,sr,-2)){ sr.got=true; LV.st++; snd("star"); toast("⭐ "+LV.st+"/3",900); say("star"); } }
   for(i=0;i<coins.length;i++){ var cn=coins[i]; if(cn.got) continue; cn.t+=dt; if(ov(P,cn,0)){ cn.got=true;
     if(cn.bomb){ boom(cn.x+6,cn.y+6); die("boom"); return; } SV.score+=5; snd("coin"); } }
-  cps.forEach(function(cp){ if(!cp.on&&px>cp.x){ cp.on=true; LV.cp={x:cp.x,y:GY-40}; snd("cp"); toast("✅ Checkpoint (asli wala 😉)",900); } });
+  cps.forEach(function(cp){ if(!cp.on&&px>cp.x){ cp.on=true; LV.cp={x:cp.x,y:GY-40}; snd("cp"); toast("✅ Checkpoint (asli wala 😉)",900); say("cp"); } });
 }
 var parts=[];
 function boom(x,y){ FX.push({k:"boom",x:x,y:y-30,t:0,l:.45}); cam.shake=.4; snd("boom"); for(var i=0;i<26;i++){ var a=Math.random()*6.28, v=80+Math.random()*260; parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,l:.8,c:i%2?"#ffd23f":"#ff5a1f",r:3+Math.random()*4}); } }
@@ -384,7 +438,7 @@ var EU={
  arrow:function(e,dt){ e.x+=e.vx*dt; if(e.x<cam.x-60){ e.dead=1; } return hitP(e,1)?"arrow":null; },
  saw:function(e){ e.x=e.cx+Math.sin(e.t*e.sp)*e.rx-13; e.y=e.cy+Math.cos(e.t*e.sp*2)*e.ry*.3-13; return hitP(e,6)?"saw":null; },
  icicle:function(e,dt,px){ if(!e.fall&&px>e.trig){ e.fall=1; e.vy=200; } if(e.fall){ e.vy+=2200*dt; e.y+=e.vy*dt; if(e.y>GY-26){ e.y=GY-26; if(!e.shat){ e.shat=1; puff(e.x+7,GY-6,"#cfefff"); } return null; } } return (e.fall&&!e.shat&&hitP(e,2))?"spike":null; },
- btrig:function(e,dt,px){ if(!e.done&&px>e.x){ e.done=1; ents.forEach(function(o){ if(o.k==="boulder") o.go=1; }); toast("BHAAGO!!! 🏃💨",1200); cam.shake=.3; } return null; },
+ btrig:function(e,dt,px){ if(!e.done&&px>e.x){ e.done=1; ents.forEach(function(o){ if(o.k==="boulder") o.go=1; }); toast("BHAAGO!!! 🏃💨",1200); cam.shake=.3; ents.forEach(function(o){ if(o.k==="boulder"&&o.spr==="toilet") say("toilet",1); }); } return null; },
  boulder:function(e,dt){ if(!e.go) return null; e.x+=e.sp*dt; e.rot+=e.sp*dt/23; if(e.x>e.endx){ e.y+=300*dt; } cam.shake=Math.max(cam.shake,.05); return hitP(e,6)?"crush":null; },
  bird:function(e,dt,px){ var py=P.y; if(e.st===0){ e.x=e.hx+Math.sin(e.t*2)*30; e.y=e.hy+Math.sin(e.t*3)*8; e.cd-=dt; if(e.cd<0&&Math.abs(px-e.x)<180){ e.st=1; e.tx=px; e.ty=py; } }
    else if(e.st===1){ var dx=e.tx-e.x, dy=e.ty-e.y, L=Math.hypot(dx,dy)||1; e.x+=dx/L*260*dt; e.y+=dy/L*260*dt; if(L<10) e.st=2; }
@@ -393,7 +447,7 @@ var EU={
  pool:function(e,dt){ if(hitP(e,0)){ if(e.evil){ e.zt=(e.zt||0)+dt; if(e.zt>.15) return "zap"; } else { P.vx*=.94; } } else e.zt=0; return null; },
  fire:function(e){ var on=(e.t%e.per)<e.per*.55; e.on=on; if(e.fake){ e.on=true; return null; } return (on&&hitP(e,4))?"fire":null; },
  flower:function(e,dt,px){ if(e.nice) return null; if(e.st===0&&Math.abs(px-(e.x+10))<34){ e.st=1; e.sn=0; } if(e.st===1){ e.sn+=dt; if(e.sn>.12&&e.sn<.6&&ov(P,{x:e.x-10,y:e.y-14,w:40,h:40},2)) return "bite"; if(e.sn>1.2) e.st=0; } return null; },
- fakecp:function(e,dt,px){ if(e.st===0&&ov(P,e,-6)){ if(e.mode==="run"){ e.st=1; e.gt=0; toast("Checkpoint bhaag gaya 😂",1100); snd("boing"); } else { e.st=2; return "spike"; } } if(e.st===1){ e.gt+=dt; e.x+=190*dt; if(e.gt>6) e.st=3; } return null; },
+ fakecp:function(e,dt,px){ if(e.st===0&&ov(P,e,-6)){ if(e.mode==="run"){ e.st=1; e.gt=0; toast("Checkpoint bhaag gaya 😂",1100); snd("boing"); say("fakecp",1); } else { e.st=2; return "spike"; } } if(e.st===1){ e.gt+=dt; e.x+=190*dt; if(e.gt>6) e.st=3; } return null; },
  friend:function(e){ return null; },
  revzone:function(e){ if(hitP(e,0)){ if(rev<=0) toast("🙃 Ulta control!",900); rev=.4; } return null; },
  slam:function(e,dt,px){ if(e.st===0&&P.jumped&&px>e.zx&&px<e.zx+e.zw+T*3){ e.st=1; e.vy=0; } if(e.st===1){ e.vy+=3000*dt; e.y+=e.vy*dt; if(e.y+e.h>=GY){ e.y=GY-e.h; e.st=2; cam.shake=.3; snd("boom"); } } if(e.st===2){ block(e); e.w2=(e.w2||0)+dt; if(e.w2>1.1){ e.st=3; } } if(e.st===3){ e.y-=120*dt; if(e.y<=e.y0){ e.y=e.y0; e.st=0; e.w2=0; P.jumped=0; } } return ((e.st===1)&&hitP(e,3))?"crush":null; },
@@ -402,11 +456,18 @@ var EU={
  balloon:function(e,dt){ if(e.gone){ e.y-=120*dt; return null; } e.y+=Math.sin(e.t*2)*.3; if(!e.hook&&!P.bal&&hitP(e,0)){ e.hook=1; P.bal=e; toast("🎈 Ooh! (↓ dabao!)",1300); } if(e.hook){ e.x=P.x-2; e.y=P.y-30; } return null; },
  chasespk:function(e,dt,px){ if(!e.go&&px>e.trig){ e.go=1; e.gt=0; toast("Jaal ka BADLA 😡",1000); ents.forEach(function(o){ if(o.k==="spk"&&o.x===e.x&&o.y===e.y) o.dead=1; }); } if(!e.go) return null; e.gt+=dt; e.x+=e.sp*dt; if(e.gt>4) e.dead=1; return hitP(e,4)?"spike":null; },
  fly:function(e,dt){ e.x+=Math.sin(e.t*2.5)*.8; e.y+=Math.cos(e.t*3)*.6; if(Math.abs((P.x+7)-(e.x+8))<70&&Math.abs(P.y-e.y)<80){ P.vx-=1100*dt; } return null; },
- boss:function(e,dt,px){ if(!e.go&&px>e.trig){ e.go=1; toast(e.e+" "+e.nm+" aa gaya! BHAAGO!",1500); cam.shake=.4; snd("boom"); }
+ boss:function(e,dt,px){ if(!e.go&&px>e.trig){ e.go=1; toast(e.e+" "+e.nm+" aa gaya! BHAAGO!",1500); cam.shake=.4; snd("boom"); say("boss",1); }
    if(e.go){ e.x+=e.sp*dt; e.jt-=dt; if(e.jt<0&&e.vy===0){ e.vy=-380; e.jt=1.2+Math.random(); } e.vy+=1200*dt; e.y+=e.vy*dt; if(e.y>GY-e.h){ e.y=GY-e.h; if(e.vy>200) cam.shake=.2; e.vy=0; } }
    return (e.go&&hitP(e,10))?"bite":null; },
- fakedoor:function(e,dt,px){ if(e.st===0&&ov(P,e,-4)){ e.st=1; e.gt=0; toast("Nakli darwaza! 😂 Asli aage hai",1400); snd("boing"); } if(e.st===1){ e.gt+=dt; e.x+=Math.min(260,60+e.gt*80)*dt; e.y-=40*dt; if(e.y<-80) e.st=2; } return null; },
- door:function(e){ if(ov(P,e,6)) win(); return null; }
+ fakedoor:function(e,dt,px){ if(e.st===0&&ov(P,e,-4)){ e.st=1; e.gt=0; toast("Nakli darwaza! 😂 Asli aage hai",1400); snd("boing"); say("fakedoor",1); } if(e.st===1){ e.gt+=dt; e.x+=Math.min(260,60+e.gt*80)*dt; e.y-=40*dt; if(e.y<-80) e.st=2; } return null; },
+ door:function(e){ if(!ov(P,e,6)) return null;
+   if(LV.needKey&&!LV.key){ block(e); if(LV.t-(e.msg||-9)>2.5){ e.msg=LV.t; snd("lock"); toast("🔒 Chaabi chahiye! Peeche dhoondho 🔑",1800); say("locked",1); } return null; }
+   win(); return null; },
+ walker:function(e,dt){ if(e.sq){ e.sqt+=dt; if(e.sqt>.6) e.dead=1; return null; }
+   e.x+=e.sp*dt; if(e.x<e.ax||e.x+e.w>e.bx){ e.sp*=-1; e.x=clamp(e.x,e.ax,e.bx-e.w); }
+   if(ov(P,e,2)){ if(P.vy>40&&P.y+P.h-e.y<16){ e.sq=1; e.sqt=0; P.vy=keys.U?-520:-360; P.launch=keys.U?1:0; snd("stomp"); puff(e.x+10,e.y+12,"#fff"); SV.score+=10; FX.push({k:"boom",x:e.x+10,y:e.y-6,t:0,l:.25}); return null; } return "bite"; }
+   return null; },
+ key:function(e){ if(!LV.key&&ov(P,e,0)){ LV.key=true; e.dead=1; snd("key"); toast("🔑 Chaabi mil gayi! Ab darwaze tak jao",1500); say("key",1); } return null; },
 };
 
 /* ================= death / win ================= */
@@ -414,31 +475,37 @@ function die(kind,e){
   if(P.dead||window.__tnGod) return; P.dead=1; SV.deaths++; LV.dl=(LV.dl||0)+1; save(); snd(kind==="zap"?"zap":"die");
   if(kind==="boom"||kind==="crush") cam.shake=.4;
   var msg=DEATH_MSG[Math.floor(Math.random()*DEATH_MSG.length)];
+  say(kind==="boom"?"bomb":"die");
   P.rag={x:P.x+P.w/2,y:P.y+P.h/2,y0:Math.min(P.y,GY-20),mx:P.x+P.w/2,msg:msg,vx:(kind==="fall"?0:-P.face*(120+Math.random()*120)),vy:kind==="fall"?0:-(260+Math.random()*200),rot:0,vr:(Math.random()<.5?-1:1)*(8+Math.random()*8),k:kind,t:0};
   if(kind==="spike"||kind==="saw") puff(P.x+7,P.y+20,"#ff4d6d");
   if(kind==="zap") FX.push({k:"spark",x:P.x+7,y:P.y,t:0,l:.7});
   if(kind==="fall"){ var fs=solids.filter(function(q){ return (q.kind==="fake"||(q.trap==="open"&&!q.on))&&P.x+P.w>q.x-8&&P.x<q.x+q.w+8; })[0];
-    if(fs) FX.push({k:"laugh",x:fs.x+fs.w/2,y:GY,t:0,l:2.4}); P.rag.y0=GY-20; P.rag.mx=P.x+P.w/2; }
+    if(fs){ FX.push({k:"laugh",x:fs.x+fs.w/2,y:GY,t:0,l:2.4}); setTimeout(function(){ say("laugh",1); },500); } P.rag.y0=GY-20; P.rag.mx=P.x+P.w/2; }
   if(SV.deaths%10===0) setTimeout(function(){ toast("☠ "+SV.deaths+" baar mar chuke ho 😂 Dost ko bhejo — wo bhi marega!",2200); },1400);
   setTimeout(function(){ clipStop(false); },1150);
   setTimeout(function(){ if(!RUN) return; buildLevel(LV.lv,true); clipStart(); }, 1300);
 }
 function win(){
   if(P.won||P.dead) return; P.won=1; RUN=false; snd("win"); boom(P.x,P.y-20);
-  var lv=LV.lv; SV.lv=lv+1; if(lv+1>SV.best) SV.best=lv+1; SV.score+=50; save();
+  var lv=LV.lv; SV.lv=lv+1; if(lv+1>SV.best) SV.best=lv+1; SV.score+=50; SV.st[lv]=Math.max(SV.st[lv]|0,LV.st|0); save(); say("win",1);
   syncScore();
   $("wT").textContent=(LV.boss?"BOSS HARA DIYA! 💪":"LEVEL "+lv+" PAAR! 😎");
-  $("wS").textContent="☠ "+(LV.dl||0)+" baar mare · ⭐ "+SV.score+(LV.boss?" · (asli boss to peeche khada tha 👀)":"");
+  var stx=""; for(var si_=0;si_<3;si_++) stx+=si_<LV.st?"⭐":"☆";
+  $("wT").textContent=stx+"  "+$("wT").textContent;
+  $("wS").textContent="☠ "+(LV.dl||0)+" baar mare · 🪙 "+SV.score+(LV.st<3?" · "+(3-LV.st)+" star chhoot gaye — dobara aakar lo!":" · Saare star! 🔥")+(LV.boss?" · (asli boss to peeche khada tha 👀)":"");
   var sk=SKINS.find(function(s){ return s.lv===lv+1; }); if(sk) $("wS").textContent+=" · 👕 Naya skin: "+sk.n+"!";
   setTimeout(function(){ showScr("sWin"); },700);
 }
 
 /* ================= drawing ================= */
 function rr(x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+var BGC={k:"",cv:null,w:1};
 function drawBG(th){
   var bi=bgImg(th.bg);
-  if(bi){ var bw=bi.naturalWidth*H/bi.naturalHeight, off=(cam.x*.3)%(2*bw);
-    for(var bx=-off, bi_=0; bx<W; bx+=bw, bi_++){ if(bi_%2){ c.save(); c.translate(bx+bw,0); c.scale(-1,1); c.drawImage(bi,0,0,bw,H); c.restore(); } else c.drawImage(bi,bx,0,bw,H); }
+  if(bi){ var key=th.bg+"|"+cv.width+"x"+cv.height;
+    if(BGC.k!==key){ var dh=cv.height, dw=Math.round(bi.naturalWidth*dh/bi.naturalHeight), cc=document.createElement("canvas"); cc.width=dw*2; cc.height=dh;
+      var x_=cc.getContext("2d"); x_.drawImage(bi,0,0,dw,dh); x_.save(); x_.translate(dw*2,0); x_.scale(-1,1); x_.drawImage(bi,0,0,dw,dh); x_.restore(); BGC={k:key,cv:cc,w:dw*2}; }
+    c.save(); c.setTransform(1,0,0,1,0,0); var off=(cam.x*.3*SC)%BGC.w; for(var bx=-off; bx<cv.width; bx+=BGC.w) c.drawImage(BGC.cv,Math.round(bx),0); c.restore();
     return; }
   var g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,th.sky[0]); g.addColorStop(1,th.sky[1]); c.fillStyle=g; c.fillRect(0,0,W,H);
   var t=LV.t;
@@ -525,7 +592,12 @@ var ED={
  fly:function(e){ if(dsh("cute","butterfly",e.x+8,e.y+16,22,false,0,.55+.45*Math.abs(Math.sin(LV.t*14)))) return; var fl=Math.abs(Math.sin(LV.t*14)); c.fillStyle="#7cd8ff"; c.beginPath(); c.ellipse(e.x+3,e.y+5,6*fl+1,5,0,0,7); c.ellipse(e.x+13,e.y+5,6*fl+1,5,0,0,7); c.fill(); c.fillStyle="#333"; c.fillRect(e.x+7,e.y+2,2,9); },
  boss:function(e){ if(e.spr&&dsh("boss",e.spr,e.x+32,e.y+66,80,false,Math.sin(LV.t*10)*.05)){ if(e.go){ c.fillStyle="#fff"; c.strokeStyle="#000"; c.lineWidth=3; c.font="bold 11px sans-serif"; c.strokeText(e.nm,e.x,e.y-14); c.fillText(e.nm,e.x,e.y-14); } return; } c.font="64px sans-serif"; c.save(); c.translate(e.x+32,e.y+32); var bob=Math.sin(LV.t*10)*.06; c.rotate(bob); c.textAlign="center"; c.textBaseline="middle"; c.fillText(e.e,0,0); c.restore(); if(e.go){ c.fillStyle="#fff"; c.font="bold 11px sans-serif"; c.fillText(e.nm,e.x,e.y-6); } },
  fakedoor:function(e){ if(e.st===2) return; if(e.st===1&&dsh("funa","door",e.x+15,e.y+50,54)) return; door(e.x,e.y,"#b5651d"); if(e.st===1){ c.fillStyle="#fff"; c.fillRect(e.x+5,e.y+e.h-4+Math.sin(LV.t*30)*2,6,4); c.fillRect(e.x+19,e.y+e.h-4-Math.sin(LV.t*30)*2,6,4); } },
- door:function(e){ door(e.x,e.y,"#b5651d"); c.fillStyle="#ffd23f"; c.font="bold 10px sans-serif"; c.fillText("EXIT",e.x+3,e.y-6); },
+ door:function(e){ door(e.x,e.y,"#b5651d"); c.fillStyle="#ffd23f"; c.font="bold 10px sans-serif"; c.fillText("EXIT",e.x+3,e.y-6);
+   if(LV.needKey&&!LV.key){ c.font="18px sans-serif"; c.fillText("🔒",e.x+6,e.y+30); } },
+ walker:function(e){ var flip=e.sp<0, sh=sheetOf(e.spr);
+   if(e.sq){ dsh(sh,e.spr,e.x+10,GY,30,flip,0,1.35*(1-e.sqt*.4)); return; }
+   if(!dsh(sh,e.spr,e.x+10,GY-Math.abs(Math.sin(LV.t*10))*2,32,flip)){ c.fillStyle="#c0392b"; rr(e.x,e.y,e.w,e.h,6); c.fill(); face(e.x+10,e.y+10,8,"angry"); } },
+ key:function(e){ var b=Math.sin(LV.t*4)*3; c.save(); c.globalAlpha=.35+.2*Math.sin(LV.t*6); c.fillStyle="#ffd23f"; c.beginPath(); c.arc(e.x+10,e.y+10+b,16,0,7); c.fill(); c.restore(); c.font="20px sans-serif"; c.fillText("🔑",e.x,e.y+18+b); },
  pit:function(){}, btrig:function(){},
  sign:function(e){ c.fillStyle="#8d6e63"; c.fillRect(e.x+e.w/2-3,e.y+18,6,e.h-18); rr(e.x-10,e.y-6,e.w+20,26,5); c.fillStyle="#f3d9a4"; c.fill(); c.strokeStyle="#6b4226"; c.lineWidth=2; c.stroke();
    c.fillStyle="#3b2412"; c.font="bold 9px sans-serif"; c.textAlign="center"; c.fillText(e.txt,e.x+e.w/2,e.y+10); c.textAlign="left"; }
@@ -601,6 +673,8 @@ function draw(){
     if(cn.bomb&&Math.sin(cn.t*9)>.7){ c.fillStyle="#fff"; c.fillRect(cn.x+9,cn.y-2,2,6); c.fillRect(cn.x+7,cn.y,6,2); } });
   ents.forEach(function(e){ if(e.x+e.w<x0-200||e.x>x1+200) return; var f=ED[e.k]; if(f) f(e); });
   drawPlayer();
+  stars.forEach(function(sr){ if(sr.got||sr.x<x0||sr.x>x1) return; var b=Math.sin(sr.t*4)*3;
+    if(!dsh("ui","star",sr.x+8,sr.y+18+b,20,false,Math.sin(sr.t*2)*.15)){ c.fillStyle="#ffd23f"; c.font="18px sans-serif"; c.fillText("⭐",sr.x,sr.y+16+b); } });
   FX.forEach(function(f){ var a=f.t/f.l;
     if(f.k==="boom") dsh("ui","boom",f.x,f.y+30*(1+a),60*(1+a),false,a*.6) ;
     else if(f.k==="spark") dsh("ui","spark",f.x,f.y+20,40+20*Math.sin(f.t*40));
@@ -626,7 +700,8 @@ function step(dt){
   moveP(dt); if(P.dead) return;
   upd(dt);
   for(i=ents.length-1;i>=0;i--) if(ents[i].dead) ents.splice(i,1);
-  var tx=P.x-W*.38+P.vx*.25; cam.x+=(Math.max(0,tx)-cam.x)*Math.min(1,dt*6);
+  cam.la=(cam.la||0)+((P.face*W*.07)-(cam.la||0))*Math.min(1,dt*2.2);
+  var tx=P.x-W*.4+cam.la; cam.x+=(Math.max(0,tx)-cam.x)*Math.min(1,dt*7);
   var ty=Math.min(BY,P.y-130); cam.y+=(ty-cam.y)*Math.min(1,dt*5);
   if(LV.mystery==="zoom") cam.zoom=ZB+.18+Math.sin(LV.t*.7)*.14;
   if(!document.hidden&&(keys.L||keys.R||keys.U)) playT+=dt;
@@ -638,21 +713,21 @@ function frame(ts){
   if(RUN&&!PAUSE){ acc+=dt; while(acc>1/120){ step(1/120); acc-=1/120; } } else acc=0;
   draw();
   if(CLIP.rec&&RUN&&!P.dead&&Date.now()-CLIP.t0>20000) clipStart();
-  if(RUN&&(hudT-=dt)<0){ hudT=.2; $("hLv").textContent=LV.lv; $("hD").textContent=SV.deaths; $("hS").textContent=SV.score; $("hM").textContent=Math.floor(P.x/T)+" M"; }
+  if(RUN&&(hudT-=dt)<0){ hudT=.2; $("hLv").textContent=LV.lv; $("hD").textContent=SV.deaths; $("hS").textContent=SV.score; $("hM").textContent=Math.floor(P.x/T)+" M"; $("hSt").textContent="⭐ "+(LV.st|0)+"/3"; var hk=$("hK"); hk.hidden=!LV.needKey; hk.textContent=LV.key?"🔑 ✔":"🔑 ✖"; }
 }
 
 /* ================= screens + controls ================= */
 var SCR=["sMenu","sWin","sPause","sTop","sSkin","sAcc"];
-function showScr(id){ SCR.forEach(function(s){ $(s).hidden=s!==id; }); var play=!id; if(!play){ clipStop(true); $("clipB").hidden=true; } ["hud","cl","cr"].forEach(function(s){ $(s).hidden=!play; }); RUN=play&&!P.won; resize(); }
-function menu(){ uiImages(); $("bClip").textContent=SV.clip?"📹":"📹✖"; $("mLv").textContent=SV.lv; $("mBest").textContent=SV.best; $("mD").textContent=SV.deaths; $("bSnd").textContent=SV.snd?"🔊":"🔇";
+function showScr(id){ SCR.forEach(function(s){ $(s).hidden=s!==id; }); var play=!id; if(!play){ clipStop(true); $("clipB").hidden=true; musStop(); } ["hud","cl","cr"].forEach(function(s){ $(s).hidden=!play; }); RUN=play&&!P.won; resize(); }
+function menu(){ uiImages(); $("bClip").textContent=SV.clip?"📹":"📹✖"; $("bMus").textContent=SV.mus?"🎵":"🎵✖"; $("bVo").textContent=SV.voice?"🗣":"🗣✖"; $("mStar").textContent=starsTotal(); $("mLv").textContent=SV.lv; $("mD").textContent=SV.deaths; $("bSnd").textContent=SV.snd?"🔊":"🔇";
   $("mNote").textContent=ACC.tok?"🏆 ASB account juda hai — khelne ka time Weekly Contest me judta hai":"📶 Bina net ke chalta hai · koi ad nahi · progress phone me save hota hai";
   showScr("sMenu"); if(!LV) buildLevel(SV.lv); }
-function start(lv){ buildLevel(lv); P.won=0; PAUSE=false; showScr(null); clipStart(); toast("Level "+lv+" · "+LV.th.n+(LV.mystery?" · ❓ Mystery!":""),1500); }
+function start(lv){ buildLevel(lv); P.won=0; PAUSE=false; showScr(null); clipStart(); musStart(); setTimeout(function(){ say("start",1); },600); toast("Level "+lv+" · "+LV.th.n+(LV.mystery?" · ❓ Mystery!":""),1500); }
 $("bPlay").onclick=function(){ snd("cp"); start(SV.lv); };
 $("bNext").onclick=function(){ start(SV.lv); };
 $("bWMenu").onclick=menu; $("bPMenu").onclick=function(){ PAUSE=false; menu(); };
 $("pz").onclick=function(){ PAUSE=true; showScr("sPause"); RUN=false; };
-$("bRes").onclick=function(){ PAUSE=false; showScr(null); clipStart(); };
+$("bRes").onclick=function(){ PAUSE=false; showScr(null); clipStart(); musStart(); };
 $("bRestart").onclick=function(){ LV.cp=null; start(LV.lv); };
 $("bSnd").onclick=function(){ SV.snd=SV.snd?0:1; save(); this.textContent=SV.snd?"🔊":"🔇"; };
 $("bShare").onclick=function(){ var lv=SV.lv-1, txt="😂 Maine TRUST NOTHING ka Level "+lv+" paar kar liya! ("+(LV.dl||0)+" baar mara 😅)\nAb teri baari hai bhai! Dam hai to tu bhi karke dikha 🤣\n"+location.origin+"/tn/";
@@ -728,6 +803,9 @@ $("clipB").onclick=function(){ var b=CLIP.blob; if(!b) return; this.hidden=true;
   try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],text:txt}).catch(function(){}); return; } }catch(e){}
   var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=f.name; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },5000); toast("📥 Video save ho gaya — Instagram / WhatsApp par daalo",2200); };
+$("bMus").onclick=function(){ SV.mus=SV.mus?0:1; save(); this.textContent=SV.mus?"🎵":"🎵✖"; toast(SV.mus?"🎵 Gaana ON":"🎵 Gaana band"); };
+$("bVo").onclick=function(){ SV.voice=SV.voice?0:1; save(); voInit(); this.textContent=SV.voice?"🗣":"🗣✖";
+  setTimeout(function(){ toast(SV.voice?(VO_.ok?"🗣 Hindi awaaz ON":"🗣 Phone me Hindi voice nahi mili — Settings > Text-to-speech me Hindi daalo"):"🗣 Awaaz band",2400); if(SV.voice) say("start",1); },300); };
 $("bClip").onclick=function(){ SV.clip=SV.clip?0:1; save(); this.textContent=SV.clip?"📹":"📹✖"; toast(SV.clip?"📹 Maut ke video ON":"📹 Video band"); };
 
 /* ---- buttons (multi-touch) + keyboard */

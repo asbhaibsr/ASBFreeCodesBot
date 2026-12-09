@@ -1,8 +1,8 @@
 {
   "id": "/tn/",
-  "name": "TRUST NOTHING — ASB Games",
-  "short_name": "Trust Nothing",
-  "description": "Troll platformer: har cheez jhooth bolti hai! Unlimited levels, 25+ jaal, boss, skins. Bina net ke chalta hai, koi ad nahi.",
+  "name": "ASB Games — TRUST NOTHING",
+  "short_name": "ASB Games",
+  "description": "ASB Games: TRUST NOTHING troll platformer — har cheez jhooth bolti hai! Unlimited levels, jaal, boss, skins, Hindi awaaz. Bina net ke chalta hai.",
   "start_url": "/tn/?src=app",
   "scope": "/tn/",
   "display": "fullscreen",
@@ -10,10 +10,28 @@
   "background_color": "#120a2e",
   "theme_color": "#120a2e",
   "lang": "hi",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
-    {"src": "/tn/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/tn/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/tn/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "/tn/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tn/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tn/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

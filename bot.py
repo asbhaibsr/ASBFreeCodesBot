@@ -12943,6 +12943,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["proof_chat"] = lambda: PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
     site_ctx["hooks"]["media_save"] = media_from_upload
+    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or "").strip()   # v12.2: bot me /dlink se set
     site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral

@@ -1,3 +1,15 @@
+# v12.2 — Asli website + login, Mini App ads wapas, Roz ki Puzzle, tez loading, TRUST NOTHING bada upgrade
+
+| Kya | Detail |
+|---|---|
+| 🌐 **Website** | Browser me (login se pehle) asli website: menu, hero, "Kya-kya milta hai", ASB Games, "Shuru kaise karein", FAQ, footer + Adsterra (300x250 + native). Login sheet: Telegram (wahi account) / Google / Email. **Login ke baad poora app** (Home, Tasks, Profile, points, creator post) browser me — v11 ka gate sirf login se pehle. |
+| 📢 **Ads** | Telegram Mini App = Monetag: ▶ Ad (bonus spin), Advertiser tile, auto interstitial — sab wapas. Website (browser) = Adsterra: naye key (banner `73a1…16b9`, native `436e…6f16`), tabs + post page + landing. |
+| 🧩 **Roz ki Puzzle** | Home me: 3x3 tiles 1-8 lagao → +1 FREE spin (din me 1). Server board sign karta hai aur user ki saari chalein dobara chala kar check karta hai (bot ke liye mushkil), kam se kam 8 sec. |
+| 🎮 **Games section** | Home me "ASB Games" card + sheet: browser me khelo / app download (`/dlink` wala link, `/api/games/dl`). |
+| ⚡ **Tez loading** | `tools/cloudflare/worker.js` v2: page, photo, game files Cloudflare edge par (server so raha ho tab bhi turant), cron se server jaagta rehta hai. |
+| 😂 **TRUST NOTHING** | Chalne wale dushman (sir par kudo = khatam), har level 3 star (upar ke platform / tower par), kuch level me 🔑 chaabi — darwaza band, peeche jaakar dhoondho; seedhiyan, tapu, tower; gaana (khud bana), Hindi awaaz (phone ki Hindi voice), camera smooth, kam DPR + background cache (atakna kam), video by default band. Naam "ASB Games". |
+
+---
 # v12.1 — Ads saaf (Adsterra sirf website par, Monetag chup-chaap) · TRUST NOTHING me ChatGPT wali images · Level 1 haath se bana · maut ka video share
 
 | Kya | Detail |

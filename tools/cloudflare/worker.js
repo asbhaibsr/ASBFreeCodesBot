@@ -1,41 +1,95 @@
-// ASB Rewards — Cloudflare Worker (free). Apna domain Koyeb / Mistral ke free server se jodta hai.
-//   asbrewards.online, www.asbrewards.online  -> MAIN   (bot + Mini App + /tn/ game + /p/ post links)
-//   up.asbrewards.online                       -> UPLOAD (upload site)
-// Cloudflare -> Workers & Pages -> Create -> "Hello World" -> Edit code -> ye poora code paste -> Deploy.
-// Phir Worker -> Settings -> Domains & Routes -> Add -> Custom domain: asbrewards.online, www.asbrewards.online, up.asbrewards.online
+// ASB Rewards — Cloudflare Worker (free). Domain -> free servers + tez loading.
+//   asbrewards.online (+ www) -> MAIN, up.asbrewards.online -> UPLOAD
+// Tez kaise: page / photo / game files Cloudflare ke paas (edge cache) rakhe jaate hain — server so raha ho tab bhi turant khulta hai.
+// Server jaagta rahe: Settings -> Triggers -> Cron Triggers -> "*/10 * * * *" (har 10 min ping).
 const MAIN = "https://worrying-theodosia-asbhaibsr-5d8015e1.apps.mistral.run";
 const UPLOAD = "https://weak-marabel-arsadsaifi784-aea37dfa.cloud.mistral.run";
 const APEX = "asbrewards.online";
+// kaunsi cheez kitni der edge par rahe (second). HTML thodi der, photo / game files lambi.
+const EDGE = [
+  [/^\/$/, 60],
+  [/^\/tn\/(index\.html)?$/, 60],
+  [/^\/tn\/(assets\.js|manifest\.webmanifest|icon-[a-z0-9-]+\.png)$/, 3600],
+  [/^\/tn\/a\/[a-z0-9_-]+\.webp$/, 604800],
+  [/^\/(brand|icons|spin|sfx|play)\/[A-Za-z0-9_.-]+$/, 604800],
+  [/^\/(icon-[a-z0-9-]+\.png|manifest\.webmanifest|ads\.txt|privacy|terms|rules)$/, 3600],
+];
+
+function edgeTtl(url) {
+  for (const [re, ttl] of EDGE) if (re.test(url.pathname)) return ttl;
+  return 0;
+}
+
+async function toOrigin(request, src, origin) {
+  const dst = new URL(src.pathname + src.search, origin);
+  const headers = new Headers(request.headers);
+  const ip = request.headers.get("cf-connecting-ip");
+  if (ip) headers.set("x-forwarded-for", ip);
+  headers.set("x-forwarded-host", src.hostname);
+  headers.set("x-forwarded-proto", "https");
+  const init = { method: request.method, headers, redirect: "manual" };
+  if (!["GET", "HEAD"].includes(request.method)) init.body = request.body;
+  const res = await fetch(dst.toString(), init);
+  const loc = res.headers.get("location");
+  if (loc && loc.startsWith(origin.origin)) {
+    const out = new Response(res.body, res);
+    out.headers.set("location", "https://" + src.hostname + loc.slice(origin.origin.length));
+    return out;
+  }
+  return res;
+}
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const src = new URL(request.url);
-    if (src.hostname === "www." + APEX) {                       // www -> bina www
+    if (src.hostname === "www." + APEX) {
       src.hostname = APEX;
       return Response.redirect(src.toString(), 301);
     }
     const origin = new URL(src.hostname.startsWith("up.") ? UPLOAD : MAIN);
-    const dst = new URL(src.pathname + src.search, origin);
-    const headers = new Headers(request.headers);
-    const ip = request.headers.get("cf-connecting-ip");
-    if (ip) headers.set("x-forwarded-for", ip);                 // asli visitor IP aage (rate limit sahi chale)
-    headers.set("x-forwarded-host", src.hostname);
-    headers.set("x-forwarded-proto", "https");
-    const init = { method: request.method, headers, redirect: "manual" };
-    if (!["GET", "HEAD"].includes(request.method)) init.body = request.body;
-    let res;
+    const ttl = request.method === "GET" && !src.hostname.startsWith("up.") ? edgeTtl(src) : 0;
+    if (!ttl) {
+      try {
+        return await toOrigin(request, src, origin);
+      } catch (e) {
+        return new Response("Server abhi so raha hai — 20 second baad dobara kholo 🙏", { status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "20" } });
+      }
+    }
+    // ---- edge cache: pehle Cloudflare ki copy (turant), purani ho to peeche se nayi le aao
+    const cache = caches.default;
+    const key = new Request("https://" + APEX + src.pathname, { method: "GET" });
+    const hit = await cache.match(key);
+    const refresh = async () => {
+      const h = new Headers(request.headers);
+      h.delete("if-none-match"); h.delete("if-modified-since");
+      const r = await toOrigin(new Request(request.url, { method: "GET", headers: h }), src, origin);
+      if (r.status === 200) {
+        const c = new Response(r.clone().body, r);
+        c.headers.set("cache-control", "public, max-age=" + Math.max(ttl, 86400));
+        c.headers.set("x-edge-at", String(Date.now()));
+        c.headers.delete("set-cookie");
+        await cache.put(key, c);
+      }
+      return r;
+    };
+    if (hit) {
+      const age = (Date.now() - Number(hit.headers.get("x-edge-at") || 0)) / 1000;
+      if (age > ttl) ctx.waitUntil(refresh().catch(() => {}));
+      const out = new Response(hit.body, hit);
+      out.headers.set("cache-control", ttl <= 60 ? "no-cache" : "public, max-age=" + ttl);
+      out.headers.set("x-edge", "hit");
+      return out;
+    }
     try {
-      res = await fetch(dst.toString(), init);
+      return await refresh();
     } catch (e) {
       return new Response("Server abhi so raha hai — 20 second baad dobara kholo 🙏", { status: 503,
         headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "20" } });
     }
-    const loc = res.headers.get("location");
-    if (loc && loc.startsWith(origin.origin)) {                 // server apne purane address par bheje to apne domain par lao
-      const out = new Response(res.body, res);
-      out.headers.set("location", "https://" + src.hostname + loc.slice(origin.origin.length));
-      return out;
-    }
-    return res;
+  },
+  // Cron trigger: server ko jagaaye rakho (free server 1 ghanta khaali rahe to so jata hai)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(Promise.allSettled([fetch(MAIN + "/health"), fetch(UPLOAD + "/")]));
   },
 };
