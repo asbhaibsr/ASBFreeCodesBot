@@ -6994,9 +6994,11 @@ def cards_text(track: str) -> str:
 
 
 async def grant_card(uid: int, track: str, cycle: int, value: int) -> Optional[dict]:
-    """Value kisi target ke barabar ho to card 'earned' (idempotent)."""
+    """Value kisi target tak pahunchi ho to card 'earned' (idempotent). v15.4: chhoota hua (pichhla) target bhi de do —
+    pehle sirf barabar hone par milta tha, beech me ginti uchhli ya admin ne target badla to card kabhi nahi milta tha."""
+    got = None
     for target, amount in REWARD_CFG[track]:
-        if value == target:
+        if value >= target:
             rid = f"{uid}:{track}:{cycle}:{target}"
             try:
                 await rewards.insert_one(
@@ -7004,10 +7006,32 @@ async def grant_card(uid: int, track: str, cycle: int, value: int) -> Optional[d
                      "amount": amount, "status": "earned", "earned_at": now_utc()}
                 )
             except DuplicateKeyError:
-                return None
+                continue
             site_invalidate(uid)
-            return {"id": rid, "track": track, "target": target, "amount": amount}
-    return None
+            got = {"id": rid, "track": track, "target": target, "amount": amount}
+    return got
+
+
+async def cards_sync_core(uid: int) -> dict:
+    """Reward Cards page khulte hi: poore hue par na mile cards de do, aur aakhri card ke baad ginti 0 se (naya cycle)."""
+    u = await users.find_one({"_id": uid}, {"streak": 1, "streak_cycle": 1, "ref_cycle_count": 1, "ref_cycle": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no"}
+    made = 0
+    for track, vk, ck in (("streak", "streak", "streak_cycle"), ("refer", "ref_cycle_count", "ref_cycle")):
+        val, cyc = int(u.get(vk) or 0), int(u.get(ck) or 1)
+        if val <= 0:
+            continue
+        if await grant_card(uid, track, cyc, val):
+            made += 1
+        top = max(t for t, _ in REWARD_CFG[track])
+        if val >= top:
+            await users.update_one({"_id": uid, ck: u.get(ck)}, {"$set": {vk: 0, ck: cyc + 1}})
+            made += 1
+    if made:
+        invalidate_user(uid)
+        site_invalidate(uid)
+    return {"status": "ok", "changed": made}
 
 
 async def notify_card_earned(uid: int, card: dict) -> None:
@@ -9758,7 +9782,7 @@ async def site_seen(uid: int) -> int:
     if len(_seen_site) > 50000:
         _seen_site.clear()
     _seen_site[uid] = now
-    await users.update_one({"_id": uid}, {"$set": {"last_seen": now_utc(), "nudge_n": 0, "inact_warn": False}})
+    await users.update_one({"_id": uid}, {"$set": {"last_seen": now_utc(), "nudge_n": 0, "inact_warn": False, "slim": False}})
     return await comeback_claim(uid)
 
 
@@ -10833,9 +10857,29 @@ async def inactive_run() -> dict:
         invalidate_user(uid)
         site_invalidate(uid)
         expired += 1
-    if warned or expired:
-        logger.info("inactive cleanup: warned=%d expired=%d", warned, expired)
-    return {"warned": warned, "expired": expired}
+    # v15.4: 21 din se na aaye users ka bhaari data saaf (MongoDB chhota rahe). Account ka chhota record bachta hai —
+    # taaki wahi aadmi dobara aakar welcome bonus / refer dobara na le sake. Points pehle hi expire ho chuke hote hain.
+    slim = 0
+    sq = {"last_seen": {"$lt": now - timedelta(days=INACTIVE_DAYS + INACTIVE_WARN_DAYS)}, "slim": {"$ne": True},
+          "balance_p": {"$not": {"$gt": 0}}, "_id": {"$ne": ADMIN_ID}}
+    async for u in users.find(sq, {"_id": 1}).limit(400):
+        uid = int(u["_id"])
+        if await withdrawals.find_one({"uid": uid, "status": "pending"}, {"_id": 1}):
+            continue
+        try:
+            for col in (ledger, spin_log, inbox_col, post_views):
+                if col is not None:
+                    await col.delete_many({"uid": uid, "at": {"$lt": now - timedelta(days=INACTIVE_DAYS)}} if col is ledger else {"uid": uid})
+            await users.update_one({"_id": uid}, {"$set": {"slim": True, "slim_at": now},
+                                                  "$unset": {k: "" for k in ("wkc", "wkt", "gwk", "gday", "gmo", "glv_d", "glv_w", "tn_days",
+                                                                             "tn_d0", "tn_w0", "tn_claims", "mis", "lv_bq", "cp_views")}})
+            invalidate_user(uid)
+            slim += 1
+        except Exception:
+            logger.exception("slim")
+    if warned or expired or slim:
+        logger.info("inactive cleanup: warned=%d expired=%d slim=%d", warned, expired, slim)
+    return {"warned": warned, "expired": expired, "slim": slim}
 
 
 _VID_NOTE = {"t": 0.0}
@@ -13418,7 +13462,7 @@ async def main() -> None:
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
-        "game_lv": game_lv_core, "game_task": game_task_core,
+        "game_lv": game_lv_core, "game_task": game_task_core, "cards_sync": cards_sync_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
                               games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],

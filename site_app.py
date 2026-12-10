@@ -3482,6 +3482,10 @@ def create_app(ctx: dict) -> web.Application:
                 ad_nonce.pop(k, None)
         nonce = secrets.token_urlsafe(16)
         ad_nonce[nonce] = (uid, now)
+        try:        # v15.4: DB me bhi — server restart / deploy ke beech ad dekha ho tab bhi bonus mile
+            await ar.insert_one({"_id": "n:" + nonce, "uid": uid, "t": now, "at": datetime.now(timezone.utc)})
+        except Exception:
+            logger.exception("ad nonce save")
         return _adr("ok", nonce=nonce, n=n, max=AD_DAILY, spins=AD_SPINS, min=AD_MIN_WATCH)
 
     async def api_adr_claim(request):
@@ -3492,7 +3496,14 @@ def create_app(ctx: dict) -> web.Application:
         ar, users = db.get("ad_rewards"), db.get("users")
         if ar is None or users is None:
             return _adr("off")
-        ent = ad_nonce.pop(str(body.get("nonce") or "")[:40], None)     # ek nonce = ek hi baar
+        nk = str(body.get("nonce") or "")[:40]
+        ent = ad_nonce.pop(nk, None)     # ek nonce = ek hi baar
+        try:
+            nd = await ar.find_one_and_delete({"_id": "n:" + nk}) if nk else None
+            if not ent and nd:
+                ent = (int(nd.get("uid") or 0), float(nd.get("t") or 0))
+        except Exception:
+            logger.exception("ad nonce load")
         now = time.time()
         if not ent or ent[0] != uid or now - ent[1] > 900:
             return _adr("expired")
@@ -3941,6 +3952,9 @@ def create_app(ctx: dict) -> web.Application:
             return (uid, k) if re.fullmatch(r"[a-z0-9]{2,8}", k) else None
         return await action(request, "game_task", build)
 
+    async def api_cards_sync(request):
+        return await action(request, "cards_sync", lambda uid, b: (uid,))
+
     async def api_seen_prof(request):
         uid, _u, _b, err = await authed(request, app["uid_limiter"])
         if err:
@@ -4110,6 +4124,20 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/vid/submit", api_vid_submit)
     app.router.add_post("/api/vid/claim", api_vid_claim)
     app.router.add_post("/api/profile", api_profile)
+    # v15.4: Google search ke liye
+    async def robots_txt(_request):
+        return web.Response(text="User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: https://asbrewards.online/sitemap.xml\n",
+                            content_type="text/plain", headers={"Cache-Control": "public, max-age=86400"})
+
+    async def sitemap_xml(_request):
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        urls = [("/", "daily", "1.0"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3")]
+        body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
+            f"<url><loc>https://asbrewards.online{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>" for u, c, p in urls) + "</urlset>"
+        return web.Response(text=body, content_type="application/xml", headers={"Cache-Control": "public, max-age=86400"})
+
+    app.router.add_get("/robots.txt", robots_txt)
+    app.router.add_get("/sitemap.xml", sitemap_xml)
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
@@ -4149,6 +4177,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/game/lv", api_game_lv)
     app.router.add_post("/api/game/task", api_game_task)
     app.router.add_post("/api/seen/prof", api_seen_prof)
+    app.router.add_post("/api/cards/sync", api_cards_sync)
     app.router.add_post("/api/tn/claim", api_tn_claim)
     app.router.add_post("/api/puzzle/start", api_puz_start)
     app.router.add_post("/api/puzzle/claim", api_puz_claim)

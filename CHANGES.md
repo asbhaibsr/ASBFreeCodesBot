@@ -1,3 +1,10 @@
+## v15.4 — bug fix: ad bonus, aadhi raat, Reward Cards; 21 din wale users ka data saaf; Google search
+- 📺 Ad bonus: ad ka "nonce" ab DB me bhi (server restart / deploy ke beech ad dekha ho tab bhi bonus milta hai). Fail ho to saaf wajah dikhti hai (ad poora nahi hua / time nikal gaya / limit).
+- 🌅 Aadhi raat (IST) ke baad app apne aap naya data leta hai — purana "4/4 kaam poore" dikh kar claim mana nahi hota. Mission claim par "Naya din shuru" message.
+- 🎯 Reward Cards: target se aage nikal gaye ho (beech me ginti uchhli / admin ne target badla) to bhi card milta hai. Cards page kholte hi chhoote card ban jaate hain aur aakhri (200) card ke baad ginti 0 se naya cycle.
+- 🧹 21+3 din na aaye users (points expire ho chuke): purani hisaab history (21 din se purani), spin log, inbox, post views aur bhaari purane fields saaf — chhota record bachta hai (welcome / refer dobara na le sake). Wapas aate hi normal.
+- 🔎 Google: title / description / OG image / canonical / schema meta, `/robots.txt`, `/sitemap.xml`.
+
 ## v15.3 — TRUST NOTHING aur mushkil, ASB Games install page, laal bindu, wallet me khazana
 - 😂 TRUST NOTHING: zameen ke saare kaante ab CHHUPE rehte hain — paas aate hi nikalte hain (mazedaar line ke saath). Darwaze ke theek aage chhupa kaanta (jahan upar jagah ho) — chal kar nahi, kood kar ghuso. Level 1 me jaan wapas nahi milti (sirf 3). Hint sirf 💡 dabane par (pause me 3 maut ke baad). Har jaal har baar wahi jagah — seekh kar paar ho sakta hai (bot test: floor 1, 13–20 paar).
 - 🎮 Games icon → ASB Games install page (icon, size, screenshots, "Is app ke baare me", Install button → download + ghoomta circle + install ke 3 step). Saaf likha hai ki APK seedha ASB se aata hai.

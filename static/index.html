@@ -6,6 +6,15 @@
 <script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards</title>
+<meta name="description" content="ASB Rewards — roz free points kamao: Daily Check-in, Bonus Wheel, free redeem code drops, giveaway, creator posts aur ASB Games. 100 points = ₹1, UPI / Google Play code me redeem. 100% free, 18+.">
+<meta name="keywords" content="ASB Rewards, free redeem code, Google Play redeem code, earn money app, daily bonus, giveaway, free points, Telegram mini app, ASB Games, TRUST NOTHING">
+<link rel="canonical" href="https://asbrewards.online/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ASB Rewards">
+<meta property="og:title" content="ASB Rewards — roz free points, giveaway aur games">
+<meta property="og:description" content="Daily Check-in, Bonus Wheel, free code drops, giveaway, creator posts aur ASB Games — points ko UPI / Google Play code me redeem karo.">
+<meta property="og:image" content="https://asbrewards.online/brand/home_hero.webp"><meta property="og:url" content="https://asbrewards.online/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ASB Rewards","url":"https://asbrewards.online/","description":"Roz free points: Daily Check-in, Bonus Wheel, free code drops, giveaway aur ASB Games."}</script>
 <meta name="theme-color" content="#0b0f1f">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -1815,7 +1824,7 @@ function claimMis(btn){
   btn.disabled=true; api("/api/mis/claim").then(function(r){
     if(r.status==="ok"){notify("success");confetti();toast("🎉 +"+(r.spins||1)+" 🎡 spin!");}
     else if(r.status==="already") toast(t("✅ Bonus pehle hi mil chuka hai"));
-    else if(r.status==="incomplete") toast(t("Abhi sab 4 kaam poore nahi hue"));
+    else if(r.status==="incomplete") toast(r.done&&!r.done.daily&&S.data&&S.data.me&&S.data.me.claimed_today?("🌅 "+t("Naya din shuru — aaj ke 4 kaam phir se karo")):t("Abhi sab 4 kaam poore nahi hue"));
     else toast(t("Kuch gadbad hui, dobara try karein"));
     load();
   }).catch(function(){toast(t("Network error"));btn.disabled=false;});
@@ -3242,7 +3251,9 @@ function adSpinMsg(r){
   else if(s==="wait") toast("⏳ "+t("Thoda ruko — agla bonus spin")+" "+((r&&r.wait)||1)+" "+t("sec baad"));
   else if(s==="banned") toast(t("🚫 Account restricted hai"));
   else if(s==="off") toast(t("Abhi bonus spin available nahi"));
-  else toast(t("Kuch gadbad hui, dobara try karein"));
+  else if(s==="early") toast("⏳ "+t("Ad poora hone do — tabhi bonus milega"));
+  else if(s==="expired") toast("🔄 "+t("Ad ka time nikal gaya — ek baar aur try karo"));
+  else toast(t("Kuch gadbad hui, dobara try karein")+(s?" ("+s+")":""));
 }
 function adSpin(btn,after){       /* optional: tick + Cancel -> ad poora -> server +1 spin (gap + roz limit server par) */
   var me=S.data&&S.data.me; if(!me) return;
@@ -9297,6 +9308,19 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   ".gi15ab h3{font-size:1rem;margin:10px 0 6px}.gi15ab p{font-size:.82rem;line-height:1.5;opacity:.85;margin:0}.gi15tg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}"+
   ".gi15tg span{padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-size:.74rem}.gi15note{font-size:.72rem;opacity:.7;line-height:1.5;margin-top:14px}";
   document.head.appendChild(st);
+})();
+
+
+/* ===== v15.4 · aadhi raat ke baad purana data (mission / check-in / ad limit) apne aap naya · Reward Cards khulte hi chhoote card + naya cycle ===== */
+(function(){
+  function istDay(){ try{ return new Date(Date.now()+330*60000).toISOString().slice(0,10); }catch(e){ return ""; } }
+  var lastDay=istDay();
+  function chk(){ var d=istDay(); if(d!==lastDay){ lastDay=d; try{ if(S.data&&S.data.me) load(); }catch(e){} } }
+  setInterval(chk,60000); document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") chk(); });
+  var sy=0;
+  try{ var _rcp154=renderCardsPage; renderCardsPage=function(d){ var r=_rcp154.apply(this,arguments);
+      if(Date.now()-sy>60000){ sy=Date.now(); api("/api/cards/sync",{}).then(function(x){ if(x&&x.changed) load(); }).catch(function(){}); }
+      return r; }; }catch(e){}
 })();
 
 boot();
