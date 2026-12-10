@@ -8,7 +8,7 @@ const APEX = "asbrewards.online";
 // kaunsi cheez kitni der edge par rahe (second). HTML thodi der, photo / game files lambi.
 const EDGE = [
   [/^\/$/, 60],
-  [/^\/tn\/(index\.html)?$/, 60],
+  [/^\/tn\/(index\.html|games)?$/, 60],
   [/^\/tn\/(assets\.js|manifest\.webmanifest|icon-[a-z0-9-]+\.png)$/, 3600],
   [/^\/tn\/a\/[a-z0-9_-]+\.webp$/, 604800],
   [/^\/(brand|icons|spin|sfx|play)\/[A-Za-z0-9_.-]+$/, 604800],
@@ -58,7 +58,7 @@ export default {
     }
     // ---- edge cache: pehle Cloudflare ki copy (turant), purani ho to peeche se nayi le aao
     const cache = caches.default;
-    const key = new Request("https://" + APEX + src.pathname, { method: "GET" });
+    const key = new Request("https://" + APEX + src.pathname + src.search, { method: "GET" });   // ?v= bhi key me — naya version turant
     const hit = await cache.match(key);
     const refresh = async () => {
       const h = new Headers(request.headers);

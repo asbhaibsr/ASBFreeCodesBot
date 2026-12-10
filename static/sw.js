@@ -1,10 +1,10 @@
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v33";
+const CACHE = "asb-shell-v34";
 // 🎮 Offline games ki tasveerein, files aur awaaz pehle se rakh lo — net band ho to bhi game chale aur sundar dikhe
 const PRE = ["/brand/rm_bg.webp?v=1", "/brand/tn_bg.webp?v=1", "/brand/dj_bg.webp?v=1", "/brand/bb_bg.webp?v=1", "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1", "/brand/ui_star.webp?v=1", "/brand/ui_trophy.webp?v=1", "/brand/ui_hand.webp?v=1", "/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1",
   "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1",
   // 🧱 Dabba Jodo + 🏃 Bhool Bhulaiya (v8) — game ki file, tasveerein aur awaaz bhi pehle se phone me
-  "/play/dabba.js?v=13.0.0", "/play/bhool.js?v=13.0.0", "/play/hex.js?v=13.0.0", "/play/vo_game.mp3?v=1", "/play/vo_app.mp3?v=1",
+  "/play/dabba.v14-0-0.js", "/play/bhool.v14-0-0.js", "/play/hex.v14-0-0.js", "/play/vo_game.mp3?v=1", "/play/vo_app.mp3?v=1",
   "/brand/dj_banner.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/dj_gem_o.webp?v=1", "/brand/dj_gem_r.webp?v=1", "/brand/dj_gem_g.webp?v=1",
   "/brand/bb_banner.webp?v=1", "/brand/bb_icon.webp?v=1", "/brand/bb_man.webp?v=1", "/brand/bb_man_win.webp?v=1", "/brand/bb_man_fear.webp?v=1",
   "/brand/bb_ghost.webp?v=1", "/brand/bb_chest.webp?v=1", "/brand/bb_key.webp?v=1", "/brand/bb_door.webp?v=1", "/brand/gc_online.webp?v=1"];

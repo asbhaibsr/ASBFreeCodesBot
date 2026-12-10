@@ -1,17 +1,18 @@
 {
   "id": "/tn/",
-  "name": "ASB Games — TRUST NOTHING",
+  "name": "ASB Games",
   "short_name": "ASB Games",
-  "description": "ASB Games: TRUST NOTHING troll platformer — har cheez jhooth bolti hai! Unlimited levels, jaal, boss, skins, Hindi awaaz. Bina net ke chalta hai.",
-  "start_url": "/tn/?src=app",
+  "description": "ASB Games: TRUST NOTHING (troll platformer), Rang Milao (+ Shapes levels), Teer Nikalo, Dabba Jodo, Bhool Bhulaiya — bina net ke, bina ad ke. Progress phone me save.",
+  "start_url": "/tn/games?src=app",
   "scope": "/tn/",
   "display": "fullscreen",
-  "orientation": "landscape",
-  "background_color": "#120a2e",
-  "theme_color": "#120a2e",
+  "orientation": "any",
+  "background_color": "#0c0a20",
+  "theme_color": "#0c0a20",
   "lang": "hi",
   "categories": [
     "games",
+    "puzzle",
     "entertainment"
   ],
   "icons": [

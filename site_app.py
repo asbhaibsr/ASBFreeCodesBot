@@ -1164,6 +1164,14 @@ def create_app(ctx: dict) -> web.Application:
     page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
     page_bytes = page.encode("utf-8")
     page_gz = gzip.compress(page_bytes, 9)           # 85KB -> ~20KB (ek baar bana kar rakha)
+    # v14: 🎮 ASB Games app (/tn/games) = wahi page, games mode me — bina Monetag / Telegram script (offline + ad-free)
+    games_page = (page.replace('<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>', "")
+                  .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', "")
+                  .replace("<title>ASB Rewards</title>", '<title>ASB Games</title><link rel="manifest" href="/tn/manifest.webmanifest">')
+                  .replace('<meta name="theme-color" content="#0b0f1f">', '<meta name="theme-color" content="#0c0a20">'))
+    games_bytes = games_page.encode("utf-8")
+    games_gz = gzip.compress(games_bytes, 9)
+    games_etag = '"g' + hashlib.md5(games_bytes).hexdigest()[:15] + '"'
     page_etag = '"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"'
     spin_dir = BASE_DIR / "static" / ("Spin" if (BASE_DIR / "static" / "Spin").is_dir() else "spin")
 
@@ -1176,6 +1184,16 @@ def create_app(ctx: dict) -> web.Application:
             h["Content-Encoding"] = "gzip"
             return web.Response(body=page_gz, headers=h)
         return web.Response(body=page_bytes, headers=h)
+
+    async def games_index(request):
+        h = {"Cache-Control": "no-cache", "ETag": games_etag, "Vary": "Accept-Encoding"}
+        if request.headers.get("If-None-Match") == games_etag:
+            return web.Response(status=304, headers=h)
+        h["Content-Type"] = "text/html; charset=utf-8"
+        if "gzip" in request.headers.get("Accept-Encoding", ""):
+            h["Content-Encoding"] = "gzip"
+            return web.Response(body=games_gz, headers=h)
+        return web.Response(body=games_bytes, headers=h)
 
     async def spin_asset(request):
         # Bonus Wheel images: static/Spin/ (disc, frame, pointer)
@@ -1207,6 +1225,9 @@ def create_app(ctx: dict) -> web.Application:
     async def play_asset(request):
         """🎮 Offline games ki alag files (game ka code + awaaz) — sirf game kholne par aati hain, phir phone me rehti hain."""
         name = request.match_info.get("name", "")
+        vm = re.fullmatch(r"([a-z0-9_]+)\.v[0-9]+(?:-[0-9]+)*\.(js|mp3)", name)   # v14: hex.v14-0-0.js -> hex.js (har version ka alag naam = Cloudflare purani copy nahi deta)
+        if vm:
+            name = vm.group(1) + "." + vm.group(2)
         m = re.fullmatch(r"[a-z0-9_]+\.(js|mp3)", name)
         if not m or not (play_dir / name).is_file():
             return web.Response(status=404)
@@ -3952,6 +3973,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/post/click", api_post_click)
     app.router.add_get("/p/{pid}", post_page)
     app.router.add_get("/tn", tn_root)
+    app.router.add_get("/tn/games", games_index)
+    app.router.add_get("/games", lambda _r: web.HTTPFound("/tn/games"))
     app.router.add_get("/tn/", tn_file)
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
