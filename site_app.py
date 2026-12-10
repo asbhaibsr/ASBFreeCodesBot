@@ -1185,6 +1185,9 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(body=page_gz, headers=h)
         return web.Response(body=page_bytes, headers=h)
 
+    async def games_root(_request):
+        raise web.HTTPFound("/tn/games")
+
     async def games_index(request):
         h = {"Cache-Control": "no-cache", "ETag": games_etag, "Vary": "Accept-Encoding"}
         if request.headers.get("If-None-Match") == games_etag:
@@ -3995,7 +3998,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/p/{pid}", post_page)
     app.router.add_get("/tn", tn_root)
     app.router.add_get("/tn/games", games_index)
-    app.router.add_get("/games", lambda _r: web.HTTPFound("/tn/games"))
+    app.router.add_get("/games", games_root)
     app.router.add_get("/tn/", tn_file)
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
