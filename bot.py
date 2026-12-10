@@ -187,7 +187,7 @@ REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))              
 REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
 REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
 REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
-REF_GAME_SEC = max(0, int(float(os.getenv("REF_GAME_MIN", "5")) * 60))  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
+REF_GAME_SEC = 0   # v14: games ab Mini App me nahi (alag ASB Games app) — "dost 5 min game khele" wali shart band, warna refer hamesha atak jaate  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
 REF_RULE_TEXT = (f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
                  + (f" + {REF_GAME_SEC // 60} min game" if REF_GAME_SEC else ""))
 
@@ -920,6 +920,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
         [btn("📣 Update Message Bhejo", "adx:upd")],
+        [btn("📤 Post Views ka Rate", "adx:prate"), btn("😂 Game Challenge Points", "adx:tnp")],
         [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
@@ -1161,8 +1162,11 @@ async def init_db() -> None:
     pc = await config.find_one({"_id": "posts"})
     if pc:
         POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid") if k in pc})
-        site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]),
-                                                 post_max_vid=int(POST_CFG["max_vid"]))
+    if not (pc or {}).get("v14"):          # v14: Asad ka faisla — 1000 views = 60 pts (ek baar set; baad me /postrate se badlo)
+        POST_CFG["rate"] = 60
+        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
+    site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]),
+                                             post_max_vid=int(POST_CFG["max_vid"]))
     bs = await config.find_one({"_id": "boost"})
     if bs:
         BOOST.update(mult=int(bs.get("mult", 1)), until=bs.get("until"))
@@ -2327,6 +2331,17 @@ async def referral_watch_once() -> dict:
     for fid in due:
         if await settle_referral(fid) == "credited":
             out["settled"] += 1
+    # v14: jo dost pehle "game khelo" par atke the (ya koi aur shart baad me poori hui) — unhe dobara check karo
+    stuck = users.find({"ref_by": {"$ne": None}, "ref_credited": {"$ne": True}, "verified": True, "entry_n": {"$gte": 1},
+                        "banned": {"$ne": True}, "$or": [{"ref_chk": {"$exists": False}}, {"ref_chk": {"$lte": now - timedelta(hours=6)}}]},
+                       {"_id": 1}).limit(25)
+    for d in [x async for x in stuck]:
+        await users.update_one({"_id": d["_id"]}, {"$set": {"ref_chk": now}})
+        try:
+            if await maybe_credit_referral(int(d["_id"])) == "credited":
+                out["rechk"] = out.get("rechk", 0) + 1
+        except Exception:
+            logger.exception("ref recheck")
     # adhoora dost ko ek baar yaad dilana
     cutoff = now - timedelta(hours=REF_NUDGE_HOURS)
     cur = users.find(
@@ -6263,6 +6278,28 @@ async def cb_adx(cb: CallbackQuery):
     await cb.answer()
     parts = cb.data.split(":")
     act = parts[1]
+    if act == "prate":          # v14: creator post views rate — bot se hi badlo
+        if len(parts) > 2:
+            if parts[2] == "tg":
+                POST_CFG["on"] = not POST_CFG["on"]
+            elif parts[2].isdigit():
+                POST_CFG["rate"] = int(parts[2])
+            await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
+            site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]))
+        r = int(POST_CFG["rate"])
+        await safe_edit(cb, "📤 <b>Creator Post Views</b>\n\n"
+                        f"Abhi: 1000 views = <b>{r}</b> points (100 pts = ₹1)" + ("" if POST_CFG["on"] else "\n⏸ <b>Posts BAND hain</b>")
+                        + "\n\nNeeche se chuno, ya likho: <code>/postrate 60</code>",
+                        kb([btn(("✅ " if r == v else "") + str(v), f"adx:prate:{v}") for v in (40, 50, 60)],
+                           [btn(("✅ " if r == v else "") + str(v), f"adx:prate:{v}") for v in (80, 100, 150)],
+                           [btn("⏸ Posts band karo" if POST_CFG["on"] else "▶️ Posts chalu karo", "adx:prate:tg")],
+                           [btn("⬅️ Admin Panel", "adm:home")]))
+        return
+    if act == "tnp":
+        await safe_edit(cb, "😂 <b>TRUST NOTHING — challenge points</b>\n\n"
+                        f"🔥 1 din: <b>{TN_CFG['c1']}</b> · ⚡ 2 din: <b>{TN_CFG['c2']}</b> · 👑 3 din: <b>{TN_CFG['c3']}</b> pts\n\n"
+                        "Badalne ke liye likho: <code>/tnpoints 50 150 400</code> (0 0 0 = band)", admin_back_kb())
+        return
     if act == "upd":
         await start_update_broadcast(cb.message.chat.id)
     elif act == "reel":
@@ -9920,8 +9957,11 @@ def _norm_code(s) -> str:
 
 async def ad_open_core(uid: int, adid: str) -> dict:
     if len(ad_open_at) > 20000:
-        ad_open_at.clear()
+        cut = time.monotonic() - 3600
+        for k in [k for k, v in ad_open_at.items() if v < cut]:
+            ad_open_at.pop(k, None)
     ad_open_at[(uid, adid)] = time.monotonic()
+    await users.update_one({"_id": uid}, {"$set": {f"ado.{adid}": now_utc()}})   # v14: restart ke baad bhi yaad rahe
     return {"status": "ok", "wait": AD_OPEN_WAIT_SEC}
 
 
@@ -9969,6 +10009,13 @@ async def ad_done_core(uid: int, adid: str, code: str = "", force: bool = False)
         ad_wrong.pop(key, None)
     else:
         t0 = ad_open_at.get(key)
+        if t0 is None:          # v14: server restart hua ho to DB me dekho
+            ud = await users.find_one({"_id": uid}, {f"ado.{adid}": 1}) or {}
+            at = (ud.get("ado") or {}).get(adid)
+            if at:
+                if at.tzinfo is None:
+                    at = at.replace(tzinfo=timezone.utc)
+                t0 = mono - max(0.0, (now_utc() - at).total_seconds())
         if t0 is None:
             return {"status": "open_first"}
         if mono - t0 < AD_OPEN_WAIT_SEC:
@@ -12608,7 +12655,7 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 #  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
 #  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
 # ======================================================================
-POST_CFG = {"on": True, "rate": int(os.getenv("POST_RATE_PTS", "100")),     # 1000 views par itne points (100 pts = ₹1)
+POST_CFG = {"on": True, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
             "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
 POST_MIN_VIEW_S = 10
 POST_HIDE_REPORTS = 3
@@ -12946,7 +12993,7 @@ async def aa_posts_cfg(by: dict, b: dict) -> dict:
     if not 0 <= rate <= 100000 or not 10 <= mv <= 120:
         return _aa_err("Rate 0-100000 pts aur video 10-120 sec")
     POST_CFG.update(rate=rate, on=b.get("on") is not False, max_vid=mv)
-    await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG}, upsert=True)
+    await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
     site_ctx["public"].update(post_rate=rate, post_on=bool(POST_CFG["on"]), post_max_vid=mv)
     return {"ok": True, "msg": f"✅ Save — 1000 views = {rate} pts" + ("" if POST_CFG["on"] else " · Posts band")}
 
@@ -13024,6 +13071,67 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
         await wallet_apply(uid, pts, "tn_challenge", ref=f"tnc:{uid}:{key}", note=f"😂 TRUST NOTHING {need_days}-din challenge", earned_delta=pts)
         invalidate_user(uid)
     return {"status": "ok", "pts": pts}
+
+
+@router.message(Command("postrate"))
+async def cmd_postrate(m: Message, command: CommandObject):
+    """Creator post views ka rate: /postrate 60  (= 1000 views par 60 points)."""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").strip()
+    if a.isdigit() and int(a) <= 100000:
+        POST_CFG["rate"] = int(a)
+        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
+        site_ctx.setdefault("public", {}).update(post_rate=int(a))
+    elif a.lower() in ("on", "off"):
+        POST_CFG["on"] = a.lower() == "on"
+        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
+        site_ctx.setdefault("public", {}).update(post_on=bool(POST_CFG["on"]))
+    await m.answer(
+        "📤 <b>Creator post views</b>\n\n"
+        f"1000 views = <b>{int(POST_CFG['rate'])}</b> points" + ("" if POST_CFG["on"] else " · ⏸ <b>BAND</b>") + "\n\n"
+        "Badlo: <code>/postrate 60</code>\nBand / chalu: <code>/postrate off</code> · <code>/postrate on</code>"
+    )
+
+
+@router.message(Command("hisaab"))
+async def cmd_hisaab(m: Message, command: CommandObject):
+    """Kisi user ke points ka hisaab: /hisaab 123456789 — aakhri 15 entry, refer ka haal, post views."""
+    if not is_admin(m.from_user.id):
+        return
+    uid = _parse_uid(command.args or "")
+    if not uid:
+        await m.answer("Use: <code>/hisaab 123456789</code> — user ke points kahan se aaye / kahan atke")
+        return
+    u = await users.find_one({"_id": uid}, {"name": 1, "balance_p": 1, "earned_p": 1, "ref_by": 1, "ref_credited": 1,
+                                            "entry_n": 1, "task_n": 1, "verified": 1, "banned": 1, "spins": 1})
+    if not u:
+        await m.answer("⚠️ Ye ID database me nahi mili.")
+        return
+    lines = [f"🧾 <b>Hisaab</b> — {esc(disp_name(u.get('name'), 30))} (<code>{uid}</code>)",
+             f"💰 Balance: <b>{pts(u.get('balance_p', 0))}</b> · Kul kamai: {pts(u.get('earned_p', 0))} · Spin: {int(u.get('spins') or 0)}"]
+    if u.get("banned"):
+        lines.append("🚫 <b>BANNED</b> — isliye points nahi milte")
+    if not u.get("verified"):
+        lines.append("⚠️ <b>Verify nahi kiya</b> — spin / task / level ke points tab tak nahi milte")
+    lines.append("\n<b>Aakhri 15 entry:</b>")
+    async for d in ledger.find({"uid": uid}).sort("at", -1).limit(15):
+        at = d.get("at")
+        when = at.astimezone(IST).strftime("%d %b %H:%M") if at and at.tzinfo else (at.strftime("%d %b %H:%M") if at else "")
+        amt = int(d.get("amount_p") or 0)
+        lines.append(f"{when} · {'+' if amt > 0 else ''}{pts(amt)} · {esc(str(d.get('type')))} · {esc(str(d.get('note') or ''))[:40]}")
+    st = {}
+    async for d in referrals.find({"ref": uid}, {"status": 1}):
+        st[d.get("status")] = st.get(d.get("status"), 0) + 1
+    if st:
+        lines.append("\n👥 <b>Is user ke refer:</b> " + ", ".join(f"{k}: {v}" for k, v in st.items()))
+    if u.get("ref_by") and not u.get("ref_credited"):
+        lines.append(f"👤 Ye khud {u.get('ref_by')} ka dost hai — refer abhi poora nahi (entry: {int(u.get('entry_n') or 0)}, task: {int(u.get('task_n') or 0)})")
+    acc = 0
+    async for d in posts.find({"uid": uid}, {"acc_m": 1, "views": 1, "earned": 1}):
+        acc += int(d.get("acc_m") or 0)
+        lines.append(f"📤 Post: {int(d.get('views') or 0)} views · {int(d.get('earned') or 0)} pts mile")
+    await m.answer("\n".join(lines)[:4000])
 
 
 @router.message(Command("tnpoints"))
