@@ -919,8 +919,8 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🔔 Notification", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
         [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
-        [btn("📣 Update Message Bhejo", "adx:upd"), btn("🎬 Reel Report", "adx:reel")],
-        [btn("🎥 Reel Video Banao (apne aap)", "adx:reelmake", style="success")],
+        [btn("📣 Update Message Bhejo", "adx:upd")],
+        [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -1503,9 +1503,17 @@ _alert_last: dict = {}
 _alert_skipped: dict = {}
 
 
+QUIET_ALERTS = {"startup", "lag", "load", "mem", "db_up", "gcontest", "flood", "overload"}
+ALERTS_ALL = os.getenv("ADMIN_ALERTS_ALL", "0").strip().lower() in ("1", "yes", "on", "true")
+
+
 async def alert_admin(key: str, text: str, cooldown: Optional[float] = None) -> None:
-    """Admin ko Telegram par alert. Same type ka alert cooldown ke andar dobara nahi jata."""
+    """Admin ko Telegram par alert. Same type ka alert cooldown ke andar dobara nahi jata.
+    v13: restart / slow / traffic / memory jaise roz ke message ab sirf log me (ADMIN_ALERTS_ALL=1 par sab aate hain)."""
     if bot is None:
+        return
+    if not ALERTS_ALL and key.split(":")[0] in QUIET_ALERTS:
+        logger.info("alert (quiet) %s: %s", key, re.sub(r"<[^>]+>", "", text)[:160])
         return
     cd = ALERT_COOLDOWN_SEC if cooldown is None else cooldown
     now = time.monotonic()
@@ -2400,7 +2408,9 @@ async def start_silent(m: Message) -> None:
             "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
             "📤 Apni post daalo, views par points kamao\n\n"
             "👇 Sab kuch Mini App me hai")
-    await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")]))
+    base = WEBSITE_URL.rstrip("/")
+    await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
+                                         [btn("🎮 Games khelo", web_app=f"{base}/?go=games"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")]))
 
 
 async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:
@@ -5362,14 +5372,47 @@ async def gh_dispatch_reel(data: dict) -> tuple:
         return False, f"GitHub tak nahi pahunche ({type(e).__name__})"
 
 
+REEL_FEATURES = [("redeem", "💰 Redeem (points → ₹)"), ("entry", "🎟 Giveaway entry"), ("refer", "👥 Dost bulao"),
+                 ("spin", "🎡 Bonus Wheel"), ("daily", "🔥 Daily Bonus"), ("games", "🎮 ASB Games"),
+                 ("creator", "📤 Creator post"), ("drops", "⚡ Free code drop"), ("tasks", "✅ Tasks")]
+
+
+def reel_feat_kb():
+    b = [btn(v, f"rlf:{k}") for k, v in REEL_FEATURES]
+    return kb(*[b[i:i + 2] for i in range(0, len(b), 2)], [btn("❌ Cancel", "rlf:x")])
+
+
 async def start_reelmake(uid: int, day: Optional[int] = None) -> None:
+    """v13: Day 1 / Day 2 wali reel band. Ab har reel me app ka EK feature (animated, Hindi voice script + caption ke saath)."""
     if not GH_TOKEN:
         await bot.send_message(uid, "⚙️ <b>Reel system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
                                     "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /reelmake.")
         return
-    d = await reel_data(day)
-    await set_state(uid, "reel_kamai", {"d": d}, ttl_min=60)
-    await bot.send_message(uid, reel_summary(d) + "\n\n💰 <b>Aaj ki kamai kitni hui?</b> Sirf number bhejo (jaise <code>12.50</code>). Pata nahi to <code>0</code>.\n<i>Cancel: /cancel</i>")
+    await bot.send_message(uid, "🎬 <b>Kis feature ki reel banani hai?</b>\nHar reel ~25 sec: hook → step-by-step phone demo → result → join karo.\n"
+                                "Video + Hindi voice script + caption 3-6 min me yahin aayega.", reply_markup=reel_feat_kb())
+
+
+@router.callback_query(F.data.startswith("rlf:"))
+async def cb_reel_feature(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        return await cb.answer()
+    key = cb.data[4:]
+    if key == "x":
+        await safe_edit(cb, "❌ Reel cancel.")
+        return await cb.answer()
+    if key not in dict(REEL_FEATURES):
+        return await cb.answer("?")
+    try:
+        total = await users.count_documents({})
+    except Exception:
+        total = 0
+    data = {"feature": key, "chat": cb.from_user.id, "users": int(total), "bot": "@" + BOT_USERNAME}
+    ok, err = await gh_dispatch_reel(data)
+    if ok:
+        await safe_edit(cb, f"🎬 <b>{esc(dict(REEL_FEATURES)[key])}</b> reel ban rahi hai… 3-6 min me video yahin aayega. ⏳")
+    else:
+        await safe_edit(cb, f"⚠️ GitHub ko request nahi gayi: {esc(err)}", reel_feat_kb())
+    await cb.answer()
 
 
 @router.message(Command("reelmake"))

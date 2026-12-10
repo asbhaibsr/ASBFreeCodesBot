@@ -1,3 +1,16 @@
+# v13 — TRUST NOTHING naya (Level Devil jaisa), sab games wapas + Rang Milao Hex, inaam wale ads, naya wallet, creator milestone, feature reels
+
+| Kya | Detail |
+|---|---|
+| 😂 **TRUST NOTHING (naya)** | Poora level ek screen me, bada. Phone seedha ho to game khud tircha (CSS rotate) · ⟳ / ⛶ button se full screen + landscape lock. 12 haath se bane level: patthar wala button (peeche bhaago, 1 sec ruke to gaye), bhaagta darwaza, achanak kaante, girti chhat, jhoothe button, ulte controls, peeche se patthar, nakli zameen, phool ka jhoola, Toilet Raja boss, aari, aakhri dhokha. Phir unlimited Remix (har 5va boss). 3 maut par 💡 hint. Skins / Levels screen scroll + ⬅ Wapas. Video record hata. |
+| 🎮 **Games wapas** | Hub: TRUST NOTHING card, 🔷 Rang Milao Hex (naya — chhatta, 8, dil, chidiya, machhli…, har 10va BOSS), Rang Milao, Teer Nikalo (20 nayi shakal, har 5va BOSS), Dabba Jodo + Bhool Bhulaiya (mushkil), 200+ online. Gamer task / contest / Top Gamers wapas. |
+| 🎁 **Ads** | "▶ Ad" ki jagah "FREE Bonus Spin" card, tick wala popup hata. Interstitial: entry pakki hone ke baad, game kholne se pehle, wapas aane par (2 min gap + ghante ki limit). |
+| 💰 **Home** | Naya wallet card, reviews swipe, creator card me naam/views + "Kaise kaam karta hai" + website link + 🏁 milestone (100/300/1000/3000/10000/25000 views) `/api/post/mile`. |
+| 🌐 **Website login** | Telegram link asli button par (popup block nahi), tick hata, wapas aate / reload par login apne aap pura. |
+| 🔗 **Upload-site link (?view=)** | Pehle app me 1 kaam (spin / task / entry / puzzle / post dekhna), tab view ka timer. |
+| 🤖 **Bot** | Restart / slow / traffic / memory wale admin message band (`ADMIN_ALERTS_ALL=1` par wapas). /start me Games + Giveaway button. |
+| 🎬 **Reel** | Day 1 / Day 2 band. `/reelmake` → feature chuno (Redeem, Entry, Refer, Spin, Daily, Games, Creator, Drops, Tasks) → animated phone demo reel + Hindi voice script + caption (`tools/reel/make_feature.py`, `feature_tpl.html`). |
+
 # v12.2 — Asli website + login, Mini App ads wapas, Roz ki Puzzle, tez loading, TRUST NOTHING bada upgrade
 
 | Kya | Detail |

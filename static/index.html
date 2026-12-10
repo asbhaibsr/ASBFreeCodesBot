@@ -7225,9 +7225,7 @@ function vuInit(){
         if(!s||!s.ok){ vuFail(t("Abhi link khul nahi pa raha — thodi der baad dobara kholo.")); return; }
         VU.token=s.token; VU.need=s.need||VU.need; VU.active=Math.min(s.active||0,VU.need-1);
         if(s.unlocked){ VU.st="verify"; vuVerify(); return; }                       /* pehle hi unlock kar chuka — dubara wait nahi */
-        VU.st="run"; VU.last=Date.now(); VU.sinceBeat=0; vuPaint();
-        VU.tk=setInterval(vuTick,1000); document.addEventListener("visibilitychange",vuVis);
-        if(!VU.active) vuIntro();
+        vuGo();
       });
     });
   });
@@ -7235,6 +7233,7 @@ function vuInit(){
 (function(){ var st=document.createElement("style"); st.textContent=
 ".vubar{position:fixed;top:0;left:0;right:0;z-index:9000;display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px;background:#1a2146;color:#fff;font-size:.86rem;font-weight:700;box-shadow:0 2px 12px rgba(0,0,0,.4)}"+
 ".vubar .vuic{font-size:1.2rem}.vubar .vumid{flex:1;min-width:0}.vubar .vup{height:4px;margin-top:5px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden}.vubar .vup i{display:block;height:100%;width:0;background:#ffb703;transition:width .9s linear}"+
+".vubar .vuact{flex:none;border:0;border-radius:99px;padding:6px 12px;font-weight:900;background:#ffb703;color:#231a00}"+
 "body.vu-on{padding-top:calc(env(safe-area-inset-top,0px) + 50px)}body.vu-on header.top{top:calc(env(safe-area-inset-top,0px) + 50px)}"+
 ".vuw{position:fixed;inset:0;z-index:9500;background:rgba(5,8,20,.88);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}"+
 ".vubox{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--card,#141a33);color:var(--txt,#eef1ff);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px}"+
@@ -8160,6 +8159,30 @@ var _sg13=showGate; showGate=function(){ var r=_sg13.apply(this,arguments); setT
 ".wtg13{display:block;text-align:center;text-decoration:none;margin-top:10px;opacity:.7}.wtg13.on{opacity:1}.wst13{margin-top:8px;font-size:.88rem}.wst13 p{margin:0 0 8px}.wtc{margin-top:10px;text-align:center}.wtc a{color:var(--gold,#ffc83d)}";
 document.head.appendChild(st); })();
 if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{adGate:adGate,hub13:hub13,mile13:mile13,cpHow:cpHow,hub:function(){ ogHub(); },webLogin:function(){ webLogin(); },openTeer:function(){ openTeer(); }});
+
+/* ---- 🔗 Upload-site ka link (?view=): pehle app me 1 kaam (spin / task / entry / puzzle / post dekhna) — tabhi view ka timer shuru hota hai */
+var VUACT=/^\/api\/(spin|entercode|daily|claim|ad\/done|adr\/claim|puzzle\/claim|mis\/claim|lvclaim|buyticket|vid\/claim|gamer\/claim|post\/view)$/;
+var _api13=api; api=function(path){ var pr=_api13.apply(this,arguments); try{ if(VUACT.test(String(path))&&pr&&pr.then) pr.then(function(r){ if(r&&(r.status==="ok"||(r.ok===true&&!r.status))) vuActDone(); }).catch(function(){}); }catch(e){} return pr; };
+function vuActDone(){ VU.act=true; try{ sessionStorage.setItem("asb_vuact","1"); }catch(e){} if(VU.st==="need"){ toast("✅ "+t("Kaam ho gaya — ab unlock ka timer chal raha hai")); vuRun(); } }
+function vuRun(){ VU.st="run"; VU.last=Date.now(); VU.sinceBeat=0; vuPaint(); clearInterval(VU.tk); VU.tk=setInterval(vuTick,1000); document.removeEventListener("visibilitychange",vuVis); document.addEventListener("visibilitychange",vuVis);
+  var b=VU.bar; if(b&&b._act){ b._act.remove(); b._act=null; } }
+function vuGo(){
+  var done=VU.act; try{ done=done||sessionStorage.getItem("asb_vuact")==="1"; }catch(e){}
+  if(done||VU.active>0){ vuRun(); if(!VU.active) vuIntro(); return; }
+  VU.st="need"; var b=vuBarEl(); b._ic.textContent="🎯"; b._tx.textContent=t("Pehle app me 1 kaam karo — tab unlock ka timer chalega");
+  if(!b._act){ var a=el("button","vuact",t("Kya karu?")); a.type="button"; a.addEventListener("click",function(){ haptic(); vuNeed(); }); b.appendChild(a); b._act=a; }
+  vuNeed();
+}
+function vuNeed(){
+  sheet(function(sh,close){
+    sh.appendChild(el("div",null,"🎯")).style.fontSize="2.4rem";
+    sh.appendChild(el("h3",null,(VU.meta&&VU.meta.title)?VU.meta.title:t("Post unlock karni hai?")));
+    sh.appendChild(el("p","mut small",t("Bas ek kaam karo — koi bhi ek. Uske baad timer chalega aur post khul jayegi.")));
+    [["🎡 "+t("Ek spin ghumao"),function(){ openWheel(); }],["🎟 "+t("Giveaway me entry karo"),function(){ go("giveaway"); }],["✅ "+t("Ek task karo"),function(){ go("tasks"); }],
+     ["🧩 "+t("Roz ki puzzle"),function(){ puzOpen(); }],["📤 "+t("Ek creator post dekho (10 sec)"),function(){ cpFeed(); }]].forEach(function(x,i){
+      var b=B(x[0],i?"":"gold",function(){ close(); x[1](); }); b.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(b); });
+  });
+}
 boot();
 })();
 </script>

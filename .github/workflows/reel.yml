@@ -32,4 +32,4 @@ jobs:
         env:
           REEL_DATA: ${{ inputs.data }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python tools/reel/make_day.py
+        run: python tools/reel/make_feature.py
