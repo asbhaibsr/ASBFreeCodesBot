@@ -189,6 +189,7 @@ REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")  
 REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
 REF_GAME_SEC = 0   # v14: games ab Mini App me nahi (alag ASB Games app) — "dost 5 min game khele" wali shart band, warna refer hamesha atak jaate  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
 REF_RULE_TEXT = "verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din Daily Check-in)"   # v14.3: sirf giveaway entry par atakta tha
+CHECKIN_CFG = {"on": True, "pts": [5, 5, 10, 10, 15, 15, 30]}   # v14.3: 🔥 roz ka check-in — 7 din ka chakkar (din 1..7 par itne pts). /checkin se badlo
 
 
 def _gamer_tiers(raw: str) -> list:
@@ -12680,7 +12681,6 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 #  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
 #  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
 # ======================================================================
-CHECKIN_CFG = {"on": True, "pts": [5, 5, 10, 10, 15, 15, 30]}   # v14.3: 🔥 roz ka check-in — 7 din ka chakkar (din 1..7 par itne pts). /checkin se badlo
 POST_CFG = {"on": True, "miles": False, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
             "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
 POST_MIN_VIEW_S = 10
