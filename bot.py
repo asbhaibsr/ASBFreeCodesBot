@@ -188,8 +188,7 @@ REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                 
 REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
 REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
 REF_GAME_SEC = 0   # v14: games ab Mini App me nahi (alag ASB Games app) — "dost 5 min game khele" wali shart band, warna refer hamesha atak jaate  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
-REF_RULE_TEXT = (f"1 giveaway entry (code daal kar) + pehle {REF_FRIEND_TASKS} task"
-                 + (f" + {REF_GAME_SEC // 60} min game" if REF_GAME_SEC else ""))
+REF_RULE_TEXT = "verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din Daily Check-in)"   # v14.3: sirf giveaway entry par atakta tha
 
 
 def _gamer_tiers(raw: str) -> list:
@@ -595,7 +594,7 @@ site_ctx = {
         "ref_tasks": REF_TASKS_NEEDED,
         "ref_rule": REF_RULE_TEXT, "ref_friend_bonus": REF_FRIEND_BONUS_P, "ref_pct": REF_COMMISSION_PCT, "wd_next_refs": WD_NEXT_REFS,
         "wd_rule": WD_RULE_TEXT, "wd_ref_every": WD_REF_EVERY,
-        "ref_game_s": REF_GAME_SEC,
+        "ref_game_s": REF_GAME_SEC, "checkin_pts": CHECKIN_CFG["pts"], "checkin_on": CHECKIN_CFG["on"],
         "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S, "gamer_day_cap_s": GAMER_DAY_CAP_S,
         "game_contest_pts": int(os.getenv("GAME_CONTEST_PTS", "1000")), "game_contest_min": int(os.getenv("GAME_CONTEST_MIN_MIN", "30")),
         "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
@@ -921,6 +920,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
         [btn("📣 Update Message Bhejo", "adx:upd")],
         [btn("📤 Post Views ka Rate", "adx:prate"), btn("😂 Game Challenge Points", "adx:tnp")],
+        [btn("🔥 Daily Check-in Points", "adx:ci")],
         [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
@@ -1159,9 +1159,13 @@ async def init_db() -> None:
     tc = await config.find_one({"_id": "tn_cfg"})
     if tc:
         TN_CFG.update({k: int(tc[k]) for k in ("c1", "c2", "c3") if k in tc})
+    cc = await config.find_one({"_id": "checkin"})
+    if cc and isinstance(cc.get("pts"), list) and cc["pts"]:
+        CHECKIN_CFG.update(pts=[int(x) for x in cc["pts"]][:14], on=bool(cc.get("on", True)))
+    site_ctx.setdefault("public", {}).update(checkin_pts=CHECKIN_CFG["pts"], checkin_on=CHECKIN_CFG["on"])
     pc = await config.find_one({"_id": "posts"})
     if pc:
-        POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid") if k in pc})
+        POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid", "miles") if k in pc})
     if not (pc or {}).get("v14"):          # v14: Asad ka faisla — 1000 views = 60 pts (ek baar set; baad me /postrate se badlo)
         POST_CFG["rate"] = 60
         await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
@@ -2285,13 +2289,12 @@ async def maybe_credit_referral(uid: int) -> str:
     if not fresh or not fresh.get("ref_by") or fresh.get("ref_credited") or not fresh.get("verified"):
         invalidate_user(uid)
         return "none"
-    if REF_TASKS_NEEDED > 0:      # dost 1 giveaway entry (code daal kar) + pehle REF_FRIEND_TASKS task kare tabhi refer pakka
-        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1, "game_s": 1}) or {}
-        if int(du.get("entry_n") or 0) < 1:
-            return "need_tasks"
+    if REF_TASKS_NEEDED > 0:      # v14.3: dost koi bhi REF_TASKS_NEEDED kaam kare — giveaway entry, task, ya alag-alag din ka Daily Check-in
+        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1, "game_s": 1, "dbn": 1}) or {}
         done_t = max(int(du.get("task_n") or 0),
-                     await ad_done.count_documents({"uid": uid}, limit=REF_FRIEND_TASKS))
-        if done_t < REF_FRIEND_TASKS:
+                     await ad_done.count_documents({"uid": uid}, limit=REF_TASKS_NEEDED))
+        acts = min(int(du.get("entry_n") or 0), REF_TASKS_NEEDED) + done_t + int(du.get("dbn") or 0)
+        if acts < REF_TASKS_NEEDED:      # (pehle giveaway entry zaroori thi — giveaway band ho to refer hamesha atak jaata tha)
             return "need_tasks"
         if REF_GAME_SEC and int(site_ctx.get("games_n") or 0) > 0 and int(du.get("game_s") or 0) < REF_GAME_SEC:
             return "need_game"            # 🎮 dost 5 min game bhi khele (games chal rahe hon tabhi)
@@ -2332,7 +2335,8 @@ async def referral_watch_once() -> dict:
         if await settle_referral(fid) == "credited":
             out["settled"] += 1
     # v14: jo dost pehle "game khelo" par atke the (ya koi aur shart baad me poori hui) — unhe dobara check karo
-    stuck = users.find({"ref_by": {"$ne": None}, "ref_credited": {"$ne": True}, "verified": True, "entry_n": {"$gte": 1},
+    stuck = users.find({"ref_by": {"$ne": None}, "ref_credited": {"$ne": True}, "verified": True,
+                        "$and": [{"$or": [{"entry_n": {"$gte": 1}}, {"task_n": {"$gte": 1}}, {"dbn": {"$gte": 1}}]}],
                         "banned": {"$ne": True}, "$or": [{"ref_chk": {"$exists": False}}, {"ref_chk": {"$lte": now - timedelta(hours=6)}}]},
                        {"_id": 1}).limit(25)
     for d in [x async for x in stuck]:
@@ -3538,10 +3542,19 @@ async def daily_core(uid: int) -> dict:
     wk_now, wk = week_key(), prev.get("wk") or {}
     same_wk = wk.get("k") == wk_now
     upd["wk"] = {"k": wk_now, "n": (int(wk.get("n", 0)) + 1) if same_wk else 1, "c": bool(wk.get("c")) if same_wk else False}
+    ci_list = list(CHECKIN_CFG.get("pts") or []) if CHECKIN_CFG.get("on") else []
+    ci_day = ((streak - 1) % len(ci_list)) + 1 if ci_list else 0      # 7 din ka chakkar: din 1..7
+    ci_pts = int(ci_list[ci_day - 1]) if ci_list else 0
     reset = streak >= max(t for t, _ in REWARD_CFG["streak"])
     if reset:  # top milestone poora -> fresh cycle
         upd.update(streak=0, streak_cycle=cycle + 1)
     await users.update_one({"_id": uid}, {"$set": upd, "$inc": {"dbn": 1}})     # dbn = kul kitne din Daily Bonus liya
+    if ci_pts > 0:      # v14.3: roz ke check-in points seedha wallet me (pehle sirf 20/50 din par card milta tha)
+        try:
+            await wallet_apply(uid, ci_pts, "checkin", ref=f"ci:{uid}:{today}", note=f"🔥 Check-in din {ci_day}", earned_delta=ci_pts)
+        except Exception:
+            logger.exception("checkin pts")
+            ci_pts = 0
     card = await grant_card(uid, "streak", cycle, streak)
     if card:
         spawn(notify_card_earned(uid, card))
@@ -3555,7 +3568,10 @@ async def daily_core(uid: int) -> dict:
     nxt = next((d for d in sorted(STREAK_REWARDS) if d > streak), None)
     site_invalidate(uid)
     spawn(squad_after_daily(uid))
+    spawn(maybe_credit_referral(uid))       # v14.3: check-in bhi refer ka "kaam" ginta hai
+    invalidate_user(uid)
     return {
+        "pts": ci_pts, "ci_day": ci_day, "ci_len": len(ci_list),
         "status": "ok", "freeze_used": used_freeze, "streak": streak, "best": best, "reward": reward, "card": card, "cycle_reset": reset, "spin": bonus_spin,
         "next_day": nxt, "next_reward": STREAK_REWARDS.get(nxt) if nxt else None,
     }
@@ -3594,11 +3610,13 @@ async def cb_daily(cb: CallbackQuery):
         else "🏆 Aapne sabhi milestones paar kar liye!"
     )
     card_line = f"\n🎁 <b>Reward Card unlock: ₹{r['card']['amount']}!</b> App → Rewards me Redeem karein." if r.get("card") else ""
+    if r.get("pts"):
+        card_line = f"\n💰 <b>+{r['pts']} pts</b> wallet me aa gaye (check-in din {r['ci_day']}/{r['ci_len']})" + card_line
     if r.get("spin"):
         card_line += f"\n🎡 <b>Streak bonus: +{r['spin']} spin!</b>"
     await bot.send_message(
         uid,
-        "🎁 <b>Daily Bonus Claimed!</b>\n\n"
+        "🎁 <b>Daily Check-in ho gaya!</b>\n\n"
         f"🔥 Streak: <b>{streak} din</b> (best: {best})\n"
         f"{reward_line}\n{next_line}{card_line}\n\n"
         "Kal wapas aana — streak toot jayegi agar ek din miss hua!",
@@ -6294,6 +6312,13 @@ async def cb_adx(cb: CallbackQuery):
                            [btn(("✅ " if r == v else "") + str(v), f"adx:prate:{v}") for v in (80, 100, 150)],
                            [btn("⏸ Posts band karo" if POST_CFG["on"] else "▶️ Posts chalu karo", "adx:prate:tg")],
                            [btn("⬅️ Admin Panel", "adm:home")]))
+        return
+    if act == "ci":
+        lst = " · ".join(f"din {i + 1}: <b>{v}</b>" for i, v in enumerate(CHECKIN_CFG["pts"]))
+        await safe_edit(cb, "🔥 <b>Daily Check-in points</b>" + ("" if CHECKIN_CFG["on"] else " · ⏸ <b>BAND</b>") + f"\n\n{lst}\n\n"
+                        f"Ek chakkar me kul: <b>{sum(CHECKIN_CFG['pts'])} pts</b> (100 pts = ₹1). Chakkar ke baad din 1 se dobara.\n\n"
+                        "Badalne ke liye likho: <code>/checkin 5 5 10 10 15 15 30</code>\nBand / chalu: <code>/checkin off</code> · <code>/checkin on</code>",
+                        admin_back_kb())
         return
     if act == "tnp":
         await safe_edit(cb, "😂 <b>TRUST NOTHING — challenge points</b>\n\n"
@@ -12655,7 +12680,8 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 #  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
 #  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
 # ======================================================================
-POST_CFG = {"on": True, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
+CHECKIN_CFG = {"on": True, "pts": [5, 5, 10, 10, 15, 15, 30]}   # v14.3: 🔥 roz ka check-in — 7 din ka chakkar (din 1..7 par itne pts). /checkin se badlo
+POST_CFG = {"on": True, "miles": False, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
             "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
 POST_MIN_VIEW_S = 10
 POST_HIDE_REPORTS = 3
@@ -12793,6 +12819,8 @@ POST_MILES = [(100, "spin", 1), (300, "spin", 2), (1000, "pts", 200), (3000, "pt
 
 
 async def post_mile_core(uid: int) -> dict:
+    if not POST_CFG.get("miles"):          # v14.3: band (Asad: sirf 1000 views = 60 pts) — /postrate miles on se chalu
+        return {"status": "ok", "views": 0, "miles": [], "new": [], "off": True}
     u = await users.find_one({"_id": uid}, {"cp_views": 1, "cp_mile": 1, "banned": 1})
     if not u:
         return {"status": "unregistered"}
@@ -13073,6 +13101,26 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
     return {"status": "ok", "pts": pts}
 
 
+@router.message(Command("checkin"))
+async def cmd_checkin(m: Message, command: CommandObject):
+    """Roz ke check-in points: /checkin 5 5 10 10 15 15 30  (din 1..N par itne pts) · /checkin off|on"""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").strip().lower()
+    nums = re.findall(r"\d+", a)
+    if a in ("on", "off"):
+        CHECKIN_CFG["on"] = a == "on"
+    elif nums and 1 <= len(nums) <= 14 and all(int(x) <= 5000 for x in nums):
+        CHECKIN_CFG["pts"] = [int(x) for x in nums]
+    if a:
+        await config.replace_one({"_id": "checkin"}, {"_id": "checkin", **CHECKIN_CFG}, upsert=True)
+        site_ctx.setdefault("public", {}).update(checkin_pts=CHECKIN_CFG["pts"], checkin_on=CHECKIN_CFG["on"])
+    lst = ", ".join(str(v) for v in CHECKIN_CFG["pts"])
+    await m.answer("🔥 <b>Daily Check-in</b>" + ("" if CHECKIN_CFG["on"] else " · ⏸ <b>BAND</b>") + f"\n\nDin 1..{len(CHECKIN_CFG['pts'])}: <b>{lst}</b> pts"
+                   f" (kul {sum(CHECKIN_CFG['pts'])} pts ek chakkar me)\n\n"
+                   "Badlo: <code>/checkin 5 5 10 10 15 15 30</code>\nBand / chalu: <code>/checkin off</code> · <code>/checkin on</code>")
+
+
 @router.message(Command("postrate"))
 async def cmd_postrate(m: Message, command: CommandObject):
     """Creator post views ka rate: /postrate 60  (= 1000 views par 60 points)."""
@@ -13083,6 +13131,9 @@ async def cmd_postrate(m: Message, command: CommandObject):
         POST_CFG["rate"] = int(a)
         await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
         site_ctx.setdefault("public", {}).update(post_rate=int(a))
+    elif a.lower() in ("miles on", "miles off"):
+        POST_CFG["miles"] = a.lower().endswith("on")
+        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
     elif a.lower() in ("on", "off"):
         POST_CFG["on"] = a.lower() == "on"
         await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
@@ -13090,7 +13141,9 @@ async def cmd_postrate(m: Message, command: CommandObject):
     await m.answer(
         "📤 <b>Creator post views</b>\n\n"
         f"1000 views = <b>{int(POST_CFG['rate'])}</b> points" + ("" if POST_CFG["on"] else " · ⏸ <b>BAND</b>") + "\n\n"
-        "Badlo: <code>/postrate 60</code>\nBand / chalu: <code>/postrate off</code> · <code>/postrate on</code>"
+        + ("🏁 Views milestone inaam (100 views = spin…): <b>" + ("CHALU" if POST_CFG.get("miles") else "BAND") + "</b>\n\n")
+        + "Badlo: <code>/postrate 60</code>\nBand / chalu: <code>/postrate off</code> · <code>/postrate on</code>\n"
+          "Milestone inaam: <code>/postrate miles on</code> · <code>/postrate miles off</code>"
     )
 
 

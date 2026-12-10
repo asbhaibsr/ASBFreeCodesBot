@@ -1,3 +1,10 @@
+## v14.3 — bot ke bug + Mini App ka saaf look
+- 🔥 Daily Check-in: ab roz points milte hain (7 din ka chakkar: 5, 5, 10, 10, 15, 15, 30 pts). Pehle sirf 20/50/100 din par card milta tha, isliye log bolte the "points nahi mile". Admin: `/checkin 5 5 10 10 15 15 30`, `/checkin off`, Admin Panel → "🔥 Daily Check-in Points".
+- 👥 Refer: website/app se share kiya link (`/get?ref=CODE`) code gira deta tha — ab bot ke `start=ref_<id>` par jaata hai. Dost ki shart: verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din check-in) — pehle giveaway entry zaroori thi, giveaway band ho to refer atak jaata tha.
+- 📤 Creator posts: "Pakka task" views milestone inaam (100 views = spin…) band — sirf 1000 views = 60 pts. Wapas chalu: `/postrate miles on`.
+- 🎨 Mini App: chhote button/akshar, naya Daily Check-in page (din wala grid), naya Dost bulao page (code, share, dost ki list), badges grid, wallet me khaali jagah aur hari line theek, ASB Games banner ka button chhota.
+- 🌐 Website: Login button nahi katta, Publisher chhota, gift photo ka khaali purple hissa kata.
+
 ## v14.2 — games upgrade (screenshots wale features, purane games ke andar)
 - 🌀 Bhool Bhulaiya: naya "Naye Maze" button → 4 tarah ke maze (Classic chaukor, Gol, Tikona, Chhatta), ungli se raasta, unlimited levels, har 10va BOSS, zoom.
 - 🎨 Rang Milao: "✏️ Ek Line" (machhli, dil, lifafa, ghar, taara, naav, ped, batakh… phir unlimited titli-jaal) + Shapes me "🧊 3D Dabbe" board + sher/panda/penguin shapes.

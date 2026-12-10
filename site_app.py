@@ -2090,12 +2090,13 @@ def create_app(ctx: dict) -> web.Application:
             me["google_need"] = not g_ok
         need = int(ctx["public"].get("ref_tasks") or 0)
         if need and me.get("has_referrer") and db.get("ad_done") is not None:
-            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1}) or {}
-            if not uu.get("ref_credited"):
-                e_ok = int(uu.get("entry_n") or 0) >= 1
-                t_ok = int(await db["ad_done"].count_documents({"uid": uid}, limit=1)) >= 1
-                me["ref_task"] = {"entry": e_ok, "task": t_ok, "google": g_ok, "gneed": gon,
-                                  "done": int(e_ok) + int(t_ok) + (int(g_ok) if gon else 0), "need": 3 if gon else 2}
+            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1, "task_n": 1, "dbn": 1}) or {}
+            if not uu.get("ref_credited"):     # v14.3: koi bhi `need` kaam — giveaway entry, task, ya alag-alag din check-in
+                e_n = min(int(uu.get("entry_n") or 0), need)
+                t_n = max(int(uu.get("task_n") or 0), int(await db["ad_done"].count_documents({"uid": uid}, limit=need)))
+                acts = min(need, e_n + t_n + int(uu.get("dbn") or 0))
+                me["ref_task"] = {"entry": e_n >= 1, "task": t_n >= 1, "google": g_ok, "gneed": gon, "acts": acts, "acts_need": need,
+                                  "done": acts + (int(g_ok) if gon else 0), "need": need + (1 if gon else 0)}
 
     async def inbox_items(uid: int) -> list:
         inbox = ctx["db"].get("inbox")
@@ -2121,7 +2122,17 @@ def create_app(ctx: dict) -> web.Application:
 
     app["_app_extras"] = app_extras      # tests ke liye
 
-    async def get_page(_request):      # v11: app download hata diya — purane /get links Mini App par bhejo
+    async def get_page(request):      # v11: app download hata diya — purane /get links Mini App par bhejo
+        # v14.3: refer link (/get?ref=CODE) ka code pehle yahin gum ho jaata tha — ab bot ke start=ref_<id> par bhejo (refer judta hai)
+        code = re.sub(r"\D", "", str(request.query.get("ref") or ""))[:15]
+        if code and ctx.get("db"):
+            try:
+                ref = await resolve_ref(code)
+            except Exception:
+                ref = None
+            bu = str(ctx["public"].get("bot_username") or "").strip()
+            if ref and bu:
+                raise web.HTTPFound(f"https://t.me/{bu}?start=ref_{int(ref)}")
         raise web.HTTPFound(ctx["public"].get("miniapp_link") or ctx["public"].get("bot_link") or "/")
 
     # ------------------------------------------------ 📄 ads.txt (GameMonetize sabse upar, baaki neeche)
