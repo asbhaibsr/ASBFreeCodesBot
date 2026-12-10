@@ -107,6 +107,7 @@ function menu(){
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic&&A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Rang Milao")+" · "+t("Shapes"),back,wb,["rm_icon","🎨"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
+  var bn=new Image(); bn.src="/brand/rm_shapes.webp?v=1"; bn.alt=""; bn.className="hxbn"; sc.appendChild(bn);
   var hero=el("div","hxhero"); hero.appendChild(el("b",null,"🔷 "+t("Shapes levels")));
   hero.appendChild(el("small",null,t("Chhatte wale board par ek rang ke do bindu jodo aur poora board bhar do. Har level nayi shakal — 8, dil, gaanth, batakh, machhli, kachhua…")));
   var ic=el("div","hxics"); ["⬢","◯","8","♥","☘","🦆","🐟","🐢"].forEach(function(x){ ic.appendChild(el("i",null,x)); }); hero.appendChild(ic); sc.appendChild(hero);
@@ -198,7 +199,7 @@ function win(){ G.done=true; G.won=true; var st=load(), L=G.L; if(L===st.lv){ st
     [["⏭ "+t("Agla level"),"gold",function(){ if(document.querySelector(".hxw")) play(L+1); }],["🎨 "+t("Rang Milao menu"),"",function(){ back(); }]],st.wins); }
 addEventListener("resize",function(){ if(G&&G.live&&document.body.contains(G.cv)){ size(); draw(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
-".hxhero{border-radius:18px;padding:14px;margin:4px 0 12px;background:linear-gradient(135deg,#1b1450,#3b1d8a);border:1px solid rgba(255,200,61,.35)}.hxhero b{display:block;font-size:1.08rem}.hxhero small{display:block;opacity:.82;margin-top:4px;line-height:1.35;font-size:.8rem}"+
+".hxbn{display:block;width:100%;border-radius:16px;margin:2px 0 10px;aspect-ratio:16/9;object-fit:cover}.hxhero{border-radius:18px;padding:14px;margin:4px 0 12px;background:linear-gradient(135deg,#1b1450,#3b1d8a);border:1px solid rgba(255,200,61,.35)}.hxhero b{display:block;font-size:1.08rem}.hxhero small{display:block;opacity:.82;margin-top:4px;line-height:1.35;font-size:.8rem}"+
 ".hxics{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}.hxics i{font-style:normal;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.1);color:#ffd23f;font-weight:900;font-size:.85rem}"+
 ".rmw.lt .hxhero{background:linear-gradient(135deg,#fff7df,#efe9ff);border-color:rgba(124,92,255,.25)}.rmw.lt .hxics i{background:#fff;color:#b45309}"+
 ".hxplay{width:100%;font-size:1.02rem!important;padding:12px!important}.hxlv{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.hxl{min-width:44px;padding:8px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;font-weight:800}.hxl.on{border-color:#ffc83d;background:rgba(255,200,61,.18)}.hxl.bs{background:linear-gradient(135deg,rgba(255,61,113,.3),rgba(124,92,255,.3))}"+

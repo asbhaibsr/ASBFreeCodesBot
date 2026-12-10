@@ -805,6 +805,8 @@ function scrollTop(s){ var b=s.querySelector(".body"); if(b) b.scrollTop=0; }
 
 /* ---- 🔗 ASB account (Telegram se) — time Weekly Contest me + Top list */
 var ACC={tok:null,name:""}; try{ var _a=JSON.parse(localStorage.getItem("tn_acc")||"null"); if(_a&&_a.tok){ ACC=_a; } }catch(e){}
+/* v14: ASB Games app me login (Google / Telegram) hua ho to wahi account yahan bhi */
+try{ if(!ACC.tok){ var _ss=JSON.parse(localStorage.getItem("asb_session")||"null"); if(_ss&&_ss.token&&(_ss.role||"user")==="user") ACC={tok:_ss.token,name:_ss.name||"Player"}; } }catch(e){}
 function accPaint(){ var T_=$("accT"), B_=$("accB"); B_.textContent="";
   function btn(txt,cls,fn){ var b=document.createElement("button"); b.className="btn "+(cls||""); b.textContent=txt; b.onclick=fn; b.style.marginTop="10px"; B_.appendChild(b); }
   if(ACC.tok){ T_.textContent="✅ Juda hai: "+ACC.name+" · khelne ka time Weekly Contest me judta hai, best level Top list me.";
@@ -1039,7 +1041,15 @@ var _die14=die; die=function(kind){ var was=!P||P.dead||P.win; _die14(kind); if(
   fxPlay(.85); dchAdd("die"); var dl=SV.d[G.n]|0; if(dl===5) achGive("same5"); if(dl>0&&dl%5===0) setTimeout(function(){ say("phirse",true); },900);
   achCheck(); if((SV.deaths|0)%10===0) cpop(SV.deaths|0); };
 
-resize(); menu(); accResume(); requestAnimationFrame(frame);
+function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
+  if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
+if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+
+  '<img src="/brand/tn14_banner.webp?v=1" alt="TRUST NOTHING" style="width:100%;max-width:560px;border-radius:18px;display:block;margin:0 auto 16px">'+
+  '<h2 style="margin:6px 0">TRUST NOTHING sirf ASB Games app me chalta hai</h2><p style="opacity:.85;max-width:460px;margin:0 auto 16px">Bina net ke, bina ad ke — app download karo aur khelo! 😂</p>'+
+  '<button id="tnDl" style="width:100%;max-width:420px;border:0;border-radius:14px;padding:14px;font-weight:900;font-size:17px;background:linear-gradient(#ffe066,#ffb000);color:#2a1400">📲 ASB Games app download karo</button>'+
+  '<a href="/" style="display:block;margin-top:16px;color:#c9b8ff;font-weight:700;text-decoration:none">🏠 ASB Rewards website</a></div>';
+  document.getElementById("tnDl").onclick=function(){ fetch("/api/games/dl").then(function(r){ return r.json(); }).then(function(j){ if(j&&j.url) location.href=j.url; else document.getElementById("tnDl").textContent="📲 App jald aa raha hai!"; }).catch(function(){}); };
+} else { resize(); menu(); accResume(); requestAnimationFrame(frame); }
 window.__tn={ctlEdit:ctlEdit,certOpen:certOpen,chPaint:chPaint,boxOpen:boxOpen,start:start,step:step,draw:draw,keys:keys,levelDef:levelDef,remix:remix,HAND:HAND,get P(){ return P; },get G(){ return G; },SV:SV,die:die,layout:layout};
 })();
 </script>
