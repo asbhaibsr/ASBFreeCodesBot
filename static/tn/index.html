@@ -850,7 +850,7 @@ $("bPlay").onclick=function(){ goFull(); start(SV.lv); };
 $("bNext").onclick=function(){ start(G?G.n+1:SV.lv); };
 $("bAgain").onclick=function(){ start(G?G.n:SV.lv); };
 $("bWMenu").onclick=function(){ menu(); };
-$("bPz").onclick=function(){ if(!RUN) return; PAUSE=true; musStop(); $("pHint").textContent="💡 "+G.d.hint; showScr("sPause"); };
+$("bPz").onclick=function(){ if(!RUN) return; PAUSE=true; musStop(); $("pHint").textContent="💡 "+(((SV.d[G.n]|0)>=3)?G.d.hint:"Atak gaye? Upar 💡 dabao"); showScr("sPause"); };
 $("bRes").onclick=function(){ PAUSE=false; showScr(null); $("hud").hidden=false; $("cl").hidden=false; $("cr").hidden=false; musStart(); };
 $("bRestart").onclick=function(){ PAUSE=false; start(G.n); };
 $("bPMenu").onclick=function(){ menu(); };
@@ -1155,7 +1155,7 @@ var _win144=winScreen; winScreen=function(){
   var r=SV.run, n=G.n, m=r?lvMeta(r.L):lvOfStage(n);
   if(r&&n<m.last){
     var nx=n+1; _win144(); r.cl=(r.cl|0)+1; r.n=nx;
-    if(r.cl%FL.refill===0&&r.lives<FL.lives){ r.lives++; setTimeout(function(){ toast("❤️ +1 jaan wapas! ("+r.cl+" floor paar)",2600); },900); }
+    if(r.L>1&&r.cl%FL.refill===0&&r.lives<FL.lives){ r.lives++; setTimeout(function(){ toast("❤️ +1 jaan wapas! ("+r.cl+" floor paar)",2600); },900); }
     save(); start(nx); G.fadeIn=.7; return; }
   _win144();
   if(r&&n>=m.last){ SV.L=Math.max(SV.L|0,m.L+1); SV.run=null; save();
@@ -1187,6 +1187,34 @@ $("bLv").onclick=function(){ var gd=$("lvG"); gd.textContent=""; var mx=Math.max
   showScr("sLv"); scrollTop($("sLv")); };
 (function(){ var hud=$("hud"), sp=hud&&hud.querySelector(".sp"); if(hud&&!$("hLife")){ var s=document.createElement("span"); s.className="chip"; s.id="hLife"; hud.insertBefore(s,sp); } })();
 
+/* ===== v15.3 · aur mushkil: dikhne wale kaante CHHUPE rehte hain (paas aate hi nikalte hain), darwaze ke theek aage chhupe kaante (kood kar ghuso),
+   Level 1 me jaan wapas nahi milti. Har jaal har baar wahi jagah — seekh kar paar ho sakta hai. ===== */
+var LURK_TXT=["😂 Surprise!","😜 Socha nahi tha na?","🤣 Hehe!","😈 Pakde gaye!","🙃 Yahan bhi?","🤪 Kaante kahan se aaye?"];
+var _ld153=levelDef;
+levelDef=function(n){
+  var d=_ld153(n); if(!d||!d.map) return d; if(d._l153) return d;
+  var rows=d.map.map(function(r){ return r.split(""); }), used={}, free=[], H=rows.length;
+  rows.forEach(function(r){ r.forEach(function(c){ if(/[1-9]/.test(c)) used[c]=1; }); });
+  for(var k=9;k>=1;k--) if(!used[String(k)]) free.push(String(k));
+  var T2=(d.T||[]).slice(), said={n:0};
+  function solid(x,y){ return y>=0&&y<H&&rows[y][x]==="#"; }
+  function lurk(cells,near){
+    if(!free.length||!cells.length) return; var dg=free.shift(); cells.forEach(function(c){ rows[c.y][c.x]=dg; });
+    var xa=cells[0].x, xb=cells[cells.length-1].x, y=cells[0].y, tx=LURK_TXT[(xa*7+y)%LURK_TXT.length];
+    T2.push([function(p){ return p.cx>xa-near&&p.cx<xb+2.2&&p.y>y-3.4&&p.y<y+1.4; },
+             function(g){ g.spikes(dg); g.shake(.12); if(said.n++<2) g.msg(tx,xa+.5,Math.max(1,y-1.3),1.3); }]);
+  }
+  /* 1) zameen par khade kaante (^) -> chhupe; paas aate hi nikalte hain */
+  for(var y=0;y<H;y++){ var run=[]; for(var x=0;x<=rows[y].length;x++){ var c=rows[y][x];
+    if(c==="^"&&solid(x,y+1)&&run.length<6) run.push({x:x,y:y}); else { if(run.length) lurk(run,1.35); run=(c==="^"&&solid(x,y+1))?[{x:x,y:y}]:[]; } } }
+  /* 2) darwaze ke theek aage chhupa kaanta — chal kar nahi, kood kar ghuso */
+  for(var y2=0;y2<H;y2++){ var dx=rows[y2].indexOf("D");
+    var room=y2>=2&&[1,2,3].every(function(i){ return !solid(dx-i,y2-1)&&!solid(dx-i,y2-2); });     /* upar kam jagah ho to nahi (kood hi na paaye) */
+    if(dx>2&&room&&rows[y2][dx-1]==="."&&rows[y2][dx-2]==="."&&solid(dx-1,y2+1)&&solid(dx-2,y2+1)) lurk([{x:dx-1,y:y2}],2.1); }
+  var o={}; for(var kk in d) o[kk]=d[kk];
+  o.map=rows.map(function(r){ return r.join(""); }); o.T=T2; o._l153=1;
+  return o;
+};
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
 if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+

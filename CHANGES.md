@@ -1,3 +1,9 @@
+## v15.3 — TRUST NOTHING aur mushkil, ASB Games install page, laal bindu, wallet me khazana
+- 😂 TRUST NOTHING: zameen ke saare kaante ab CHHUPE rehte hain — paas aate hi nikalte hain (mazedaar line ke saath). Darwaze ke theek aage chhupa kaanta (jahan upar jagah ho) — chal kar nahi, kood kar ghuso. Level 1 me jaan wapas nahi milti (sirf 3). Hint sirf 💡 dabane par (pause me 3 maut ke baad). Har jaal har baar wahi jagah — seekh kar paar ho sakta hai (bot test: floor 1, 13–20 paar).
+- 🎮 Games icon → ASB Games install page (icon, size, screenshots, "Is app ke baare me", Install button → download + ghoomta circle + install ke 3 step). Saaf likha hai ki APK seedha ASB se aata hai.
+- 🔴 Laal bindu sirf jab sach me kuch baaki ho: Bonus bacha, naye Tasks, aaj ki Puzzle, Giveaway me entry baaki, Games page nahi dekha, naye Posts, check-in baaki; neeche Kamao / Profile (redeem khula). Ads par nahi.
+- 💰 Wallet card me ab khazane ka dibba (coins + gift).
+
 ## v15.2 — Home saaf (har cheez ek baar), header ka (+) button, Games download theek
 - 🏠 Home ab professional earning apps jaisa: 1) Wallet card (balance + redeem tak progress + Redeem / Aur kamao) 2) Daily Check-in ki 7 din patti 3) "⚡ Kamao" grid — Bonus, Tasks, Dost bulao, Video banao, Creator, Games, Puzzle, Giveaway 4) 🎬 Posts 5) Aaj ke 4 kaam, Channel goal, Squad chest.
 - Hataye (do-do baar the): treasure banner, alag icon row, bade tiles, ASB Games bada banner, Puzzle card, Game Badge card, neeche ki chhoti buttons, "Roz aao: 1 free bonus…" line, FREE Bonus (video) card.
