@@ -1,3 +1,9 @@
+## v15.2 — Home saaf (har cheez ek baar), header ka (+) button, Games download theek
+- 🏠 Home ab professional earning apps jaisa: 1) Wallet card (balance + redeem tak progress + Redeem / Aur kamao) 2) Daily Check-in ki 7 din patti 3) "⚡ Kamao" grid — Bonus, Tasks, Dost bulao, Video banao, Creator, Games, Puzzle, Giveaway 4) 🎬 Posts 5) Aaj ke 4 kaam, Channel goal, Squad chest.
+- Hataye (do-do baar the): treasure banner, alag icon row, bade tiles, ASB Games bada banner, Puzzle card, Game Badge card, neeche ki chhoti buttons, "Roz aao: 1 free bonus…" line, FREE Bonus (video) card.
+- Header: naam ke saath (+) button — dabao to Tasks / Awaaz / Notification ke icon aate hain (naam chhup jata hai), (×) dabao to andar. Naya notification ho to (+) par laal bindu.
+- 🎮 Games icon: ab hamesha ASB Games APK (/dlink wala purana link Mini App par wapas le jaata tha).
+
 ## v15.1 — Posts = Reels (upload site ke posts Mini App me), Mini App me alag post banana band
 - 🎬 Home par "Posts" patti (icons ke neeche) + "Sab dekho" → Reels screen: Instagram jaisa upar-neeche swipe. Har post locked; "Unlock karo · 2 min" dabao → wahi purana timer (upar patti), 2 min baad post khulti hai aur creator ko 1 view.
 - Upload site: naya `GET /api/public/feed` (naye posts pehle, content locked — sirf title / naam / views / photo-link).

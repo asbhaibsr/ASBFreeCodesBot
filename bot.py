@@ -13451,7 +13451,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["proof_chat"] = lambda: PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
     site_ctx["hooks"]["media_save"] = media_from_upload
-    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or (WEBSITE_URL.rstrip("/") + "/ASB-Games.apk")).strip()   # v12.2: /dlink se badlo · v14.4: warna server ka APK
+    site_ctx["hooks"]["games_dl"] = lambda: (GAMES_APP_URL or (WEBSITE_URL.rstrip("/") + "/ASB-Games.apk")).strip()   # v15.2: /dlink wala purana link (Mini App par wapas le jata tha) games ke liye nahi   # v12.2: /dlink se badlo · v14.4: warna server ka APK
     site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral
