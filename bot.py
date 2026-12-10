@@ -1183,7 +1183,7 @@ async def init_db() -> None:
         ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
-        ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"],
+        ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"], ad_requests=db["ad_requests"],
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
         posts=posts,                    # v12: creator posts
     )
@@ -1274,6 +1274,7 @@ async def site_register(uid: int, name: str, username: str = "") -> bool:
         upsert=True,
     )
     if res.upserted_id is not None:
+        queue_new_user_raw(uid, name, username, "📱 Mini App")     # v14.4: log channel me "New User Joined"
         try:
             if await deleted_users.find_one({"_id": uid, "no_welcome": True}, {"_id": 1}):
                 await users.update_one({"_id": uid}, {"$set": {"spin_welcome": True}})
@@ -1515,7 +1516,7 @@ _alert_last: dict = {}
 _alert_skipped: dict = {}
 
 
-QUIET_ALERTS = {"startup", "lag", "load", "mem", "db_up", "gcontest", "flood", "overload"}
+QUIET_ALERTS = {"lag", "load", "mem", "flood", "overload"}    # v14.4: "Bot start/update hua", DB wapas, game contest — ye wapas aate hain
 ALERTS_ALL = os.getenv("ADMIN_ALERTS_ALL", "0").strip().lower() in ("1", "yes", "on", "true")
 
 
@@ -7214,6 +7215,11 @@ def queue_new_user(u: User) -> None:
     _newuser_q.append((u.id, full_name(u), u.username, time.monotonic()))
 
 
+def queue_new_user_raw(uid: int, name: str, username: str = "", via: str = "") -> None:
+    """v14.4: Mini App / website se seedha aaye naye user bhi log channel me (pehle sirf bot /start wale aate the)."""
+    _newuser_q.append((int(uid), ((name or "User")[:60] + (f" · {via}" if via else "")), username or None, time.monotonic()))
+
+
 async def flush_newusers() -> None:
     if not _newuser_q:
         return
@@ -12691,6 +12697,7 @@ POST_BAD = re.compile(r"(?i)(sex|porn|xxx|nude|nangi|chudai|bhosd|randi|1xbet|av
 POST_URL_OK = re.compile(r"^https?://[^\s<>\"']{4,300}$")
 _post_save_at: dict = {}
 _post_hit_at: dict = {}
+_post_open: dict = {}       # v14.4: (uid, post_id) -> kab khuli (server ki ghadi)
 _post_feed_cache: dict = {}
 
 
@@ -12811,6 +12818,10 @@ async def post_get_core(uid: int, pid: str) -> dict:
     if not d or (d.get("status") != "live" and not (d.get("uid") == uid and d.get("status") in POST_LIVE)):
         return {"status": "gone"}
     seen = d.get("uid") == uid or bool(await post_views.find_one({"_id": f"{d['_id']}:{uid}"}, {"_id": 1}))
+    if not seen:      # v14.4: post kab khuli — server ki ghadi se (client ka "10 sec" bharosa nahi)
+        if len(_post_open) > 50000:
+            _post_open.clear()
+        _post_open[(uid, d["_id"])] = time.monotonic()
     return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S}
 
 
@@ -12848,6 +12859,9 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     if int(sec or 0) < POST_MIN_VIEW_S:
         return {"status": "short"}
     now = time.monotonic()
+    opened = _post_open.get((uid, str(pid)[:20]))       # v14.4: server ne khud dekha ki post kab khuli thi
+    if opened is None or now - opened < POST_MIN_VIEW_S - 1:
+        return {"status": "short"}
     if now - _post_hit_at.get(uid, -1e9) < 6:
         return {"status": "wait"}
     if len(_post_hit_at) > 50000:
@@ -12860,8 +12874,9 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     if d["uid"] == uid:
         return {"status": "own"}
     u = await get_user_cached(uid)
-    if not u or u.get("banned"):
+    if not u or u.get("banned") or not u.get("verified"):      # v14.4: sirf verified (captcha paas) user ka view
         return {"status": "skip"}
+    _post_open.pop((uid, pid), None)
     try:
         await post_views.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "at": now_utc()})
     except DuplicateKeyError:
@@ -13046,10 +13061,21 @@ async def tn_score_core(uid: int, lv: int, deaths: int) -> dict:
         return {"status": "wait"}
     _tn_at[uid] = now
     lv, deaths = max(1, min(100000, int(lv or 1))), max(0, min(10 ** 7, int(deaths or 0)))
-    u = await users.find_one({"_id": uid}, {"tn_best": 1, "tn_d0": 1, "tn_w0": 1, "tn_days": 1})
+    u = await users.find_one({"_id": uid}, {"tn_best": 1, "tn_d0": 1, "tn_w0": 1, "tn_days": 1, "tn_at": 1})
     if not u:
         return {"status": "unregistered"}
     best = int(u.get("tn_best") or 0)
+    # v14.4 anti-cheat: level number phone se aata hai — ek sync me itna hi aage badh sakta hai jitna sach me khela ja sake
+    # (pehli baar max 3; uske baad har 12 sec ka 1 stage, kam se kam 2). Zyada ho to dheere-dheere agle syncs me badhega.
+    last = u.get("tn_at")
+    if best <= 0 or not isinstance(last, datetime):
+        cap = max(best, 0) + 3
+    else:
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        el = max(0.0, (now_utc() - last).total_seconds())
+        cap = best + max(2, min(60, int(el // 12)))
+    lv = min(lv, cap)
     td = datetime.now(IST).date()
     today, wk = td.isoformat(), _tn_wk(td)
     base = best if best else max(0, lv - 1)
@@ -13073,9 +13099,11 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
     Har challenge hafte me ek hi baar."""
     if kind not in TN_CH:
         return {"status": "bad"}
-    u = await users.find_one({"_id": uid}, {"tn_days": 1, "tn_best": 1, "tn_claims": 1, "banned": 1})
+    u = await users.find_one({"_id": uid}, {"tn_days": 1, "tn_best": 1, "tn_claims": 1, "banned": 1, "verified": 1})
     if not u or u.get("banned"):
         return {"status": "no", "error": "Account nahi mila"}
+    if not u.get("verified"):                       # v14.4: points sirf verified (insaan) account ko
+        return {"status": "no", "error": "Pehle ASB app me 1-tap Verify karo"}
     need_days, need_lv = TN_CH[kind]
     days, td = set(u.get("tn_days") or []), datetime.now(IST).date()
     run = 0
@@ -13251,6 +13279,7 @@ async def main() -> None:
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome
     site_ctx["hooks"]["register"] = site_register
+    site_ctx["hooks"]["new_user_log"] = queue_new_user_raw
     site_ctx["hooks"]["verify_done"] = site_verify_done
     site_ctx["hooks"]["spin_cfg"] = SPIN_CFG
     site_ctx["hooks"]["daily_spin"] = daily_free_spin
@@ -13258,7 +13287,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["proof_chat"] = lambda: PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
     site_ctx["hooks"]["media_save"] = media_from_upload
-    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or "").strip()   # v12.2: bot me /dlink se set
+    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or "/ASB-Games.apk").strip()   # v12.2: /dlink se badlo · v14.4: warna server ka APK
     site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral

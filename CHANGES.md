@@ -1,3 +1,13 @@
+## v14.4 — naya website home, ek Login, notification wapas, TRUST NOTHING floors, safai + anti-cheat
+- 🔔 Notifications: Mini App seedha kholne wale (bina /start) aur website / Google / email se naye user ab bhi "New User Joined" log me aate hain (`via 📱 Mini App` / `🌐 Website`). "Bot start / update" alert wapas chalu (v13b me chup ho gaya tha).
+- 🌐 Website home naya: bada "Roz khelo. Roz jeeto." heading, photos ka dher (har 3.4 sec badalta, har baar alag), tairte chips, "Kya-kya milta hai" aamne-saamne rows, ASB Games hissa (APK download), steps, FAQ.
+- 🔐 Ek hi Login button (upar kone me) → 3 tab: 👤 User (Google / Telegram / email), 📤 Publisher (Upload site login + 📢 Advertiser request form → admin ko Telegram par), 🛡 Admin. Advertiser request: `POST /api/adreq` (IP par limit, `ad_requests` collection).
+- 📤 Mini App: "Kaise kaam karta hai?" creator guide 4 steps me.
+- 👀 Views anti-cheat: Mini App post ka view ab server khud time ginta hai (phone ka bheja `sec` nahi maana jaata) + sirf verified user. Upload site (`?view=`) ka view tabhi ginta hai jab dekhne wala login ho: `/api/view/pass` (15 min ka signed pass) → upload site `/api/view/check` se poochhti hai. Ek user ek post = 1 view, ek user din me max 200.
+- 😂 TRUST NOTHING: Level 1 = 20 floor (saare maps), 3 jaan, har 5 floor par +1 jaan, darwaza khulte hi roshni aur agla floor. Jaan khatam = wapas Floor 1. Level 2+ = 8 mushkil floor. Score sync me level ek baar me zyada nahi badh sakta (fake level band); challenge points sirf verified account ko.
+- 📲 ASB Games APK `/ASB-Games.apk` se (admin `/dlink` se badal sakta hai). assetlinks pehle se sahi.
+- 🧹 Safai: `static/ASB-FreeCodes.apk` (4.4 MB, route 410 deta tha), `static/get.html`, 5 bekaar photos hataye. index.html me 27 purane function body (jinko baad wala version poori tarah badal deta tha, ~18 KB) khali kiye.
+
 ## v14.3 — bot ke bug + Mini App ka saaf look
 - 🔥 Daily Check-in: ab roz points milte hain (7 din ka chakkar: 5, 5, 10, 10, 15, 15, 30 pts). Pehle sirf 20/50/100 din par card milta tha, isliye log bolte the "points nahi mile". Admin: `/checkin 5 5 10 10 15 15 30`, `/checkin off`, Admin Panel → "🔥 Daily Check-in Points".
 - 👥 Refer: website/app se share kiya link (`/get?ref=CODE`) code gira deta tha — ab bot ke `start=ref_<id>` par jaata hai. Dost ki shart: verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din check-in) — pehle giveaway entry zaroori thi, giveaway band ho to refer atak jaata tha.

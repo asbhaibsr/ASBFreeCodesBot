@@ -1629,13 +1629,20 @@ def create_app(ctx: dict) -> web.Application:
                  "earned_p": 0, "withdrawn_p": 0}
         if ref_by:
             first.update({"ref_by": ref_by, "ref_via": "signup", "ref_at": now})
-        await ctx["db"]["users"].update_one(
+        res = await ctx["db"]["users"].update_one(
             {"_id": uid},
             {"$set": {"name": name, "last_seen": now, "nudge_n": 0, "junk": False, "app_user": True,
                       "verified": True},
              "$setOnInsert": first},
             upsert=True,
         )
+        if res.upserted_id is not None:       # v14.4: website / app (Google, email) wale naye user bhi log channel me
+            hk = (ctx.get("hooks") or {}).get("new_user_log")
+            if hk:
+                try:
+                    hk(uid, name, "", "🌐 Website")
+                except Exception:
+                    logger.exception("new_user_log")
 
     async def new_refcode():
         """6 akshar ka numeric refer code (Telegram ID se alag range: 100000-999999)."""
@@ -2358,6 +2365,46 @@ def create_app(ctx: dict) -> web.Application:
         res = await hk(uid)
         _invalidate(uid)
         return _vr("ok", welcome=int(res.get("welcome") or 0), ref=res.get("ref"))
+
+    async def games_apk(_request):     # v14.4: ASB Games app (website ke "App download" button se)
+        f = static_dir / "ASB-Games.apk"
+        if not f.exists():
+            return web.Response(status=404, text="ASB Games app jald aa raha hai", content_type="text/plain", charset="utf-8")
+        return web.FileResponse(f, headers={"Content-Type": "application/vnd.android.package-archive",
+                                            "Content-Disposition": 'attachment; filename="ASB-Games.apk"',
+                                            "Cache-Control": "public, max-age=3600"})
+
+    app["adreq_limiter"] = RateLimiter(3)
+
+    async def api_adreq(request):
+        """📢 Advertiser: 'apna ad lagwao' form (website login page). Login nahi chahiye — admin ko Telegram par aata hai."""
+        ip = client_ip(request)
+        if not app["adreq_limiter"].allow(ip):
+            return jerr("Thodi der baad try karein", 429)
+        try:
+            b = await request.json()
+        except Exception:
+            return jerr("bad request", 400)
+        if not isinstance(b, dict):
+            return jerr("bad request", 400)
+        def clean(k, n):
+            return re.sub(r"\s+", " ", str(b.get(k) or "")).strip()[:n]
+        name, contact, link, msg = clean("name", 60), clean("contact", 80), clean("link", 200), clean("msg", 400)
+        if len(name) < 2 or len(contact) < 4:
+            return jerr("Naam aur contact (Telegram / WhatsApp / email) likho", 400)
+        doc = {"name": name, "contact": contact, "link": link, "msg": msg, "ip": ip, "at": datetime.now(timezone.utc)}
+        col = (ctx.get("db") or {}).get("ad_requests")
+        if col is not None:
+            try:
+                if await col.count_documents({"ip": ip, "at": {"$gt": datetime.now(timezone.utc) - timedelta(hours=24)}}, limit=5) >= 5:
+                    return jerr("Aaj ke liye kaafi request aa gayi — team aapse contact karegi", 429)
+                await col.insert_one(doc)
+            except Exception:
+                logger.exception("adreq save")
+        e = htmllib.escape
+        await notify_admin_tg("📢 <b>Naya Advertiser request</b> (website)\n\n"
+                              f"👤 {e(name)}\n📞 {e(contact)}\n🔗 {e(link) or '—'}\n💬 {e(msg) or '—'}")
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
 
     async def apk_file(_request):      # v11: APK hata diya — purane link par saaf jawab
         return web.Response(status=410, text="ASB Rewards ab Telegram Mini App me chalta hai — app download nahi hai.",
@@ -3468,6 +3515,55 @@ def create_app(ctx: dict) -> web.Application:
         ok = bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", VIEW_API_URL) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", VIEW_API_URL))
         return web.json_response({"api": VIEW_API_URL if ok else ""}, headers={"Cache-Control": "no-store"})
 
+    # v14.4: 🔐 view "pass" — upload site par view tabhi ginta hai jab dekhne wala yahan login + verified ho.
+    # Upload site ye pass /api/view/check par bhej kar puchhti hai (server se server). Pass sirf ye server bana sakta hai.
+    def _vp_key() -> bytes:
+        return hashlib.sha256(("asb-viewpass|" + str(ctx.get("bot_token") or "")).encode()).digest()
+
+    def _vp_sign(obj: dict) -> str:
+        raw = base64.urlsafe_b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode().rstrip("=")
+        return raw + "." + hmac.new(_vp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]
+
+    def _vp_verify(tok: str):
+        try:
+            raw, sig = str(tok or "").split(".", 1)
+            if not hmac.compare_digest(sig, hmac.new(_vp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]):
+                return None
+            obj = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+            return obj if isinstance(obj, dict) and float(obj.get("e") or 0) > time.time() else None
+        except Exception:
+            return None
+
+    app["vpass_limiter"] = RateLimiter(30)
+    app["vcheck_limiter"] = RateLimiter(1200)
+
+    async def api_view_pass(request):
+        uid, _u, body, err = await authed(request, app["vpass_limiter"])
+        if err:
+            return err
+        vid = str(body.get("view") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid):
+            return jerr("bad view", 400)
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1})
+        if not u or u.get("banned"):
+            return web.json_response({"ok": False, "error": "blocked"})
+        if not u.get("verified"):
+            return web.json_response({"ok": False, "error": "verify"})
+        return web.json_response({"ok": True, "pass": _vp_sign({"u": int(uid), "p": vid, "e": int(time.time()) + 900})},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_view_check(request):
+        if not app["vcheck_limiter"].allow(client_ip(request)):
+            return jerr("slow down", 429)
+        try:
+            b = await request.json()
+        except Exception:
+            return jerr("bad request", 400)
+        obj = _vp_verify((b or {}).get("pass") if isinstance(b, dict) else "")
+        if not obj:
+            return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        return web.json_response({"ok": True, "u": str(obj.get("u")), "p": str(obj.get("p"))}, headers={"Cache-Control": "no-store"})
+
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
     # ---- 🖼 profile photo
     av_cache: dict = {}
@@ -3973,6 +4069,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/verify/q", api_verify_q)
     app.router.add_post("/api/verify/a", api_verify_a)
     app.router.add_get("/api/view/cfg", api_view_cfg)
+    app.router.add_post("/api/view/pass", api_view_pass)
+    app.router.add_post("/api/view/check", api_view_check)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)
     app.router.add_post("/api/avatar", api_avatar)
@@ -3988,6 +4086,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))
     app.router.add_get("/ASB-FreeCodes.apk", apk_file)
+    app.router.add_get("/ASB-Games.apk", games_apk)
+    app.router.add_post("/api/adreq", api_adreq)
     app.router.add_get("/ads.txt", ads_txt)
     app.router.add_get("/api/games", api_games)
     app.router.add_post("/api/game/ping", api_game_ping)

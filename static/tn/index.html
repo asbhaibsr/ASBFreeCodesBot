@@ -783,7 +783,7 @@ function draw(){
   G.msgs.forEach(function(m){ var sc=Math.min(1,m.a*6); bubble(wx(m.x),wy(m.y)-m.a*T*.3,m.t,.46*sc); });
   c.restore();
   /* title / maut ka message */
-  if(G.title>0){ var al=Math.min(1,G.title*2); c.globalAlpha=al; bigText("LEVEL "+G.n,cv.height*.3,T*1.3,"#ffd23f"); bigText(G.d.n,cv.height*.3+T*1.15,T*.62,"#fff"); c.globalAlpha=1; }
+  if(G.title>0){ var al=Math.min(1,G.title*2); c.globalAlpha=al; bigText(G.flTitle||("LEVEL "+G.n),cv.height*.3,T*1.15,"#ffd23f"); bigText(G.d.n,cv.height*.3+T*1.15,T*.62,"#fff"); c.globalAlpha=1; }
   if(P&&P.dead&&P.msg){ var k2=Math.min(1,P.dt*5); c.globalAlpha=k2; bigText(P.msg,cv.height*.36,T*.95*(0.8+.2*k2),"#fff"); c.globalAlpha=1; }
   if(G.inv&&!P.dead){ c.font="900 "+Math.round(T*.5)+"px Trebuchet MS,sans-serif"; c.textAlign="center"; c.fillStyle="#ff5fa2"; c.fillText("🙃 CONTROLS ULTE",cv.width/2,T*1.9); }
 }
@@ -1129,6 +1129,64 @@ var _die14=die; die=function(kind){ var was=!P||P.dead||P.win; _die14(kind); if(
   fxPlay(.85); dchAdd("die"); var dl=SV.d[G.n]|0; if(dl===5) achGive("same5"); if(dl>0&&dl%5===0) setTimeout(function(){ say("phirse",true); },900);
   achCheck(); if((SV.deaths|0)%10===0) cpop(SV.deaths|0); };
 
+/* ===== v14.4 · 🏰 LEVEL = kai FLOOR. Level 1 me saare haath ke bane map (floor 1..20) — darwaza khulte hi roshni, naya floor.
+   3 ❤️ jaan; har 5 floor par 1 wapas. Saari jaan gayi = wapas Floor 1 (jab tak poora level paar na ho, chakkar chalta rahe). */
+var FL={later:8, lives:3, refill:5};
+function lvMeta(L){ L=Math.max(1,L|0); if(L===1) return {L:1,first:1,last:HAND,n:HAND}; var f=HAND+1+(L-2)*FL.later; return {L:L,first:f,last:f+FL.later-1,n:FL.later}; }
+function lvOfStage(n){ return n<=HAND?lvMeta(1):lvMeta(2+Math.floor((n-HAND-1)/FL.later)); }
+if(!SV.L){ SV.L=SV.lv>HAND?lvOfStage(SV.lv).L:1; save(); }      /* purane khiladi: jahan tak pahunche, wahi level */
+function runStart(L){ var m=lvMeta(L); SV.run={L:m.L,n:m.first,lives:FL.lives,cl:0}; save(); goFull(); start(m.first); }
+function hearts(){ var r=SV.run; if(!r) return ""; var s=""; for(var i=0;i<FL.lives;i++) s+=i<r.lives?"❤️":"🖤"; return s; }
+function hudRun(){ var r=SV.run, m=r?lvMeta(r.L):null; if(!G) return; var f=m?(G.n-m.first+1):1;
+  $("hLv").textContent=(m?m.L:1)+" · F"+f+"/"+(m?m.n:1); var h=$("hLife"); if(h) h.textContent=hearts();
+  G.flTitle="LEVEL "+(m?m.L:1)+" · FLOOR "+f+"/"+(m?m.n:1); }
+var _start144=start; start=function(n,quick){ n=Math.max(1,n|0); var m=lvOfStage(n);
+  if(!SV.run||SV.run.L!==m.L) SV.run={L:m.L,n:n,lives:FL.lives,cl:Math.max(0,n-m.first)};
+  SV.run.n=n; save(); _start144(n,quick); hudRun(); };
+var _restart144=restart; restart=function(){
+  if(SV.run&&SV.run.lives<=0){ var m=lvMeta(SV.run.L); SV.run={L:m.L,n:m.first,lives:FL.lives,cl:0}; save();
+    toast("💀 Saari jaan khatam — wapas FLOOR 1! 😈",3200); start(m.first); return; }
+  _restart144(); };
+var _die144=die; die=function(kind){ var was=!P||P.dead||P.win; _die144(kind); if(was||!P||!P.dead||!SV.run) return;
+  SV.run.lives=Math.max(0,SV.run.lives-1); save(); var h=$("hLife"); if(h) h.textContent=hearts();
+  if(SV.run.lives<=0) P.msg="💀 GAME OVER — wapas Floor 1"; };
+/* darwaza: aakhri floor nahi to roshni + seedha agla floor (win screen nahi) */
+var _win144=winScreen; winScreen=function(){
+  var r=SV.run, n=G.n, m=r?lvMeta(r.L):lvOfStage(n);
+  if(r&&n<m.last){
+    var nx=n+1; _win144(); r.cl=(r.cl|0)+1; r.n=nx;
+    if(r.cl%FL.refill===0&&r.lives<FL.lives){ r.lives++; setTimeout(function(){ toast("❤️ +1 jaan wapas! ("+r.cl+" floor paar)",2600); },900); }
+    save(); start(nx); G.fadeIn=.7; return; }
+  _win144();
+  if(r&&n>=m.last){ SV.L=Math.max(SV.L|0,m.L+1); SV.run=null; save();
+    $("wT").textContent="LEVEL "+m.L+" PAAR! 🏆"; $("wS").textContent="Saare "+m.n+" floor paar! Ab LEVEL "+(m.L+1)+" — aur bhi khatarnak 😈"; }
+};
+/* roshni: darwaze se safed-sunehri roshni failti hai, naya floor roshni se nikalta hai */
+var _draw144=draw; draw=function(){ _draw144(); if(!G||!P) return; var a=0, cx=cv.width/2, cy=cv.height/2;
+  if(P.win&&G.door&&SV.run&&G.n<lvMeta(SV.run.L).last){ a=Math.min(1,P.wt/.85); cx=wx(G.door.x+.5); cy=wy(G.door.y); }
+  else if(G.fadeIn>0){ G.fadeIn-=1/60; a=Math.max(0,G.fadeIn/.7); }
+  if(a<=0) return; c.save(); c.setTransform(1,0,0,1,0,0);
+  var R=Math.hypot(cv.width,cv.height)*(.15+a*.95), gr=c.createRadialGradient(cx,cy,0,cx,cy,R);
+  gr.addColorStop(0,"rgba(255,255,240,"+Math.min(1,a*1.2)+")"); gr.addColorStop(.45,"rgba(255,220,120,"+(a*.85)+")"); gr.addColorStop(1,"rgba(255,180,60,"+(a*.25)+")");
+  c.fillStyle=gr; c.fillRect(0,0,cv.width,cv.height);
+  if(P.win){ c.globalAlpha=a; for(var i=0;i<14;i++){ var an=i/14*Math.PI*2+G.t*.6; c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=T*.18; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.cos(an)*R,cy+Math.sin(an)*R); c.stroke(); } c.globalAlpha=1; }
+  c.restore(); };
+/* menu: Level / Floor / jaan dikhao — "Continue" agar beech me ho */
+var _menu144=menu; menu=function(){ _menu144(); $("mLv").textContent=SV.L||1;
+  var r=SV.run, b=$("bPlay");
+  if(r&&r.n>lvMeta(r.L).first) b.textContent="▶ CONTINUE · Level "+r.L+" · Floor "+(r.n-lvMeta(r.L).first+1)+"/"+lvMeta(r.L).n+" · "+hearts();
+  else b.textContent="▶ KHELO · Level "+(SV.L||1)+" ("+lvMeta(SV.L||1).n+" floor)"; };
+$("bPlay").onclick=function(){ var r=SV.run; if(r&&r.n>lvMeta(r.L).first){ goFull(); start(r.n); } else runStart(SV.L||1); };
+$("bNext").onclick=function(){ if(!SV.run) runStart(SV.L||1); else start(SV.run.n); };
+$("bAgain").onclick=function(){ runStart(G?lvOfStage(G.n).L:(SV.L||1)); };
+$("bLv").onclick=function(){ var gd=$("lvG"); gd.textContent=""; var mx=Math.max((SV.L||1)+2,4);
+  for(var L=1;L<=mx;L++){ (function(L){ var m=lvMeta(L), lock=L>(SV.L||1), done=L<(SV.L||1), b=document.createElement("button");
+    b.className="lvb lv144"+(L===(SV.L||1)?" cur":"")+(lock?" lock":"");
+    b.innerHTML=(lock?"🔒":"L"+L)+"<small>"+(done?"✅ ":"")+m.n+" floor</small>";
+    b.onclick=function(){ if(lock){ toast("🔒 Pehle Level "+(SV.L||1)+" ke saare floor paar karo"); return; } runStart(L); }; gd.appendChild(b); })(L); }
+  showScr("sLv"); scrollTop($("sLv")); };
+(function(){ var hud=$("hud"), sp=hud&&hud.querySelector(".sp"); if(hud&&!$("hLife")){ var s=document.createElement("span"); s.className="chip"; s.id="hLife"; hud.insertBefore(s,sp); } })();
+
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
 if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+
@@ -1138,7 +1196,7 @@ if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:
   '<a href="/" style="display:block;margin-top:16px;color:#c9b8ff;font-weight:700;text-decoration:none">🏠 ASB Rewards website</a></div>';
   document.getElementById("tnDl").onclick=function(){ fetch("/api/games/dl").then(function(r){ return r.json(); }).then(function(j){ if(j&&j.url) location.href=j.url; else document.getElementById("tnDl").textContent="📲 App jald aa raha hai!"; }).catch(function(){}); };
 } else { resize(); menu(); accResume(); requestAnimationFrame(frame); }
-window.__tn={ctlEdit:ctlEdit,certOpen:certOpen,chPaint:chPaint,boxOpen:boxOpen,start:start,step:step,draw:draw,keys:keys,levelDef:levelDef,remix:remix,HAND:HAND,get P(){ return P; },get G(){ return G; },SV:SV,die:die,layout:layout};
+window.__tn={runStart:runStart,lvMeta:lvMeta,get run(){ return SV.run; },winScreen:function(){ winScreen(); },restart:function(){ restart(); },ctlEdit:ctlEdit,certOpen:certOpen,chPaint:chPaint,boxOpen:boxOpen,start:start,step:step,draw:draw,keys:keys,levelDef:levelDef,remix:remix,HAND:HAND,get P(){ return P; },get G(){ return G; },SV:SV,die:die,layout:layout};
 })();
 </script>
 </body>
