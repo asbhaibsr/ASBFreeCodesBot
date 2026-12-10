@@ -86,6 +86,28 @@
 
 Rule ek hi hai: **ad dekhna hamesha user ki marzi se** — pehle popup (kya milega saaf likha), tick, phir ad. Cancel kabhi bhi. Kuch bhi zabardasti nahi.
 
+## v14.0 — 10 Dec 2026 · Games app me, Rang Milao Shapes, TRUST NOTHING bada update
+
+**Mini App**
+- Games ab Mini App me nahi — "ASB Games" app me (`/tn/games`). Mini App ka games card / sheet wahan bhejta hai (v12 jaisa).
+- Awaaz: har tap par AudioContext jagta hai (ad ke baad / app peeche jaane ke baad chup ho jaata tha).
+- Wallet / reward card ke bade shabd chhote. Advertiser tile + ad buttons: dabate hi seedha ad (koi tick / popup nahi).
+- Website: login ho tab bhi pehle website ka page; "Mera account" dabao tab app.
+
+**ASB Games (`/tn/games`)** — purane games bilkul waise hi (Rang Milao, Teer Nikalo, Dabba Jodo, Bhool Bhulaiya) + TRUST NOTHING. Bina login, bina ad, progress phone me, offline (`/tn/sw.js`).
+- Rang Milao Hex alag game nahi — Rang Milao menu me "Shapes levels" (chhatta, 8, dil, 3 chhalle, do chhalle, batakh, machhli…), wahi awaaz / rang / theme. Level 1 bada board.
+- Game files ke naam me version (`hex.v14-0-0.js`) — Cloudflare purani copy nahi deta. Worker cache key me `?v=` bhi.
+
+**TRUST NOTHING**
+- Jump theek: phone par chhota tap bhi ~2.8 tile (pehle 1 tile se kam uchhalta tha), daba ke rakho to 3.3.
+- Level 1 naya + mushkil: bhaagta button, patthar ka peechha, kaante, chhat ka kaanta-patthar, darwaze ke paas kaante.
+- Naye jaal: kaante wala patthar (Thwomp), laser, rang wale button + deewar, chamgadad, deewar pakad kar kudna, chhupa 🥚 anda.
+- 6 naye level (13–18) + remix me naye tukde.
+- 🎮 Buttons ki jagah / size / gehra / doori khud set karo (Menu ya Pause → Buttons).
+- Awaaz: ElevenLabs wali Hindi lines (Shabash, Zabardast, Jaldi karo, Phir se…) + Asad ka funny sound pack (maut / jaal par).
+- 📜 Har 10 maut par Death Certificate (share / save), 🏅 16 badge, 🔥 streak, 📅 roz ka challenge, 🎁 Mystery Box, 1/2/3 din challenge.
+- Top list: Aaj / Is hafte / Sabse best. Challenge points server check karke (`/api/tn/claim`), admin: `/tnpoints 50 150 400`.
+
 ## Files jo badli
 | File | Kya badla |
 |---|---|

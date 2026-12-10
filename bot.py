@@ -1155,6 +1155,9 @@ async def init_db() -> None:
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
     NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:30]
+    tc = await config.find_one({"_id": "tn_cfg"})
+    if tc:
+        TN_CFG.update({k: int(tc[k]) for k in ("c1", "c2", "c3") if k in tc})
     pc = await config.find_one({"_id": "posts"})
     if pc:
         POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid") if k in pc})
@@ -12952,15 +12955,92 @@ async def aa_posts_cfg(by: dict, b: dict) -> dict:
 _tn_at: dict = {}
 
 
+# v14: har din / hafte ki shuruaat ka level yaad rakho (Aaj / Is hafte ki Top list) + kis-kis din khela (challenge ka server check)
+TN_CH = {"c1": (1, 3), "c2": (2, 6), "c3": (3, 10)}          # (lagatar din, kam se kam best level)
+TN_CFG = {"c1": 50, "c2": 150, "c3": 400}                     # challenge inaam (ASB points) — /tnpoints se badlo, 0 = band
+
+
+def _tn_wk(d: date) -> str:
+    y, w, _ = d.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
 async def tn_score_core(uid: int, lv: int, deaths: int) -> dict:
     now = time.monotonic()
     if now - _tn_at.get(uid, -1e9) < 20:
         return {"status": "wait"}
     _tn_at[uid] = now
     lv, deaths = max(1, min(100000, int(lv or 1))), max(0, min(10 ** 7, int(deaths or 0)))
-    r = await users.update_one({"_id": uid, "$or": [{"tn_best": {"$lt": lv}}, {"tn_best": {"$exists": False}}]},
-                               {"$set": {"tn_best": lv, "tn_deaths": deaths, "tn_at": now_utc()}})
-    return {"status": "ok", "new": bool(r.modified_count)}
+    u = await users.find_one({"_id": uid}, {"tn_best": 1, "tn_d0": 1, "tn_w0": 1, "tn_days": 1})
+    if not u:
+        return {"status": "unregistered"}
+    best = int(u.get("tn_best") or 0)
+    td = datetime.now(IST).date()
+    today, wk = td.isoformat(), _tn_wk(td)
+    base = best if best else max(0, lv - 1)
+    st: dict = {"tn_at": now_utc()}
+    if (u.get("tn_d0") or {}).get("d") != today:
+        st["tn_d0"] = {"d": today, "lv0": base}
+    if (u.get("tn_w0") or {}).get("w") != wk:
+        st["tn_w0"] = {"w": wk, "lv0": base}
+    if lv > best:
+        st.update(tn_best=lv, tn_deaths=deaths)
+    days = list(u.get("tn_days") or [])
+    if today not in days:
+        days = (days + [today])[-40:]
+        st["tn_days"] = days
+    await users.update_one({"_id": uid}, {"$set": st})
+    return {"status": "ok", "new": lv > best}
+
+
+async def tn_claim_core(uid: int, kind: str) -> dict:
+    """1/2/3 din challenge ka inaam — server khud dekhta hai: lagatar itne din (har din kam se kam 1 level jeet kar sync) + best level.
+    Har challenge hafte me ek hi baar."""
+    if kind not in TN_CH:
+        return {"status": "bad"}
+    u = await users.find_one({"_id": uid}, {"tn_days": 1, "tn_best": 1, "tn_claims": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no", "error": "Account nahi mila"}
+    need_days, need_lv = TN_CH[kind]
+    days, td = set(u.get("tn_days") or []), datetime.now(IST).date()
+    run = 0
+    for i in range(0, 10):
+        if (td - timedelta(days=i)).isoformat() in days:
+            run += 1
+        else:
+            break
+    best = int(u.get("tn_best") or 0)
+    if run < need_days or best < need_lv:
+        return {"status": "notyet", "run": run, "best": best, "need": [need_days, need_lv]}
+    key = f"{kind}:{_tn_wk(td)}"
+    claims = [c for c in (u.get("tn_claims") or []) if c.split(":")[-1] >= _tn_wk(td - timedelta(days=21))]
+    if key in claims:
+        return {"status": "done"}
+    r = await users.update_one({"_id": uid, "tn_claims": {"$ne": key}}, {"$set": {"tn_claims": claims + [key]}})
+    if not r.modified_count:
+        return {"status": "done"}
+    pts = max(0, int(TN_CFG.get(kind) or 0))
+    if pts:
+        await wallet_apply(uid, pts, "tn_challenge", ref=f"tnc:{uid}:{key}", note=f"😂 TRUST NOTHING {need_days}-din challenge", earned_delta=pts)
+        invalidate_user(uid)
+    return {"status": "ok", "pts": pts}
+
+
+@router.message(Command("tnpoints"))
+async def cmd_tnpoints(m: Message, command: CommandObject):
+    """TRUST NOTHING 1/2/3 din challenge ke ASB points: /tnpoints 50 150 400  (0 = band)."""
+    if not is_admin(m.from_user.id):
+        return
+    parts = (command.args or "").split()
+    if len(parts) == 3 and all(x.isdigit() and int(x) <= 100000 for x in parts):
+        TN_CFG.update(c1=int(parts[0]), c2=int(parts[1]), c3=int(parts[2]))
+        await config.replace_one({"_id": "tn_cfg"}, {"_id": "tn_cfg", **TN_CFG}, upsert=True)
+    await m.answer(
+        "😂 <b>TRUST NOTHING — challenge inaam</b>\n\n"
+        f"🔥 1 din: <b>{TN_CFG['c1']}</b> pts\n⚡ 2 din: <b>{TN_CFG['c2']}</b> pts\n👑 3 din: <b>{TN_CFG['c3']}</b> pts\n\n"
+        "Server check karta hai: lagatar itne din har din kam se kam 1 level jeeta ho (account juda ho), har challenge hafte me 1 baar.\n"
+        "Badlo: <code>/tnpoints 50 150 400</code> · Band: <code>/tnpoints 0 0 0</code>"
+    )
 
 
 APP_ADMIN_API.update(posts=aa_posts, post_do=aa_post_do, posts_cfg=aa_posts_cfg)
@@ -12987,7 +13067,7 @@ async def main() -> None:
         # v12: creator posts + TRUST NOTHING score
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
-        "tn_score": tn_score_core, "post_mile": post_mile_core,
+        "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
                               games_app=GAMES_APP_URL)

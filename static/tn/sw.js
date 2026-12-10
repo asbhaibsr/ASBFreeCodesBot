@@ -1,8 +1,8 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v5";
+var C = "tn-v6";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
-var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js"]
+var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx.mp3"]
   .concat(Object.keys(A.atlas).map(function (k) { return "/tn/" + A.atlas[k].src; }))
   .concat(Object.keys(A.bg).map(function (k) { return "/tn/" + A.bg[k].src; }));
 /* games page ki cheezein — ek-ek karke (koi ek na mile to baaki phir bhi phone me aa jayein) */

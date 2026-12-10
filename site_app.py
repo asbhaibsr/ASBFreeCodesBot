@@ -3809,17 +3809,38 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "tn_score", build)
 
-    async def api_tn_top(_request):
+    async def api_tn_claim(request):
+        def build(uid, b):
+            k = str(b.get("k") or "")
+            return (uid, k) if k in ("c1", "c2", "c3") else None
+        return await action(request, "tn_claim", build)
+
+    async def api_tn_top(request):
+        """v14: ?p=day (aaj kitne level aage badhe) | week (is hafte) | all (sabse best)"""
         col = (ctx.get("db") or {}).get("users")
         if col is None:
             return web.json_response({"ok": False})
-        if tn_top_cache["v"] is None or time.time() - tn_top_cache["t"] > 60:
-            rows = [d async for d in col.find({"tn_best": {"$gte": 1}, "banned": {"$ne": True}}, {"name": 1, "tn_best": 1, "tn_deaths": 1})
-                    .sort([("tn_best", -1), ("tn_deaths", 1)]).limit(20)]
-            tn_top_cache["v"] = {"ok": True, "rows": [{"name": disp_name(d.get("name"), 18) or "Player", "lv": int(d.get("tn_best") or 1),
-                                                       "d": int(d.get("tn_deaths") or 0)} for d in rows]}
-            tn_top_cache["t"] = time.time()
-        return web.json_response(tn_top_cache["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
+        per = request.query.get("p", "all")
+        if per not in ("day", "week", "all"):
+            per = "all"
+        c = tn_top_cache.setdefault(per, {"t": 0.0, "v": None}) if per != "all" else tn_top_cache
+        if c["v"] is None or time.time() - c["t"] > 60:
+            if per == "all":
+                rows = [d async for d in col.find({"tn_best": {"$gte": 1}, "banned": {"$ne": True}}, {"name": 1, "tn_best": 1, "tn_deaths": 1})
+                        .sort([("tn_best", -1), ("tn_deaths", 1)]).limit(20)]
+                out = [{"name": disp_name(d.get("name"), 18) or "Player", "lv": int(d.get("tn_best") or 1), "d": int(d.get("tn_deaths") or 0)} for d in rows]
+            else:
+                td = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+                fld, key = ("tn_d0", "d") if per == "day" else ("tn_w0", "w")
+                val = td.isoformat() if per == "day" else "%d-W%02d" % td.isocalendar()[:2]
+                pipe = [{"$match": {fld + "." + key: val, "banned": {"$ne": True}}},
+                        {"$project": {"name": 1, "tn_best": 1, "g": {"$subtract": [{"$ifNull": ["$tn_best", 0]}, {"$ifNull": ["$" + fld + ".lv0", 0]}]}}},
+                        {"$match": {"g": {"$gt": 0}}}, {"$sort": {"g": -1, "tn_best": -1}}, {"$limit": 20}]
+                rows = [d async for d in col.aggregate(pipe)]
+                out = [{"name": disp_name(d.get("name"), 18) or "Player", "lv": int(d.get("tn_best") or 1), "g": int(d.get("g") or 0)} for d in rows]
+            c["v"] = {"ok": True, "p": per, "rows": out}
+            c["t"] = time.time()
+        return web.json_response(c["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
 
     # ------------------------------------------------ 👤 Public profile (naam par tap — app ke andar)
     async def api_profile(request):
@@ -3979,6 +4000,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
     app.router.add_post("/api/tn/score", api_tn_score)
+    app.router.add_post("/api/tn/claim", api_tn_claim)
     app.router.add_post("/api/puzzle/start", api_puz_start)
     app.router.add_post("/api/puzzle/claim", api_puz_claim)
     app.router.add_get("/api/games/dl", api_games_dl)
