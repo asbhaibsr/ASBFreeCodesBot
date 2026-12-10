@@ -1644,6 +1644,53 @@ class SilentBot(BaseRequestMiddleware):
         return _silent_result(method, cid)
 
 
+_SPIN_RE = re.compile(r"(?<![/_=?&#@\w.\-])(spin|Spin|SPIN)[sS]?\b")
+_SPIN_TO = {"spin": "bonus", "Spin": "Bonus", "SPIN": "BONUS"}
+
+
+def de_spin(s):
+    """v15: 'spin' shabd gambling jaisa lagta hai — user ko jaane wale har text me 'Bonus' (🎡 -> 🎁). /commands nahi badalte."""
+    if not isinstance(s, str) or not s or ("pin" not in s and "PIN" not in s and "🎡" not in s):
+        return s
+    s = re.sub(r"\b([Bb]onus|BONUS)\s*(?:🎡\s*)?(?:spin|Spin|SPIN)[sS]?\b", r"\1", s)
+    return _SPIN_RE.sub(lambda m: _SPIN_TO[m.group(1)], s).replace("🎡", "🎁")
+
+
+def _de_spin_markup(mk):
+    try:
+        if isinstance(mk, InlineKeyboardMarkup):
+            rows = [[b.model_copy(update={"text": de_spin(b.text)}) if de_spin(b.text) != b.text else b for b in r] for r in mk.inline_keyboard]
+            return mk.model_copy(update={"inline_keyboard": rows})
+        rows0 = getattr(mk, "keyboard", None)
+        if rows0:
+            rows = [[b.model_copy(update={"text": de_spin(b.text)}) if hasattr(b, "text") and de_spin(b.text) != b.text else b for b in r] for r in rows0]
+            return mk.model_copy(update={"keyboard": rows})
+    except Exception:
+        logger.debug("de_spin markup", exc_info=True)
+    return mk
+
+
+class NoSpinWords(BaseRequestMiddleware):
+    """v15: bot ke saare message / caption / button me 'spin' ki jagah 'Bonus'."""
+
+    async def __call__(self, make_request, bot, method):
+        try:
+            for f in ("text", "caption"):
+                v = getattr(method, f, None)
+                if isinstance(v, str):
+                    nv = de_spin(v)
+                    if nv != v:
+                        setattr(method, f, nv)
+            mk = getattr(method, "reply_markup", None)
+            if mk is not None:
+                nm = _de_spin_markup(mk)
+                if nm is not mk:
+                    setattr(method, "reply_markup", nm)
+        except Exception:
+            logger.debug("de_spin", exc_info=True)
+        return await make_request(bot, method)
+
+
 class PacedRequests(BaseRequestMiddleware):
     """Saare outgoing messages ko ek global speed par nikalta hai + FloodWait par auto-retry."""
 
@@ -2732,7 +2779,6 @@ OWNER_COMMANDS = [
     ("funnel", "👑 Funnel report"),
     ("link", "👑 Photo/video ka app link banao"),
     ("dlink", "👑 App download link set karo"),
-    ("reel", "👑 Reel report (roz ka data copy karo)"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
 ]
 BOT_DESCRIPTION = (
@@ -2747,6 +2793,7 @@ BOT_DESCRIPTION = (
     + (f"👇 START dabao — {SPIN_WELCOME_SPINS} FREE spins ka welcome gift!" if SPIN_WELCOME_SPINS > 0 else "👇 START dabao aur shuru karo!")
 )
 BOT_SHORT_DESCRIPTION = "🎁 Roz free points: Daily Bonus, Bonus Wheel, Video Program, Squad Chest aur FREE entry giveaways. 100% FREE ✅"
+BOT_DESCRIPTION = de_spin(BOT_DESCRIPTION)      # v15: "spin" ki jagah "Bonus"
 
 
 async def setup_bot_profile() -> dict:
@@ -2757,7 +2804,7 @@ async def setup_bot_profile() -> dict:
         return done
 
     def _cmds(pairs):
-        return [BotCommand(command=c, description=d) for c, d in pairs]
+        return [BotCommand(command=c, description=de_spin(d)) for c, d in pairs]
 
     async def _set(pairs, scope) -> None:
         try:
@@ -12854,6 +12901,22 @@ async def post_mile_core(uid: int) -> dict:
     return {"status": "ok", "views": views, "miles": miles, "new": new}
 
 
+_explored: dict = {}
+
+
+async def explored(uid: int) -> bool:
+    """v15: view tabhi ginta hai jab dekhne wale ne app me kam se kam 1 bonus liya ho aur apni profile kholi ho."""
+    if _explored.get(uid):
+        return True
+    u = await users.find_one({"_id": uid}, {"spin_n": 1, "seen_prof": 1})
+    ok = bool(u and int(u.get("spin_n") or 0) >= 1 and u.get("seen_prof"))
+    if ok:
+        if len(_explored) > 100000:
+            _explored.clear()
+        _explored[uid] = True
+    return ok
+
+
 async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     """Asli view: Mini App me post 10+ sec saamne rahi. 1 user = 1 view. Apni post ka view nahi ginta."""
     if int(sec or 0) < POST_MIN_VIEW_S:
@@ -12876,6 +12939,8 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     u = await get_user_cached(uid)
     if not u or u.get("banned") or not u.get("verified"):      # v14.4: sirf verified (captcha paas) user ka view
         return {"status": "skip"}
+    if not await explored(uid):                                 # v15: app explore kiya ho (1 bonus + profile) tabhi view
+        return {"status": "explore"}
     _post_open.pop((uid, pid), None)
     try:
         await post_views.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "at": now_utc()})
@@ -13086,6 +13151,8 @@ async def tn_score_core(uid: int, lv: int, deaths: int) -> dict:
         st["tn_w0"] = {"w": wk, "lv0": base}
     if lv > best:
         st.update(tn_best=lv, tn_deaths=deaths)
+        if best > 0:                                   # v15: TRUST NOTHING ke naye level bhi Game Badge me
+            spawn(glv_add(uid, "tn", min(5, lv - best)))
     days = list(u.get("tn_days") or [])
     if today not in days:
         days = (days + [today])[-40:]
@@ -13125,6 +13192,97 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
     pts = max(0, int(TN_CFG.get(kind) or 0))
     if pts:
         await wallet_apply(uid, pts, "tn_challenge", ref=f"tnc:{uid}:{key}", note=f"😂 TRUST NOTHING {need_days}-din challenge", earned_delta=pts)
+        invalidate_user(uid)
+    return {"status": "ok", "pts": pts}
+
+
+# ---- v15: 🎮 ASB Games ke level — har 200 level par +500 pts (unlimited), Game Badge, roz ke Game Tasks
+GLV_CFG = {"step": int(os.getenv("GLV_STEP", "200")), "bonus": int(os.getenv("GLV_BONUS", "500")),
+           "day_cap": int(os.getenv("GLV_DAY_CAP", "200")), "gap": 6}
+GLV_TIERS = [(200, "Bronze"), (1000, "Silver"), (5000, "Gold"), (20000, "Diamond"), (100000, "Legend")]
+GLV_TASKS = {"l5": ("Aaj 5 level paar karo", 5, 0, 10), "l20": ("Aaj 20 level paar karo", 20, 0, 30),
+             "g2": ("Aaj 2 alag games me level jeeto", 1, 2, 20)}            # (naam, kam se kam level, alag games, pts)
+GLV_GAMES = {"rm", "teer", "dabba", "bhool", "tn", "hex"}
+_glv_at: dict = {}
+
+
+def glv_tier(n: int) -> int:
+    return sum(1 for need, _ in GLV_TIERS if int(n or 0) >= need)
+
+
+async def glv_add(uid: int, g: str, n: int = 1) -> dict:
+    """Jeete hue level jodo (roz max GLV_CFG day_cap). Har `step` level par `bonus` pts apne aap (sirf verified)."""
+    td = datetime.now(IST).date()
+    today, wk = td.isoformat(), _tn_wk(td)
+    u = await users.find_one({"_id": uid}, {"glv_t": 1, "glv_d": 1, "glv_w": 1, "glv_b": 1, "verified": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no"}
+    d = dict(u.get("glv_d") or {})
+    if d.get("d") != today:
+        d = {"d": today, "n": 0, "gs": [], "cl": []}
+    gs = list(d.get("gs") or [])
+    if g not in gs:
+        gs = (gs + [g])[-8:]
+    room = max(0, GLV_CFG["day_cap"] - int(d.get("n") or 0))
+    add = max(0, min(int(n or 0), room))
+    total0 = int(u.get("glv_t") or 0)
+    w = dict(u.get("glv_w") or {})
+    if w.get("w") != wk:
+        w = {"w": wk, "n": 0}
+    d.update(n=int(d.get("n") or 0) + add, gs=gs)
+    w["n"] = int(w.get("n") or 0) + add
+    total = total0 + add
+    await users.update_one({"_id": uid}, {"$set": {"glv_d": d, "glv_w": w}, "$inc": {"glv_t": add}})
+    out = {"status": "ok" if add else "daycap", "total": total, "today": d["n"], "games": len(gs), "week": w["n"],
+           "tier": glv_tier(total), "tier_up": glv_tier(total) > glv_tier(total0), "step": GLV_CFG["step"],
+           "day_cap": GLV_CFG["day_cap"], "bonus_pts": 0}
+    step, bonus = max(1, GLV_CFG["step"]), max(0, GLV_CFG["bonus"])
+    due, paid = total // step, int(u.get("glv_b") or 0)
+    if bonus and due > paid and u.get("verified"):
+        r = await users.update_one({"_id": uid, "glv_b": {"$in": [None, paid]} if paid == 0 else paid}, {"$set": {"glv_b": due}})
+        if r.modified_count:
+            pts = (due - paid) * bonus
+            await wallet_apply(uid, pts, "game_lv", ref=f"glv:{uid}:{due}", note=f"🎮 {due * step:,} level poore — Game bonus",
+                               earned_delta=pts)
+            invalidate_user(uid)
+            out["bonus_pts"] = pts
+    return out
+
+
+async def game_lv_core(uid: int, g: str) -> dict:
+    """Games app: ek level jeeta. Bahut jaldi-jaldi (6 sec se kam) wale nahi ginte."""
+    g = str(g or "")[:10]
+    if g not in GLV_GAMES:
+        return {"status": "bad"}
+    now = time.monotonic()
+    if now - _glv_at.get(uid, -1e9) < GLV_CFG["gap"]:
+        return {"status": "wait"}
+    if len(_glv_at) > 50000:
+        _glv_at.clear()
+    _glv_at[uid] = now
+    return await glv_add(uid, g, 1)
+
+
+async def game_task_core(uid: int, k: str) -> dict:
+    """Roz ke Game Tasks ka inaam — server khud aaj ke level / games ginta hai."""
+    if k not in GLV_TASKS:
+        return {"status": "bad"}
+    name, need_n, need_g, pts = GLV_TASKS[k]
+    today = datetime.now(IST).date().isoformat()
+    u = await users.find_one({"_id": uid}, {"glv_d": 1, "verified": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no", "error": "Account nahi mila"}
+    if not u.get("verified"):
+        return {"status": "no", "error": "Pehle 1-tap Verify karo"}
+    d = u.get("glv_d") or {}
+    if d.get("d") != today or int(d.get("n") or 0) < need_n or len(d.get("gs") or []) < need_g:
+        return {"status": "notyet", "today": int(d.get("n") or 0) if d.get("d") == today else 0,
+                "games": len(d.get("gs") or []) if d.get("d") == today else 0}
+    r = await users.update_one({"_id": uid, "glv_d.d": today, "glv_d.cl": {"$ne": k}}, {"$push": {"glv_d.cl": k}})
+    if not r.modified_count:
+        return {"status": "done"}
+    if pts > 0:
+        await wallet_apply(uid, pts, "game_task", ref=f"glt:{uid}:{today}:{k}", note=f"🎮 {name}", earned_delta=pts)
         invalidate_user(uid)
     return {"status": "ok", "pts": pts}
 
@@ -13257,9 +13415,12 @@ async def main() -> None:
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
+        "game_lv": game_lv_core, "game_task": game_task_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
-                              games_app=GAMES_APP_URL)
+                              games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],
+                              glv_day_cap=GLV_CFG["day_cap"], glv_tiers=[[a, b] for a, b in GLV_TIERS],
+                              glv_tasks=[[k, v[0], v[1], v[2], v[3]] for k, v in GLV_TASKS.items()])
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API
@@ -13287,7 +13448,7 @@ async def main() -> None:
     site_ctx["hooks"]["media_chat"] = lambda: MEDIA_CHAT_ID or video_chat()
     site_ctx["hooks"]["proof_chat"] = lambda: PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
     site_ctx["hooks"]["media_save"] = media_from_upload
-    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or "/ASB-Games.apk").strip()   # v12.2: /dlink se badlo · v14.4: warna server ka APK
+    site_ctx["hooks"]["games_dl"] = lambda: (LINKS.get("download") or GAMES_APP_URL or (WEBSITE_URL.rstrip("/") + "/ASB-Games.apk")).strip()   # v12.2: /dlink se badlo · v14.4: warna server ka APK
     site_ctx["mtproto"] = {"api_id": API_ID, "api_hash": API_HASH} if API_ID and API_HASH else None
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral
@@ -13303,6 +13464,7 @@ async def main() -> None:
     dp = Dispatcher()
     dp.include_router(vrouter)      # video program (pehle, taaki catch-all se pehle chale)
     dp.include_router(router)
+    bot.session.middleware(NoSpinWords())     # v15: "spin" -> "Bonus" (gambling jaisa na lage)
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(SilentBot())       # v11: Mini App-only — user ko bot se message nahi
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry

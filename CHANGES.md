@@ -1,3 +1,18 @@
+## v15 — naya home, Creator page, Game Badge + Game Tasks, "spin" hata, payment patti, games app home
+- 🏠 Home: upar bada banner (naam + balance + "Aaj ka bonus") aur 4 icon — 📤 Creator, 🎮 Games (seedha ASB Games APK download), 🎁 Bonus, 🎯 Game Tasks. Creator posts aur "Abhi mile payments" card home se hataye.
+- 📤 Creator page: "Create Your Task — Earn Money" (upload site), rate: 1 view = 50 pts · 1,000 views = 50,000 pts · $5 hote hi withdraw. Creators ki posts isi ke andar. "Kaise kaam karta hai" button hata.
+- 🎮 Game Badge: ASB Games me har jeeta level ginta hai (TRUST NOTHING bhi) — har 200 level par +500 pts apne aap, unlimited. 5 badge: Bronze 200 · Silver 1,000 · Gold 5,000 · Diamond 20,000 · Legend 1,00,000. Roz max 200 level gine jaate hain (env GLV_DAY_CAP / GLV_STEP / GLV_BONUS).
+- 🎯 Game Tasks (roz): 5 level = 10 pts, 20 level = 30 pts, 2 alag games = 20 pts. 🏆 Weekly Contest + Top Gamers wapas (Top tab + Game Tasks + games app).
+- 🎁 "spin" shabd har jagah "Bonus" (Mini App, website, bot ke message / button, bot description) — 🎡 ki jagah 🎁. /commands wahi.
+- 💸 Payments ki patti header ke neeche news jaisi chalti hai.
+- 🔽 Header ke icons chhupao / dikhao (▴/▾) · 150+ akshar wale lambe text 2 line me, "aur padho ▾".
+- Buttons / tiles chhote, Channel goal saaf, Wallet me ladki ki jagah wallet photo, Reward Cards me Streak / Refer ke naye banner. Ad box me saaf "Sponsored" label + chamakta border.
+- 👀 View (Mini App post + upload site link) tabhi ginta hai jab dekhne wale ne app me kam se kam 1 bonus liya ho aur profile kholi ho — user ko sirf "explore karo" dikhta hai.
+- 🌐 Website: alag chamakta "💰 Earn Money" button + "Create Your Task, Earn Money" hissa. Website par login karte hi poora app (bina Telegram). 13+ → 18+.
+- 🎮 ASB Games app ka home AHA Games jaisa: ⭐ Weekly New bada card, 🔥 Hot Games 3-column grid, Game Badge, Game Tasks, Weekly Contest.
+- Upload site: link post (photo seedha upload nahi — photo ka link), kamai points me, $5 min withdraw, 21 din na khola to links hat jaate hain (kamai bachi rehti hai), asli visitor IP.
+- Games APK link ab poora URL (Telegram me relative link khulta nahi tha). Bot menu se /reel hataya.
+
 ## v14.4 — naya website home, ek Login, notification wapas, TRUST NOTHING floors, safai + anti-cheat
 - 🔔 Notifications: Mini App seedha kholne wale (bina /start) aur website / Google / email se naye user ab bhi "New User Joined" log me aate hain (`via 📱 Mini App` / `🌐 Website`). "Bot start / update" alert wapas chalu (v13b me chup ho gaya tha).
 - 🌐 Website home naya: bada "Roz khelo. Roz jeeto." heading, photos ka dher (har 3.4 sec badalta, har baar alag), tairte chips, "Kya-kya milta hai" aamne-saamne rows, ASB Games hissa (APK download), steps, FAQ.

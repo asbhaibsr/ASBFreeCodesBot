@@ -1081,6 +1081,14 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "gcl": _int(u.get("gcl"), 0) if u.get("gclm") == datetime.now(IST).strftime("%Y-%m") else 0,   # is mahine ke claim
         "gm_s": _int((u.get("gmo") or {}).get("s"), 0) if (u.get("gmo") or {}).get("m") == datetime.now(IST).strftime("%Y-%m") else 0,
         "gday_s": _int((u.get("gday") or {}).get("s"), 0) if (u.get("gday") or {}).get("d") == datetime.now(IST).strftime("%Y-%m-%d") else 0,
+        # v15: 🎮 Game levels (badge + roz ke game tasks)
+        "glv_t": _int(u.get("glv_t"), 0),
+        "glv_dn": _int((u.get("glv_d") or {}).get("n"), 0) if (u.get("glv_d") or {}).get("d") == today else 0,
+        "glv_dg": len((u.get("glv_d") or {}).get("gs") or []) if (u.get("glv_d") or {}).get("d") == today else 0,
+        "glv_cl": list((u.get("glv_d") or {}).get("cl") or []) if (u.get("glv_d") or {}).get("d") == today else [],
+        "glv_wn": _int((u.get("glv_w") or {}).get("n"), 0) if (u.get("glv_w") or {}).get("w") == "%d-W%02d" % datetime.now(IST).date().isocalendar()[:2] else 0,
+        "spin_n": _int(u.get("spin_n"), 0),
+        "seen_prof": bool(u.get("seen_prof")),
         "withdrawals": wds,
         "rank_streak": None,
         "streak": _safe("eff_streak", lambda: eff_streak(u, today, int(ctx["public"].get("streak_grace") or 0)), 0),
@@ -3544,11 +3552,13 @@ def create_app(ctx: dict) -> web.Application:
         vid = str(body.get("view") or "")
         if not re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid):
             return jerr("bad view", 400)
-        u = await ctx["db"]["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1})
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1, "spin_n": 1, "seen_prof": 1})
         if not u or u.get("banned"):
             return web.json_response({"ok": False, "error": "blocked"})
         if not u.get("verified"):
             return web.json_response({"ok": False, "error": "verify"})
+        if _int(u.get("spin_n"), 0) < 1 or not u.get("seen_prof"):     # v15: app explore kiya ho (1 bonus + profile)
+            return web.json_response({"ok": False, "error": "explore"})
         return web.json_response({"ok": True, "pass": _vp_sign({"u": int(uid), "p": vid, "e": int(time.time()) + 900})},
                                  headers={"Cache-Control": "no-store"})
 
@@ -3919,6 +3929,28 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "tn_score", build)
 
+    async def api_game_lv(request):
+        def build(uid, b):
+            g = str(b.get("g") or "")[:10]
+            return (uid, g) if re.fullmatch(r"[a-z]{2,10}", g) else None
+        return await action(request, "game_lv", build)
+
+    async def api_game_task(request):
+        def build(uid, b):
+            k = str(b.get("k") or "")[:8]
+            return (uid, k) if re.fullmatch(r"[a-z0-9]{2,8}", k) else None
+        return await action(request, "game_task", build)
+
+    async def api_seen_prof(request):
+        uid, _u, _b, err = await authed(request, app["uid_limiter"])
+        if err:
+            return err
+        try:
+            await ctx["db"]["users"].update_one({"_id": uid, "seen_prof": {"$ne": True}}, {"$set": {"seen_prof": True}})
+        except Exception:
+            logger.exception("seen_prof")
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
     async def api_tn_claim(request):
         def build(uid, b):
             k = str(b.get("k") or "")
@@ -4114,6 +4146,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
     app.router.add_post("/api/tn/score", api_tn_score)
+    app.router.add_post("/api/game/lv", api_game_lv)
+    app.router.add_post("/api/game/task", api_game_task)
+    app.router.add_post("/api/seen/prof", api_seen_prof)
     app.router.add_post("/api/tn/claim", api_tn_claim)
     app.router.add_post("/api/puzzle/start", api_puz_start)
     app.router.add_post("/api/puzzle/claim", api_puz_claim)
