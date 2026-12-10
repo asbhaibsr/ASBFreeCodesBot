@@ -29,10 +29,10 @@ var G=null;
 
 /* ---------- level banao ---------- */
 function level(L){
-  var R=A.rng(A.hash("djl"+L)), d=Math.min(1,0.38+L/24), types=L<3?1:(L<9?2:3), tg={}, need=0;
+  var R=A.rng(A.hash("djl"+L)), d=Math.min(1,0.48+L/18), types=L<2?1:(L<6?2:3), tg={}, need=0;
   var pool=GEMS.slice(); for(var i=pool.length-1;i>0;i--){ var j=(R()*(i+1))|0, x=pool[i]; pool[i]=pool[j]; pool[j]=x; }
-  for(i=0;i<types;i++){ var n=Math.min(30,5+Math.floor(L*0.7)+((R()*3)|0)); tg[pool[i]]=n; need+=n; }
-  var board=new Array(N*N), fill=Math.min(30,6+Math.floor(L*0.85)), gemsOn=Math.min(need,Math.ceil(need*0.45));
+  for(i=0;i<types;i++){ var n=Math.min(34,6+Math.floor(L*0.85)+((R()*3)|0)); tg[pool[i]]=n; need+=n; }
+  var board=new Array(N*N), fill=Math.min(32,8+Math.floor(L*0.95)), gemsOn=Math.min(need,Math.ceil(need*0.45));
   for(i=0;i<N*N;i++) board[i]=null;
   var tries=0, placed=0, keys=Object.keys(tg);
   while(placed<fill&&tries<600){ tries++;

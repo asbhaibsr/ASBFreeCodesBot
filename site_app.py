@@ -3603,6 +3603,9 @@ def create_app(ctx: dict) -> web.Application:
     async def api_post_me(request):
         return await action(request, "post_me", lambda uid, b: (uid,))
 
+    async def api_post_mile(request):
+        return await action(request, "post_mile", lambda uid, b: (uid,))
+
     async def api_post_save(request):
         return await action(request, "post_save", lambda uid, b: (
             uid, str(b.get("title") or ""), str(b.get("desc") or ""), str(b.get("btn_t") or ""), str(b.get("btn_u") or ""),
@@ -3939,6 +3942,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/feedback/list", api_feedback_list)
     app.router.add_post("/api/post/upload", api_post_upload)
     app.router.add_post("/api/post/me", api_post_me)
+    app.router.add_post("/api/post/mile", api_post_mile)
     app.router.add_post("/api/post/save", api_post_save)
     app.router.add_post("/api/post/del", api_post_del)
     app.router.add_post("/api/post/feed", api_post_feed)

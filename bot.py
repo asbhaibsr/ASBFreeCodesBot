@@ -12695,6 +12695,33 @@ async def post_get_core(uid: int, pid: str) -> dict:
     return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S}
 
 
+# v13: 🏁 pakka task — apni posts par itne views paar karo, wahin inaam (har milestone ek hi baar)
+POST_MILES = [(100, "spin", 1), (300, "spin", 2), (1000, "pts", 200), (3000, "pts", 500), (10000, "pts", 1500), (25000, "pts", 4000)]
+
+
+async def post_mile_core(uid: int) -> dict:
+    u = await users.find_one({"_id": uid}, {"cp_views": 1, "cp_mile": 1, "banned": 1})
+    if not u:
+        return {"status": "unregistered"}
+    views, got, new = int(u.get("cp_views") or 0), set(u.get("cp_mile") or []), []
+    if not u.get("banned"):
+        for n, kind, amt in POST_MILES:
+            if views < n or n in got:
+                continue
+            r = await users.update_one({"_id": uid, "cp_mile": {"$ne": n}}, {"$addToSet": {"cp_mile": n}})
+            if not r.modified_count:
+                continue
+            got.add(n)
+            if kind == "spin":
+                await grant_spins(uid, amt, f"cpm:{uid}:{n}", f"{n} creator views")
+            else:
+                await wallet_apply(uid, amt, "creator_mile", ref=f"cpm:{uid}:{n}", note=f"🏁 {n} views milestone", earned_delta=amt)
+            new.append({"n": n, "kind": kind, "amt": amt})
+            invalidate_user(uid)
+    miles = [{"n": n, "kind": k, "amt": a, "done": n in got} for n, k, a in POST_MILES]
+    return {"status": "ok", "views": views, "miles": miles, "new": new}
+
+
 async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     """Asli view: Mini App me post 10+ sec saamne rahi. 1 user = 1 view. Apni post ka view nahi ginta."""
     if int(sec or 0) < POST_MIN_VIEW_S:
@@ -12719,6 +12746,10 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     except DuplicateKeyError:
         return {"status": "dup"}
     rate = max(0, int(POST_CFG["rate"]))
+    try:
+        await users.update_one({"_id": d["uid"]}, {"$inc": {"cp_views": 1}})      # v13: creator ke kul views (milestone inaam)
+    except Exception:
+        pass
     d2 = await posts.find_one_and_update({"_id": pid}, {"$inc": {"views": 1, "acc_m": rate}},
                                          projection={"views": 1, "acc_m": 1, "uid": 1}, return_document=ReturnDocument.AFTER)
     if d2 and int(d2.get("acc_m") or 0) >= 1000:
@@ -12913,7 +12944,7 @@ async def main() -> None:
         # v12: creator posts + TRUST NOTHING score
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
-        "tn_score": tn_score_core,
+        "tn_score": tn_score_core, "post_mile": post_mile_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
                               games_app=GAMES_APP_URL)

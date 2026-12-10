@@ -22,14 +22,14 @@ function bfs(M,src,block){
 }
 function pathTo(b,dst){ if(b.dist[dst]<0) return null; var p=[dst]; while(b.prev[p[0]]>=0) p.unshift(b.prev[p[0]]); return p; }
 function gen(L){
-  var R_=A.rng(A.hash("bbm"+L)), C=Math.min(15,8+Math.floor(L/2)), R=Math.round(C*1.35), n=C*R;
+  var R_=A.rng(A.hash("bbm"+L)), C=Math.min(17,9+Math.floor(L/2)), R=Math.round(C*1.35), n=C*R;
   var open=new Uint8Array(n), vis=new Uint8Array(n), st=[0], pr=Math.min(0.75,0.25+L/50); vis[0]=1;
   while(st.length){ var ix=R_()<pr?((R_()*st.length)|0):st.length-1, cur=st[ix], r=(cur/C)|0, c=cur%C, op=[];
     for(var k=0;k<4;k++){ var nr=r+D[k][0], nc=c+D[k][1]; if(nr>=0&&nc>=0&&nr<R&&nc<C&&!vis[nr*C+nc]) op.push(k); }
     if(!op.length){ st.splice(ix,1); continue; }
     var d=op[(R_()*op.length)|0], nx=(r+D[d][0])*C+c+D[d][1]; open[cur]|=D[d][2]; open[nx]|=D[d][3]; vis[nx]=1; st.push(nx); }
   var M={L:L,C:C,R:R,open:open,start:0};
-  var ghosts=L<2?0:Math.min(7,1+Math.floor((L-2)/3));
+  var ghosts=L<2?0:Math.min(9,1+Math.floor((L-2)/2));
   if(ghosts){ var br=Math.min(0.22,0.08+L/300);   /* kuch chakkar (loop) — bhoot se bach kar nikalne ka raasta */
     for(var i=0;i<n;i++){ var bits=open[i], cnt=(bits&1?1:0)+(bits&2?1:0)+(bits&4?1:0)+(bits&8?1:0); if(cnt!==1||R_()>br) continue;
       var rr=(i/C)|0, cc=i%C, cand=[]; for(var k2=0;k2<4;k2++){ var a=rr+D[k2][0], b2=cc+D[k2][1]; if(a>=0&&b2>=0&&a<R&&b2<C&&!(open[i]&D[k2][2])) cand.push(k2); }
@@ -58,8 +58,8 @@ function gen(L){
   M.fog=L>=12&&(L%3===0||(L>=30&&L%2===0));
   var tR=A.rng(A.hash("bbt"+L)); M.timed=L>=5&&tR()<0.3; M.tight=tR()<0.4;
   var need=sol.length+(M.key>=0?(reach2(M)*2):0);
-  M.tlim=Math.round(need*(M.tight?0.5:0.75)+(M.tight?8:13)+M.ghosts.length*3);
-  M.gspeed=2.1+Math.min(1.9,L/28);
+  M.tlim=Math.round(need*(M.tight?0.45:0.66)+(M.tight?7:11)+M.ghosts.length*3);
+  M.gspeed=2.4+Math.min(2.2,L/22);
   return M;
 }
 function reach2(M){ if(M.key<0) return 0; var b=bfs(M,0); return Math.max(0,b.dist[M.key]); }
