@@ -80,6 +80,9 @@ function menu(){
   [["bb_man","🏃",t("Aap")],["bb_ghost","👻",t("Bhoot — bacho!")],["bb_key","🔑",t("Chaabi")],["bb_door","🚪",t("Darwaza")],["bb_chest","🧰",t("Khazana")]].forEach(function(x){ var d=el("div"); d.appendChild(A.img("/brand/"+x[0]+".webp?v=1","",x[1])); d.appendChild(el("small",null,x[2])); hw.appendChild(d); });
   sc.appendChild(hw);
   sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play(); }));
+  if(A.open){ var mz=el("button","bbmz"); mz.type="button"; mz.appendChild(A.img("/brand/mz_tile.webp?v=1","","🌀")); var mt=el("div");
+    mt.appendChild(el("b",null,"🌀 "+t("Naye Maze")+" "+"✨")); mt.appendChild(el("small",null,t("Classic ⬛ · Gol ⭕ · Tikona 🔺 · Chhatta ⬢ — ungli se raasta kheencho")));
+    mz.appendChild(mt); mz.appendChild(el("span","oghplay","▶")); mz.addEventListener("click",function(){ A.haptic(); A.open("maze"); }); sc.appendChild(mz); }
   sc.appendChild(el("p","rmfoot","🏆 "+st.wins+" "+t("level jeete")+" · "+t("Level paar karke hi agla khulta hai.")));
   sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — app uninstall karne ya data clear karne par level aur words mit jayenge.")));
   sc.appendChild(el("p","rmfoot",t("Is game ke seedhe points nahi milte. 10, 25, 50, 100 level jeetne par aapka apna word-code milta hai — kabhi Tasks me kaam aata hai.")));
@@ -273,6 +276,7 @@ window.addEventListener("resize",function(){ if(G&&G.live&&G.cv&&document.body.c
 ".bbtop{display:flex;align-items:center;gap:8px;margin-bottom:8px}.bbtags{flex:1;display:flex;gap:6px;flex-wrap:wrap;min-width:0}.bbtag{font-size:.74rem;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}"+
 ".bbhow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 4px}.bbhow div{text-align:center;padding:6px 2px;border-radius:12px;background:rgba(255,255,255,.06)}.bbhow img{width:42px;height:42px;display:block;margin:0 auto 2px}.bbhow small{font-size:.66rem;opacity:.85}"+
 ".bbbtns .btn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:.84rem}.bbbtns .btn img{width:22px;height:22px}"+
+".bbmz{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:8px;border-radius:18px;border:1.5px solid rgba(255,77,77,.5);background:linear-gradient(135deg,#3a0d1e,#1b1450);color:#fff;text-align:left}.bbmz img{width:84px;height:84px;border-radius:12px;flex:none;object-fit:cover}.bbmz div{flex:1;min-width:0}.bbmz b{display:block;font-size:1rem}.bbmz small{display:block;opacity:.8;font-size:.74rem;line-height:1.3;margin-top:2px}"+
 ".rmw.lt .bbtag{background:rgba(124,92,255,.08);border-color:rgba(124,92,255,.2)}.rmw.lt .bbhow div{background:rgba(124,92,255,.07)}";
 document.head.appendChild(s); })();
 A.games.bhool={open:function(){ menu(); },_t:{gen:gen,bfs:bfs,pathTo:pathTo,get G(){ return G; },play:play,extend:extend,arrive:arrive}};

@@ -1,3 +1,10 @@
+## v14.2 — games upgrade (screenshots wale features, purane games ke andar)
+- 🌀 Bhool Bhulaiya: naya "Naye Maze" button → 4 tarah ke maze (Classic chaukor, Gol, Tikona, Chhatta), ungli se raasta, unlimited levels, har 10va BOSS, zoom.
+- 🎨 Rang Milao: "✏️ Ek Line" (machhli, dil, lifafa, ghar, taara, naav, ped, batakh… phir unlimited titli-jaal) + Shapes me "🧊 3D Dabbe" board + sher/panda/penguin shapes.
+- 🏹 Teer Nikalo: 6 naye janwar (sher, panda, kutta, penguin, jiraaf, vhel) + "🔥 Challenge Mode" (bahut bada board, 250–950 teer).
+- 😂 TRUST NOTHING: 2 naye theme (crystal gufa, makbara), aag ke jet, latakti makdi, shaitaan boss; level 19 "Aag ka Raasta", level 20 "Makdi Gufa"; remix me aag/makdi.
+- Win popup ab seedha beech me aata hai (pehle 0.4 sec baayen se khisakta tha).
+
 # v14 — Games app me, Rang Milao Shapes, TRUST NOTHING bada update
 
 **Mini App**
