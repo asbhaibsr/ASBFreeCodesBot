@@ -7952,7 +7952,7 @@ function vuNeed(){
     sh.appendChild(el("h3",null,(VU.meta&&VU.meta.title)?VU.meta.title:t("Post unlock karni hai?")));
     sh.appendChild(el("p","mut small",t("Bas ek kaam karo — koi bhi ek. Uske baad timer chalega aur post khul jayegi.")));
     [["🎡 "+t("Ek spin ghumao"),function(){ openWheel(); }],["🎟 "+t("Giveaway me entry karo"),function(){ go("giveaway"); }],["✅ "+t("Ek task karo"),function(){ go("tasks"); }],
-     ["🧩 "+t("Roz ki puzzle"),function(){ puzOpen(); }],["📤 "+t("Ek creator post dekho (10 sec)"),function(){ cpFeed(); }]].forEach(function(x,i){
+     ["🧩 "+t("Roz ki puzzle"),function(){ puzOpen(); }]].forEach(function(x,i){
       var b=B(x[0],i?"":"gold",function(){ close(); x[1](); }); b.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(b); });
   });
 }
@@ -8804,7 +8804,6 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var cb=B("🚀 Create Your Task — Earn Money","gold cr15go",function(){ openLink(UP_URL+"#/dash"); }); w.appendChild(cb);
     var r2=el("div","row2"); r2.appendChild(B("📊 "+t("Meri kamai"),"sm",function(){ openLink(UP_URL+"#/dash"); })); r2.appendChild(B("🔐 "+t("Login / Account"),"sm",function(){ openLink(UP_URL+"#/login"); })); w.appendChild(r2);
     w.appendChild(el("p","cr15n","⚠️ "+t("Sirf apna content daalo. Naqli / bot views ginte nahi — pakde gaye to kamai cancel.")));
-    try{ var pc=cpHomeCard(); [].forEach.call(pc.querySelectorAll(".row2,.cpweb,.cpmile"),function(x){ x.remove(); }); pc.classList.add("cr15p"); w.appendChild(pc); }catch(e){}
     document.body.appendChild(w);
     try{ history.pushState({cr15:1},""); var onp=function(){ window.removeEventListener("popstate",onp); if(w.isConnected) shut(); }; window.addEventListener("popstate",onp); }catch(e){}
   }
@@ -8821,7 +8820,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     tx.appendChild(el("b",null,num(me.balance_p||0)+" pts")); tx.appendChild(el("span",null,"≈ "+rupee(me.balance_p||0)+" · "+t("roz badhao")));
     var hb=B("🎁 "+t("Aaj ka bonus"),"gold sm",function(){ try{ openWheel(); }catch(e){ go("home"); } }); tx.appendChild(hb); h.appendChild(tx);
     var q=el("div","q15");
-    [["ic_creator",t("Creator"),creatorHub,"NEW"],["ic_gamedl",t("Games"),games15,""],["ic_bonus",t("Bonus"),function(){ try{ openWheel(); }catch(e){} },(me.spins||0)>0?String(me.spins):""],["ic_gametask",t("Game Tasks"),gameTasksSheet,""]].forEach(function(x){
+    [["ic_creator",t("Creator"),function(){ (window.creatorHub15||creatorHub)(); },"NEW"],["ic_gamedl",t("Games"),games15,""],["ic_bonus",t("Bonus"),function(){ try{ openWheel(); }catch(e){} },(me.spins||0)>0?String(me.spins):""],["ic_gametask",t("Game Tasks"),gameTasksSheet,""]].forEach(function(x){
       var bt=el("button","q15b"); bt.type="button"; bt.appendChild(bi(x[0])); bt.appendChild(el("span",null,x[1])); if(x[3]) bt.appendChild(el("i","q15tag",x[3]));
       bt.addEventListener("click",function(){ haptic(); x[2](); }); q.appendChild(bt); });
     var first=b.firstChild; while(first&&first.classList&&first.classList.contains("hintbar")) first=first.nextSibling;
@@ -9013,6 +9012,160 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   ".gh15new{position:absolute;top:6px;left:6px;padding:1px 6px;border-radius:6px;background:#ff4d4d;color:#fff;font-size:.56rem;font-weight:900;font-style:normal}.gh15i small{font-size:.74rem;font-weight:800;text-align:center;line-height:1.2}.gh15i em{font-size:.62rem;opacity:.7;font-style:normal}"+
   ".gh15row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin:0 0 6px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text,#fff);text-align:left}"+
   ".gh15row img{width:40px;height:40px}.gh15row span{flex:1}.gh15row b{display:block;font-size:.86rem}.gh15row small{font-size:.7rem;opacity:.8}.gh15row i{font-style:normal;opacity:.6;font-size:1.2rem}.gh15acc{margin:0 0 12px}";
+  document.head.appendChild(st);
+})();
+
+
+/* ===== v15.1 · 🎬 Posts = Reels (upload site ke posts, upar-neeche swipe) · Mini App me alag post banana band (post sirf upload site par) ===== */
+(function(){
+  var RL={api:"",posts:[],next:null,t:0,busy:null};
+  var UPS="https://up.asbrewards.online/";
+  function upApi(){
+    if(RL.api) return Promise.resolve(RL.api);
+    return fetch("/api/view/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(c){ RL.api=String((c&&c.api)||"").replace(/\/+$/,""); return RL.api; }).catch(function(){ return ""; });
+  }
+  function feed(more){
+    if(RL.busy) return RL.busy;
+    if(!more&&RL.posts.length&&Date.now()-RL.t<60000) return Promise.resolve(RL.posts);
+    RL.busy=upApi().then(function(api){
+      if(!/^https?:\/\//.test(api)) return RL.posts;
+      return fetch(api+"/api/public/feed"+(more&&RL.next?"?before="+RL.next:""),{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+        if(!j||!j.ok) return RL.posts; var rows=(j.posts||[]).filter(function(p){ return p&&/^[A-Za-z0-9_-]{8,32}$/.test(p.viewId); });
+        if(more){ var have={}; RL.posts.forEach(function(p){ have[p.viewId]=1; }); RL.posts=RL.posts.concat(rows.filter(function(p){ return !have[p.viewId]; })); }
+        else RL.posts=rows;
+        RL.next=j.next||null; RL.t=Date.now(); return RL.posts; });
+    }).catch(function(){ return RL.posts; }).then(function(x){ RL.busy=null; return x; });
+    return RL.busy;
+  }
+  function seenList(){ try{ return JSON.parse(localStorage.getItem("asb_rlseen")||"[]"); }catch(e){ return []; } }
+  function markSeen(id){ try{ var a=seenList(); if(a.indexOf(id)<0){ a.push(id); localStorage.setItem("asb_rlseen",JSON.stringify(a.slice(-300))); } }catch(e){} }
+  function hue(id){ var h=0; for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))%360; return h; }
+  function thumb(p,cls){
+    var d=el("div",cls); var h=hue(p.viewId);
+    d.style.background="radial-gradient(120% 80% at 80% 10%,hsla("+((h+40)%360)+",90%,60%,.55),transparent 60%),linear-gradient(160deg,hsl("+h+",62%,30%),hsl("+((h+70)%360)+",58%,14%))";
+    if(p.photo&&/^https:\/\//i.test(p.photo)){ var i=new Image(); i.alt=""; i.referrerPolicy="no-referrer"; i.decoding="async"; i.loading="lazy"; i.onerror=function(){ i.remove(); }; i.src=p.photo; d.appendChild(i); }
+    return d;
+  }
+  function tags(p){ var a=[]; if(p.photo||p.hasImage) a.push("🖼 "+t("Photo")); if(p.hasText) a.push("📝 "+t("Baat")); if(p.hasLink) a.push("🔗 "+t("Link")); return a; }
+
+  /* ek post ka 2 min wala unlock (wahi purana upar wali patti ka system) */
+  function vuOpen(id){
+    try{ clearInterval(VU.tk); document.removeEventListener("visibilitychange",vuVis); }catch(e){}
+    var w=document.querySelector(".vuw"); if(w) w.remove();
+    VU.id=id; VU.need=120; VU.active=0; VU.token=""; VU.st="idle"; VU.last=0; VU.sinceBeat=0; VU.meta=null; VU.tries=0; VU.reported=false; VU.unlock="";
+    try{ var u=new URL(location.href); u.searchParams.set("view",id); history.replaceState(history.state,"",u.pathname+u.search+u.hash); }catch(e){}
+    vuBarEl(); vuPaint("⏳ …");
+    upApi().then(function(api){ VU.api=api;
+      if(!/^https?:\/\//.test(api)){ vuFail(t("Abhi post khul nahi pa rahi — thodi der baad dobara try karo.")); return; }
+      return vuCall("GET","/api/public/posts/"+id,null,2).then(function(meta){
+        if(!meta||!meta.ok){ vuFail(meta&&meta._st===404?t("Ye post nahi mili ya hata di gayi."):t("Abhi post khul nahi pa rahi — thodi der baad dobara try karo.")); return; }
+        VU.meta=meta; VU.need=meta.need||120;
+        return vuCall("POST","/api/public/posts/"+id+"/start",{vid:vuVid()},2).then(function(s){
+          if(!s||!s.ok){ vuFail(t("Abhi post khul nahi pa rahi — thodi der baad dobara try karo.")); return; }
+          VU.token=s.token; VU.need=s.need||VU.need; VU.active=Math.min(s.active||0,VU.need-1);
+          if(s.unlocked){ VU.st="verify"; vuVerify(); return; }
+          vuGo();
+        });
+      });
+    });
+  }
+  window.vuOpen15=vuOpen;
+  try{ var _vs151=vuShow; vuShow=function(r){ try{ if(VU.id) markSeen(VU.id); }catch(e){} var x=_vs151.apply(this,arguments);
+      try{ [].forEach.call(document.querySelectorAll('.rl15c[data-id="'+VU.id+'"] .rl15go'),function(b){ b.textContent="👀 "+t("Phir dekho"); b.closest(".rl15c").classList.add("seen"); }); }catch(e){}
+      return x; }; }catch(e){}
+
+  /* 🎬 Reels screen: upar-neeche swipe */
+  function reels(start){
+    var old=document.querySelector(".rl15"); if(old) old.remove();
+    var w=el("div","rl15"); document.body.classList.add("cplock");
+    var bar=el("div","rl15bar"); var bk=el("button","rl15bk","←"); bk.type="button"; bk.setAttribute("aria-label",t("Wapas"));
+    function shut(){ w.remove(); if(!document.querySelector(".cr15")) document.body.classList.remove("cplock"); }
+    bk.addEventListener("click",function(){ haptic(); shut(); }); bar.appendChild(bk); bar.appendChild(el("b",null,"🎬 "+t("Posts")));
+    var add=el("button","rl15add","➕ "+t("Apni post")); add.type="button"; add.addEventListener("click",function(){ haptic(); try{ creatorHub15(); }catch(e){ openLink(UPS+"#/dash"); } }); bar.appendChild(add);
+    w.appendChild(bar);
+    var sc=el("div","rl15s"); w.appendChild(sc); document.body.appendChild(w);
+    var seen=seenList();
+    function card(p){
+      var c=el("section","rl15c"+(seen.indexOf(p.viewId)>=0?" seen":"")); c.setAttribute("data-id",p.viewId);
+      c.appendChild(thumb(p,"rl15bg"));
+      var ov=el("div","rl15o");
+      ov.appendChild(el("span","rl15k",seen.indexOf(p.viewId)>=0?"✅ "+t("Dekh chuke ho"):"🔒 "+t("Locked post")));
+      ov.appendChild(el("h3",null,p.title||t("Ek nayi post")));
+      var m=el("div","rl15m"); m.appendChild(el("span",null,"👤 "+(p.name||"Creator"))); m.appendChild(el("span",null,"👁 "+num(p.views||0))); if(p.at) m.appendChild(el("span",null,ago(new Date(p.at).toISOString()))); ov.appendChild(m);
+      var tg=tags(p); if(tg.length){ var tr=el("div","rl15t"); tg.forEach(function(x){ tr.appendChild(el("i",null,x)); }); ov.appendChild(tr); }
+      var go_=B(seen.indexOf(p.viewId)>=0?"👀 "+t("Phir dekho"):"🔓 "+t("Unlock karo · 2 min"),"gold rl15go",function(){ vuOpen(p.viewId); if(seen.indexOf(p.viewId)<0) setTimeout(function(){ if(VU.st==="run") toast("⏳ "+t("Timer upar chal raha hai — tab tak aur posts dekho")); },1800); });
+      ov.appendChild(go_);
+      ov.appendChild(el("p","rl15n",t("2 minute app me raho — post khul jayegi aur creator ko 1 view milega.")));
+      c.appendChild(ov);
+      var side=el("div","rl15side");
+      var sh=el("button","rl15sb"); sh.type="button"; sh.appendChild(el("b",null,"↗")); sh.appendChild(el("small",null,t("Share")));
+      sh.addEventListener("click",function(){ haptic(); var link=location.origin+"/?view="+p.viewId, tx="👀 "+(p.title||"Ye post dekho")+"\n"+link;
+        if(inTG) openLink("https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(p.title||"")); else if(navigator.share) navigator.share({text:tx}).catch(function(){}); else copy(link); });
+      side.appendChild(sh); c.appendChild(side);
+      return c;
+    }
+    function fill(list){ list.forEach(function(p){ if(!sc.querySelector('.rl15c[data-id="'+p.viewId+'"]')) sc.insertBefore(card(p),tail); }); }
+    var tail=el("div","rl15end"); sc.appendChild(tail);
+    function endMsg(){ tail.textContent=""; tail.appendChild(el("b",null,RL.next?"⏳ …":"🎉 "+t("Abhi ke liye itne hi"))); if(!RL.next){ tail.appendChild(el("small",null,t("Apni post daalo — sabse upar aayegi"))); tail.appendChild(B("➕ "+t("Apni post daalo"),"gold sm",function(){ try{ creatorHub15(); }catch(e){} })); } }
+    feed(false).then(function(list){
+      if(!list.length){ tail.textContent=""; tail.appendChild(el("b",null,"📭 "+t("Abhi koi post nahi"))); tail.appendChild(el("small",null,t("Pehli post aapki ho!"))); tail.appendChild(B("➕ "+t("Apni post daalo"),"gold sm",function(){ try{ creatorHub15(); }catch(e){} })); return; }
+      fill(list); endMsg();
+      var s0=sc.querySelectorAll(".rl15c")[Math.max(0,Math.min(start|0,list.length-1))]; if(s0) sc.scrollTop=s0.offsetTop;
+      if("IntersectionObserver" in window){ var io=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })&&RL.next) feed(true).then(function(l){ fill(l); endMsg(); }); },{root:sc,rootMargin:"300px"}); io.observe(tail); }
+    });
+    try{ history.pushState({rl15:1},""); var onp=function(){ window.removeEventListener("popstate",onp); if(w.isConnected) shut(); }; window.addEventListener("popstate",onp); }catch(e){}
+  }
+  window.reels15=reels;
+
+  /* 🎬 chhoti patti (home ke upar + Creator page me) */
+  function strip(host,title){
+    var box=el("div","rs15"); var hd=el("div","rs15h"); hd.appendChild(el("b",null,title||("🎬 "+t("Posts"))));
+    var all=el("button","rs15a",t("Sab dekho")+" ›"); all.type="button"; all.addEventListener("click",function(){ haptic(); reels(0); }); hd.appendChild(all); box.appendChild(hd);
+    var row=el("div","rs15r"); box.appendChild(row); box.hidden=true; host.appendChild(box);
+    feed(false).then(function(list){
+      if(!list.length||!box.isConnected) return; box.hidden=false; row.textContent="";
+      list.slice(0,10).forEach(function(p,i){ var c=el("button","rs15c"); c.type="button"; c.appendChild(thumb(p,"rs15bg"));
+        c.appendChild(el("span","rs15l",seenList().indexOf(p.viewId)>=0?"✅":"🔒")); c.appendChild(el("b",null,p.title||t("Ek nayi post"))); c.appendChild(el("small",null,"👁 "+num(p.views||0)));
+        c.addEventListener("click",function(){ haptic(); reels(i); }); row.appendChild(c); });
+    });
+    return box;
+  }
+  var _rh151=renderHome; renderHome=function(d){ var r=_rh151.apply(this,arguments);
+    try{ var b=$("#t-home"); if(b){ var o=b.querySelector(".rs15"); if(o) o.remove(); var q=b.querySelector(".q15"); var tmp=el("div"); var s=strip(tmp); if(q&&q.nextSibling) b.insertBefore(s,q.nextSibling); else b.insertBefore(s,b.firstChild); } }catch(e){}
+    return r; };
+
+  /* Creator page: Mini App wali post ki jagah upload site ke posts */
+  try{ var _ch151=creatorHub15; creatorHub15=function(){ var r=_ch151.apply(this,arguments);
+      try{ var w=document.querySelector(".cr15"); if(w){ [].forEach.call(w.querySelectorAll(".cr15p"),function(x){ x.remove(); }); strip(w,"🎬 "+t("Sabki posts")); } }catch(e){}
+      return r; }; window.creatorHub15=creatorHub15; }catch(e){}
+
+  /* Mini App me alag post banana band — post sirf upload site par (purane button Creator page kholte hain) */
+  try{ cpStudio=function(){ try{ creatorHub15(); }catch(e){ openLink(UPS+"#/dash"); } }; }catch(e){}
+  try{ webStudio=function(){ openLink(UPS+"#/dash"); }; }catch(e){}
+  try{ cpFeed=function(){ reels(0); }; }catch(e){}
+
+  var st=document.createElement("style"); st.textContent=
+  ".cpme{display:none!important}"+
+  ".rs15{margin:0 0 12px}.rs15h{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.rs15h b{font-size:.92rem}.rs15a{background:none;border:0;color:var(--link,#8ab4ff);font-weight:800;font-size:.78rem}"+
+  ".rs15r{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.rs15r::-webkit-scrollbar{display:none}"+
+  ".rs15c{position:relative;flex:none;width:96px;height:150px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);padding:0;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 6px 16px rgba(0,0,0,.35)}"+
+  ".rs15bg{position:absolute;inset:0}.rs15bg img{width:100%;height:100%;object-fit:cover;filter:blur(10px) brightness(.7);transform:scale(1.15)}"+
+  ".rs15c::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.75),transparent 60%)}.rs15c>b,.rs15c>small,.rs15l{position:relative;z-index:1}"+
+  ".rs15l{position:absolute!important;top:6px;left:6px;font-size:.8rem}.rs15c>b{padding:0 7px;font-size:.7rem;line-height:1.2;max-height:3.6em;overflow:hidden}.rs15c>small{padding:2px 7px 7px;font-size:.62rem;opacity:.85}"+
+  ".rl15{position:fixed;inset:0;z-index:85;background:#06040f;display:flex;flex-direction:column}body.vu-on .rl15{top:calc(env(safe-area-inset-top,0px) + 50px)}"+
+  ".rl15bar{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent);color:#fff}"+
+  ".rl15bar b{flex:1;font-size:1rem}.rl15bk{width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.1rem}.rl15add{border:0;border-radius:99px;padding:7px 12px;font-weight:800;font-size:.76rem;background:linear-gradient(135deg,#ffc83d,#ff9a1f);color:#2a1600}"+
+  ".rl15s{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.rl15s::-webkit-scrollbar{display:none}"+
+  ".rl15c{position:relative;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff}"+
+  ".rl15bg{position:absolute;inset:0}.rl15bg img{width:100%;height:100%;object-fit:cover;filter:blur(18px) brightness(.6);transform:scale(1.2)}"+
+  ".rl15c::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.25) 55%,rgba(0,0,0,.35) 100%);pointer-events:none}"+
+  ".rl15o{position:relative;z-index:2;padding:0 70px calc(26px + env(safe-area-inset-bottom)) 16px}.rl15k{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);font-size:.7rem;font-weight:800}"+
+  ".rl15o h3{margin:10px 0 6px;font-size:1.35rem;line-height:1.2;letter-spacing:-.01em;text-shadow:0 2px 10px rgba(0,0,0,.5)}.rl15m{display:flex;flex-wrap:wrap;gap:10px;font-size:.74rem;opacity:.9}"+
+  ".rl15t{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.rl15t i{font-style:normal;font-size:.7rem;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.12)}"+
+  ".rl15go{width:auto!important;padding:11px 18px!important;font-size:.9rem!important;margin-top:4px}.rl15c.seen .rl15go{background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important}"+
+  ".rl15n{font-size:.68rem;opacity:.75;margin:8px 0 0}.rl15side{position:absolute;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;gap:14px}"+
+  ".rl15sb{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:#fff}.rl15sb b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:1.2rem}.rl15sb small{font-size:.64rem}"+
+  ".rl15end{height:100%;min-height:100%;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;padding:20px}.rl15end small{opacity:.75}.rl15end .btn{width:auto}";
   document.head.appendChild(st);
 })();
 

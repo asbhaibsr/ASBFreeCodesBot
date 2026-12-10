@@ -12775,8 +12775,11 @@ async def post_me_core(uid: int) -> dict:
             "on": bool(POST_CFG["on"]), "max_vid": int(POST_CFG["max_vid"])}
 
 
+POST_INAPP = os.getenv("POST_INAPP", "0") == "1"     # v15.1: post sirf upload site par banti hai (Mini App me naya post band)
+
+
 async def post_save_core(uid: int, title: str, desc: str, btn_t: str, btn_u: str, mid: str) -> dict:
-    if not POST_CFG["on"]:
+    if not POST_CFG["on"] or not POST_INAPP:
         return {"status": "off"}
     u = await users.find_one({"_id": uid}, {"name": 1, "banned": 1, "post_ban": 1, "junk": 1})
     if not u:

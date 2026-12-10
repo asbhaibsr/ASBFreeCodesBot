@@ -1,3 +1,9 @@
+## v15.1 — Posts = Reels (upload site ke posts Mini App me), Mini App me alag post banana band
+- 🎬 Home par "Posts" patti (icons ke neeche) + "Sab dekho" → Reels screen: Instagram jaisa upar-neeche swipe. Har post locked; "Unlock karo · 2 min" dabao → wahi purana timer (upar patti), 2 min baad post khulti hai aur creator ko 1 view.
+- Upload site: naya `GET /api/public/feed` (naye posts pehle, content locked — sirf title / naam / views / photo-link).
+- Creator page me bhi "Sabki posts" (Reels). Mini App wala "Apni post daalo" / Profile ka "Meri Post" band — post sirf upload site par (server: POST_INAPP=1 se wapas chalu).
+- Unlock ke "1 kaam" list se "creator post dekho" hataya.
+
 ## v15 — naya home, Creator page, Game Badge + Game Tasks, "spin" hata, payment patti, games app home
 - 🏠 Home: upar bada banner (naam + balance + "Aaj ka bonus") aur 4 icon — 📤 Creator, 🎮 Games (seedha ASB Games APK download), 🎁 Bonus, 🎯 Game Tasks. Creator posts aur "Abhi mile payments" card home se hataye.
 - 📤 Creator page: "Create Your Task — Earn Money" (upload site), rate: 1 view = 50 pts · 1,000 views = 50,000 pts · $5 hote hi withdraw. Creators ki posts isi ke andar. "Kaise kaam karta hai" button hata.
