@@ -15,6 +15,10 @@ const EDGE = [
   [/^\/(icon-[a-z0-9-]+\.png|manifest\.webmanifest|ads\.txt|privacy|terms|rules)$/, 3600],
 ];
 
+// v16.1: HTML page (home, games, privacy…) hamesha pehle server se TAAZA — purani copy sirf tab jab server na mile.
+// (pehle purani copy pehle jaati thi — naya deploy / Monetag verify meta kuch jagah der se dikhta tha)
+const FRESH = /^\/$|^\/tn\/(index\.html|games)?$|^\/(privacy|terms|rules)$/;
+
 function edgeTtl(url) {
   for (const [re, ttl] of EDGE) if (re.test(url.pathname)) return ttl;
   return 0;
@@ -73,6 +77,34 @@ export default {
       }
       return r;
     };
+    if (FRESH.test(src.pathname)) {
+      try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 6000);
+        const h = new Headers(request.headers);
+        h.delete("if-none-match"); h.delete("if-modified-since");
+        const r = await toOrigin(new Request(request.url, { method: "GET", headers: h, signal: ac.signal }), src, origin);
+        clearTimeout(timer);
+        if (r.status === 200) {
+          const c = new Response(r.clone().body, r);
+          c.headers.set("cache-control", "public, max-age=86400");
+          c.headers.set("x-edge-at", String(Date.now()));
+          c.headers.delete("set-cookie");
+          ctx.waitUntil(cache.put(key, c));
+          const out = new Response(r.body, r);
+          out.headers.set("cache-control", "no-cache");
+          return out;
+        }
+        if (!hit) return r;
+      } catch (e) {
+        if (!hit) return new Response("Server abhi so raha hai — 20 second baad dobara kholo 🙏", { status: 503,
+          headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "20" } });
+      }
+      const old = new Response(hit.body, hit);          // server nahi mila -> purani copy (site band na dikhe)
+      old.headers.set("cache-control", "no-cache");
+      old.headers.set("x-edge", "stale");
+      return old;
+    }
     if (hit) {
       const age = (Date.now() - Number(hit.headers.get("x-edge-at") || 0)) / 1000;
       if (age > ttl) ctx.waitUntil(refresh().catch(() => {}));
