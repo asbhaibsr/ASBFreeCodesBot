@@ -3995,8 +3995,11 @@ def create_app(ctx: dict) -> web.Application:
     async def api_webad(_request):
         """v16.1: 🌐 website (browser) ka Monetag zone — admin panel se badalta hai. Telegram / games app isko nahi chalate."""
         a = ctx.get("ads_cfg") or {}
-        on = a.get("web", "on") == "on" and bool(a.get("web_src"))
-        return web.json_response({"on": on, "src": a.get("web_src", "") if on else "", "zone": a.get("web_zone", "") if on else ""},
+        tags = [{"src": a.get(k1, ""), "zone": str(a.get(k2, "") or "")} for k1, k2 in (("web_src", "web_zone"), ("web_src2", "web_zone2"))
+                if re.match(r"^https://[\w.-]+/", a.get(k1, "") or "")]
+        on = a.get("web", "on") == "on" and bool(tags)
+        first = tags[0] if on else {"src": "", "zone": ""}
+        return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else []},
                                  headers={"Cache-Control": "public, max-age=120"})
 
     gc_cache: dict = {"t": 0.0, "v": None}

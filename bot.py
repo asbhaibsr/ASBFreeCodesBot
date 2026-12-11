@@ -261,8 +261,11 @@ ADS_CFG = {
     "walls": [],                                     # Survey / Offer partners: [{"name", "url" (with {uid})}]
     # v16.1: 🌐 sirf WEBSITE (browser) ka Monetag zone — Telegram Mini App me TMA SDK alag chalta hai, ASB Games app me koi ad nahi
     "web": os.getenv("WEB_AD", "on"),
-    "web_src": os.getenv("WEB_AD_SRC", ""),
-    "web_zone": os.getenv("WEB_AD_ZONE", ""),
+    "web_src": os.getenv("WEB_AD_SRC", "https://nap5k.com/tag.min.js"),        # v16.2: Monetag website In-Page Push
+    "web_zone": os.getenv("WEB_AD_ZONE", "12470719"),
+    "web_src2": os.getenv("WEB_AD_SRC2", "https://n6wxm.com/vignette.min.js"),  # v16.2: Monetag website Vignette
+    "web_zone2": os.getenv("WEB_AD_ZONE2", "12470718"),
+    "web_link": os.getenv("WEB_AD_LINK", "https://uplcm.com/4/12470717"),      # v16.2: website ka Direct Link (sponsor button)
 }
 
 
@@ -270,7 +273,8 @@ def ads_public() -> dict:
     return {"direct": list(ADS_CFG["direct"]) or [DEFAULT_DIRECT_LINK], "inapp": ADS_CFG["inapp"], "banner": ADS_CFG["banner"],
             "banner_src": ADS_CFG["banner_src"], "banner_zone": ADS_CFG["banner_zone"],
             "walls": [dict(w) for w in (ADS_CFG.get("walls") or [])],
-            "web": ADS_CFG.get("web", "on"), "web_src": ADS_CFG.get("web_src", ""), "web_zone": ADS_CFG.get("web_zone", "")}
+            "web": ADS_CFG.get("web", "on"), "web_src": ADS_CFG.get("web_src", ""), "web_zone": ADS_CFG.get("web_zone", ""),
+            "web_src2": ADS_CFG.get("web_src2", ""), "web_zone2": ADS_CFG.get("web_zone2", ""), "web_link": ADS_CFG.get("web_link", "")}
 
 
 def parse_walls(text) -> tuple:
@@ -1149,7 +1153,7 @@ async def init_db() -> None:
     _dl = await config.find_one({"_id": "dlink"})
     LINKS["download"] = (_dl or {}).get("url") or ""
     _ads = await config.find_one({"_id": "ads"}) or {}
-    for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone", "walls", "web", "web_src", "web_zone"):
+    for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone", "walls", "web", "web_src", "web_zone", "web_src2", "web_zone2", "web_link"):
         if _ads.get(_k) not in (None, ""):
             ADS_CFG[_k] = _ads[_k]
     site_ctx["ads_cfg"] = ads_public()
@@ -6028,7 +6032,7 @@ async def post_games():
     top = await users.find_one({f"gwk.{wk}": {"$gte": 60}, "banned": {"$ne": True}}, {"name": 1, f"gwk.{wk}": 1}, sort=[(f"gwk.{wk}", -1)])
     lead = (f"🥇 Is hafte aage: {pub_name(top.get('_id'), top.get('name'))} — {int(((top.get('gwk') or {}).get(wk) or 0) // 60)} min\n" if top else "")
     text = (
-        "🎮 <b>ASB Games app</b> — TRUST NOTHING 😂 + 7 games\n"
+        "🎮 <b>ASB Games app</b> — TRUST NOTHING 😂 + 10 games\n"
         f"📶 Bina net · 🚫 koi ad nahi · 🏆 Weekly Contest: {pts(GAME_CONTEST_PTS) if GAME_CONTEST_PTS else 'inaam'}\n"
         + lead
         + "👉 Download karo, ASB account jodo — har 200 level par +500 pts"
@@ -6058,6 +6062,29 @@ async def autopost_cfg() -> dict:
         "enabled": doc.get("enabled", AUTOPOST_DEFAULT_ON), "hours": float(doc.get("hours", AUTOPOST_HOURS)),
         "last_at": doc.get("last_at"), "idx": int(doc.get("idx", 0)), "last_msg": doc.get("last_msg"),
     }
+
+
+# v16.2: har channel post ke saath apni banner photo (post_img/*.jpg). Photo na ho / fail ho to sirf text.
+POST_IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "post_img")
+POST_IMG = {"post_giveaway": "ch_giveaway", "post_chance": "ch_giveaway", "post_drop": "ch_drop", "post_drop_info": "ch_drop",
+            "post_games": "ch_games", "post_trust": "ch_trust", "post_refer": "ch_refer", "post_leaderboard": "ch_leader",
+            "post_winners": "ch_leader", "post_streak": "ch_streak", "post_earn_ways": "ch_earn", "post_earners": "ch_earn",
+            "post_howto": "ch_earn", "post_about": "ch_wheel"}
+_post_fid: dict = {}
+
+
+async def _send_post(cid, fn_name: str, text: str, markup):
+    name = POST_IMG.get(fn_name)
+    f = os.path.join(POST_IMG_DIR, f"{name}.jpg") if name else None
+    if f and os.path.isfile(f) and len(text) <= 1000:
+        try:
+            m = await bot.send_photo(cid, _post_fid.get(name) or FSInputFile(f), caption=text, reply_markup=markup)
+            if m.photo:
+                _post_fid[name] = m.photo[-1].file_id
+            return m
+        except Exception:
+            logger.warning("autopost photo fail %s — text bhej raha hoon", name, exc_info=True)
+    return await bot.send_message(cid, text, reply_markup=markup)
 
 
 async def autopost_once(force: bool = False) -> str:
@@ -6092,7 +6119,7 @@ async def autopost_once(force: bool = False) -> str:
         if not built:
             continue
         text, markup = built
-        res, msg = await deliver_result(TASK_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=markup))
+        res, msg = await deliver_result(TASK_CHANNEL_ID, lambda cid, _f=fn.__name__: _send_post(cid, _f, text, markup))
         if res == OK and msg is not None:
             if AUTOPOST_DELETE_OLD and cfg["last_msg"]:
                 try:

@@ -1687,6 +1687,18 @@ $("bRec").onclick=function(){ SV.rec=SV.rec?0:1; save(); paintRec(); if(SV.rec){
 paintRec();
 (function(){ var n=$("mNote"); if(n) n.innerHTML='📶 Bina net ke chalta hai · koi ad nahi · <a href="/games/support" style="color:#c9b8ff">Help</a> · <a href="/games/privacy" style="color:#c9b8ff">Privacy</a>'; })();
 
+/* ===== v16.2 · 😂 maut par mazedaar sticker (LOL, NOOB, OOPS, WHY?!…) — clip me bhi dikhta hai ===== */
+var RX=["rx_laugh","rx_skull","rx_facepalm","rx_clown","rx_lol","rx_noob","rx_oops","rx_why","rx_trust","rx_angry","rx_shock"], RXI={};
+RX.forEach(function(n){ var i=new Image(); i.src="/tn/a/"+n+".webp"; RXI[n]=i; });
+var RXS=null;
+var _die162=die; die=function(kind){ var was=!P||P.dead||P.win; _die162(kind); if(was||!P||!P.dead) return;
+  var n=RX[Math.floor(Math.random()*RX.length)]; RXS={n:n,t:performance.now(),x:0.78+(Math.random()-0.5)*0.08,r:(Math.random()-0.5)*0.5}; };
+function drawRX(cx,W,H){ if(!RXS) return; var im=RXI[RXS.n], a=(performance.now()-RXS.t)/1000; if(a>2.2||!P||!P.dead){ if(a>2.2) RXS=null; return; }
+  if(!im||!im.complete||!im.naturalWidth) return; var sc=a<0.18?a/0.18*1.15:(a<0.3?1.15-(a-0.18)/0.12*0.15:1), sz=Math.min(W,H)*0.3*sc;
+  cx.save(); cx.globalAlpha=a>1.8?Math.max(0,(2.2-a)/0.4):1; cx.translate(W*RXS.x,H*0.56); cx.rotate(RXS.r*Math.min(1,a*4));
+  var r=im.naturalWidth/im.naturalHeight; cx.drawImage(im,-sz*r/2,-sz/2,sz*r,sz); cx.restore(); }
+var _draw162=draw; draw=function(){ _draw162(); try{ c.setTransform(1,0,0,1,0,0); drawRX(c,cv.width,cv.height); }catch(e){} };
+
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
 if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+

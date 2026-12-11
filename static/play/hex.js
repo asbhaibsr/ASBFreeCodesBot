@@ -18,7 +18,7 @@ function LT(){ return !!(A.lt&&A.lt()); }
 function load(){ var s=A.store(KEY); s.best=s.best||0; return s; }
 function body(){ return document.querySelector(".hxw .rmbody"); }
 function boss(L){ return L>=10&&L%10===0; }
-function back(){ if(A.rm) A.rm(); else A.hub(); }
+function back(){ A.hub(); }   /* v16.2: ab alag game — wapas games list par */
 /* ---- board ki shakal (odd-q: har doosra column aadha neeche) */
 function nbr(c,r){ return (c&1)?[[c+1,r],[c+1,r+1],[c,r-1],[c,r+1],[c-1,r],[c-1,r+1]]:[[c+1,r-1],[c+1,r],[c,r-1],[c,r+1],[c-1,r-1],[c-1,r]]; }
 function cube(c,r){ var x=c, z=r-(c-(c&1))/2; return [x,-x-z,z]; }
@@ -120,7 +120,7 @@ function gen(Bd,L){
 function menu(){
   stop(); var b=body(); if(!b){ A.screen("hxw"); b=body(); } b.textContent="";
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic&&A.haptic(); A.wordsSheet(); });
-  b.appendChild(A.head(t("Rang Milao")+" · "+t("Shapes"),back,wb,["rm_icon","🎨"]));
+  b.appendChild(A.head(t("Rang Shapes"),back,wb,["rs_icon","🎨"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var bn=new Image(); bn.src="/brand/rm_shapes.webp?v=1"; bn.alt=""; bn.className="hxbn"; sc.appendChild(bn);
   var hero=el("div","hxhero"); hero.appendChild(el("b",null,"🔷 "+t("Shapes levels")));
@@ -141,7 +141,7 @@ function play(L){
   G={L:L,Bd:Bd,sol:sol,dots:dots,nc:sol.length,paths:sol.map(function(){ return []; }),cur:-1,moves:0,hints:Bd.boss?2:1,done:false,live:true,hist:[],fx:null,lastC:-1};
   A.G={_hx:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Bd.boss?"👑 ":"")+t("Level")+" "+L);
-  b.appendChild(A.head(t("Rang Milao")+" · "+t(NAMES[Bd.k]||"Shapes"),function(){ menu(); },info,["rm_icon","🎨"]));
+  b.appendChild(A.head(t("Rang Shapes")+" · "+t(NAMES[Bd.k]||"Shapes"),function(){ menu(); },info,["rs_icon","🎨"]));
   var bar=el("div","hxbar"); G.fl=el("span",null,""); G.mv=el("span",null,""); G.pp=el("span",null,""); bar.appendChild(G.fl); bar.appendChild(G.mv); bar.appendChild(G.pp); b.appendChild(bar);
   var wrap=el("div","rmcw hxcw"); b.appendChild(wrap); var cv=document.createElement("canvas"); cv.className="hxcv"; wrap.appendChild(cv); G.cv=cv; G.wrap=wrap;
   var bt=el("div","hxbtn");

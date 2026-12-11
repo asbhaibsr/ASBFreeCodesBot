@@ -7,7 +7,7 @@ var A=window.ASBG; if(!A||A.games.line) return;
 var el=A.el, t=A.t, B=A.B, KEY="asb_ln", G=null;
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=Math.max(1,s.lv|0); s.wins=s.wins|0; return s; }
 function body(){ return document.querySelector(".lnw .rmbody"); }
-function back(){ if(A.rm) A.rm(); else A.hub(); }
+function back(){ A.hub(); }   /* v16.2: ab alag game — wapas games list par */
 function LT(){ return !!(A.lt&&A.lt()); }
 /* tasveerein: p = points (0-10 box), e = "a-b" jode, dec = sirf sajawat (aankh) */
 function ring(cx,cy,r,n,a0){ var o=[]; for(var i=0;i<n;i++){ var a=(a0||-Math.PI/2)+i*2*Math.PI/n; o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]); } return o; }
@@ -62,7 +62,7 @@ function level(L){ var art=L<=ART.length?ART[L-1]:gen(L), deg=art.p.map(function
 
 function menu(){
   stop(); var b=body(); if(!b){ A.screen("lnw"); b=body(); } b.textContent="";
-  b.appendChild(A.head(t("Rang Milao")+" · "+t("Ek Line"),back,null,["rm_icon","✏️"]));
+  b.appendChild(A.head(t("Ek Line"),back,null,["ln_icon","✏️"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var bn=new Image(); bn.src="/brand/ln_banner.webp?v=1"; bn.alt=""; bn.className="lnbn"; sc.appendChild(bn);
   var hero=el("div","lnhero"); hero.appendChild(el("b",null,"✏️ "+t("Ek Line — ungli uthaye bina")));
@@ -79,7 +79,7 @@ function play(L){
   var Lv=level(L); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0};
   A.G={_ln:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Lv.art.boss?"👑 ":"")+t("Level")+" "+L);
-  b.appendChild(A.head(Lv.art.e+" "+t(Lv.art.n),function(){ menu(); },info,["rm_icon","✏️"]));
+  b.appendChild(A.head(Lv.art.e+" "+t(Lv.art.n),function(){ menu(); },info,["ln_icon","✏️"]));
   var bar=el("div","lnbar"); G.cnt=el("span",null,""); bar.appendChild(G.cnt); bar.appendChild(el("span",null,Lv.odd.length?"🎯 "+t("shuruaat soch ke"):"🔁 "+t("kahin se bhi shuru"))); b.appendChild(bar);
   var wrap=el("div","lncw"); b.appendChild(wrap); var cv=document.createElement("canvas"); cv.className="lncv"; wrap.appendChild(cv); G.cv=cv; G.wrap=wrap;
   var bt=el("div","lnbtn");

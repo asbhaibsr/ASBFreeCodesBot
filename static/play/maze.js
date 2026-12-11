@@ -10,7 +10,7 @@ var COLS={sq:"#ff4d4d",circle:"#ffc83d",tri:"#3dd6ff",hex:"#b56bff"};
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=s.lv||{}; s.best=s.best||{}; KINDS.forEach(function(k){ s.lv[k[0]]=Math.max(1,s.lv[k[0]]|0); }); s.wins=s.wins|0; return s; }
 function save(s){ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} }
 function body(){ return document.querySelector(".mzw .rmbody"); }
-function back(){ if(A.open) A.open("bhool"); else A.hub(); }
+function back(){ A.hub(); }   /* v16.2: ab alag game */
 function LT(){ return !!(A.lt&&A.lt()); }
 
 /* ---------- shakal: har khaana = polygon. Saajhi kinare (segment) se padosi pata chalte hain */
@@ -60,7 +60,7 @@ function isOpen(M,a,b){ return !!M.open[a<b?a+"_"+b:b+"_"+a]; }
 /* ---------- menu */
 function menu(){
   stop(); var b=body(); if(!b){ A.screen("mzw"); b=body(); } b.textContent="";
-  b.appendChild(A.head(t("Bhool Bhulaiya")+" · Maze",back,null,["bb_icon","🌀"]));
+  b.appendChild(A.head(t("Bhool Maze"),back,null,["mz_icon","🌀"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var hero=el("div","mzhero"); hero.appendChild(el("b",null,"🌀 "+t("Naye Maze")));
   hero.appendChild(el("small",null,t("Hare 🟢 bindu se ungli rakho aur raasta kheencho — 🚩 tak pahuncho. Deewar ke aar-paar nahi ja sakte. Galat raste se ungli wapas le jao.")));
@@ -82,7 +82,7 @@ function play(kind,Lv){
   A.G={_mz:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var kk=KINDS.filter(function(k){ return k[0]===kind; })[0];
   var info=el("span","rminfo",(M.boss?"👑 ":"")+t("Level")+" "+L);
-  b.appendChild(A.head(kk[1]+" "+t(kk[2])+" Maze",function(){ menu(); },info,["bb_icon","🌀"]));
+  b.appendChild(A.head(kk[1]+" "+t(kk[2])+" Maze",function(){ menu(); },info,["mz_icon","🌀"]));
   var bar=el("div","mzbar"); G.tm=el("span",null,"⏱ 0s"); bar.appendChild(G.tm);
   var zb=el("div","mzz"); [["−",-1],["+",1]].forEach(function(x){ var bt=el("button",null,x[0]); bt.type="button"; bt.addEventListener("click",function(){ G.zoom=Math.max(1,Math.min(3,G.zoom+x[1]*.5)); size(); draw(); }); zb.appendChild(bt); }); bar.appendChild(zb);
   bar.appendChild(B("↺ "+t("Dobara"),"sm",function(){ G.path=[M.start]; draw(); })); b.appendChild(bar);
@@ -135,8 +135,14 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), M=G.M, lt=LT
   x.stroke(); x.shadowBlur=0;
   var sp=P(M.cells[M.start].c), ep=P(M.cells[M.end].c), r=Math.max(5,s*.3);
   x.fillStyle="#22e07a"; x.beginPath(); x.arc(sp[0],sp[1],r,0,7); x.fill();
-  x.font=Math.round(Math.max(14,s*.75))+"px serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("🚩",ep[0],ep[1]);
-  var hp=P(M.cells[G.path[G.path.length-1]].c); x.fillStyle="#fff"; x.beginPath(); x.arc(hp[0],hp[1],r*.8,0,7); x.fill(); x.fillStyle="#22e07a"; x.beginPath(); x.arc(hp[0],hp[1],r*.45,0,7); x.fill(); }
+  var dr=SPR("mz_door"), hs=Math.max(18,s*1.05);
+  if(dr.complete&&dr.naturalWidth){ x.drawImage(dr,ep[0]-hs/2,ep[1]-hs/2,hs,hs); } else { x.font=Math.round(Math.max(14,s*.75))+"px serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("🚩",ep[0],ep[1]); }
+  var pi=G.path.length, hp=P(M.cells[G.path[pi-1]].c), pv=pi>1?P(M.cells[G.path[pi-2]].c):hp, dx=hp[0]-pv[0], dy=hp[1]-pv[1];
+  var hn=Math.abs(dx)>Math.abs(dy)?(dx>0?"mz_hero_r":"mz_hero_l"):(dy<0?"mz_hero_u":"mz_hero_d"), hi=SPR(hn);
+  if(hi.complete&&hi.naturalWidth){ var hr=hi.naturalWidth/hi.naturalHeight, hh=Math.max(20,s*1.15); x.drawImage(hi,hp[0]-hh*hr/2,hp[1]-hh*0.62,hh*hr,hh); }
+  else { x.fillStyle="#fff"; x.beginPath(); x.arc(hp[0],hp[1],r*.8,0,7); x.fill(); x.fillStyle="#22e07a"; x.beginPath(); x.arc(hp[0],hp[1],r*.45,0,7); x.fill(); } }
+var SPRC={};
+function SPR(n){ if(!SPRC[n]){ var i=new Image(); i.src="/brand/"+n+".webp?v=1"; i.onload=function(){ try{ if(G&&G.live) draw(); }catch(e){} }; SPRC[n]=i; } return SPRC[n]; }
 function win(){ G.done=true; clearInterval(G.tk); var st=load(), secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)), kind=G.kind, L=G.L;
   if(L===st.lv[kind]){ st.lv[kind]=L+1; st.wins++; } if(!st.best[kind]||secs<st.best[kind]) st.best[kind]=secs; save(st);
   A.sfx("win"); A.confetti&&A.confetti(); if(A.vo&&A.vo.pick) A.vo.pick(A.vo.WIN,{force:true,delay:250}); A.notify&&A.notify("success");

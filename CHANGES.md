@@ -1,3 +1,14 @@
+## v16.2 — 3 naye games (unlimited), aapke 3D icons + mascot, channel posts me photo, website ke Monetag ads
+- 🎮 Naye games (har level phone khud banata hai — kabhi khatam nahi): 🧪 Rang Bharo (bottle me rang sort), 🛒 Dukaan Jodo (shelf par 3 jodo, peeche ki line aage aati hai, 🔒 inaam shelf), 🚗 Jam Chhudao (gaadi nikalo, bachche apne rang ki gaadi me, stop bhara = JAM). Games list: TRUST NOTHING ke baad sabse upar. Kul 11 games.
+- 🌀 Bhool Maze me aapka hero (4 disha) aur chamakta darwaza; Ek Line / Rang Shapes / Bhool Maze ke naye icon + banner; wapas = games list.
+- 🎨 Mini App: 40 emoji ki jagah aapke 3D sticker icons (🎮 🎡 🏆 🔒 🚀 ✅ ❌ …). Khaali screen par aapka mascot (udaas / so raha / dhundh raha…).
+- 📣 Bot channel posts ab banner photo ke saath (giveaway, drop, wheel, games, refer, leaderboard, streak, kamao). TRUST NOTHING post me game ka apna banner.
+- 😂 TRUST NOTHING: maut par LOL / NOOB / OOPS / WHY?! sticker (clip me bhi).
+- 🌐 Website ads (sirf browser): Monetag In-Page Push (12470719) + Vignette (12470718); website ka Sponsor button = Direct Link 12470717. Telegram Mini App me pehle wala Monetag.
+- 🔏 Monetag site verify: unki sw.js lines hamari /sw.js ke upar.
+- ☁ Upload site: 3D icons + hero banner (alag repo — Koyeb par Redeploy dabana hai).
+- 📦 Play Store ke liye ASB Games feature graphic: static/brand/asbgames_feature.png (1024×500).
+
 ## v16.1 — Sirf Monetag ads, Telegram link ab SAAMNE khulte, Level 1 = 20 floor, Ek Line / Shapes / Maze alag games, chhote channel posts, reel me asli app
 - 📺 Ads: Monetag site-verify meta (6b0e…c059) lagaya, purana meta hataya. Adsterra poori tarah band (Mini App, website, post share pages, privacy page). Telegram Mini App = Monetag (pehle jaisa). Website = Monetag website zone — Admin Panel → Ads → "🌐 Website ad (Monetag)" me code daalo (jab tak nahi daloge, website par koi ad nahi). Banner (In-Page Push) Mini App me band.
 - 🔗 Mini App ke Telegram link (Channel join, Group, Support, Bot kholo, Video bot, Refer "Telegram pe share", Task / Sponsor channel, Giveaway channel) chat ko Mini App ke PEECHE kholte the (Telegram Bot API 7.0+ ka niyam) — "Back" dabane par dikhte the. Ab phone par link khulte hi app band hota hai taaki chat saamne aaye (agar Telegram khud app chhota na kare). Wapas aao (15 min) to wahi screen.
