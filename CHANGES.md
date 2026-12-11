@@ -1,3 +1,10 @@
+## v16.4 — 🔎 Search, inline mode, upload-post task, link preview, halka mode
+- 🔎 Mini App ke upar kone me Search: pehle "haal hi me + popular", type karo to bonus / redeem / games / tasks sab milta hai.
+- @bot inline mode: kisi bhi chat me "@ASBFreeCodesBot" likho → apna invite link, Mini App, Games, Giveaway, Drop ek tap me bhejo. Mini App ka "Telegram share" (refer / game challenge) ab inline se — app band nahi hota.
+- 📋 Naya task type: task ka code "UPLOADPOST" rakho → user apni Upload site post ka link daalta hai, bot khud check karta hai (ek link sirf ek user).
+- 🔗 asbrewards.online/?view=ID (Upload post) ki WhatsApp / Telegram jhalak: post ka title + photo.
+- ⚡ Purane / kam RAM phone par apne aap halka mode (animation / blur band); sab tasveerein lazy-load.
+
 ## v16.3 — Games PRO (⭐, level map, roz ka challenge, dost ko challenge, animation), reel me apni script + 3D, upload site share
 - 🌟 Rang Bharo / Dukaan Jodo / Jam Chhudao: har level ke 1-3 ⭐ (bina madad = 3⭐), menu me level ka raasta (purane level dobara khelo), ⭐ total + 🔥 streak.
 - 🔥 Aaj ka Challenge: har game me roz ek naya level (sabke liye same), streak badhti hai — roz aane ki aadat.

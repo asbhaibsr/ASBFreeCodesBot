@@ -1183,7 +1183,40 @@ def create_app(ctx: dict) -> web.Application:
     page_etag = '"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"'
     spin_dir = BASE_DIR / "static" / ("Spin" if (BASE_DIR / "static" / "Spin").is_dir() else "spin")
 
+    # v16.4: Upload site ka share link (asbrewards.online/?view=ID) WhatsApp / Telegram me chamakdaar jhalak ke saath (title + photo)
+    _vt_cache: dict = {}
+
+    async def _view_title(vid: str) -> str:
+        now = time.time()
+        c = _vt_cache.get(vid)
+        if c and now - c[1] < 900:
+            return c[0]
+        title = ""
+        api = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+        if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", api):
+            try:
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.5)) as cs:
+                    async with cs.get(f"{api}/api/public/posts/{vid}") as r:
+                        if r.status == 200:
+                            title = str((await r.json()).get("title") or "")[:90]
+            except Exception:
+                title = ""
+        if len(_vt_cache) > 2000:
+            _vt_cache.clear()
+        _vt_cache[vid] = (title, now)
+        return title
+
     async def index(request):
+        vid = request.query.get("view", "")
+        if vid and re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid) and not request.headers.get("If-None-Match"):
+            ttl = await _view_title(vid)
+            q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
+            t_ = q("🔥 " + (ttl or "Ye dekho") + " — ASB Rewards")
+            pg = page.replace(re.search(r'<meta property="og:title"[^>]*>', page).group(0), f'<meta property="og:title" content="{t_}">') if '<meta property="og:title"' in page else page
+            pg = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Kholo aur dekho 👀 — 2 minute me unlock">', pg, count=1)
+            pg = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/up_hero.webp">', pg, count=1)
+            pg = re.sub(r'<meta property="og:url"[^>]*>', f'<meta property="og:url" content="https://asbrewards.online/?view={q(vid)}">', pg, count=1)
+            return web.Response(text=pg, content_type="text/html", headers={"Cache-Control": "public, max-age=300"})
         h = {"Cache-Control": "no-cache", "ETag": page_etag, "Vary": "Accept-Encoding"}
         if request.headers.get("If-None-Match") == page_etag:
             return web.Response(status=304, headers=h)

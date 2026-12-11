@@ -36,6 +36,7 @@ import re
 import secrets
 import sys
 import time
+import aiohttp  # v16.4: upload-site post task check
 from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from typing import Awaitable, Callable, Optional
@@ -63,6 +64,10 @@ from aiogram.types import (
     ErrorEvent,
     FSInputFile,
     InlineKeyboardButton,
+    InlineQuery,
+    InlineQueryResultArticle,
+    InlineQueryResultPhoto,
+    InputTextMessageContent,
     InlineKeyboardMarkup,
     MenuButtonWebApp,
     Message,
@@ -6070,6 +6075,73 @@ async def post_trust():
     return text, kb([btn("🎮 Khelo — ASB Games", url=games_page_url())])
 
 
+# ---- v16.4: 🔎 INLINE MODE — kisi bhi chat me "@ASBFreeCodesBot" likho → refer link, Mini App, games, giveaway, drop ek tap me bhejo.
+def _ib_kb(*rows):
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t_, url=u_) for t_, u_ in r] for r in rows])
+
+
+def _inline_img(name: str) -> str:
+    return f"{WEBSITE_URL.rstrip('/')}/brand/{name}.webp?v=1"
+
+
+@router.inline_query()
+async def inline_query_h(q: InlineQuery):
+    try:
+        uid = q.from_user.id
+        query = (q.query or "").strip().lower()
+        rl = ref_link(uid)
+        mini = (f"{MINIAPP_LINK}?startapp=ref_{uid}" if MINIAPP_LINK else rl)
+        games = f"{WEBSITE_URL.rstrip('/')}/games"
+        gw = None
+        try:
+            gw = await get_giveaway()
+        except Exception:
+            gw = None
+        items = []
+
+        def add(key, words, title, desc, text, rows, thumb):
+            if query and not any(w in query for w in words) and query not in title.lower():
+                return
+            items.append(InlineQueryResultArticle(
+                id=key, title=title, description=desc, thumbnail_url=_inline_img(thumb),
+                input_message_content=InputTextMessageContent(message_text=text, parse_mode="HTML", link_preview_options=None),
+                reply_markup=_ib_kb(*rows)))
+
+        add("ref", ["refer", "dost", "link", "invite", "join", "free", "code"], "🎁 Mera invite link bhejo",
+            "Dost juda to dono ko points + entry",
+            f"🎁 <b>Free Google Play Redeem Code</b> chahiye?\n\nMere saath <b>{esc(BOT_NAME)}</b> join karo — daily bonus, wheel, games aur giveaway. 100% free ✅",
+            [("🚀 Join karo (free)", rl)], "l_gift")
+        add("app", ["app", "mini", "kamao", "earn", "points"], "📱 ASB Rewards Mini App",
+            "Daily bonus · Bonus wheel · Tasks · Drops",
+            "📱 <b>ASB Rewards</b> — Telegram ke andar hi: 🎁 daily bonus, 🎡 wheel, 📋 tasks, ⚡ free code drops. Seedha kholo 👇",
+            [("📱 Mini App kholo", mini)], "l_spin")
+        add("games", ["game", "khel", "trust", "puzzle"], "🎮 ASB Games — TRUST NOTHING + 10 games",
+            "Bina net · koi ad nahi · roz ka challenge",
+            "🎮 <b>ASB Games</b> — TRUST NOTHING 😂 (har cheez jhooth bolti hai!) + Rang Bharo, Dukaan Jodo, Jam Chhudao aur 7 aur games.\nBina net chalta hai 📶 · koi ad nahi 🚫\n\nMujhe hara ke dikhao 😎",
+            [("🎮 Download karo", games)], "e_game")
+        if gw and not gw.get("closing"):
+            add("gw", ["giveaway", "gift", "code", "entry"], "🔥 Giveaway LIVE hai",
+                "Chhupa code dhundo → entry pakki",
+                "🔥 <b>Giveaway LIVE</b> — Google Play Redeem Code!\nVideo me chhupa code dhundo aur entry karo. Free hai 👇",
+                [("🔑 Entry karo", rl)], "l_flash")
+        add("drop", ["drop", "claim", "fast"], "⚡ Free code Drops",
+            "Live hote hi CLAIM NOW — pehle aao pehle pao",
+            "⚡ <b>Free Redeem Code Drops</b> — jab drop live hota hai, sabse tez wala jeet ta hai! 🔔 Notification ON rakho 👇",
+            [("⚡ Drops dekho", mini)], "l_flash")
+        if not items:
+            items.append(InlineQueryResultArticle(
+                id="all", title=f"🔎 '{(q.query or '')[:30]}' — {BOT_NAME} kholo", description="Refer · Mini App · Games · Giveaway",
+                input_message_content=InputTextMessageContent(message_text=f"🎁 <b>{esc(BOT_NAME)}</b> — free codes, games aur rewards 👇", parse_mode="HTML"),
+                reply_markup=_ib_kb([("🚀 Kholo", rl)]), thumbnail_url=_inline_img("l_gift")))
+        await q.answer(items[:20], cache_time=60, is_personal=True)
+    except Exception:
+        logger.warning("inline query fail", exc_info=True)
+        try:
+            await q.answer([], cache_time=5)
+        except Exception:
+            pass
+
+
 # Har 12 ghante me ek alag topic — saare topics ghoomte rehte hain (khaali wale apne aap skip)
 AUTOPOST_TOPICS = [
     post_giveaway, post_games, post_howto, post_leaderboard, post_drop, post_earn_ways, post_trust, post_streak, post_winners,
@@ -10104,6 +10176,32 @@ async def ad_done_core(uid: int, adid: str, code: str = "", force: bool = False)
     mono = time.monotonic()
     if force:
         pass                                # admin ne proof approve kiya — code / wait ki zaroorat nahi
+    elif _alnum_up(ad.get("code") or "") == "UPLOADPOST":
+        # v16.4: "Upload site par post banao" task — user apni post ka share link daalta hai, bot Upload site se check karta hai
+        w = ad_wrong.get(key)
+        if w and w[1] > mono:
+            return {"status": "cooldown", "secs": int(w[1] - mono) + 1}
+        m_ = re.search(r"view=([A-Za-z0-9_-]{8,32})", str(code or "")) or re.fullmatch(r"\s*([A-Za-z0-9_-]{8,32})\s*", str(code or ""))
+        api = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+        live_ok = False
+        if m_ and re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", api):
+            try:
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6)) as cs:
+                    async with cs.get(f"{api}/api/public/posts/{m_.group(1)}") as r:
+                        live_ok = r.status == 200
+            except Exception:
+                return {"status": "wait", "secs": 20}
+        if not live_ok:
+            w = ad_wrong.setdefault(key, [0, 0.0]); w[0] += 1
+            if w[0] >= 5:
+                w[0], w[1] = 0, mono + 600
+                return {"status": "cooldown", "secs": 600}
+            return {"status": "wrong", "left": 5 - w[0]}
+        try:      # ek post ka link sirf ek hi user ke kaam aata hai
+            await ad_done.insert_one({"_id": f"uppost:{m_.group(1)}", "ad": adid, "uid": uid, "at": now_utc()})
+        except DuplicateKeyError:
+            return {"status": "wrong", "left": 0}
+        ad_wrong.pop(key, None)
     elif ad.get("code"):
         w = ad_wrong.get(key)
         if w and w[1] > mono:
