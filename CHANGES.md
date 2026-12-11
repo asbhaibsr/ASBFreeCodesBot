@@ -1,3 +1,12 @@
+## v16.3 — Games PRO (⭐, level map, roz ka challenge, dost ko challenge, animation), reel me apni script + 3D, upload site share
+- 🌟 Rang Bharo / Dukaan Jodo / Jam Chhudao: har level ke 1-3 ⭐ (bina madad = 3⭐), menu me level ka raasta (purane level dobara khelo), ⭐ total + 🔥 streak.
+- 🔥 Aaj ka Challenge: har game me roz ek naya level (sabke liye same), streak badhti hai — roz aane ki aadat.
+- 📤 Jeet ke baad "Dost ko challenge karo" (Telegram share / WhatsApp) — free promotion.
+- 🎬 Animation: bottle uthkar jhuk kar rang daalti hai, saaman udkar shelf me jata hai, bachche kood kar gaadi me baithte hain, jeet par bade ⭐.
+- 📺 Sirf Telegram Mini App me: free madad khatam hone par "Ad dekho = ek aur" (user khud chune). ASB Games app me ab bhi koi ad nahi.
+- 🎬 Reel: bot me /reelmake → "✍️ Apni script se reel" — Hook + 1. 2. 3. steps paste karo, har step ke shabd se app ki asli screen chunti hai. Phone ab 3D me ghoomta / jhoolta hai, tap par aage jhukta hai.
+- ☁ Upload site: share = WhatsApp / Telegram / Copy sheet; share link ki jhalak (title + ASB photo) WhatsApp / Telegram me.
+
 ## v16.2 — 3 naye games (unlimited), aapke 3D icons + mascot, channel posts me photo, website ke Monetag ads
 - 🎮 Naye games (har level phone khud banata hai — kabhi khatam nahi): 🧪 Rang Bharo (bottle me rang sort), 🛒 Dukaan Jodo (shelf par 3 jodo, peeche ki line aage aati hai, 🔒 inaam shelf), 🚗 Jam Chhudao (gaadi nikalo, bachche apne rang ki gaadi me, stop bhara = JAM). Games list: TRUST NOTHING ke baad sabse upar. Kul 11 games.
 - 🌀 Bhool Maze me aapka hero (4 disha) aur chamakta darwaza; Ek Line / Rang Shapes / Bhool Maze ke naye icon + banner; wapas = games list.

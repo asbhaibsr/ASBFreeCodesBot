@@ -23,8 +23,8 @@ function occ(vs,R,C,skip){ var g=[]; for(var y=0;y<R;y++){ g.push([]); for(var x
   vs.forEach(function(v,i){ if(v.gone||i===skip) return; cellsOf(v).forEach(function(c){ g[c[1]][c[0]]=i; }); }); return g; }
 function clear(vs,i,R,C){ var v=vs[i], d=DIRS[v.dir], g=occ(vs,R,C,i), x=v.x+d[0], y=v.y+d[1];
   while(x>=0&&y>=0&&x<C&&y<R){ if(g[y][x]>=0) return false; x+=d[0]; y+=d[1]; } return true; }
-function gen(L){
-  var R_=A.rng(A.hash("jm"+L));
+function gen(L,seed){
+  var R_=A.rng(A.hash(seed||("jm"+L)));
   var C=Math.min(8,5+Math.floor(L/8)), R=Math.min(9,5+Math.floor(L/6)), m=Math.min(8,2+Math.floor((L+1)/3));
   var cols=COL.slice(); for(var i=cols.length-1;i>0;i--){ var j=Math.floor(R_()*(i+1)), x=cols[i]; cols[i]=cols[j]; cols[j]=x; }
   cols=cols.slice(0,m); if(L>=4&&!cols.some(function(c){ return BUSC.indexOf(c)>=0; })) cols[0]="red";
@@ -56,8 +56,13 @@ function menu(){
   b.appendChild(A.head(t("Jam Chhudao"),back,null,["jm_icon","🚗"]));
   var sc=el("div","rmscroll"); b.appendChild(sc);
   var hero=el("div","jmhero"); var hi=new Image(); hi.src="/brand/jm_banner.webp?v=1"; hi.alt=""; hero.appendChild(hi); sc.appendChild(hero);
-  var lv=el("div","jmlv"); lv.appendChild(el("small",null,t("Aapka level"))); lv.appendChild(el("b",null,String(st.lv))); lv.appendChild(el("small",null,"🏆 "+st.wins+" "+t("jeet"))); sc.appendChild(lv);
+  var PR=A.pro, dy=PR?PR.daily(KEY):null;
+  if(PR){ var sr=el("div","st163"); sr.appendChild(el("span",null,"⭐ "+PR.total(KEY))); sr.appendChild(el("span",null,"🏆 "+st.wins+" "+t("jeet"))); sr.appendChild(el("span",null,"🔥 "+dy.streak+" "+t("din"))); sc.appendChild(sr);
+    sc.appendChild(PR.path(KEY,st.lv,function(L){ play(L); })); }
   var pb=B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold",function(){ play(st.lv); }); pb.style.cssText+="width:100%;font-size:1.1rem;padding:14px"; sc.appendChild(pb);
+  if(dy){ var db=el("button","dy163"+(dy.done?" ok":"")); db.type="button"; db.appendChild(el("i",null,dy.done?"✅":"🔥"));
+    var dt=el("div"); dt.appendChild(el("b",null,t("Aaj ka Challenge"))); dt.appendChild(el("small",null,dy.done?t("Aaj ka ho gaya! Kal naya aayega · streak ")+dy.streak:t("Sabke liye ek hi parking — roz khelo, streak badhao")+(dy.streak?" · 🔥 "+dy.streak:""))); db.appendChild(dt);
+    db.addEventListener("click",function(){ A.haptic&&A.haptic("light"); play(dy.L,{daily:dy}); }); sc.appendChild(db); }
   var hw=el("div","jmhow"); hw.appendChild(el("b",null,"🚗 "+t("Kaise khelein?")));
   [t("Gaadi par tap karo — teer ki taraf raasta khaali ho to gaadi nikal kar stop par aati hai."),t("Line ke bachche apne rang ki gaadi me baithte hain. Gaadi bhari = chali gayi."),t("Stop ki saari jagah bhar gayi aur bachcha baith na paaye = JAM! Soch kar gaadi nikalo."),t("Fanse? ➕ Ek extra jagah lo ya 🔄 dobara.")].forEach(function(x){ hw.appendChild(el("p",null,x)); });
   sc.appendChild(hw);
@@ -65,17 +70,17 @@ function menu(){
 }
 
 /* ---------- khel */
-function play(L){
-  var b=body(); if(!b){ A.screen("jmw"); b=body(); } stop(); b.textContent="";
-  var lv=gen(L);
-  G={L:L,R:lv.R,C:lv.C,vs:lv.vs,q:lv.q.slice(),q0:lv.q.length,slots:[],nslot:lv.slots,extra:0,anims:[],t0:Date.now(),live:true,won:false,lost:false,dirty:1,moves:0,lv:lv};
-  var rb=el("button","rmwbtn","🔄"); rb.type="button"; rb.addEventListener("click",function(){ A.haptic&&A.haptic("light"); play(L); });
-  b.appendChild(A.head(t("Jam Chhudao")+" · "+t("Level")+" "+L,function(){ menu(); },rb,["jm_icon","🚗"]));
+function play(L,opt){
+  opt=opt||{}; var b=body(); if(!b){ A.screen("jmw"); b=body(); } stop(); b.textContent="";
+  var lv=gen(L,opt.daily?opt.daily.seed:null);
+  G={L:L,daily:opt.daily||null,helps:0,opt:opt,R:lv.R,C:lv.C,vs:lv.vs,q:lv.q.slice(),q0:lv.q.length,slots:[],nslot:lv.slots,extra:0,anims:[],t0:Date.now(),live:true,won:false,lost:false,dirty:1,moves:0,lv:lv};
+  var rb=el("button","rmwbtn","🔄"); rb.type="button"; rb.addEventListener("click",function(){ A.haptic&&A.haptic("light"); play(L,opt); });
+  b.appendChild(A.head(t("Jam Chhudao")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):t("Level")+" "+L),function(){ menu(); },rb,["jm_icon","🚗"]));
   var wrap=el("div","jmplay"); G.wrap=wrap; b.appendChild(wrap);
   var cv=document.createElement("canvas"); cv.className="jmcv"; wrap.appendChild(cv); G.cv=cv;
   var bar=el("div","jmbar");
   function ib(icon,label,fn){ var x=el("button","jmib"); x.type="button"; var i=new Image(); i.src="/brand/"+icon+".webp?v=1"; i.alt=""; x.appendChild(i); x.appendChild(el("small",null,label)); x.addEventListener("click",function(){ A.haptic&&A.haptic("light"); fn(); }); bar.appendChild(x); return x; }
-  ib("wb_b_plus",t("+1 Jagah"),addSlot); ib("jm_jb_hint",t("Hint"),hint); ib("wb_b_restart",t("Dobara"),function(){ play(L); });
+  ib("wb_b_plus",t("+1 Jagah"),addSlot); ib("jm_jb_hint",t("Hint"),hint); ib("wb_b_restart",t("Dobara"),function(){ play(L,opt); });
   wrap.appendChild(bar);
   COL.forEach(function(c){ img("car_"+c); img("kid_"+c); img("kid_"+c+"_j"); }); BUSC.forEach(function(c){ img("bus_"+c); }); img("jt_arrow"); img("jt_park"); img("jt_stop");
   cv.addEventListener("pointerdown",tap);
@@ -121,6 +126,9 @@ function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTrans
     /* teer */
     var ar=img("jt_arrow"), d3=DIRS[v.dir], s3=G.cs*0.34, ax=rc.x+rc.w/2+ox+d3[0]*(along/2-s3*0.2), ay=rc.y+rc.h/2+oy+d3[1]*(along/2-s3*0.2);
     cx.save(); cx.translate(ax,ay); cx.rotate(ROT[v.dir]+Math.PI); if(ok(ar)){ cx.globalAlpha=al*0.92; cx.drawImage(ar,-s3/2,-s3/2,s3,s3); } cx.restore(); cx.globalAlpha=1; });
+  G.anims.forEach(function(a){ if(a.k!=="kid") return; var p=Math.min(1,(now-a.t)/a.dur), im=img("kid_"+a.col+"_j"); if(!ok(im)) return;
+    var x=a.fx+(a.tx-a.fx)*p, y=a.fy+(a.ty-a.fy)*p-Math.sin(p*Math.PI)*28, hh=(G.qh-14)*(1-p*0.4), r=im.naturalWidth/im.naturalHeight;
+    cx.globalAlpha=1-p*0.3; cx.drawImage(im,x-hh*r/2,y,hh*r,hh); cx.globalAlpha=1; });
   G.dirty=0; }
 function roundRect(cx,x,y,w,h,r){ cx.beginPath(); cx.moveTo(x+r,y); cx.arcTo(x+w,y,x+w,y+h,r); cx.arcTo(x+w,y+h,x,y+h,r); cx.arcTo(x,y+h,x,y,r); cx.arcTo(x,y,x+w,y,r); cx.closePath(); }
 function loop(){ if(!G||!G.live) return; var now=Date.now(), had=G.anims.length;
@@ -143,6 +151,8 @@ function board(){ if(!G||!G.live) return;
   for(var k=0;k<tot;k++){ var v=G.slots[k]; if(v&&v.col===c&&v.in<v.cap){ s=k; break; } }
   if(s<0){ check(); return; }
   G.q.shift(); var v2=G.slots[s]; v2.in++; A.sfx("tick"); G.dirty=1;
+  var tot2=G.nslot+G.extra, sw2=(G.W-12)/Math.max(4,tot2), sx2=6+s*sw2+(G.W-12-sw2*tot2)/2;
+  G.anims.push({i:-1,k:"kid",col:c,t:Date.now(),dur:260,fx:G.W-14-Math.min(36,G.qh*0.62)*0.9,fy:8,tx:sx2+sw2/2,ty:G.qh+6+G.sh*0.4});
   if(v2.in>=v2.cap){ setTimeout(function(){ if(!G||!G.live) return; G.slots[s]=null; A.sfx("coin"); G.dirty=1; board(); },260); }
   else setTimeout(board,120);
 }
@@ -153,18 +163,27 @@ function check(){ if(!G||G.won||G.lost) return;
 }
 function lose(){ G.lost=true; A.sfx("fail"); A.notify&&A.notify("error");
   A.over(G.wrap,"🚦 "+t("Jam ho gaya!"),t("Stop ki saari jagah bhar gayi — aage wale bachche ki gaadi stop par nahi thi."),null,
-    [["➕ "+t("Ek extra jagah lo"),"gold",function(){ var o=G.wrap.querySelector(".rmover"); if(o) o.remove(); G.lost=false; addSlot(true); }],["🔄 "+t("Dobara"),"",function(){ play(G.L); }]],0); }
-function addSlot(force){ if(!G||G.won) return; if(G.extra>=1&&!force){ A.toast("➕ "+t("Is level me ek hi extra jagah milti hai")); return; } if(G.extra>=2){ A.toast("➕ "+t("Aur jagah nahi — 🔄 dobara try karo")); return; } G.extra++; A.sfx("gift"); G.dirty=1; board(); }
+    [["➕ "+t("Ek extra jagah lo"),"gold",function(){ var o=G.wrap.querySelector(".rmover"); if(o) o.remove(); G.lost=false; addSlot(true); }],["🔄 "+t("Dobara"),"",function(){ play(G.L,G.opt); }]],0); }
+function addSlot(force){ if(!G||G.won) return;
+  if(G.extra>=1&&!force){ if(G.extra<2&&A.pro&&A.pro.canAd()){ A.pro.adHelp("slot",function(){ addSlot(true); }); A.toast("📺 "+t("Ad poora dekho = ek aur jagah")); } else A.toast("➕ "+t("Is level me ek hi extra jagah milti hai")); return; }
+  G.helps++; if(G.extra>=2){ A.toast("➕ "+t("Aur jagah nahi — 🔄 dobara try karo")); return; } G.extra++; A.sfx("gift"); G.dirty=1; board(); }
 function hint(){ if(!G||G.won) return; var c=G.q[0];
   var best=-1; G.vs.forEach(function(v,i){ if(v.gone||best>=0) return; if(v.col===c&&clear(G.vs,i,G.R,G.C)) best=i; });
   if(best<0) G.vs.forEach(function(v,i){ if(v.gone||best>=0) return; if(clear(G.vs,i,G.R,G.C)) best=i; });
   if(best<0){ A.toast("💡 "+t("Koi gaadi nahi nikal sakti — 🔄 dobara")); return; }
-  G.anims.push({i:best,k:"shake",t:Date.now(),dur:700}); A.sfx("hint"); A.toast("💡 "+t("Is hilti gaadi ko nikalo"));
+  G.anims.push({i:best,k:"shake",t:Date.now(),dur:700}); G.helps++; A.sfx("hint"); A.toast("💡 "+t("Is hilti gaadi ko nikalo"));
 }
-function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)); if(L>=st.lv){ st.lv=L+1; st.wins++; } A.save(KEY,st);
+function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)), PR=A.pro;
+  var stars=G.helps===0?3:(G.helps<=1?2:1);
   A.sfx("win"); A.confetti&&A.confetti(); A.notify&&A.notify("success");
-  A.over(G.wrap,"🎉 "+t("Jam khul gaya!"),t("Level")+" "+L+" "+t("pura")+" · ⏱ "+secs+"s · "+G.q0+" "+t("bachche ghar")+" · 🏆 "+st.wins,null,
-    [["⏭ "+t("Agla level"),"gold",function(){ if(body()) play(L+1); }],["🚗 "+t("Menu"),"",function(){ menu(); }]],st.wins); }
+  if(G.daily){ var sk=PR?PR.dailyDone(KEY):1;
+    var od=A.over(G.wrap,"🔥 "+t("Aaj ka Challenge paar!"),t("Streak")+": "+sk+" "+t("din")+" · ⏱ "+secs+"s · "+t("Kal naya challenge aayega"),null,
+      [["📤 "+t("Dost ko challenge karo"),"gold",function(){ PR&&PR.share("Jam Chhudao","🔥",stars,t("aaj ka challenge")); }],["🚗 "+t("Menu"),"",function(){ menu(); }]],0);
+    PR&&PR.winStars(od,stars); return; }
+  if(L>=st.lv){ st.lv=L+1; st.wins++; } A.save(KEY,st); if(PR) PR.stars(KEY,L,stars);
+  var o=A.over(G.wrap,"🎉 "+t(["Jam khul gaya!","Shandaar!","Kamaal!","Zabardast!"][L%4]),t("Level")+" "+L+" · ⏱ "+secs+"s · "+G.q0+" "+t("bachche ghar")+(stars<3?" · "+t("3⭐ ke liye bina madad ke khelo"):""),null,
+    [["⏭ "+t("Agla level"),"gold",function(){ if(body()) play(L+1); }],["📤 "+t("Dost ko challenge karo"),"",function(){ PR&&PR.share("Jam Chhudao",L,stars); }],["🚗 "+t("Menu"),"",function(){ menu(); }]],st.wins);
+  PR&&PR.winStars(o,stars); }
 addEventListener("resize",function(){ if(G&&G.live&&document.body.contains(G.cv)){ size(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
 ".jmw .rmbody{background:radial-gradient(120% 80% at 50% 0%,#2e5bd8,#101a4a 70%)}"+

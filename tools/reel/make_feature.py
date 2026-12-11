@@ -5,7 +5,7 @@ Local test:  REEL_DATA='{"feature":"redeem"}' DRY_RUN=1 python3 make_feature.py
 Purana "Day N" reel ab nahi banta (data me "feature" na ho to bhi redeem wali reel banti hai).
 v16.1: phone ke andar ab ASLI Mini App ke screenshots (capture.py) — bane hue nakli screens sirf tab jab capture fail ho.
 """
-import json, os, sys, html
+import json, re, os, sys, html
 from pathlib import Path
 
 D = Path(__file__).resolve().parent
@@ -239,7 +239,90 @@ def real_steps(key: str):
     return out
 
 
+# ---- v16.3: ✍️ APNI SCRIPT se reel — bot me script paste karo (Hook / 1. 2. 3. steps / End). Har step ke shabd dekh kar sahi asli screen chunti hai.
+KW = [("redeem", ["redeem", "withdraw", "upi", "paisa", "payment", "wallet", "₹", "rupay", "kamai"]), ("entry", ["giveaway", "entry", "code"]),
+      ("refer", ["refer", "dost", "invite", "friend"]), ("spin", ["spin", "wheel", "bonus", "ghuma"]), ("daily", ["daily", "check-in", "checkin", "streak", "roz"]),
+      ("games", ["game", "khel", "trust"]), ("drops", ["drop", "claim"]), ("tasks", ["task", "kaam"]), ("creator", ["creator", "post", "upload", "view"])]
+
+
+def parse_script(txt: str) -> dict:
+    hook, steps, end, res = "", [], "", ""
+    for raw in str(txt or "").splitlines():
+        ln = raw.strip()
+        if not ln:
+            continue
+        low = ln.lower()
+        m = re.match(r"^(?:step\s*)?(\d+)[.):\-]\s*(.+)$", ln, re.I) or re.match(r"^[•\-*]\s*(.+)$", ln)
+        if low.startswith(("hook:", "hook -", "shuru:")):
+            hook = ln.split(":", 1)[-1].strip() if ":" in ln else ln[6:].strip()
+        elif low.startswith(("end:", "ant:", "last:", "cta:")):
+            end = ln.split(":", 1)[1].strip()
+        elif low.startswith(("result:", "natija:")):
+            res = ln.split(":", 1)[1].strip()
+        elif m:
+            steps.append(m.groups()[-1].strip())
+        elif not hook:
+            hook = ln
+        elif steps and not end:
+            end = ln
+        else:
+            steps.append(ln)
+    return {"hook": hook[:90] or "Ye dekho! 👇", "steps": [x[:90] for x in steps[:6]] or ["ASB Rewards kholo"], "end": end[:90], "res": res[:80]}
+
+
+def custom_plan(sc: dict) -> list:
+    plan, used = [], {}
+    for i, st in enumerate(sc["steps"]):
+        low = st.lower(); key = None
+        for k, words in KW:
+            if any(w in low for w in words):
+                key = k; break
+        key = key or ["redeem", "spin", "games", "refer", "daily"][i % 5]
+        n = used.get(key, 0) + 1; used[key] = n
+        plan.append((key, n))
+    return plan
+
+
+def build_custom(data: dict) -> tuple:
+    sc_ = parse_script(data.get("script") or "")
+    plan = custom_plan(sc_)
+    meta = {}
+    mf = D / "shots" / "shots.json"
+    if mf.exists():
+        meta = json.loads(mf.read_text(encoding="utf-8"))
+    def emo(t, d):
+        m = re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", t or ""); return m.group(0) if m else d
+    sc = [{"id": "hook", "type": "hook", "d": 3.0, "cap": sc_["hook"], "big": emo(sc_["hook"], "🔥"), "pose": "shock", "sfx": HOOK_SFX}]
+    for i, (st, (key, n)) in enumerate(zip(sc_["steps"], plan), 1):
+        shots = meta.get(key) or []
+        cap = st if "*" in st else st
+        s = {"id": f"s{i}", "type": "step", "n": i, "d": 4.2, "cap": cap, "pose": ["point", "talk", "celebrate"][i % 3], "sfx": []}
+        if shots:
+            sh = shots[(n - 1) % len(shots)]
+            if (D / sh["src"]).exists():
+                scr = {"t": "shot", "src": sh["src"]}
+                if sh.get("tap"):
+                    scr["tap"] = sh["tap"]; s["tap"] = {"id": "tap", "at": 2.3}; s["sfx"].append(["pop", 2.3])
+                s["screen"] = [scr]
+        if "screen" not in s:   # screenshot na mila to us feature ka bana hua screen
+            f = FEATURES.get(key) or FEATURES["redeem"]; base = dict(f["steps"][(n - 1) % len(f["steps"])]); base.update({"id": f"s{i}", "n": i, "cap": cap}); s = base
+        sc.append(s)
+    if sc_["res"]:
+        sc.append({"id": "result", "type": "result", "d": 3.4, "cap": "Itna aasan! 😎", "big": emo(sc_["res"], "✅"), "title": sc_["res"], "sub": "", "pose": "celebrate", "right": True, "sfx": RES_SFX})
+    users = int(data.get("users") or 0)
+    sc.append({"id": "end", "type": "end", "d": 3.8, "cap": sc_["end"] or "Abhi join karo — *100% FREE* 👇", "pose": "wave", "right": True,
+               "sub": (f"{users:,}+ log jud chuke · Telegram par search karo" if users >= 100 else "Telegram par search karo aur Mini App kholo"), "sfx": END_SFX})
+    reel = {"day": 99, "feature": "custom", "bot": data.get("bot") or "@ASBFreeCodesBot", "tpl": "feature_tpl.html", "music_vol": 0.55, "scenes": sc}
+    lines = [sc_["hook"]] + sc_["steps"] + ([sc_["res"]] if sc_["res"] else []) + [sc_["end"] or "Link bio me — abhi join karo!"]
+    vo = list(zip([s["id"] for s in sc], lines + [""] * max(0, len(sc) - len(lines))))
+    caption = (f"{sc_['hook']}\n\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(sc_["steps"], 1)) +
+               f"\n\n👉 Telegram par search karo: {reel['bot']}\nApp 100% FREE · link bio me 👆\n\n#ASBRewards #FreeRedeemCode #EarnMoneyOnline #ReelsIndia")
+    return reel, vo, caption
+
+
 def build(data: dict) -> tuple:
+    if str(data.get("feature")) == "custom":
+        return build_custom(data)
     key = str(data.get("feature") or "redeem")
     f = FEATURES.get(key) or FEATURES["redeem"]
     hk = f["hook"]
@@ -270,7 +353,10 @@ def main():
         if os.environ.get("NO_CAPTURE") != "1":
             try:   # v16.1: asli app ke screenshots (na bane to purane bane-hue screens)
                 from capture import capture
-                capture([str(data.get("feature") or "redeem")])
+                if str(data.get("feature")) == "custom":
+                    capture(sorted({k for k, _ in custom_plan(parse_script(data.get("script") or ""))}))
+                else:
+                    capture([str(data.get("feature") or "redeem")])
             except Exception as ce:
                 print("capture fail — drawn screens:", repr(ce), flush=True)
         reel, vo, caption = build(data)

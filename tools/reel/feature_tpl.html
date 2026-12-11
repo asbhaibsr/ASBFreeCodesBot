@@ -13,7 +13,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d0826
 .cap{position:absolute;left:56px;right:56px;top:210px;text-align:center;font-weight:800;font-size:64px;line-height:1.16;text-shadow:0 6px 0 rgba(0,0,0,.35);transform-origin:50% 0}
 .cap em{font-style:normal;color:#ffd23f}
 .badge{position:absolute;top:452px;left:50%;transform:translateX(-50%);padding:10px 28px;border-radius:99px;background:#ff3d71;font-weight:800;font-size:34px;letter-spacing:.06em;box-shadow:0 8px 0 #a3123f}
-.phone{position:absolute;left:50%;top:540px;width:660px;height:1260px;margin-left:-330px;border-radius:76px;background:#0b0a18;border:14px solid #262150;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 4px #3b3478;overflow:hidden}
+.phone{position:absolute;left:50%;top:540px;width:660px;height:1260px;margin-left:-330px;border-radius:76px;transform-style:preserve-3d;will-change:transform;background:#0b0a18;border:14px solid #262150;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 4px #3b3478;overflow:hidden}
 .scr.full{padding:0;background:#0b0f1f}.sbar{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 44px;font-weight:700;font-size:24px;color:#fff;background:#0b0f1f;z-index:2}.shot{position:absolute;left:0;right:0;top:56px;bottom:0;overflow:hidden}.shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.tapz{position:absolute;border-radius:22px}.tapz.press{box-shadow:0 0 0 8px rgba(255,210,63,.9),0 0 46px rgba(255,210,63,.75)}
 .phone .notch{position:absolute;top:14px;left:50%;width:190px;height:40px;margin-left:-95px;border-radius:30px;background:#05040c;z-index:5}
 .scr{position:absolute;inset:0;padding:78px 26px 26px;background:radial-gradient(circle at 80% 0%,rgba(255,61,113,.25),transparent 40%),linear-gradient(180deg,#1a0f45,#120a2e 60%);display:flex;flex-direction:column;gap:18px;font-size:30px}
@@ -148,7 +148,7 @@ function build(i){
     E.end=h("div","endc",[IMG["logo.webp"]?img("logo.webp"):null,h("div","tg","✈️ "+(DATA.bot||"@ASBFreeCodesBot")),h("div","fr","100% FREE · Link bio me 👆"),h("p",null,s.sub||"Telegram par search karo aur Mini App kholo")]); st.appendChild(E.end);
   }
   if(s.pose){ E.char=img("pose_"+s.pose+".png","char"+(s.right?" r":"")); st.appendChild(E.char); E.pose=s.pose; }
-  if(s.tap){ E.f=h("div","finger","👆"); E.ring=h("div","ring"); st.appendChild(E.ring); st.appendChild(E.f); }
+  if(s.tap){ E.f=h("div","finger","👆"); E.ring=h("div","ring"); st.appendChild(E.ring); st.appendChild(E.f); E.tapAt=s.tap.at; }
   E.tapPos=null;
 }
 function centerOf(el){ var r=el.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }
@@ -158,7 +158,11 @@ function R(i,t){
   var s=E.s, T=t+DATA.scenes.slice(0,i).reduce(function(a,x){ return a+x.d; },0); bgTick(T);
   var k=ease(t/.35); E.cap.style.transform="scale("+(0.85+0.15*back(t/.4))+")"; E.cap.style.opacity=k;
   if(E.badge) E.badge.style.transform="translateX(-50%) scale("+back((t-.1)/.35)+")";
-  if(E.phone){ E.phone.style.transform="translateY("+(1-ease(t/.45))*700+"px)"; }
+  if(E.phone){ /* v16.3: 3D camera — phone ghoom kar aata hai, halka jhoolta hai, tap par aage jhukta hai */
+    var en=ease(Math.min(1,t/.55)), ry=(1-en)*-38+Math.sin(t*1.25)*7, rx=(1-en)*14+Math.sin(t*0.9+1)*3.5, tz=(1-en)*-260;
+    var tp=E.tapAt!=null?Math.max(0,1-Math.abs(t-E.tapAt)/0.35):0;
+    E.phone.style.transform="perspective(1700px) translateY("+(1-en)*520+"px) translateZ("+(tz+tp*40)+"px) rotateY("+(ry*(1-tp*0.6))+"deg) rotateX("+(rx-tp*4)+"deg)";
+    E.phone.style.boxShadow=(-ry*2.4)+"px "+(40+rx*2)+"px 120px rgba(0,0,0,.6),0 0 0 4px #3b3478"; }
   if(E.char){ var bob=Math.sin(T*3.2)*10, sq=1+Math.sin(T*6.4)*.012; var later=s.later; if(later&&t>=later[0]&&E.pose!==later[1]){ E.char.src="pose_"+later[1]+".png"; E.pose=later[1]; }
     E.char.style.transform="translateY("+((1-ease(t/.4))*300+bob)+"px) scaleY("+sq+")"; }
   E.anim.forEach(function(el){

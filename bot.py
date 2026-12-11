@@ -5457,7 +5457,7 @@ REEL_FEATURES = [("redeem", "💰 Redeem (points → ₹)"), ("entry", "🎟 Giv
 
 def reel_feat_kb():
     b = [btn(v, f"rlf:{k}") for k, v in REEL_FEATURES]
-    return kb(*[b[i:i + 2] for i in range(0, len(b), 2)], [btn("❌ Cancel", "rlf:x")])
+    return kb(*[b[i:i + 2] for i in range(0, len(b), 2)], [btn("✍️ Apni script se reel", "rlf:custom")], [btn("❌ Cancel", "rlf:x")])
 
 
 async def start_reelmake(uid: int, day: Optional[int] = None) -> None:
@@ -5477,6 +5477,14 @@ async def cb_reel_feature(cb: CallbackQuery):
     key = cb.data[4:]
     if key == "x":
         await safe_edit(cb, "❌ Reel cancel.")
+        return await cb.answer()
+    if key == "custom":
+        await set_state(cb.from_user.id, "reel_script", {}, ttl_min=30)
+        await safe_edit(cb, "✍️ <b>Apni reel ki script bhejo</b> (ek hi message me):\n\n"
+                            "<code>Hook: Free Google Play code chahiye? 🎁\n1. Home par Giveaway kholo\n2. Code wala video dekho\n3. Code daalo, Entry karo\n"
+                            "Result: Winner ko code DM me 🏆\nEnd: Telegram par search karo ASB Free Codes</code>\n\n"
+                            "• <b>Hook</b> = pehli line (dhyan kheenchne wali)\n• <b>1. 2. 3.</b> = steps (max 6) — har step ke shabd dekh kar app ki <b>asli screen</b> khud chunti hai "
+                            "(giveaway, redeem/UPI, refer/dost, wheel/bonus, daily, game, drop, task, creator)\n• <b>Result</b> / <b>End</b> zaroori nahi\n\nCancel: /cancel")
         return await cb.answer()
     if key not in dict(REEL_FEATURES):
         return await cb.answer("?")
@@ -5509,6 +5517,19 @@ def reel_mood_kb():
 async def handle_reel_state(m: Message, st: dict) -> None:
     uid, d = m.from_user.id, (st.get("data") or {}).get("d") or {}
     txt = (m.text or "").strip()
+    if st["name"] == "reel_script":
+        lines = [x for x in txt.splitlines() if x.strip()]
+        if len(lines) < 2 or len(txt) > 1800:
+            await m.answer("⚠️ Kam se kam 2 line bhejo (Hook + steps), max 1800 akshar. Upar wala example dekho.")
+            return
+        await clear_state(uid)
+        try:
+            total = await users.count_documents({})
+        except Exception:
+            total = 0
+        ok, err = await gh_dispatch_reel({"feature": "custom", "script": txt, "chat": uid, "users": int(total), "bot": "@" + BOT_USERNAME})
+        await m.answer("🎬 <b>Aapki script se reel ban rahi hai…</b> 3-6 min me video + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        return
     if st["name"] == "reel_kamai":
         try:
             v = round(float(txt.replace("₹", "").replace(",", "").strip()), 2)
