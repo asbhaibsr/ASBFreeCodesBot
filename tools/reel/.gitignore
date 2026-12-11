@@ -7,3 +7,5 @@ stage.html
 day*_script.txt
 day*test.json
 __pycache__/
+shots/
+feat_*.json

@@ -1,0 +1,228 @@
+{
+"me": {
+"uid": 123,
+"name": "Arsad",
+"registered": true,
+"verified": true,
+"balance_p": 7030,
+"earned_p": 9000,
+"spins": 3,
+"streak": 3,
+"refs": 2,
+"tickets": 2,
+"entered": false,
+"ad": {
+"n": 3,
+"max": 10
+},
+"banned": false,
+"lang": "hi",
+"streak_cycle": 1,
+"ref_cycle": 1,
+"rewards": [],
+"claimed_today": false,
+"freezes": 1,
+"invite_code": "123456789",
+"ref_link": "https://t.me/ASBFreeCodesBot?start=ref_123456789",
+"friends": [
+{
+"name": "Rahul Kumar",
+"at": "2026-12-09T10:00:00Z",
+"status": "credited",
+"earn_p": 240
+},
+{
+"name": "Aman",
+"at": "2026-12-08T10:00:00Z",
+"status": "pending",
+"days_left": 1
+},
+{
+"name": "Sneha",
+"at": "2026-12-10T08:00:00Z",
+"status": "verify"
+}
+],
+"pending_n": 1,
+"pending_p": 200,
+"ref_earn_p": 480,
+"comm_p": 80,
+"entry_n": 3,
+"task_n": 2,
+"spin_n": 3,
+"dbn": 12,
+"glv_t": 340,
+"glv_dn": 7,
+"glv_dg": 1,
+"glv_cl": [
+"l5"
+],
+"glv_wn": 45,
+"seen_prof": false,
+"gw_s": 2400,
+"ads_done": []
+},
+"giveaway": {
+"active": true,
+"entries": 1240,
+"links": [
+{
+"label": "▶️ Code wala video dekho",
+"url": "https://youtube.com/@asbrewards"
+}
+],
+"winner_text": "Shanivaar raat 9 baje"
+},
+"drops": {
+"current": null,
+"list": [],
+"history": []
+},
+"spin": {
+"wins": []
+},
+"tasks": [],
+"notifs": [],
+"cfg": {
+"checkin_pts": [
+5,
+5,
+10,
+10,
+15,
+15,
+30
+],
+"checkin_on": true,
+"ref_reward_p": 200,
+"ref_friend_bonus": 100,
+"ref_pct": 10,
+"ref_rule": "verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din Daily Check-in)",
+"glv_step": 200,
+"glv_bonus": 500,
+"glv_day_cap": 200,
+"game_contest_pts": 1000
+},
+"reward_cfg": {
+"streak": [
+[
+20,
+10
+],
+[
+50,
+20
+],
+[
+100,
+40
+],
+[
+200,
+75
+]
+],
+"refer": [
+[
+15,
+10
+],
+[
+30,
+20
+],
+[
+50,
+35
+],
+[
+100,
+70
+],
+[
+200,
+150
+]
+]
+},
+"recent_paid": [
+{
+"name": "Rahul Kumar",
+"amount_p": 5000,
+"at": "2026-12-10T10:00:00Z"
+},
+{
+"name": "Aman",
+"amount_p": 10000,
+"at": "2026-12-10T09:00:00Z"
+},
+{
+"name": "Priya S",
+"amount_p": 2500,
+"at": "2026-12-10T08:00:00Z"
+}
+],
+"chgoal": {
+"n": 1609,
+"goal": 2660,
+"step": 1000,
+"pts": 5000,
+"spins": 30,
+"link": "https://t.me/asbfreecodes"
+},
+"board": {
+"gamers": [
+{
+"name": "Vikram",
+"count": 312
+}
+],
+"streaks": [],
+"refs": []
+},
+"winners": [],
+"ads": [
+{
+"id": "t1",
+"cat": "social",
+"title": "📢 Channel join karo",
+"money_p": 50,
+"spins": 1,
+"desc": "Channel join karo aur wapas aao",
+"buttons": [
+{
+"label": "Join karo",
+"url": "https://t.me/asbfreecodes"
+}
+]
+},
+{
+"id": "t2",
+"cat": "video",
+"title": "▶️ Video poora dekho",
+"money_p": 30,
+"desc": "Video ke end me code hai",
+"buttons": [
+{
+"label": "Video dekho",
+"url": "https://youtube.com/"
+}
+],
+"has_code": true
+},
+{
+"id": "t3",
+"cat": "app",
+"title": "🎮 ASB Games try karo",
+"money_p": 100,
+"spins": 2,
+"desc": "Game kholo, 1 level khelo",
+"buttons": [
+{
+"label": "Games kholo",
+"url": "https://asbrewards.online/games"
+}
+]
+}
+]
+}

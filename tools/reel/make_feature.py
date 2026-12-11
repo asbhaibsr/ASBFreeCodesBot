@@ -3,6 +3,7 @@
 Bot: /reelmake -> feature chuno -> GitHub Actions (reel.yml) ye script chalata hai -> video + voice script + caption admin ke Telegram par.
 Local test:  REEL_DATA='{"feature":"redeem"}' DRY_RUN=1 python3 make_feature.py
 Purana "Day N" reel ab nahi banta (data me "feature" na ho to bhi redeem wali reel banti hai).
+v16.1: phone ke andar ab ASLI Mini App ke screenshots (capture.py) — bane hue nakli screens sirf tab jab capture fail ho.
 """
 import json, os, sys, html
 from pathlib import Path
@@ -45,7 +46,7 @@ FEATURES = {
                  over=[{"t": "notif", "icon": "d_tick", "title": "✅ Payment mila — ₹50", "sub": "ASB Rewards · abhi", "at": 1.0}], pose="celebrate", d=4.0, sfx=[["ding", 1.0]]),
         ],
         result=("✅", "100 pts = ₹1", "UPI, Google Play code ya Paytm — jo chaho!"),
-        caption="Points ko ₹ me kaise badlein? 💰 Sirf 3 step — Wallet → Redeem → UPI ID. 24 ghante me paisa!",
+        caption="Points ko ₹ me kaise badlein? 💰 Sirf 3 step — Redeem karo → UPI / Bank / Google Play chuno → request bhejo. Har payment ka proof channel par!",
         vo=["पॉइंट्स को रुपये में कैसे बदलें? देखो!", "होम पर अपना वॉलेट देखो, और रिडीम करो दबाओ।", "यूपीआई या गूगल प्ले चुनो, अपनी आईडी डालो और रिक्वेस्ट भेजो।",
             "बस! चौबीस घंटे में पैसा आपके अकाउंट में।", "सौ पॉइंट्स बराबर एक रुपया!", "टेलीग्राम पर सर्च करो, लिंक बायो में!"]),
     "entry": dict(
@@ -71,7 +72,7 @@ FEATURES = {
                  over=[{"t": "notif", "icon": "d_users", "title": "👥 Rahul juda! +20 pts", "sub": "abhi", "at": .7}], pose="celebrate", d=4.2, sfx=[["coin1", .9], ["coin1", 1.6], ["coin1", 2.3]]),
         ],
         result=("💰", "Jitne dost, utne points", "Dost bhi khush, aap bhi!"),
-        caption="Dosto ko bulao, points kamao 🤝 Har dost par +20 pts — link share karo bas!",
+        caption="Dosto ko bulao, points kamao 🤝 Har pakke dost par points — apna link share karo bas!",
         vo=["दोस्तों को बुलाओ, पॉइंट्स कमाओ!", "कमाओ टैब में रेफर कार्ड।", "व्हाट्सऐप या टेलीग्राम पर लिंक भेजो।", "दोस्त जुड़ा — बीस पॉइंट्स तुरंत!", "जितने दोस्त, उतने पॉइंट्स!", "लिंक बायो में!"]),
     "spin": dict(
         title="FREE Bonus Wheel",
@@ -119,7 +120,7 @@ FEATURES = {
                  over=[{"t": "pop", "e": "🏁", "title": "1000 views!", "sub": "+200 pts bonus", "at": 3.3}], pose="shock", later=[3.3, "celebrate"], d=5.0, sfx=["tick", ["win", 3.3]]),
         ],
         result=("💸", "Har 1000 views = points", "Milestone par bonus alag se!"),
-        caption="Apni post daalo, views se kamao 📤 Har asli view ginta hai + milestone bonus 🏁",
+        caption="Apni post daalo, views se kamao 📤 Creator page → upload site par post → asli views par points 👁",
         vo=["अपनी पोस्ट डालो, व्यूज़ से कमाओ!", "अपनी पोस्ट डालो दबाओ।", "टाइटल, फोटो या वीडियो और लिंक डालो।", "लोग देखते हैं — व्यूज़ बढ़ते हैं — बोनस मिलता है!", "हर हज़ार व्यूज़ पर पॉइंट्स!", "लिंक बायो में!"]),
     "drops": dict(
         title="Free code drops",
@@ -146,20 +147,115 @@ FEATURES = {
 }
 
 
+# ---- v16.1: ASLI app ke screenshots (capture.py) — reel me wahi dikhta hai jo user ke phone me dikhega.
+# har step: (caption, shot no., tap kab (sec) ya None, upar aane wala popup/notif, pose, kitne sec, sfx, pose badlo [sec, pose])
+def rs(n, cap, shot, tap=None, over=None, pose="point", d=4.4, sfx=None, later=None):
+    return {"n": n, "cap": cap, "shot": shot, "tap": tap, "over": over, "pose": pose, "d": d, "sfx": sfx or [], "later": later}
+
+
+REAL = {
+    "redeem": dict(steps=[
+        rs(1, "Home par *Redeem karo* dabao 💰", 1, 2.6, sfx=[["coin1", 1.0]]),
+        rs(2, "Redeem card me *Abhi redeem karo* ✅", 2, 2.6),
+        rs(3, "*UPI / Bank / Google Play* chuno → Request bhejo", 3, None, over=[{"t": "notif", "icon": "d_tick", "title": "💸 Payment ka proof channel par", "sub": "ASB Rewards", "at": 2.6}],
+           pose="celebrate", d=4.4, sfx=[["ding", 2.6]]),
+    ], result=("✅", "100 pts = ₹1", "UPI, Bank ya Google Play code — jo chaho!"),
+        vo=["पॉइंट्स को रुपये में कैसे बदलें? देखो!", "होम पर रिडीम करो दबाओ।", "रिडीम कार्ड में अभी रिडीम करो।",
+            "यूपीआई, बैंक या गूगल प्ले चुनो और रिक्वेस्ट भेजो।", "सौ पॉइंट्स बराबर एक रुपया!", "टेलीग्राम पर सर्च करो, लिंक बायो में!"]),
+    "entry": dict(steps=[
+        rs(1, "Home par *Giveaway* kholo 🎁", 1, 2.6),
+        rs(2, "*Code wala video* dekho — code usme chhupa hai 🔍", 2, 2.6, later=[3.0, "shock"]),
+        rs(3, "Code daalo → *Entry karo* ✅", 3, 2.2, over=[{"t": "pop", "e": "🎟", "title": "Entry pakki!", "sub": "Result channel par", "at": 2.7}],
+           d=4.6, sfx=[["win", 2.7]], later=[2.7, "celebrate"]),
+    ], result=("🏆", "Winner ka naam app + channel me", "Jitni entries, utna mauka!"),
+        vo=["गिवअवे में एंट्री कैसे करें?", "होम पर गिवअवे खोलो।", "कोड वाला वीडियो देखो — कोड उसमें छुपा है।", "कोड डालो, एंट्री करो — पक्की!",
+            "विनर का नाम ऐप और चैनल में आता है!", "लिंक बायो में!"]),
+    "refer": dict(steps=[
+        rs(1, "*Dost bulao* → apna code / link bhejo 📤", 1, 2.6),
+        rs(2, "Dost juda → *har pakke dost par points* 🎉", 2, None, over=[{"t": "notif", "icon": "d_users", "title": "👥 Rahul juda!", "sub": "pakka hote hi points", "at": .8}],
+           pose="celebrate", d=4.2, sfx=[["coin1", 1.0], ["coin1", 1.7]]),
+    ], result=("💰", "Jitne dost, utne points", "Dost ko bhi bonus!"),
+        vo=["दोस्तों को बुलाओ, पॉइंट्स कमाओ!", "दोस्त बुलाओ — अपना कोड या लिंक भेजो।", "दोस्त जुड़ा — हर पक्के दोस्त पर पॉइंट्स!", "जितने दोस्त, उतने पॉइंट्स!", "लिंक बायो में!"]),
+    "spin": dict(steps=[
+        rs(1, "Home par *Bonus* dabao 🎡", 1, 2.4, d=4.0),
+        rs(2, "*Bonus Wheel* ghumao — points jeeto 🤞", 2, 2.2, over=[{"t": "pop", "e": "🎉", "title": "Points jeete!", "sub": "Seedha wallet me", "at": 3.2}],
+           pose="shock", later=[3.2, "celebrate"], d=4.8, sfx=[["rise", 2.2], ["win", 3.2]]),
+    ], result=("🎡", "Roz aao, roz ghumao", "Tasks aur dosto se extra bonus!"),
+        vo=["रोज़ बोनस व्हील — क्या मिलेगा?", "होम पर बोनस दबाओ।", "बोनस व्हील घुमाओ — पॉइंट्स जीतो!", "रोज़ आओ, रोज़ घुमाओ!", "लिंक बायो में!"]),
+    "daily": dict(steps=[
+        rs(1, "Roz *Check-in karo* 🔥", 1, 2.6, over=[{"t": "pop", "e": "✅", "title": "Check-in ho gaya!", "sub": "Streak +1 🔥", "at": 3.1}], d=4.6, sfx=[["ding", 3.1]], later=[3.1, "celebrate"]),
+        rs(2, "Streak badhao — *Din 7* par bada inaam 🎁", 2, None, pose="talk", d=4.0),
+    ], result=("🔥", "Streak mat todo!", "Ek din miss? Freeze bacha lega 🧊"),
+        vo=["रोज़ आओ, इनाम पाओ!", "रोज़ चेक-इन करो।", "स्ट्रीक बढ़ाओ — सातवें दिन बड़ा इनाम!", "स्ट्रीक मत तोड़ो!", "लिंक बायो में!"]),
+    "games": dict(steps=[
+        rs(1, "Home par *Games* kholo 🎮", 1, 2.4, d=4.0),
+        rs(2, "*ASB Games* — TRUST NOTHING + aur games, bina net 😂", 2, None, pose="laugh", d=4.4),
+    ], result=("😂", "TRUST NOTHING — har cheez jhooth bolti hai!", "Dost ko challenge do 😈"),
+        vo=["बोर हो रहे हो? गेम्स खेलो!", "होम पर गेम्स खोलो।", "ए एस बी गेम्स — ट्रस्ट नथिंग और बाकी गेम्स, बिना नेट के!", "ट्रस्ट नथिंग — हर चीज़ झूठ बोलती है!", "लिंक बायो में!"]),
+    "creator": dict(steps=[
+        rs(1, "Home par *Creator* kholo 📤", 1, 2.4, d=4.0),
+        rs(2, "Post daalo, link share karo — *views se points* 👁", 2, None, pose="talk", d=4.6),
+    ], result=("💸", "Asli views = points", "Upload site par apni post"),
+        vo=["अपनी पोस्ट डालो, व्यूज़ से कमाओ!", "होम पर क्रिएटर खोलो।", "पोस्ट डालो, लिंक शेयर करो — व्यूज़ से पॉइंट्स!", "असली व्यूज़ बराबर पॉइंट्स!", "लिंक बायो में!"]),
+    "drops": dict(steps=[
+        rs(1, "*Drops* tab — notification ON rakho 🔔", 1, 2.8, over=[{"t": "notif", "icon": "l_flash", "title": "⚡ Drop LIVE hai!", "sub": "Pehle aao pehle pao", "at": .6}], sfx=[["ding", .6]]),
+        rs(2, "Live hote hi *CLAIM NOW* — code aapka 🎁", 2, None, pose="celebrate", d=4.4),
+    ], result=("🔔", "Notification ON rakho", "Drop kabhi bhi aa sakta hai!"),
+        vo=["फ्री रिडीम कोड चाहिए?", "ड्रॉप्स टैब — नोटिफिकेशन ऑन रखो।", "लाइव होते ही क्लेम नाउ — कोड आपका!", "नोटिफिकेशन ऑन रखो!", "लिंक बायो में!"]),
+    "tasks": dict(steps=[
+        rs(1, "*Kamao* → Tasks → *Karo* ✅", 1, 2.6),
+        rs(2, "Task chuno, poora karo — *points wallet me* 💰", 2, 2.4, over=[{"t": "pop", "e": "✅", "title": "Task poora!", "sub": "Points wallet me", "at": 3.2}],
+           pose="celebrate", d=4.6, sfx=[["coins", 3.0], ["win", 3.2]]),
+    ], result=("💰", "Roz naye tasks", "Jitna kaam, utne points!"),
+        vo=["छोटे टास्क, पक्के पॉइंट्स!", "कमाओ में टास्क — करो दबाओ।", "टास्क चुनो, पूरा करो — पॉइंट्स वॉलेट में!", "रोज़ नए टास्क!", "लिंक बायो में!"]),
+}
+
+
+def real_steps(key: str):
+    """capture.py ke shots ho to asli app wale steps, warna None (purane bane hue screens chalenge)."""
+    r = REAL.get(key)
+    meta_f = D / "shots" / "shots.json"
+    if not r or not meta_f.exists():
+        return None
+    shots = json.loads(meta_f.read_text(encoding="utf-8")).get(key) or []
+    out = []
+    for st in r["steps"]:
+        k = st["shot"] - 1
+        if k >= len(shots) or not (D / shots[k]["src"]).exists():
+            return None
+        sh = shots[k]
+        scr = {"t": "shot", "src": sh["src"]}
+        s = {"id": f"s{st['n']}", "type": "step", "n": st["n"], "d": st["d"], "cap": st["cap"], "pose": st["pose"], "sfx": list(st["sfx"])}
+        if st["tap"] is not None and sh.get("tap"):
+            scr["tap"] = sh["tap"]
+            s["tap"] = {"id": "tap", "at": st["tap"]}
+            s["sfx"].append(["pop", st["tap"]])
+        s["screen"] = [scr]
+        if st["over"]:
+            s["over"] = st["over"]
+        if st["later"]:
+            s["later"] = st["later"]
+        out.append(s)
+    return out
+
+
 def build(data: dict) -> tuple:
     key = str(data.get("feature") or "redeem")
     f = FEATURES.get(key) or FEATURES["redeem"]
     hk = f["hook"]
     sc = [{"id": "hook", "type": "hook", "d": 3.0, "cap": hk[0], "big": hk[1], "pose": hk[2], "sfx": HOOK_SFX}]
-    sc += [dict(s) for s in f["steps"]]
-    r = f["result"]
+    rst = real_steps(key)
+    sc += rst if rst else [dict(s) for s in f["steps"]]
+    r = (REAL.get(key) or {}).get("result") if rst else None
+    r = r or f["result"]
+    vo_lines = (REAL[key]["vo"] if rst else f["vo"])
     sc.append({"id": "result", "type": "result", "d": 3.6, "cap": "Itna aasan! 😎", "big": r[0], "title": r[1], "sub": r[2], "pose": "celebrate", "right": True, "sfx": RES_SFX})
     users = int(data.get("users") or 0)
     sc.append({"id": "end", "type": "end", "d": 3.8, "cap": "Abhi join karo — *100% FREE* 👇", "pose": "wave", "right": True,
                "sub": (f"{users:,}+ log jud chuke · Telegram par search karo" if users >= 100 else "Telegram par search karo aur Mini App kholo"), "sfx": END_SFX})
     idx = list(FEATURES).index(key) + 1 if key in FEATURES else 1
     reel = {"day": idx, "feature": key, "bot": data.get("bot") or "@ASBFreeCodesBot", "tpl": "feature_tpl.html", "music_vol": 0.55, "scenes": sc}
-    vo = list(zip([s["id"] for s in sc], f["vo"] + [""] * max(0, len(sc) - len(f["vo"]))))
+    vo = list(zip([s["id"] for s in sc], vo_lines + [""] * max(0, len(sc) - len(vo_lines))))
     bot = reel["bot"]
     caption = (f"{f['caption']}\n\n👉 Telegram par search karo: {bot}\nApp 100% FREE · link bio me 👆\n\n"
                f"#ASBRewards #{key.capitalize()} #FreeRedeemCode #EarnMoneyOnline #ReelsIndia")
@@ -171,6 +267,12 @@ def main():
     chat = str(data.get("chat") or os.environ.get("REEL_CHAT", ""))
     dry = os.environ.get("DRY_RUN") == "1"
     try:
+        if os.environ.get("NO_CAPTURE") != "1":
+            try:   # v16.1: asli app ke screenshots (na bane to purane bane-hue screens)
+                from capture import capture
+                capture([str(data.get("feature") or "redeem")])
+            except Exception as ce:
+                print("capture fail — drawn screens:", repr(ce), flush=True)
         reel, vo, caption = build(data)
         name = f"feat_{reel['feature']}"
         (D / f"{name}.json").write_text(json.dumps(reel, ensure_ascii=False, indent=1), encoding="utf-8")

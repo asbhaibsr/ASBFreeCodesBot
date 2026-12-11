@@ -2,7 +2,7 @@
 <html lang="hi" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
+<meta name="monetag" content="6b0e2933baa2900be3b2a1406674c059">
 <script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards</title>
@@ -2777,10 +2777,11 @@ function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
   var c=card(); c.appendChild(el("h3",null,"📺 Ads (Monetag)"));
   [["🚫 Reward ad","Band — ad dekhne ke badle spin / points / dil / hint kuch nahi milta (policy)."],
    ["⏱ Auto ad (Monetag)","Sirf non-gameplay time me, kam se kam 5–10 min ke gap par. Game / Wheel / Task / popup ke waqt kabhi nahi."],
-   ["🖼 Banner (In-Page Push)","Ab client me band — floating ad nahi dikhta. Adsterra ke static banner code me fixed hain."],
+   ["🖼 Banner (In-Page Push)","Mini App me band — floating ad nahi dikhta."],
+   ["🌐 Website ad","Sirf website (browser) par — neeche Monetag website zone ka code daalo. Telegram Mini App aur ASB Games app me nahi chalta. Adsterra poori tarah hata diya."],
    ["🔗 Direct Links","Sirf 'Sponsored ↗' link par, aur wo bhi pehle tick + Cancel popup ke baad."]].forEach(function(r){
     var p=el("p","small"); p.appendChild(el("b",null,r[0]+": ")); p.appendChild(document.createTextNode(r[1])); p.style.margin="4px 0"; c.appendChild(p); });
-  var st={inapp:a.inapp==="off"?"off":"on", banner:a.banner||"off"};
+  var st={inapp:a.inapp==="off"?"off":"on", banner:a.banner||"off", web:a.web==="off"?"off":"on"};
   function seg(label,key,opts){ c.appendChild(el("p","mut small mt",label)); var g=el("div","seg");
     opts.forEach(function(o){ var b=el("button",st[key]===o[0]?"on":"",o[1]); b.type="button"; b.addEventListener("click",function(){ st[key]=o[0]; Array.prototype.forEach.call(g.children,function(x){ x.classList.remove("on"); }); b.classList.add("on"); }); g.appendChild(b); });
     c.appendChild(g); }
@@ -2788,6 +2789,9 @@ function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
   seg("🖼 Banner","banner",[["off","⛔ Band"],["tg","📱 Sirf Mini App"],["all","✅ App + Mini App"]]);
   c.appendChild(el("p","mut small mt","Banner zone abhi: "+(a.banner_zone||"—")+" · naya code paste karo (khali = wahi rahega):"));
   var tgc=taEl("Monetag banner code ya zone number (optional)",3000); c.appendChild(tgc);
+  seg("🌐 Website ad (Monetag)","web",[["on","✅ ON"],["off","⛔ OFF"]]);
+  c.appendChild(el("p","mut small mt","Website zone abhi: "+(a.web_src?(a.web_src+(a.web_zone?" · zone "+a.web_zone:"")):"— (code daalo)")+" · Monetag → Website → zone ka code paste karo (khali = wahi rahega, hatana ho to - likho):"));
+  var wtc=taEl("<script ...> Monetag website zone code",3000); c.appendChild(wtc);
   c.appendChild(el("p","mut small mt","🔗 Direct Links — har line me ek (max 10). Khali = default link."));
   var dl=taEl("https://…",4000); dl.value=(a.direct||[]).join("\n"); dl.rows=4; c.appendChild(dl);
   c.appendChild(el("p","mut small","Default: "+(a.default_direct||SPONSOR_DEF)));
@@ -2802,7 +2806,7 @@ function adsCard(a){   /* v21: Monetag ads — bot me /ads se bhi yahi */
     c.appendChild(el("p","mut small","TimeWall ka offerwall link yahan upar 'Survey / Offer partners' me daalo — user ID ki jagah {uid} likho."));
     c.appendChild(el("p","mut small","$1 partner kamai = "+(PB.pts_per_usd||4000)+" pts user ko · ek offer max "+(PB.max||50000)+" pts · ye key kisi ko mat dikhao")); }
   c.appendChild(B("💾 Ads save karo","gold",function(btn){ btn.disabled=true;
-    aop("settings",{set:"ads",inapp:st.inapp,banner:st.banner,tag:tgc.value.trim(),direct:dl.value,walls:wa.value}).then(function(q){ btn.disabled=false; aRes(q,admSettings); }); }));
+    aop("settings",{set:"ads",inapp:st.inapp,banner:st.banner,tag:tgc.value.trim(),web:st.web,webtag:wtc.value.trim(),direct:dl.value,walls:wa.value}).then(function(q){ btn.disabled=false; aRes(q,admSettings); }); }));
   return c;
 }
 function aop(op,args){ return api("/api/admin/op",{op:op,args:args||{}}); }
@@ -6915,7 +6919,7 @@ function gmHelp(G,key,cap,onOk){}   /* v14.4: purana body hata diya — neeche n
 
 /* ---------- 3) Adsterra: static, normal jagah ---------- */
 var ADSX={
-  ON:true, HOST:"https://bauval.org", lastLoad:0, hosts:{}, nat:null, natLoaded:false, q:Promise.resolve(),
+  ON:false, HOST:"", lastLoad:0,     /* v16.1: Adsterra band — sirf Monetag */ hosts:{}, nat:null, natLoaded:false, q:Promise.resolve(),
   KEY:{nat:"71cc1e58817eead4bd2120ed5c36beb5",b320:"592f5aadefc21d1200668c88890bbcc3",b300:"537e277af151e247b32bc1c08a000dc9"},
   PLAN:{home:"nat",earn:"b300",refer:"nat",me:"nat",top:"b320"},   /* har tab me sirf ek, content ke NEECHE (nav ke upar) — tab dobara banne par iframe reload nahi hota */
   host:function(tab,kind){
@@ -8935,7 +8939,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     /* ⭐ Weekly New (bada card) */
     var fe=document.createElement("a"); fe.className="gh15f"; fe.href="/tn/?from=games";
     fe.appendChild(el("span","gh15rib","⭐ WEEKLY NEW")); var fi=new Image(); fi.src="/brand/tn14_banner.webp?v=1"; fi.alt="TRUST NOTHING"; fe.appendChild(fi);
-    var ft=el("span","gh15ft"); ft.appendChild(el("b",null,"TRUST NOTHING 😂")); ft.appendChild(el("small",null,t("5 lambe floor · checkpoint · 🎬 fail clip"))); fe.appendChild(ft); fe.appendChild(el("span","gh15play","▶ "+t("Khelo")));
+    var ft=el("span","gh15ft"); ft.appendChild(el("b",null,"TRUST NOTHING 😂")); ft.appendChild(el("small",null,t("Level 1 me 20 lambe floor · checkpoint · 🎬 clip"))); fe.appendChild(ft); fe.appendChild(el("span","gh15play","▶ "+t("Khelo")));
     fe.addEventListener("click",function(){ haptic(); }); sc.appendChild(fe);
     /* 🏅 badge / login */
     if((SESSION&&SESSION.token)||inTG){ var me=glvMe(); sc.appendChild(gb15(me,true)); }
@@ -9237,7 +9241,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var hd=el("div","gi15h"); var ic=new Image(); ic.src="/tn/icon-192.png"; ic.alt=""; ic.className="gi15ic"; hd.appendChild(ic);
     var ht=el("div"); ht.appendChild(el("h2",null,"ASB Games")); ht.appendChild(el("a","gi15dev","ASB Rewards")); ht.appendChild(el("small",null,t("Games · Offline · 18+"))); hd.appendChild(ht); sc.appendChild(hd);
     var st=el("div","gi15st");
-    [["5","🎮 "+t("Games")],["📴",t("Bina net")],["~4.5 MB",t("Size")],["APK",t("Seedha ASB se")]].forEach(function(x){ var c=el("div"); c.appendChild(el("b",null,x[0])); c.appendChild(el("small",null,x[1])); st.appendChild(c); });
+    [["8","🎮 "+t("Games")],["📴",t("Bina net")],["~4.5 MB",t("Size")],["APK",t("Seedha ASB se")]].forEach(function(x){ var c=el("div"); c.appendChild(el("b",null,x[0])); c.appendChild(el("small",null,x[1])); st.appendChild(c); });
     sc.appendChild(st);
     var ib=el("button","gi15in"); ib.type="button"; var lb=el("span",null,t("Install")); ib.appendChild(lb); sc.appendChild(ib);
     var stt=el("div","gi15p"); stt.hidden=true; var ring=el("i","gi15ring"); stt.appendChild(ring); var pt=el("div"); var pb=el("b",null,t("Download shuru ho raha hai…")); var ps=el("small",null,t("Phone ke Downloads / notification me file aayegi")); pt.appendChild(pb); pt.appendChild(ps); stt.appendChild(pt); sc.appendChild(stt);
@@ -9407,7 +9411,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var hd=body.querySelector(".gh15h")||body.querySelector(".gmh"); if(hd&&!hd.querySelector(".gh16m")){ var mb=el("button","gh16m"); mb.type="button"; mb.setAttribute("aria-label",t("Menu"));
       mb.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
       mb.addEventListener("click",function(){ haptic(); drawer(); }); hd.insertBefore(mb,hd.firstChild); }
-    var ft=body.querySelector(".gh15ft small"); if(ft) ft.textContent=t("5 lambe floor · checkpoint · 🎬 fail clip");
+    var ft=body.querySelector(".gh15ft small"); if(ft) ft.textContent=t("Level 1 me 20 lambe floor · checkpoint · 🎬 clip");
     var old=body.querySelector(".ct15"); if(old) old.parentNode.replaceChild(contest16(),old);
     else { var sc=body.querySelector(".rmscroll"); if(sc&&!sc.querySelector(".ct16")){ var foot=sc.querySelector(".rmfoot"); sc.insertBefore(contest16(),foot||null); } } }
   var st=document.createElement("style"); st.textContent=
@@ -9433,6 +9437,91 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   ".rmw.lt .ct16r{background:rgba(124,92,255,.08)}.rmw.lt .ct16r i,.rmw.lt .ct16h small{color:#a16207}"+
   ".gr16r{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07)}.gr16r b{flex:1;font-size:.9rem}";
   document.head.appendChild(st);
+})();
+/* ===== v16.1 · 📺 ads: SIRF Monetag. Telegram Mini App = Monetag (TMA SDK, pehle jaisa) · Website = Monetag website zone (admin panel se) · Adsterra poori tarah band ===== */
+(function(){
+  try{ ADSX.ON=false; ADSX.HOST=""; ADSX.KEY={}; }catch(e){}
+  adSlot12=function(){ var d=el("div","adoff"); d.hidden=true; d.appendChild(el("div","adbox")); return d; };
+  adBox=function(){ var d=el("div"); d.hidden=true; return d; };
+  try{ var _sdk161=ADS.sdk; ADS.sdk=function(){ return !!inTG&&_sdk161.call(this); }; }catch(e){}      /* TMA SDK ke ads sirf Telegram ke andar */
+  function webAd(){ if(webAd.d||inTG||(typeof GM!=="undefined"&&GM)||/^\/(tn|games)(\/|$)/.test(location.pathname)) return; webAd.d=1;
+    fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.on||!j.src||!/^https:\/\/[\w.-]+\//.test(j.src)) return;
+      var sc=document.createElement("script"); sc.src=j.src; sc.async=true; sc.setAttribute("data-cfasync","false");
+      if(j.zone&&j.src.indexOf("/"+j.zone)<0) sc.setAttribute("data-zone",String(j.zone));
+      (document.body||document.documentElement).appendChild(sc); }).catch(function(){}); }
+  window.addEventListener("load",function(){ setTimeout(webAd,4000); });
+})();
+/* ===== v16.1 · 🪟 jo bhi naya khule wo SABSE UPAR khule (pehle kuch sheet / page peeche khul jaate the — "Back" dabane par dikhte the)
+   1) koi bhi naya popup / page / sheet aaye to uska z-index sabse upar wale se bada
+   2) kisi full page (Creator / Reels / Games page / Puzzle / Wheel / Menu) ke upar se tab badle (go) to wo page pehle band — naya tab saamne dikhe ===== */
+(function(){
+  var OV=".sheet-bg,.drawer-bg,.cpw,.cr15,.rl15,.gi15,.vuw,.wbg,.hp,.gd16,.gmw,.gmp,.rmw,#mgate,#auth";
+  var FULL=".cpw,.cr15,.rl15,.gi15,.wbg,.drawer-bg,.gmw,.gmp";
+  function zOf(e){ var z=parseInt(getComputedStyle(e).zIndex,10); return isNaN(z)?0:z; }
+  function shown(e){ if(!e.isConnected) return false; var cs=getComputedStyle(e); return cs.display!=="none"&&cs.visibility!=="hidden"; }
+  function lift(n){ try{ if(!n||n.nodeType!==1||!n.matches||!n.matches(OV)) return; var mx=0;
+      [].forEach.call(document.querySelectorAll(OV),function(e){ if(e!==n&&!n.contains(e)&&shown(e)) mx=Math.max(mx,zOf(e)); });
+      if(zOf(n)<=mx) n.style.setProperty("z-index",String(Math.min(9600,mx+1)),"important"); }catch(e){} }
+  window.asbLift=lift;
+  function boot161(){ new MutationObserver(function(ms){ ms.forEach(function(m){ [].forEach.call(m.addedNodes,lift); }); }).observe(document.body,{childList:true}); }
+  if(document.body) boot161(); else document.addEventListener("DOMContentLoaded",boot161);
+  function shutFull(){ [].forEach.call(document.querySelectorAll(FULL),function(e){ if(!shown(e)) return;
+      try{ if(e._onClose) e._onClose(); }catch(x){} e.remove(); });
+    [].forEach.call(document.querySelectorAll(".sheet-bg"),function(e){ e.remove(); });
+    if(!document.querySelector(".cpw,.cr15,.rl15,.gi15")) document.body.classList.remove("cplock");
+    if(!document.querySelector(".wbg")){ document.body.classList.remove("wlock"); try{ if(S.sp) S.sp.open=false; }catch(x){} }
+    if(!document.querySelector(".rmw,.gmw,.gmp")) document.body.classList.remove("rm-open"); }
+  try{ var _go161=go; go=function(x){ try{ if(!(typeof GM!=="undefined"&&GM)&&document.querySelector(FULL)) shutFull(); }catch(e){} return _go161.apply(this,arguments); }; }catch(e){}
+})();
+
+/* ===== v16.1 · 🔗 Telegram link (Channel join, Group, Support, Bot, Video bot, Share, Task / Sponsor channel) Mini App ke PEECHE khulta tha.
+   Wajah: Telegram (Bot API 7.0+) me openTelegramLink ke baad Mini App band nahi hota — chat peeche khulti thi, "Back" dabane par dikhti thi.
+   Ab: link kholo → agar 0.7 sec me Telegram ne khud app chhota nahi kiya → app band karo taaki chat SAAMNE aaye.
+   Wapas Mini App kholo (15 min ke andar) to wahi screen khulti hai jahan the. Computer (Desktop) par kuch nahi badla. ===== */
+(function(){
+  if(!inTG||!tg||typeof tg.openTelegramLink!=="function"||tg.__asb161) return;
+  tg.__asb161=1;
+  var orig=tg.openTelegramLink.bind(tg);
+  var mobile=/android|ios/i.test(String(tg.platform||""))||/Android|iPhone|iPad/i.test(navigator.userAgent);
+  function own(u){   /* hamara hi Mini App ka link (t.me/<bot>/app ya ?startapp) — wahi app hai, band mat karo */
+    var b=String((cfg&&cfg.bot_username)||"").toLowerCase(); var x=String(u||"").toLowerCase();
+    return /[?&]startapp/.test(x)||(b&&new RegExp("t\\.me/"+b+"/[a-z0-9_]+").test(x)); }
+  tg.openTelegramLink=function(u){
+    var gone=false, mark=function(){ gone=true; }, vis=function(){ if(document.hidden) gone=true; };
+    try{ if(tg.onEvent) tg.onEvent("deactivated",mark); }catch(e){}
+    document.addEventListener("visibilitychange",vis);
+    try{ localStorage.setItem("asb_resume",JSON.stringify({tab:(S&&S.tab)||"home",t:Date.now()})); }catch(e){}
+    var r=orig(u);
+    if(mobile&&!own(u)) setTimeout(function(){
+      document.removeEventListener("visibilitychange",vis); try{ if(tg.offEvent) tg.offEvent("deactivated",mark); }catch(e){}
+      if(gone||document.hidden||tg.isActive===false) return;      /* Telegram ne khud app chhota kar diya — chat saamne hai */
+      try{ tg.close(); }catch(e){}
+    },700);
+    return r;
+  };
+  /* <a href="https://t.me/..."> par tap bhi isi raaste */
+  document.addEventListener("click",function(e){ var a=e.target&&e.target.closest&&e.target.closest('a[href^="https://t.me/"],a[href^="http://t.me/"]');
+    if(!a) return; e.preventDefault(); tg.openTelegramLink(a.href); },true);
+  /* wapas aaye to wahi screen */
+  try{ var rs=JSON.parse(localStorage.getItem("asb_resume")||"null"); localStorage.removeItem("asb_resume");
+    if(rs&&rs.tab&&rs.tab!=="home"&&Date.now()-rs.t<15*60000&&!/[?&]tab=/.test(location.search)&&!/[?&]spin=1/.test(location.search)){
+      var tries=0, w=setInterval(function(){ tries++; if(S&&S.data&&S.mainApp){ clearInterval(w); try{ go(rs.tab); }catch(x){} } else if(tries>40) clearInterval(w); },250); }
+  }catch(e){}
+})();
+
+/* ===== v16.1 · 🎮 Ek Line, Shapes, Maze ab ALAG games (pehle Rang Milao / Bhool Bhulaiya ke andar chhupe the) ===== */
+(function(){
+  var IC={line:"ln_tile",hex:"rm_shapes",maze:"mz_tile"}, NM={line:"Ek Line",hex:"Rang Shapes",maze:"Bhool Maze"};
+  OGAMES.forEach(function(g){ if(IC[g.k]){ g.hide=0; g.ic=IC[g.k]; g.n=NM[g.k]; } });
+  try{ rmShapesTile=function(){}; rmLineTile=function(){}; }catch(e){}
+  if(typeof GM!=="undefined"&&GM){ try{ delete ASBG.rm; delete ASBG.open; }catch(e){ ASBG.rm=undefined; ASBG.open=undefined; } }
+  var ORD={tn:2,rm:1,line:3,dabba:4,hex:5,bhool:6,maze:7};
+  try{ var _gh161=gmHub; gmHub=function(){ var r=_gh161.apply(this,arguments); try{ var gr=document.querySelector(".rmw.gmhub .gh15g"); if(gr){
+        var items=[].slice.call(gr.children); items.forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var k=nm==="TRUST NOTHING"?"tn0":null;
+          OGAMES.forEach(function(g){ if(t(g.n)===nm) k=g.k; }); it._o=k==="tn0"?0:(ORD[k]||9); });
+        items.sort(function(a,b){ return a._o-b._o; }).forEach(function(it){ gr.appendChild(it); }); } }catch(e){} return r; }; }catch(e){}
+  try{ var _gas161=gamesAppSheet14; gamesAppSheet14=function(){ var r=_gas161.apply(this,arguments); try{ var g=document.querySelector(".gas14 .gas-g"); if(g&&!g._v161){ g._v161=1;
+        [["/brand/ln_tile.webp?v=1","Ek Line","✏️"],["/brand/mz_tile.webp?v=1","Bhool Maze","🌀"]].forEach(function(x){ var c=el("div","gas-i"); c.appendChild(rmImg(x[0],"",x[2])); c.appendChild(el("small",null,x[1])); g.appendChild(c); }); } }catch(e){} return r; }; }catch(e){}
 })();
 
 boot();

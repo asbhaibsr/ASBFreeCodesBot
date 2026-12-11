@@ -3829,13 +3829,7 @@ def create_app(ctx: dict) -> web.Application:
                 "</style></head><body>" + body + "</body></html>")
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
 
-    # v12.1: Adsterra sirf website par (Mini App me nahi). Key / host Koyeb env se badal sakte ho.
-    _ak = re.sub(r"[^a-f0-9]", "", os.getenv("ADSTERRA_WEB_KEY", "73a1c508623f890c9e36381257e316b9"))[:40]
-    _ah = os.getenv("ADSTERRA_WEB_HOST", "https://bauval.org").rstrip("/")
-    ADSTERRA_WEB = ("" if not _ak or os.getenv("ADSTERRA_WEB", "1") == "0" else
-                    '<div style="margin:14px auto;width:300px;min-height:250px">'
-                    f"<script>atOptions={{'key':'{_ak}','format':'iframe','height':250,'width':300,'params':{{}}}};</script>"
-                    f'<script src="{htmllib.escape(_ah)}/22/{_ak}"></script></div>')
+    ADSTERRA_WEB = ""      # v16.1: Adsterra poori tarah hata diya — sirf Monetag (website zone /api/webad se)
 
     # ------------------------------------------------ 🧩 v12.2: Roz ki Puzzle (3x3) — server chalein dobara chala kar check karta hai
     PUZ_DONE = list(range(1, 9)) + [0]
@@ -3997,6 +3991,13 @@ def create_app(ctx: dict) -> web.Application:
             c["v"] = {"ok": True, "p": per, "rows": out}
             c["t"] = time.time()
         return web.json_response(c["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
+
+    async def api_webad(_request):
+        """v16.1: 🌐 website (browser) ka Monetag zone — admin panel se badalta hai. Telegram / games app isko nahi chalate."""
+        a = ctx.get("ads_cfg") or {}
+        on = a.get("web", "on") == "on" and bool(a.get("web_src"))
+        return web.json_response({"on": on, "src": a.get("web_src", "") if on else "", "zone": a.get("web_zone", "") if on else ""},
+                                 headers={"Cache-Control": "public, max-age=120"})
 
     gc_cache: dict = {"t": 0.0, "v": None}
 
@@ -4217,6 +4218,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/games/dl", api_games_dl)
     app.router.add_get("/api/tn/top", api_tn_top)
     app.router.add_get("/api/games/contest", api_games_contest)
+    app.router.add_get("/api/webad", api_webad)
     app.router.add_get("/games/privacy", legal_handler("games-privacy"))
     app.router.add_get("/games/support", legal_handler("games-support"))
     app.router.add_get("/sw.js", service_worker)

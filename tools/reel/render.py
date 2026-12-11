@@ -8,7 +8,7 @@ DAYF = D / sys.argv[1]; DATA = json.load(open(DAYF, encoding="utf-8")); TAG = DA
 tpl = (D / DATA.get("tpl", "stage_tpl.html")).read_text(encoding="utf-8")
 (D / "stage.html").write_text(tpl.replace("/*__DATA__*/{}", json.dumps(DATA, ensure_ascii=False)), encoding="utf-8")
 def open_stage(p):
-    b = p.chromium.launch(args=["--allow-file-access-from-files"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--allow-file-access-from-files", "--no-sandbox"])
     pg = b.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     pg.goto((D / "stage.html").as_uri()); pg.evaluate("READY"); return b, pg, errs
