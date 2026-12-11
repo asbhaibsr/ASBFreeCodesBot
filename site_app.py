@@ -2909,7 +2909,7 @@ def create_app(ctx: dict) -> web.Application:
             return out
         priv, pub = keys
         flt = {} if uids is None else {"uid": {"$in": [int(u) for u in uids]}}
-        pj = {"title": title[:80], "body": body[:180], "url": url or "/"}
+        pj = {"asb": 1, "title": title[:80], "body": body[:180], "url": url or "/"}   # asb=1: SW pehchaane ki ye hamara push hai (Monetag ka nahi)
         if image:
             pj["image"] = image[:300]       # photo wala notification: badi rangeen photo dikhegi
         payload = json.dumps(pj, ensure_ascii=False).encode()
