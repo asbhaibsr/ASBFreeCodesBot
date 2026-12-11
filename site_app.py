@@ -2726,7 +2726,7 @@ def create_app(ctx: dict) -> web.Application:
 
     # ------------------------------------------------ legal pages (Play Store)
     LEGAL = {n: (static_dir / (n + ".html")).read_bytes() if (static_dir / (n + ".html")).exists() else b"<h1>Coming soon</h1>"
-             for n in ("privacy", "terms", "delete-account")}
+             for n in ("privacy", "terms", "delete-account", "games-privacy", "games-support")}
 
     def legal_handler(name):
         async def h(_request):
@@ -3998,6 +3998,38 @@ def create_app(ctx: dict) -> web.Application:
             c["t"] = time.time()
         return web.json_response(c["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
 
+    gc_cache: dict = {"t": 0.0, "v": None}
+
+    async def api_games_contest(_request):
+        """v16: 🎮 ASB Games app ka Weekly Contest — is hafte ke Top 20 (naam + kitne min khele). Login nahi chahiye."""
+        db_ = ctx.get("db") or {}
+        col = db_.get("users")
+        if col is None:
+            return web.json_response({"ok": False})
+        if gc_cache["v"] is None or time.time() - gc_cache["t"] > 60:
+            wk = week_key()
+            ws = week_start_ist()
+            ends = datetime(ws.year, ws.month, ws.day, 23, 50, tzinfo=IST) + timedelta(days=6)
+            iso_wk = "%d-W%02d" % datetime.now(IST).date().isocalendar()[:2]
+            rows = [d async for d in col.find({f"gwk.{wk}": {"$gte": 60}, "banned": {"$ne": True}, "junk": {"$ne": True}},
+                                              {"name": 1, f"gwk.{wk}": 1, "glv_w": 1}).sort([(f"gwk.{wk}", -1)]).limit(20)]
+            out = []
+            for d in rows:
+                gw = d.get("glv_w") or {}
+                out.append({"name": disp_name(d.get("name"), 18) or "Player", "min": int(_int((d.get("gwk") or {}).get(wk), 0) // 60),
+                            "lv": _int(gw.get("n"), 0) if gw.get("w") == iso_wk else 0})
+            last = {}
+            try:
+                last = await db_["config"].find_one({"_id": "gcontest"}) or {}
+            except Exception:
+                logger.exception("gcontest last")
+            pub = ctx.get("public") or {}
+            gc_cache["v"] = {"ok": True, "wk": wk, "ends_at": ends.isoformat(), "prize": _int(pub.get("game_contest_pts"), 0),
+                             "min_min": _int(pub.get("game_contest_min"), 30), "rows": out,
+                             "last": {"name": str(last.get("name") or ""), "wk": str(last.get("wk") or "")}}
+            gc_cache["t"] = time.time()
+        return web.json_response(gc_cache["v"], headers={"Cache-Control": "public, max-age=60"})
+
     # ------------------------------------------------ 👤 Public profile (naam par tap — app ke andar)
     async def api_profile(request):
         uid, _tg, body, err = await authed(request, app["uid_limiter"])
@@ -4131,7 +4163,8 @@ def create_app(ctx: dict) -> web.Application:
 
     async def sitemap_xml(_request):
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        urls = [("/", "daily", "1.0"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3")]
+        urls = [("/", "daily", "1.0"), ("/games", "weekly", "0.7"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
+                ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4")]
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
             f"<url><loc>https://asbrewards.online{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>" for u, c, p in urls) + "</urlset>"
         return web.Response(text=body, content_type="application/xml", headers={"Cache-Control": "public, max-age=86400"})
@@ -4183,6 +4216,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/puzzle/claim", api_puz_claim)
     app.router.add_get("/api/games/dl", api_games_dl)
     app.router.add_get("/api/tn/top", api_tn_top)
+    app.router.add_get("/api/games/contest", api_games_contest)
+    app.router.add_get("/games/privacy", legal_handler("games-privacy"))
+    app.router.add_get("/games/support", legal_handler("games-support"))
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

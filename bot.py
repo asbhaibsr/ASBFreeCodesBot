@@ -10896,11 +10896,12 @@ WHY_OPTS = [("paise", "💸 Kamai kam lagi"), ("time", "⏰ Time nahi milta"), (
 
 
 async def game_contest_once() -> None:
-    """Itwaar raat 11:50 ke baad (IST): is hafte ka Top Gamer -> GAME_CONTEST_PTS points. Hafte me ek hi baar."""
+    """Shanivaar raat 11:50 ke baad (IST): is hafte ka Top Gamer -> GAME_CONTEST_PTS points. Hafte me ek hi baar.
+    v16 fix: hafta Itwaar 00:00 se shuru hota hai — pehle Itwaar raat ko chalta tha to sirf us ek din ka khel ginta tha."""
     if GAME_CONTEST_PTS <= 0:
         return
     now = datetime.now(IST)
-    if now.weekday() != 6 or (now.hour, now.minute) < (23, 50):
+    if now.weekday() != 5 or (now.hour, now.minute) < (23, 50):
         return
     wk = week_key()
     if await config.find_one({"_id": "gcontest", "wk": wk}):

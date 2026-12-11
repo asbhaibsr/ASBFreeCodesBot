@@ -1,3 +1,15 @@
+## v16 — TRUST NOTHING: lambe floor, scrolling camera, aapki photos game me, naye jaal, 🎬 fail clip · ASB Games: side menu, contest me naam, alag Privacy / Support
+- 🗺 Map ab ek dibba nahi: camera aage-peeche aur upar-neeche chalta hai. Har purana floor (jo pasand tha) waisa hi rakha, uske aage naye kamre jude. Floor 1 = 173 column (pehle 30), Floor 2 = 148, baaki 65–116. Level = 5 lambe floor (pehle 20 chhote). Purane khiladi apne aage wale level par.
+- 🪤 Naye jaal (photos se): lava, bijli wala paani, trapdoor, barf (phislan), ulti chalti patti + hathoda, SEEDHI se tehkhana (andhera, chalta dabba, chhupe kaante), teddy jo bhalu ban kar peechha kare, "FREE" khazana jo kaat-ta hai, sikke (ek BOMB 💣), gubbara (pakdo, upar le jaye, phat bhi jaye), gusse wala suraj (aag ke gole), chamakte gayab hote platform, toot-ta pul ("RUKO" jhooth), udta platform, chalta saaman (fridge, toilet, robot…), apni hi PARCHHAI (rukoge to pakad legi), nakli "LEVEL PAAR 🎉 … MAZAAK THA!", peechhe button dabao to aage ka darwaza (aur peechhe se patthar).
+- 🚩 Checkpoint jhanda (kuch nakli 😜). 3 jaan; saari jaan gayi = wahi floor shuru se (pehle Floor 1). Boss checkpoint par thak jaata hai, speed max 7.6.
+- 🎨 Har floor ki zameen + sajawat (palm, shehar, candy, jwalamukhi, barf, circus…) aapki platform photo se; khiladi ke maut ke alag chehre (jala, bijli, pichka), darr / chaunkne wale chehre.
+- 🎬 Fail clip: pichhle ~10 sec ka 9:16 video (awaaz ke saath, upar logo + "Floor X · ☠ N", neeche "Tum 1 baar me paar karke dikhao!") → Share (Instagram / WhatsApp) ya Save. Maut ke baad 🎬 chamakta hai. Phone dheema ho to khud band. Camera / mic / screen record nahi.
+- 💡 Hint ab jis kamre me ho uska. Bot test: saare 20 floor ke saare naye kamre + 13 floor poore (shuru se darwaze tak) paar.
+- 🎮 ASB Games app: ☰ side menu — kis account se login (naam + ID) / Login / Logout, Settings (awaaz, vibration, light theme, TN clip), har game ka alag Reset (confirm ke saath), Weekly Contest Top 20, Help & Support, Privacy, Terms, Account delete, dost ko app bhejo.
+- 🏆 Weekly Contest card: top 5 naam + minute + level, "Poori list", aapka number, inaam, kitna time baaki, pichhla winner. Naya `GET /api/games/contest` (60 sec cache, login nahi chahiye).
+- 🐞 Fix: Game Contest Itwaar raat chalta tha jabki hafta Itwaar 00:00 se shuru hota hai — sirf ek din ka khel ginta tha. Ab Shanivaar raat 11:50 (poora hafta).
+- 📄 `/games/privacy` aur `/games/support` (Play Store ke liye, ASB Games ke hisaab se — koi ad nahi, progress phone me, login optional, clip upload nahi). Sitemap me bhi.
+
 ## v15.4 — bug fix: ad bonus, aadhi raat, Reward Cards; 21 din wale users ka data saaf; Google search
 - 📺 Ad bonus: ad ka "nonce" ab DB me bhi (server restart / deploy ke beech ad dekha ho tab bhi bonus milta hai). Fail ho to saaf wajah dikhti hai (ad poora nahi hua / time nikal gaya / limit).
 - 🌅 Aadhi raat (IST) ke baad app apne aap naya data leta hai — purana "4/4 kaam poore" dikh kar claim mana nahi hota. Mission claim par "Naya din shuru" message.
