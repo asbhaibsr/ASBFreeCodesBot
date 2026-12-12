@@ -64,7 +64,7 @@ var FX=(function(){
     burst(x,y,{n:28,shape:"sq",size:9,speed:11,grav:.25,life:1500});
     ring(x,y,{r:Math.min(innerWidth,innerHeight)*.45,w:10,color:"rgba(255,213,77,.85)",life:600}); }
   var cmb={n:0,t:0};
-  function combo(x,y){ var now=Date.now(); cmb.n=now-cmb.t<1600?cmb.n+1:1; cmb.t=now; if(cmb.n>=2){ text(x,y-10,(en()?"COMBO x":"COMBO x")+cmb.n,{color:cmb.n>4?"#ff5d8f":"#ffd54d",size:24+Math.min(14,cmb.n*2)}); } return cmb.n; }
+  function combo(x,y){ var now=Date.now(); cmb.n=now-cmb.t<1600?cmb.n+1:1; cmb.t=now; if(cmb.n>=2){ text(x,y-10,cmb.n+"x COMBO",{color:cmb.n>4?"#ff5d8f":"#ffd54d",size:26+Math.min(16,cmb.n*2)}); } return cmb.n; }
   return {burst:burst,text:text,ring:ring,flash:flash,shake:shake,at:at,win:win,combo:combo,clear:function(){ P=[]; }};
 })();
 A.fx=FX;

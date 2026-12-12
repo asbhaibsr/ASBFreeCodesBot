@@ -53,7 +53,7 @@ function hint(bt){ for(var a=0;a<bt.length;a++) for(var b=0;b<bt.length;b++){ if
 
 /* ---------- menu */
 function menu(){
-  stop(); var b=body(); if(!b){ A.screen("wbw"); b=body(); } b.textContent=""; if(A.art) A.art.bg(b,"bgx_water");
+  stop(); var b=body(); if(!b){ A.screen("wbw"); b=body(); } b.textContent=""; if(A.art) A.art.bg(b,"bgx_water4");
   var st=load();
   b.appendChild(A.head(t("Rang Bharo"),back,null,["wb_icon","🧪"]));
   var sc=el("div","rmscroll"); b.appendChild(sc);
@@ -74,7 +74,7 @@ function menu(){
 
 /* ---------- khel */
 function play(L,opt){
-  opt=opt||{}; var b=body(); if(!b){ A.screen("wbw"); b=body(); } stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_water");
+  opt=opt||{}; var b=body(); if(!b){ A.screen("wbw"); b=body(); } stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_water4");
   var bt=gen(L,opt.daily?opt.daily.seed:null);
   var hid=mkHid(bt,L,opt.daily?opt.daily.seed:null);
   G={L:L,daily:opt.daily||null,helps:0,undos:0,anim:null,bt:bt,hid:hid,startHid:hid.map(function(x){ return x.slice(); }),start:bt.map(function(x){ return x.slice(); }),sel:-1,hist:[],moves:0,extra:0,hintAB:null,t0:Date.now(),live:true,won:false,lift:{}};

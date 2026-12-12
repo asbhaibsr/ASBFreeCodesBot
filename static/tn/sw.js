@@ -1,12 +1,12 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v21";
+var C = "tn-v23";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx.mp3"]
   .concat(Object.keys(A.atlas).map(function (k) { return "/tn/" + A.atlas[k].src; }))
   .concat(Object.keys(A.bg).map(function (k) { return "/tn/" + A.bg[k].src; }));
 /* games page ki cheezein — ek-ek karke (koi ek na mile to baaki phir bhi phone me aa jayein) */
-var GAMES = ["/tn/games", "/play/gx.v17-0-0.js", "/play/hex.v17-0-0.js", "/play/maze.v17-0-0.js", "/play/line.v17-0-0.js", "/play/dabba.v17-0-0.js", "/play/bhool.v17-0-0.js", "/play/water.v17-0-0.js", "/play/shelf.v17-0-0.js", "/play/jam.v17-0-0.js", "/play/vo_game.mp3?v=1",
+var GAMES = ["/tn/games", "/play/gx.v18-0-0.js", "/play/hex.v18-0-0.js", "/play/maze.v18-0-0.js", "/play/line.v18-0-0.js", "/play/dabba.v18-0-0.js", "/play/bhool.v18-0-0.js", "/play/water.v18-0-0.js", "/play/shelf.v18-0-0.js", "/play/jam.v18-0-0.js", "/play/vo_game.mp3?v=1",
   "/brand/rm_banner.webp?v=1", "/brand/tn_banner.webp?v=1", "/brand/dj_banner.webp?v=1", "/brand/bb_banner.webp?v=1",
   "/brand/rm_icon.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/bb_icon.webp?v=1",
   "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1",
@@ -20,7 +20,10 @@ var GAMES = ["/tn/games", "/play/gx.v17-0-0.js", "/play/hex.v17-0-0.js", "/play/
 /* v16.2: maut wale stickers */
 /* v17: start screen + naye games ki tasveerein */
 GAMES = GAMES.concat(["/tn/a/start.webp"], ["/brand/at_bhool.webp?v=1", "/brand/at_dabba.webp?v=1", "/brand/at_jam.webp?v=1", "/brand/at_rang.webp?v=1", "/brand/at_shelf.webp?v=1", "/brand/at_tn.webp?v=1", "/brand/at_ui.webp?v=1", "/brand/at_water.webp?v=1", "/brand/bgx_bhool.webp?v=1", "/brand/bgx_dabba.webp?v=1", "/brand/bgx_jam.webp?v=1", "/brand/bgx_jam2.webp?v=1", "/brand/bgx_rang.webp?v=1", "/brand/bgx_shelf.webp?v=1", "/brand/bgx_teer.webp?v=1", "/brand/bgx_water.webp?v=1", "/brand/bn2_bhool.webp?v=1", "/brand/bn2_dabba.webp?v=1", "/brand/bn2_daily.webp?v=1", "/brand/bn2_hex.webp?v=1", "/brand/bn2_jam.webp?v=1", "/brand/bn2_line.webp?v=1", "/brand/bn2_maze.webp?v=1", "/brand/bn2_rm.webp?v=1", "/brand/bn2_shelf.webp?v=1", "/brand/bn2_teer.webp?v=1", "/brand/bn2_tn.webp?v=1", "/brand/bn2_water.webp?v=1", "/brand/ic2_app.webp?v=1", "/brand/ic2_bhool.webp?v=1", "/brand/ic2_dabba.webp?v=1", "/brand/ic2_hex.webp?v=1", "/brand/ic2_jam.webp?v=1", "/brand/ic2_line.webp?v=1", "/brand/ic2_maze.webp?v=1", "/brand/ic2_rm.webp?v=1", "/brand/ic2_shelf.webp?v=1", "/brand/ic2_teer.webp?v=1", "/brand/ic2_tn.webp?v=1", "/brand/ic2_water.webp?v=1", "/brand/tx_candy.webp?v=1", "/brand/tx_marble.webp?v=1", "/brand/tx_mint.webp?v=1", "/brand/tx_neon.webp?v=1", "/brand/tx_night.webp?v=1", "/brand/tx_paper.webp?v=1", "/brand/tx_sand.webp?v=1", "/brand/tx_slate.webp?v=1", "/brand/tx_wood.webp?v=1"]);
+GAMES = GAMES.concat(["/brand/at_bh4.webp?v=1", "/brand/at_db4.webp?v=1", "/brand/at_dk4.webp?v=1", "/brand/at_dkg4.webp?v=1", "/brand/at_teer4.webp?v=1", "/brand/bgx_bhool4.webp?v=1", "/brand/bgx_bhool4n.webp?v=1", "/brand/bgx_dabba4.webp?v=1", "/brand/bgx_shelf4.webp?v=1", "/brand/bgx_teer4a.webp?v=1", "/brand/bgx_teer4b.webp?v=1", "/brand/bgx_teer4c.webp?v=1", "/brand/bgx_teer4d.webp?v=1", "/brand/bgx_water4.webp?v=1"]);   // v18: round 4 ki nayi art
 GAMES = GAMES.concat(["rx_laugh","rx_skull","rx_facepalm","rx_clown","rx_lol","rx_noob","rx_oops","rx_why","rx_trust","rx_angry","rx_shock"].map(function (n) { return "/tn/a/" + n + ".webp"; }));
+/* v18: TRUST NOTHING ka naya khel (tn4) */
+GAMES = GAMES.concat(["/tn/assets4.js"], ["/tn/a/bld4.webp", "/tn/a/boss4.webp", "/tn/a/btn4.webp", "/tn/a/card4.webp", "/tn/a/furn4.webp", "/tn/a/fx4.webp", "/tn/a/gnd4.webp", "/tn/a/goon4.webp", "/tn/a/help4.webp", "/tn/a/hero4.webp", "/tn/a/hud4.webp", "/tn/a/in_bedroom.webp", "/tn/a/in_cave.webp", "/tn/a/in_kitchen.webp", "/tn/a/in_shop.webp", "/tn/a/int4.webp", "/tn/a/item4.webp", "/tn/a/map4.webp", "/tn/a/prop4.webp", "/tn/a/robo4.webp", "/tn/a/sky4.webp", "/tn/a/sky_day.webp", "/tn/a/sky_night.webp", "/tn/a/sky_storm.webp", "/tn/a/sky_sunset.webp", "/tn/a/start4.webp", "/tn/a/trap4.webp", "/tn/a/troll4.webp", "/tn/a/veh4.webp", "/tn/a/w_baraf_0.webp", "/tn/a/w_baraf_1.webp", "/tn/a/w_baraf_2.webp", "/tn/a/w_gaon_0.webp", "/tn/a/w_gaon_1.webp", "/tn/a/w_gaon_2.webp", "/tn/a/w_haveli_0.webp", "/tn/a/w_haveli_1.webp", "/tn/a/w_haveli_2.webp", "/tn/a/w_jungle_0.webp", "/tn/a/w_jungle_1.webp", "/tn/a/w_jungle_2.webp", "/tn/a/w_registan_0.webp", "/tn/a/w_registan_1.webp", "/tn/a/w_registan_2.webp", "/tn/a/w_shehar_0.webp", "/tn/a/w_shehar_1.webp", "/tn/a/w_shehar_2.webp"]);
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
     return c.addAll(FILES).then(function () {

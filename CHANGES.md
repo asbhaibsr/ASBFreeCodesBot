@@ -1,3 +1,13 @@
+## v18.0 — 🎮 ASB Games round 4: TRUST NOTHING poora naya + Bhool, Teer, Dabba, Dukaan sudhar (Asad ki 41 nayi tasveerein)
+
+- 🏙 TRUST NOTHING poora naya (static/tn/index.html, art /tn/a/*.webp + /tn/assets4.js): page ghoomta nahi, phone par kuch katta nahi, khel ke page par 🏠 back button. Powers sirf button se, aur tabhi jab kamaai ho (double jump unlock ke baad hi). Asli ghar andar se (kamre, seedhi, tehkhana), deewar par likhe text hata diye, kaala hissa nahi — khula sheher / gaon / jungle. Theme: sundar dikhne wali cheez jaal, bhaddi dikhne wali safe. Gunde, daaku, ladai, logon ki madad, gaon, gaadiyan, boss. Har 3 level ek duniya, level kabhi khatam nahi. 45 level test me bina galti chale.
+- 🌀 Bhool Bhulaiya: ungli se chalna theek — hero ungli ke peeche chalta hai, kabhi deewar ke paar nahi jaata (test kiya). Nayi art: ret / patthar / ghaas ka farsh, jhaadi wali deewar, hero chaaron taraf mudta hai, bhoot, pairon ke nishaan, naya background (andhere wale level ka alag).
+- 🏹 Teer Nikalo: 3D teer (nayi art), tap ki jagah "3x COMBO", board ke peeche ka dabba hata. Aage ke level me board bada (58 tak) — screen se bada ho to ungli se khiska kar khelo. 🔥 Challenge: pehla 200 teer, phir 300, har baar +100, koi ant nahi. Har 5 level par nayi duniya ka background.
+- 🧱 Dabba Jodo: 2 se 5 khaane wale har aakar (ulte-seedhe sab), purane aakar bhi. Jo line tootne wali hai wo pakde hue dabbe ke rang me chamakti hai + roshni ki patti. Naye chamakdaar block, naya background.
+- 🛒 Dukaan Jodo: 20 naya 3D saaman, har 5 level par nayi dukaan (lakdi / kaanch / fridge / sona). 🧊 Barf wali shelf (kuch jod ke baad pighalti hai), 📦 band dabbe (peeche ka saaman chhupa), 🔒 zanjeer wali shelf. Saaman ungli se khinch kar bhi rakh sakte ho. "3x COMBO".
+- 🧪 Rang Bharo: naya background.
+- sw.js cache v56, tn/sw.js tn-v23, game files v18-0-0
+
 ## v17.0 — 🎮 ASB Games pro: nayi art, Jam Chhudao naya, madad level se, progress save
 
 - 🖼 Asad ki 18 nayi tasveerein: har game ke liye atlas (/brand/at_*.webp: jam, ui, rang, shelf, water, dabba, bhool, tn), naye background (bgx_*), banner (bn2_*), icon (ic2_*), Teer ke board texture (tx_*). Purani tasveerein bhi chalti rehti hain.
