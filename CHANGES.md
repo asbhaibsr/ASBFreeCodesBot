@@ -5,6 +5,7 @@
 - 🧾 Monetag postback: `/api/mgpb` (secret key wala). Admin Panel → Ads me "Monetag postback copy" button + aaj / kal ki ginti (paid / unpaid ad, click, ~$). Sirf ginti — bonus pe asar nahi.
 - 🌐 Website ke Monetag tags ab page load ke 1.5 sec baad (pehle 4 sec).
 - sw.js cache v51
+- v16.6b: `/api/mgpb` ab har GET / POST par turant 200 deta hai (Monetag URL save karte waqt ya test me khali macros bheje to bhi) — ginti sirf sahi key + asli event par.
 
 ## v16.5 — 📺 Mini App me Monetag ads phir se
 - Wajah: pehla ad app khulne ke 1 min baad tak band tha, auto ad 2½–4½ min baad aata tha, aur Daily Check-in popup band karne par 1 min ki aur rok lag jaati thi — zyada log usse pehle app band kar dete the, isliye ad dikhta hi nahi tha.

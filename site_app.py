@@ -2788,13 +2788,17 @@ def create_app(ctx: dict) -> web.Application:
         """v16.6: Monetag (Mini App SDK zone) ka postback — har ad dikhne / click par Monetag GET bhejta hai. Sirf ginti: valued (paid) / non_valued, kamai."""
         hooks = ctx.get("hooks") or {}
         db_ = ctx.get("db")
-        if not db_ or not hooks.get("postback_key"):
-            return web.Response(text="starting", status=503)
+        # v16.6b: Monetag ko HAMESHA turant 200 (URL save karte waqt check / test call me {macros} khali ya waise hi aate hain) — ginti sirf sahi key + asli event par
         q = request.query
-        want = await hooks["postback_key"]()
+        if not db_ or not hooks.get("postback_key") or "{" in str(q.get("event", "")) or not q.get("event"):
+            return web.Response(text="ok")
+        try:
+            want = await asyncio.wait_for(hooks["postback_key"](), 5)
+        except Exception:
+            return web.Response(text="ok")
         if not want or not hmac.compare_digest(str(q.get("key", "")), str(want)):
             logger.warning("monetag postback bad key from %s", client_ip(request))
-            return web.Response(text="bad key", status=403)
+            return web.Response(text="ok")
         ev = "click" if q.get("event") == "click" else "imp"
         rv = "v" if q.get("reward") == "valued" else "nv"
         try:
@@ -2809,7 +2813,6 @@ def create_app(ctx: dict) -> web.Application:
                                            {"$inc": inc, "$set": {"t": time.time()}}, upsert=True)
         except Exception:
             logger.exception("monetag postback")
-            return web.Response(text="err", status=500)
         return web.Response(text="ok")
 
     async def offer_postback(request):
@@ -4241,6 +4244,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/rules", rules_page)
     app.router.add_get("/walk", walk_page)
     app.router.add_get("/api/mgpb", mg_postback)
+    app.router.add_post("/api/mgpb", mg_postback)
     app.router.add_get("/api/postback/{net}", offer_postback)
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))
