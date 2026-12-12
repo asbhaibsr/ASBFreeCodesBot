@@ -2784,6 +2784,34 @@ def create_app(ctx: dict) -> web.Application:
         want = hmac.new(secret.encode(), (base + parts).encode(), hashlib.sha256).hexdigest()
         return hmac.compare_digest(want, sig)
 
+    async def mg_postback(request):
+        """v16.6: Monetag (Mini App SDK zone) ka postback — har ad dikhne / click par Monetag GET bhejta hai. Sirf ginti: valued (paid) / non_valued, kamai."""
+        hooks = ctx.get("hooks") or {}
+        db_ = ctx.get("db")
+        if not db_ or not hooks.get("postback_key"):
+            return web.Response(text="starting", status=503)
+        q = request.query
+        want = await hooks["postback_key"]()
+        if not want or not hmac.compare_digest(str(q.get("key", "")), str(want)):
+            logger.warning("monetag postback bad key from %s", client_ip(request))
+            return web.Response(text="bad key", status=403)
+        ev = "click" if q.get("event") == "click" else "imp"
+        rv = "v" if q.get("reward") == "valued" else "nv"
+        try:
+            price = max(0.0, min(5.0, float(q.get("price") or 0)))
+        except ValueError:
+            price = 0.0
+        inc = {f"{ev}_{rv}": 1}
+        if rv == "v" and price:
+            inc["usd"] = price
+        try:
+            await db_["config"].update_one({"_id": "mgpb_" + datetime.now(IST).strftime("%Y%m%d")},
+                                           {"$inc": inc, "$set": {"t": time.time()}}, upsert=True)
+        except Exception:
+            logger.exception("monetag postback")
+            return web.Response(text="err", status=500)
+        return web.Response(text="ok")
+
     async def offer_postback(request):
         """Survey / offer partner yahan batata hai ki user ne offer poora kiya -> points. URL me ?key= secret zaruri."""
         hooks = ctx.get("hooks") or {}
@@ -4212,6 +4240,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
     app.router.add_get("/walk", walk_page)
+    app.router.add_get("/api/mgpb", mg_postback)
     app.router.add_get("/api/postback/{net}", offer_postback)
     app.router.add_post("/api/postback/{net}", offer_postback)
     app.router.add_get("/delete-account", legal_handler("delete-account"))

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="monetag" content="6b0e2933baa2900be3b2a1406674c059">
 <meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards</title>
@@ -25,7 +26,6 @@
 <link rel="preconnect" href="https://telegram.org" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
   --bg:#0b0f1f; --surface:rgba(20,24,54,.88); --surface2:rgba(255,255,255,.09); --line:rgba(255,255,255,.12);
@@ -9453,7 +9453,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         (document.body||document.documentElement).appendChild(sc); }); }).catch(function(){}); }
   /* v16.2: website (browser) par Sponsor button = website ka Direct Link; Telegram me pehle wala */
   try{ var _AD162=AD; AD=function(){ var r=_AD162(); if(!inTG){ var a=(S.data&&S.data.ads_cfg)||{}; if(a.web_link&&/^https:\/\//.test(a.web_link)) r.direct=[a.web_link]; } return r; }; }catch(e){}
-  window.addEventListener("load",function(){ setTimeout(webAd,4000); });
+  window.addEventListener("load",function(){ setTimeout(webAd,1500); });
 })();
 /* ===== v16.1 · 🪟 jo bhi naya khule wo SABSE UPAR khule (pehle kuch sheet / page peeche khul jaate the — "Back" dabane par dikhte the)
    1) koi bhi naya popup / page / sheet aaye to uska z-index sabse upar wale se bada
@@ -9789,6 +9789,43 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       else toast("⚠️ "+t("Ad poora nahi hua — dobara try karo"));
       cb(false,"fail"); });
   };
+})();
+
+/* ===== v16.6 · 📺 Monetag Mini App: (1) Telegram script SDK se pehle (head me) (2) libtl.com na khule to Monetag ka doosra official SDK host
+   (3) Monetag ka apna In-App Interstitial — aapki dashboard wali settings (6 min me 2, 30 sec gap, pehla 5 sec baad). Ye chalu ho jaaye to hamare
+   apne auto-ad (open / back / timer) band, taaki ek saath do-do ad na aayein. Admin Panel → In-App OFF = Monetag In-App bhi band ===== */
+(function(){
+  if(!inTG||(typeof GM!=="undefined"&&GM===true)||/^\/tn\//.test(location.pathname)) return;
+  Object.assign(EN,{"Ad load ho raha hai…":"Loading the ad…"});
+  var Z="12395325", F="show_"+Z, bk=0;
+  function have(){ return typeof window[F]==="function"; }
+  function backup(){ if(have()||bk) return; bk=1;
+    var s=document.createElement("script"); s.src="https://yoszi.com/sdk.js"; s.async=true; s.setAttribute("data-zone",Z); s.setAttribute("data-sdk",F);
+    (document.head||document.documentElement).appendChild(s); }
+  setTimeout(function(){ if(!have()) backup(); },6000);
+  var _rw166=ADS.rewarded;
+  ADS.rewarded=function(o){ var self=this; if(have()) return _rw166.call(this,o);
+    return waitSdk(5000).then(function(ok){ if(ok) return true; backup(); toast("⏳ "+t("Ad load ho raha hai…")); return waitSdk(10000); })
+      .then(function(ok){ if(!ok) throw new Error("nosdk"); return _rw166.call(self,o); }); };
+  var INAPP={frequency:2,capping:0.1,interval:30,timeout:5,everyPage:false};
+  ADS.inAppOn=false;
+  function inApp(){ if(inApp.d) return; try{ if(AD().inapp==="off") return; }catch(e){} inApp.d=1;
+    waitSdk(15000).then(function(ok){ if(ok) return true; backup(); return waitSdk(15000); }).then(function(ok){ if(!ok){ inApp.d=0; return; }
+      Promise.resolve().then(function(){ return window[F]({type:"inApp",inAppSettings:INAPP}); }).then(function(){ ADS.inAppOn=true; },function(){}); }); }
+  var _mom166=ADS.moment; ADS.moment=function(){ if(this.inAppOn) return false; return _mom166.apply(this,arguments); };
+  var _fire166=ADS.fire; ADS.fire=function(){ if(this.inAppOn) return false; return _fire166.apply(this,arguments); };
+  var _sia166=startInApp; startInApp=function(){ var r=_sia166.apply(this,arguments); inApp(); return r; };
+})();
+/* ===== v16.6 · Admin Panel → Ads: Monetag postback URL (copy) + aaj / kal ki ginti (valued = paisa milega, non_valued = nahi) ===== */
+(function(){
+  var _ac166=adsCard;
+  adsCard=function(a){ var c=_ac166(a); try{
+    if(PB&&PB.key){ var mu=location.origin+"/api/mgpb?key="+PB.key+"&ymid={ymid}&tg={telegram_id}&event={event_type}&reward={reward_event_type}&price={estimated_price}&zone={sub_zone_id}";
+      c.appendChild(el("p","small mt","📺 Monetag postback — Monetag → ASBFreeCodesBot → Postback → \"Your backend URL\" me paste karke Save:"));
+      c.appendChild(B("📋 Monetag postback copy","gold",function(){ try{ navigator.clipboard.writeText(mu); toast("✅ Copy ho gaya"); }catch(e){ toast(mu); } })); }
+    (a.mgpb||[]).forEach(function(d,i){ var n=function(k){ return +d[k]||0; };
+      c.appendChild(el("p","mut small",(i?"Kal":"Aaj")+": ad dikhe "+(n("imp_v")+n("imp_nv"))+" (paid "+n("imp_v")+", unpaid "+n("imp_nv")+") · click "+(n("click_v")+n("click_nv"))+" · ~$"+(+d.usd||0).toFixed(3))); });
+  }catch(e){} return c; };
 })();
 
 boot();

@@ -11307,7 +11307,7 @@ async def aa_settings(by: dict, b: dict) -> dict:
             ADS_CFG["walls"] = walls
         await ads_save()
     bi = boost_info() if BOOST.get("until") else None
-    return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "", "ads": dict(ADS_CFG, default_direct=DEFAULT_DIRECT_LINK),
+    return {"ok": True, "msg": "✅ Save ho gaya" if b.get("set") else "", "ads": dict(ADS_CFG, default_direct=DEFAULT_DIRECT_LINK, mgpb=await mgpb_stats()),
             "postback": {"key": await postback_key(), "pts_per_usd": OFFER_PTS_PER_USD, "max": OFFER_MAX_PTS},
             "spin_on": bool(SPIN_CFG.get("on")), "boost": ({"mult": bi["mult"], "until": bi["until"]} if bi else None),
             "links": {k: LINKS.get(k, "") for k in ("entry_video", "drop_video", "bot_video", "welcome_image",
@@ -12146,6 +12146,20 @@ async def video_claim_core(uid: int, vid: str, idx: int) -> dict:
 
 
 _PB_KEY = {"v": ""}
+
+
+async def mgpb_stats() -> list:
+    """v16.6: Monetag postback ki aaj + kal ki ginti (Admin Panel → Ads me dikhti hai)."""
+    out = []
+    for i in range(2):
+        d = (datetime.now(IST) - timedelta(days=i)).strftime("%Y%m%d")
+        try:
+            doc = await config.find_one({"_id": "mgpb_" + d}) or {}
+        except Exception:
+            doc = {}
+        out.append({"day": d, **{k: int(doc.get(k) or 0) for k in ("imp_v", "imp_nv", "click_v", "click_nv")},
+                    "usd": round(float(doc.get("usd") or 0), 4)})
+    return out
 
 
 async def postback_key() -> str:
