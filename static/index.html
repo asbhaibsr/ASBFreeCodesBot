@@ -9760,6 +9760,37 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   if(document.body) boot165(); else document.addEventListener("DOMContentLoaded",boot165);
 })();
 
+
+/* ===== v16.5b · 🎁 "Get more bonus" (rewarded ad) — "Ad poora nahi hua" galat aata tha
+   Wajah: hum inaam sirf tab dete the jab Monetag "valued" bole. Par Monetag ke docs ke hisaab se "valued / non_valued" ka matlab hai
+   ki us ad se kamai hui ya nahi — ye nahi ki user ne ad poora dekha. Naye account par zyada ad "non_valued" aate hain, isliye
+   poora ad dekhne ke baad bhi user ko "Ad poora nahi hua" dikhta tha. Ab: ad dikh kar band hua (promise resolve) = inaam.
+   Ad mila hi nahi (Monetag "Empty feed") ya SDK load nahi hua to saaf alag message. ===== */
+(function(){
+  Object.assign(EN,{
+    "Abhi koi ad available nahi — 1-2 min baad try karo":"No ad available right now — try again in 1-2 min",
+    "Ad load nahi hua — net check karke dobara try karo":"The ad did not load — check your internet and try again"
+  });
+  ADS.rewarded=function(o){
+    var self=this; this.busy=true; this.mark(); this.schedule();
+    function fin(){ self.busy=false; self.mark(); }
+    return waitSdk(8000).then(function(ok){
+      if(!ok||typeof window.show_12395325!=="function") throw new Error("nosdk");
+      return window.show_12395325(o&&o.ymid?{ymid:String(o.ymid).replace(/[^A-Za-z0-9._-]/g,"")}:undefined);
+    }).then(function(){ fin(); return true; },function(e){ fin(); throw e; });
+  };
+  rewardedAd=function(o,cb){
+    if(!inTG){ cb(false,"notg"); return; }
+    if(navigator.onLine===false){ toast("📶 "+t("Net chalu karo — ad ke liye internet chahiye")); cb(false,"offline"); return; }
+    ADS.rewarded({ymid:ymidNow()}).then(function(){ cb(true); },function(e){
+      var m=String((e&&e.message)||e||"");
+      if(/nosdk/i.test(m)) toast("📶 "+t("Ad load nahi hua — net check karke dobara try karo"));
+      else if(/empty|feed|no ad|timeout/i.test(m)) toast("⏳ "+t("Abhi koi ad available nahi — 1-2 min baad try karo"));
+      else toast("⚠️ "+t("Ad poora nahi hua — dobara try karo"));
+      cb(false,"fail"); });
+  };
+})();
+
 boot();
 })();
 </script>

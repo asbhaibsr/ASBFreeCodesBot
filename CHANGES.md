@@ -2,6 +2,7 @@
 - Wajah: pehla ad app khulne ke 1 min baad tak band tha, auto ad 2½–4½ min baad aata tha, aur Daily Check-in popup band karne par 1 min ki aur rok lag jaati thi — zyada log usse pehle app band kar dete the, isliye ad dikhta hi nahi tha.
 - Ab ad sahi moment par: app khulte hi (popup band hone ke ~3 sec baad), 20+ sec baad app par wapas aane par, koi page (Creator / Reels / Help / Menu) band karne par, entry pakki aur Daily Bonus ke baad. 2 ad ke beech kam se kam 2 min, ghante ki limit, game / popup / typing ke waqt kabhi nahi.
 - Monetag ka purana site-verify meta (25b6…69a5) wapas lagaya (v16.1 me hata diya tha) — naya (6b0e…c059) bhi saath me hai.
+- 🎁 "Get more bonus" (ad dekho = +1 bonus): poora ad dekhne ke baad bhi "Ad poora nahi hua" aata tha. Wajah: hum sirf Monetag ke "valued" par inaam dete the — par Monetag ke docs me valued / non_valued ka matlab kamai hui ya nahi hai, ad dekha ya nahi nahi. Ab ad dikh kar band hua = bonus. Ad mila hi nahi ("Empty feed") to "Abhi koi ad available nahi — 1-2 min baad try karo", SDK load nahi hua to "net check karo".
 - sw.js cache v50 (naya page jaldi pahunche). ASB Games app aur website par koi badlav nahi.
 
 ## v16.4 — 🔎 Search, inline mode, upload-post task, link preview, halka mode
