@@ -1,3 +1,16 @@
+## v17.0 — 🎮 ASB Games pro: nayi art, Jam Chhudao naya, madad level se, progress save
+
+- 🖼 Asad ki 18 nayi tasveerein: har game ke liye atlas (/brand/at_*.webp: jam, ui, rang, shelf, water, dabba, bhool, tn), naye background (bgx_*), banner (bn2_*), icon (ic2_*), Teer ke board texture (tx_*). Purani tasveerein bhi chalti rehti hain.
+- 🚗 Jam Chhudao poora naya (play/jam.js): 3D parking lot dil / gol / diamond / plus shape me, rang-birangi gaadiyan teer ke saath, upar log ki line (queue board), bus stop par 4-5 jagah, van + bus, "?" chhupi gaadi, booster bar (➕ jagah, 💡 hint, 💥 crane). Har level phone khud banata hai, har level thoda mushkil; 80 level tak sab hal hone wale (test kiya).
+- 🎒 Madad ka thaila (ASBG.inv): hint / wapas / extra / power ab muft nahi — level jeet kar milte hain, kuch level ke baad khulte hain. Jam, Rang Bharo, Dukaan Jodo, Dabba, Bhool, Rang Milao, Teer, Rang Shapes (hex), Ek Line sab isi se. Jeet par "🎁 Mila" + 3⭐ par +1 hint. Ad sirf Mini App me.
+- 💾 "Save my game progress": saare games ka data ek file me (Downloads) ya code me; dobara install ke baad wahi file / code daal ke wapas.
+- 🙂 Zyada khelne wala message naya: preachy nahi, aaj ka hisaab + chhota break ka option.
+- 🏹 Teer Nikalo: 9 board theme (Raat, Lakdi, Kaagaz free; baaki level 5-30 par), board jaldi bada + uljha, har 5va level BOSS "👑 Sirf 1% hi paar kar paate", jeet par "top 1%".
+- 🎨 Rang Milao: chamakdaar gem dots + naya background. 🛒 Dukaan Jodo: naya saaman, kam khaali shelf aage ke level me. 🧪 Rang Bharo: aage kam khaali bottle.
+- 🏙 TRUST NOTHING: naya start screen, dushman / gaadi / CHHOTU / seedhi / gate ab asli tasveer se. Naye dushman: 🐒 Bandar, 🫖 Garam Ketli, 🐦 Kabootar, 🎈 Gubbara, 🛺 AUTO RAJA. Naye kamre: Chhat, Bazaar, Auto Raja (Level 1 ke floor 1 se). 8 naye sheher background. Floor 20 ke baad remix lambe hote jaate hain aur dushman tez (max +55%).
+- Buttons chhote phone par bhi poore dikhte hain (chhoti screen ke liye CSS).
+- sw.js cache v55, tn/sw.js tn-v21, game files v17-0-0
+
 ## v16.9 — 🎮 ASB Games app: naya home, game feel, points app se bahar
 
 - 🏠 Naya games home (play/gx.js): upar slider (TRUST NOTHING + naye games), "Continue playing", roz ka challenge + streak, category chips (Action / Puzzle / Brain), 2-column game cards (banner, icon, NEW / HOT, level). Player level + XP bar (jeet se badhta hai). Menu: language, sound, vibration, light theme, mere words, reset, help / privacy / terms.

@@ -6,15 +6,17 @@ self.lary = ""
 importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')
 
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v54";
+const CACHE = "asb-shell-v55";
 // 🎮 Offline games ki tasveerein, files aur awaaz pehle se rakh lo — net band ho to bhi game chale aur sundar dikhe
 const PRE = ["/brand/rm_bg.webp?v=1", "/brand/tn_bg.webp?v=1", "/brand/dj_bg.webp?v=1", "/brand/bb_bg.webp?v=1", "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1", "/brand/ui_star.webp?v=1", "/brand/ui_trophy.webp?v=1", "/brand/ui_hand.webp?v=1", "/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_shapes.webp?v=1", "/brand/tn14_banner.webp?v=1", "/brand/asbgames_banner.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1",
   "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1",
   // 🧱 Dabba Jodo + 🏃 Bhool Bhulaiya (v8) — game ki file, tasveerein aur awaaz bhi pehle se phone me
-  "/play/gx.v16-9-0.js", "/play/maze.v16-9-0.js", "/play/line.v16-9-0.js", "/play/dabba.v16-9-0.js", "/play/bhool.v16-9-0.js", "/play/hex.v16-9-0.js", "/play/water.v16-9-0.js", "/play/shelf.v16-9-0.js", "/play/jam.v16-9-0.js", "/play/vo_game.mp3?v=1", "/play/vo_app.mp3?v=1",
+  "/play/gx.v17-0-0.js", "/play/maze.v17-0-0.js", "/play/line.v17-0-0.js", "/play/dabba.v17-0-0.js", "/play/bhool.v17-0-0.js", "/play/hex.v17-0-0.js", "/play/water.v17-0-0.js", "/play/shelf.v17-0-0.js", "/play/jam.v17-0-0.js", "/play/vo_game.mp3?v=1", "/play/vo_app.mp3?v=1",
   "/brand/dj_banner.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/dj_gem_o.webp?v=1", "/brand/dj_gem_r.webp?v=1", "/brand/dj_gem_g.webp?v=1",
   "/brand/bb_banner.webp?v=1", "/brand/bb_icon.webp?v=1", "/brand/bb_man.webp?v=1", "/brand/bb_man_win.webp?v=1", "/brand/bb_man_fear.webp?v=1",
-  "/brand/bb_ghost.webp?v=1", "/brand/bb_chest.webp?v=1", "/brand/bb_key.webp?v=1", "/brand/bb_door.webp?v=1", "/brand/gc_online.webp?v=1"];
+  "/brand/bb_ghost.webp?v=1", "/brand/bb_chest.webp?v=1", "/brand/bb_key.webp?v=1", "/brand/bb_door.webp?v=1", "/brand/gc_online.webp?v=1",
+  // v17: naye atlas, background, banner, icon, board texture
+  "/brand/at_bhool.webp?v=1", "/brand/at_dabba.webp?v=1", "/brand/at_jam.webp?v=1", "/brand/at_rang.webp?v=1", "/brand/at_shelf.webp?v=1", "/brand/at_tn.webp?v=1", "/brand/at_ui.webp?v=1", "/brand/at_water.webp?v=1", "/brand/bgx_bhool.webp?v=1", "/brand/bgx_dabba.webp?v=1", "/brand/bgx_jam.webp?v=1", "/brand/bgx_jam2.webp?v=1", "/brand/bgx_rang.webp?v=1", "/brand/bgx_shelf.webp?v=1", "/brand/bgx_teer.webp?v=1", "/brand/bgx_water.webp?v=1", "/brand/bn2_bhool.webp?v=1", "/brand/bn2_dabba.webp?v=1", "/brand/bn2_daily.webp?v=1", "/brand/bn2_hex.webp?v=1", "/brand/bn2_jam.webp?v=1", "/brand/bn2_line.webp?v=1", "/brand/bn2_maze.webp?v=1", "/brand/bn2_rm.webp?v=1", "/brand/bn2_shelf.webp?v=1", "/brand/bn2_teer.webp?v=1", "/brand/bn2_tn.webp?v=1", "/brand/bn2_water.webp?v=1", "/brand/ic2_app.webp?v=1", "/brand/ic2_bhool.webp?v=1", "/brand/ic2_dabba.webp?v=1", "/brand/ic2_hex.webp?v=1", "/brand/ic2_jam.webp?v=1", "/brand/ic2_line.webp?v=1", "/brand/ic2_maze.webp?v=1", "/brand/ic2_rm.webp?v=1", "/brand/ic2_shelf.webp?v=1", "/brand/ic2_teer.webp?v=1", "/brand/ic2_tn.webp?v=1", "/brand/ic2_water.webp?v=1", "/brand/tx_candy.webp?v=1", "/brand/tx_marble.webp?v=1", "/brand/tx_mint.webp?v=1", "/brand/tx_neon.webp?v=1", "/brand/tx_night.webp?v=1", "/brand/tx_paper.webp?v=1", "/brand/tx_sand.webp?v=1", "/brand/tx_slate.webp?v=1", "/brand/tx_wood.webp?v=1"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(PRE.map((u) => c.add(u).catch(() => {})))).catch(() => {}));

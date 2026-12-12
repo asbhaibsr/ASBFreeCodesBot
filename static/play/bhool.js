@@ -67,7 +67,7 @@ function reach2(M){ if(M.key<0) return 0; var b=bfs(M,0); return Math.max(0,b.di
 /* ---------- screens ---------- */
 function body(){ return document.querySelector(".bbw .rmbody"); }
 function menu(){
-  if(G) stop(); var b=body(); if(!b){ A.screen("bbw"); b=body(); } b.textContent="";
+  if(G) stop(); var b=body(); if(!b){ A.screen("bbw"); b=body(); } b.textContent=""; if(A.art) A.art.bg(b,"bgx_bhool");
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Bhool Bhulaiya"),function(){ A.hub(); },wb,["bb_icon","🏃"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
@@ -89,7 +89,7 @@ function menu(){
 }
 function play(){
   var b=body(); if(!b){ A.screen("bbw"); b=body(); }
-  var prev=G; if(G) stop(); b.textContent="";
+  var prev=G; if(G) stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_bhool");
   if(prev&&prev.failed) A.vo.say("phirse",{force:true}); else if(!prev||prev.won) A.vo.say("shuru");
   var st=load(), L=st.lv, M=gen(L);
   G={L:L,M:M,pos:0,px:0,py:0,face:1,path:[],walk:null,key:false,doorOpen:false,hearts:3,done:false,pause:false,care:false,used:0,hints:0,
@@ -104,8 +104,8 @@ function play(){
   var wrap=el("div","rmcw bbcw"), cv=document.createElement("canvas"); cv.className="bbcv"; wrap.appendChild(cv); b.appendChild(wrap);
   if(A.hand) A.hand(wrap,t("Stickman se ungli khincho — rasta banao, wo chalega"),"bb",true);
   var bt=el("div","rmbtns b3");
-  var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta"))); bt.appendChild(hb);
-  if(M.ghosts.length) bt.appendChild(B("🐢 "+t("Bhoot dheere"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"slow",1,function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }));
+  var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta"))); bt.appendChild(hb); if(A.inv) A.inv.tag(hb,"hint",L,G);
+  if(M.ghosts.length){ var sb=B("🐢 "+t("Bhoot dheere"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"slow",1,function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }); bt.appendChild(sb); if(A.inv) A.inv.tag(sb,"power",L,G); }
   else bt.appendChild(B("🏠 "+t("Menu"),"",function(){ menu(); }));
   bt.appendChild(B("↺",'',function(){ play(); }));
   bt.classList.add("bbbtns"); b.appendChild(bt);

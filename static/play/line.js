@@ -84,7 +84,9 @@ function play(L){
   var wrap=el("div","lncw"); b.appendChild(wrap); var cv=document.createElement("canvas"); cv.className="lncv"; wrap.appendChild(cv); G.cv=cv; G.wrap=wrap;
   var bt=el("div","lnbtn");
   bt.appendChild(B("↶ "+t("Wapas"),"",function(){ undo(); }));
-  bt.appendChild(B("💡 "+t("Shuruaat"),"",function(){ G.hint=true; A.sfx("hint"); draw(); A.toast(Lv.odd.length?"💡 "+t("Chamakte bindu se shuru karo — wahi sahi hai"):"💡 "+t("Is tasveer me kahin se bhi shuru kar sakte ho")); }));
+  var hb=B("💡 "+t("Shuruaat"),"",function(){ var go=function(){ if(G.hint) return false; G.hint=true; A.sfx("hint"); draw(); A.toast(Lv.odd.length?"💡 "+t("Chamakte bindu se shuru karo — wahi sahi hai"):"💡 "+t("Is tasveer me kahin se bhi shuru kar sakte ho")); };
+    if(G.hint){ A.toast("💡 "+t("Chamakta bindu dekho — wahi shuruaat hai")); return; } if(A.inv) A.inv.use("hint",L,go,G); else go(); });
+  bt.appendChild(hb); if(A.inv) A.inv.tag(hb,"hint",L,G);   /* v17: hint thaile se */
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ reset(); }));
   b.appendChild(bt);
   if(Lv.art.boss) A.toast("👑 "+t("BOSS jaal! Dhyan se"));

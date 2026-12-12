@@ -147,7 +147,7 @@ function play(L){
   var bt=el("div","hxbtn");
   bt.appendChild(B("↶ "+t("Wapas"),"",function(){ undo(); }));
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ if(G.done) return; save_(); G.paths=G.sol.map(function(){ return []; }); G.moves=0; draw(); stat(); }));
-  G.hb=B("💡 "+t("Hint")+" ("+G.hints+")","vio",function(){ hint(); }); bt.appendChild(G.hb);
+  G.hb=B("💡 "+t("Hint"),"vio",function(){ hint(); }); bt.appendChild(G.hb); if(A.inv) A.inv.tag(G.hb,"hint",L,G);
   b.appendChild(bt);
   if(Bd.boss) A.toast("👑 "+t("BOSS level! Bada board, lambe raaste"));
   if(A.vo&&A.vo.say){ if(prev&&prev.done&&!prev.won) A.vo.say("phirse",{force:true}); else if(!prev||prev.won) A.vo.say("shuru"); }
@@ -170,11 +170,15 @@ function stat(){ if(!G) return; var o=owner(), f=0, n=0; for(var i=0;i<o.length;
   else if(!G.done&&n===G.nc&&f<o.length&&!G.saidFill){ G.saidFill=true; A.toast("🧩 "+t("Saare rang jud gaye — ab poora board bharo!")); } }
 function save_(){ G.hist.push(JSON.stringify(G.paths)); if(G.hist.length>40) G.hist.shift(); }
 function undo(){ if(!G||G.done||!G.hist.length) return; G.paths=JSON.parse(G.hist.pop()); draw(); stat(); }
-function hint(){ if(!G||G.done) return; if(G.hints<=0){ A.toast("💡 "+t("Is level ke hint khatam — ab khud try karo!")); return; }
+function hint(){ if(!G||G.done) return;
+  /* v17: hint muft nahi — level jeet kar thaile me aate hain */
+  var go=function(){ return doHint(); }; if(A.inv){ A.inv.use("hint",G.L,go,G); return; } if(G.hints<=0){ A.toast("💡 "+t("Is level ke hint khatam — ab khud try karo!")); return; } go(); }
+function doHint(){ if(!G||G.done) return false;
   for(var ci=0;ci<G.nc;ci++){ if(JSON.stringify(G.paths[ci])===JSON.stringify(G.sol[ci])||JSON.stringify(G.paths[ci].slice().reverse())===JSON.stringify(G.sol[ci])) continue;
     save_(); var cells=G.sol[ci], set={}; cells.forEach(function(v){ set[v]=1; });
     G.paths=G.paths.map(function(p,cj){ if(cj===ci) return cells.slice(); var cut=p.length; for(var k=0;k<p.length;k++) if(set[p[k]]){ cut=k; break; } return p.slice(0,cut); });
-    G.hints--; G.hb.textContent="💡 "+t("Hint")+" ("+G.hints+")"; A.sfx("hint"); draw(); stat(); return; } }
+    G.hints--; A.sfx("hint"); draw(); stat(); return true; }
+  A.toast("🙂 "+t("Sab raaste sahi hain — bas board bharo!")); return false; }
 function inP(x,y,P){ var ins=false; for(var i=0,j=P.length-1;i<P.length;j=i++){ var xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ins=!ins; } return ins; }
 function cellAt(x,y){ if(G.ppx){ for(var k=0;k<G.ppx.length;k++) if(inP(x,y,G.ppx[k])) return k; return -1; } var best=-1, bd=G.s*0.95; for(var i=0;i<G.pt.length;i++){ var d=Math.hypot(G.pt[i][0]-x,G.pt[i][1]-y); if(d<bd){ bd=d; best=i; } } return best; }
 function bind(cv){ var down=false;

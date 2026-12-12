@@ -66,7 +66,7 @@ function newTray(){
 /* ---------- screens ---------- */
 function body(){ return document.querySelector(".djw .rmbody"); }
 function menu(){
-  if(G) stop(); var b=body(); if(!b){ A.screen("djw"); b=body(); } b.textContent="";
+  if(G) stop(); var b=body(); if(!b){ A.screen("djw"); b=body(); } b.textContent=""; if(A.art) A.art.bg(b,"bgx_dabba");
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Dabba Jodo"),function(){ A.hub(); },wb,["dj_icon","🧱"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
@@ -83,7 +83,7 @@ function menu(){
 }
 function play(mode,keep){
   var b=body(); if(!b){ A.screen("djw"); b=body(); }
-  var prev=G; if(G) stop(); b.textContent="";
+  var prev=G; if(G) stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_dabba");
   if(prev&&prev.failed) A.vo.say("phirse",{force:true}); else if(!prev||prev.won||prev.mode!==mode) A.vo.say("shuru");
   var st=load(), L=st.lv, lv=mode==="m"?level(L):null, att=keep&&prev?prev.att+1:((prev&&prev.mode===mode&&prev.L===L&&prev.failed)?prev.att+1:0);
   G={mode:mode,L:L,d:lv?lv.d:0.3,tg:lv?JSON.parse(JSON.stringify(lv.tg)):{},tg0:lv?lv.tg:{},board:lv?lv.board:(function(){ var a=new Array(N*N); for(var i=0;i<N*N;i++) a[i]=null; return a; })(),
@@ -98,8 +98,10 @@ function play(mode,keep){
   var wrap=el("div","rmcw djcw"), cv=document.createElement("canvas"); cv.className="djcv"; wrap.appendChild(cv); b.appendChild(wrap);
   if(A.hand) A.hand(wrap,t("Neeche se dabba ungli se uthao aur board par rakho"),"dj",true);
   var bt=el("div","rmbtns b3");
-  bt.appendChild(B("💣 "+t("Boom"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"boom",1,function(){ G.boom=true; A.toast("💣 "+t("Board par kahin bhi tap karo — 3x3 saaf!")); draw(); }); }));
-  bt.appendChild(B("🔄 "+t("Naye dabbe"),"gold",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"tray",1,function(){ easyTray(); A.toast("🔄 "+t("Naye dabbe aa gaye")); draw(); }); }));
+  var bmb; bt.appendChild(bmb=B("💣 "+t("Boom"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"boom",1,function(){ G.boom=true; A.toast("💣 "+t("Board par kahin bhi tap karo — 3x3 saaf!")); draw(); }); }));
+  if(A.inv) A.inv.tag(bmb,"power",L,G);
+  var trb; bt.appendChild(trb=B("🔄 "+t("Naye dabbe"),"gold",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"tray",1,function(){ easyTray(); A.toast("🔄 "+t("Naye dabbe aa gaye")); draw(); }); }));
+  if(A.inv) A.inv.tag(trb,"extra",L,G);
   bt.appendChild(B("↺",'',function(){ if(confirm(t("Dobara shuru karein?"))) play(mode); }));
   b.appendChild(bt);
   G.cv=cv; G.cx=cv.getContext("2d"); size(); draw(); bind(cv); loop();
