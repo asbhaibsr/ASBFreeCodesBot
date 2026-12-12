@@ -1,3 +1,10 @@
+## v16.8 — 🤖 Madad Chat bina key ke bhi
+
+- Madad Chat ab hamesha dikhta hai (Help tab, Menu → "Sawal pucho", Search). Aam sawal (withdraw, refer, giveaway, drop, spin, check-in, login, language, support, ban, expire…) ka jawab app ke andar ki FAQ se turant — koi server, koi key, koi limit nahi.
+- Jawab na mile to milte-julte 3 sawal + "Support se baat karo" button.
+- AI key Koyeb me ho to sirf mushkil / lambe sawal AI ke paas jaate hain; AI busy ho to bhi FAQ ka jawab.
+- sw.js cache v53
+
 ## v16.7 — 🌐 English default + 🤖 AI Madad (Mini App)
 
 - 🌐 Mini App ab English me khulta hai. Settings / Menu → Language se Hinglish; choice phone me yaad rehti hai. ~1,100 aur lines ka English, toast / popup ke messages bhi.

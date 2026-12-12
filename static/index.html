@@ -2965,7 +2965,7 @@ function openDrawer(){
   it("d_bell",t("Notifications"),nn?nn+" "+t("naya"):t("Admin ke notice"),function(){close();go("notif");});
   if(!inTG) it("d_tools",t("Settings"),t("Reminder, language"),function(){close();go("settings");});
   it("d_help",t("Madad & FAQ"),t("Sab kuch simple me samjho"),function(){close();go("help");});
-  if(cfg.ai_on) it("d_faq",t("AI se pucho"),t("App ka koi bhi sawal"),function(){close();aiChat();});   /* v16.7 */
+  it("d_faq",t("Sawal pucho"),t("App ka koi bhi sawal"),function(){close();aiChat();});   /* v16.8 */
   if(!inTG) it("d_tasks",t("Aaj ke 4 kaam"),t("Bonus spin pao"),function(){close();go("daily");});
   if(SESSION&&d&&d.me&&d.me.is_admin) it("l_gear","🛠 Admin Panel","Tasks / Ads / Publishers",function(){close();showAdmin("stats");});
   dr.appendChild(el("div","dr-sep"));
@@ -3189,64 +3189,118 @@ function showDelete(){
     db.style.color="#ff6b6b"; r.appendChild(db); r.appendChild(B("Cancel","",close)); sh.appendChild(r);
   });
 }
-/* ================= v16.7: 🤖 AI Madad — app ke baare me sawal pucho (free AI, roz ki limit) ================= */
-Object.assign(EN,{"🤖 AI Madad":"🤖 AI Help","App ka koi bhi sawal pucho — turant jawab":"Ask anything about the app — instant answer",
-"AI se pucho":"Ask AI","App ka koi bhi sawal":"Any question about the app","Apna sawal likho…":"Type your question…",
-"Pucho":"Ask","AI soch raha hai…":"AI is thinking…","Aaj ke sawal khatam — kal phir pucho 🙂":"Today's questions are used up — ask again tomorrow 🙂",
-"AI abhi busy hai — thodi der baad pucho, ya Support se baat karo.":"AI is busy right now — ask again in a bit, or talk to Support.",
-"AI Madad abhi band hai":"AI Help is off right now","Aaj ke sawal baaki:":"Questions left today:",
-"AI galti kar sakta hai. Paise / account ki baat ke liye Support se pucho.":"AI can make mistakes. For payments / account issues, ask Support.",
-"Namaste! Main ASB Help hoon 🤖 App ke baare me kuch bhi pucho — redeem, giveaway, refer, bonus…":"Hi! I'm ASB Help 🤖 Ask me anything about the app — redeem, giveaway, refer, bonus…",
-"Redeem kaise karein?":"How do I redeem?","Giveaway me entry kaise?":"How do I enter a giveaway?","Refer se kya milta hai?":"What do I get for referring?",
-"Points kaise badhayein?":"How do I get more points?","Sawal thoda lamba likho":"Write a slightly longer question","🧹 Naya chat":"🧹 New chat"});
+/* ================= v16.8: 🤖 Madad Chat — bina key ke FAQ se turant jawab; AI key ho to mushkil sawal AI se ================= */
+Object.assign(EN,{"🤖 Madad Chat":"🤖 Help Chat","App ka koi bhi sawal pucho — turant jawab":"Ask anything about the app — instant answer",
+"Sawal pucho":"Ask a question","App ka koi bhi sawal":"Any question about the app","Apna sawal likho…":"Type your question…",
+"Pucho":"Ask","Soch raha hoon…":"Thinking…","Aaj ke AI sawal khatam — kal phir pucho 🙂":"Today's AI questions are used up — ask again tomorrow 🙂",
+"Aaj ke AI sawal baaki:":"AI questions left today:","🧹 Naya chat":"🧹 New chat","Sawal thoda lamba likho":"Write a slightly longer question",
+"Jawab galat lage ya paise / account ki baat ho to Support se pucho.":"If an answer looks wrong, or it's about money / your account, ask Support.",
+"Namaste! App ke baare me kuch bhi pucho — redeem, giveaway, refer, bonus…":"Hi! Ask anything about the app — redeem, giveaway, refer, bonus…",
+"Iska pakka jawab mere paas nahi. Neeche ke sawal dekho, ya Support se pucho.":"I don't have a sure answer for that. Check the questions below, or ask Support.",
+"Ye sawal milte-julte hain:":"These questions look similar:","Support se baat karo":"Talk to support",
+"Giveaway me entry kaise?":"How do I enter a giveaway?","Bonus Wheel kaise chalayein?":"How do I use the Bonus Wheel?",
+"Daily Check-in kya hai?":"What is the Daily Check-in?","Language kaise badlein?":"How do I change the language?",
+"Support se kaise baat karein?":"How do I contact support?","Level aur badge kya hain?":"What are levels and badges?","Alerts kahan dikhte hain?":"Where do alerts show?",
+"Giveaway ka code Mini App me daal kar entry hoti hai. Jitni zyada 🎟 entries, jeetne ka mauka utna zyada. Tareeka dekhne ke liye Help tab me 'Entry kaise karein? Video dekho' dabao.":"You enter a giveaway by putting its code in the Mini App. The more 🎟 entries you have, the better your chance to win. To see how, tap 'How to enter? Watch video' in the Help tab.",
+"Home par Bonus Wheel dabao aur spin karo — points ya bonus milte hain. Kya mil sakta hai aur kitne chance, ye Bonus Wheel ke 'Rules & Odds' me likha hai.":"Tap the Bonus Wheel on Home and spin — you get points or a bonus. What you can win and the chances are written in the Bonus Wheel's 'Rules & Odds'.",
+"Roz app kholo aur Daily Check-in dabao — har din points milte hain. Lagatar roz aane par streak badhti hai.":"Open the app daily and tap the Daily Check-in — you get points every day. Coming back every day grows your streak.",
+"⋮ Menu ya Settings me Language dabao — English aur Hinglish ke beech badal sakte ho. App aapki choice yaad rakhta hai.":"Tap Language in the ⋮ Menu or Settings — switch between English and Hinglish. The app remembers your choice.",
+"⋮ Menu me 'Support se baat karo' dabao — Telegram ya Email se baat kar sakte ho. Hum kabhi OTP, PIN ya paise nahi maangte.":"Tap 'Talk to support' in the ⋮ Menu — you can reach us on Telegram or Email. We never ask for OTP, PIN or money.",
+"Alerts aur naye messages upar 🔔 bell me dikhte hain.":"Alerts and new messages show in the 🔔 bell at the top."});
 S.aiHist=[];
+function aiKB(){
+  var inact=cfg.inactive_days||21;
+  return [
+   ["free cost fee charge lagta lagte fraud scam otp pin real sach safe",t("Kya sach me free hai?"),t("Haan. Entry, spin, tasks — sab free. Hum kabhi paise, OTP ya UPI PIN nahi maangte. Koi hamare naam se maange to wo fraud hai — neeche Support button se batao."),1],
+   ["point points pts value rupee rupaye kamai earn milte",t("Points kya hain?"),t("100 points = ₹1. Points spin, ad, task, refer, video aur badge se milte hain. Withdraw par points rupaye me badal kar UPI par bheje jaate hain.")],
+   ["withdraw withdrawal nikal nikalna nikale redeem upi bank payment paisa paise money payout google play code minimum kab",t("Withdraw kaise hota hai?"),t("5,000 points (₹50) se withdraw. UPI / Bank / Mobile par paisa, ya Google Play Redeem Code (₹50, ₹100, ₹200…) — jo chaho. Admin khud bhejta hai aur har payment ka proof channel par daalta hai.")],
+   ["refer referral invite dost friend link share",t("Refer ka paisa kab milta hai?"),t("Dost verify kare aur koi bhi 3 kaam kare (giveaway entry, task ya alag-alag din check-in) — refer turant pakka. Aapko 200 pts + uski kamai ka 10% hamesha, dost ko +100 pts.")],
+   ["giveaway entry enter join code daal",t("Giveaway me entry kaise?"),t("Giveaway ka code Mini App me daal kar entry hoti hai. Jitni zyada 🎟 entries, jeetne ka mauka utna zyada. Tareeka dekhne ke liye Help tab me 'Entry kaise karein? Video dekho' dabao.")],
+   ["entries entry winner jeet jeetna win chance random ticket",t("Entries kya hain?"),t("Winner random chuna jata hai. Jiske paas zyada 🎟 entries, uska naam aane ke mauke zyada.")],
+   ["drop claim live code timed draw",t("Drop me code kaise milta hai?"),t("Drop Mini App ke andar claim hota hai. Live hote hi CLAIM dabao — sabse pehle tap karne walon ko code milta hai. Timed Draw mode me 10 sec me JOIN karo, random winners chune jate hain.")],
+   ["spin wheel bonus ghuma ghumao",t("Bonus Wheel kaise chalayein?"),t("Home par Bonus Wheel dabao aur spin karo — points ya bonus milte hain. Kya mil sakta hai aur kitne chance, ye Bonus Wheel ke 'Rules & Odds' me likha hai.")],
+   ["checkin check daily roz streak bonus",t("Daily Check-in kya hai?"),t("Roz app kholo aur Daily Check-in dabao — har din points milte hain. Lagatar roz aane par streak badhti hai.")],
+   ["video youtube instagram reel edit free fire upload",t("Video se points kaise?"),t("2 program hain: (1) App ki video apne YouTube/Instagram par daalo aur link bhejo — aadhe points approve par, baaki 5 din me views aane par. (2) Free Fire edit video Telegram par ya Drive link se bhejo. Home → Video banao.")],
+   ["expire expiry khatam gayab inactive delete points kho",t("Points kab expire hote hain?"),t("Agar")+" "+inact+" "+t("din tak app ya bot nahi kholte, to points aur spin expire ho jaate hain. 3 din pehle message aata hai — bas ek baar app khol lo, sab safe.")],
+   ["ban banned fake galat cancel block restricted cheat",t("Kya galat hai?"),t("Fake account ya khud ko refer karna = refer cancel + ban.")],
+   ["asb rewards app kya about",t("ASB Rewards kya hai?"),t("Ek free rewards app: roz spin, tasks aur daily bonus se points jodo, giveaway me redeem codes pao. 100 points = ₹1 ki value, aur points UPI ya Google Play code me redeem kar sakte ho.")],
+   ["login sign google telegram email account",t("Kaunsa login chunu?"),t("Google sabse aasan hai — ek tap. Telegram bot pehle se chalate ho to Telegram chuno, purane points saath aayenge. Email me koi bhi email chalega, bas email aur password yaad rakhna.")],
+   ["password bhool forgot reset",t("Password bhool gaya"),t("Agar account Gmail se bana tha to 'Continue with Google' dabao — wahi account khul jayega. Warna Support ko apni registered email bhejo.")],
+   ["delete account hatana band",t("Account delete karna hai"),t("App → ⋮ Menu → Settings → Account delete. Ya website par /delete-account dekho.")],
+   ["language english hinglish hindi bhasha",t("Language kaise badlein?"),t("⋮ Menu ya Settings me Language dabao — English aur Hinglish ke beech badal sakte ho. App aapki choice yaad rakhta hai.")],
+   ["support contact help problem dikkat complaint admin baat",t("Support se kaise baat karein?"),t("⋮ Menu me 'Support se baat karo' dabao — Telegram ya Email se baat kar sakte ho. Hum kabhi OTP, PIN ya paise nahi maangte."),1],
+   ["level badge gold silver unlock",t("Level aur badge kya hain?"),t("Badge kamai + kaam se khulta hai (task, spin, entry, dost). Kisi bhi level par tap karo — kya milega aur kya karna hai sab dikhega.")],
+   ["alert notification notice bell message",t("Alerts kahan dikhte hain?"),t("Alerts aur naye messages upar 🔔 bell me dikhte hain.")]
+  ];
+}
+var AI_STOP=" kya kaise kaisa kese kab kaha kahan kyu kyun hai hain ho hota hoti hote me mein ka ki ke ko se aur ya to bhi koi kuch mujhe mera meri mere apna apni main hum the a an is are do does how what when where why can i my me you your it of in on for with please plz bhai sir karo karein karna kare kar de do dena milta milega mile hua hui gaya gayi raha rahi kitna kitne ";
+function aiWords(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9ऀ-ॿ]+/g," ").split(" ").filter(function(w){ return w.length>1&&AI_STOP.indexOf(" "+w+" ")<0; }); }
+function aiMatch(q){
+  var ws=aiWords(q), out=[];
+  aiKB().forEach(function(e){ var kw=e[0].split(" "), sc=0;
+    ws.forEach(function(w){ for(var i=0;i<kw.length;i++){ var k=kw[i];
+      if(w===k||(w.length>=4&&k.length>=4&&(w.indexOf(k)===0||k.indexOf(w)===0))){ sc+=1; break; } } });
+    if(sc) out.push({e:e,s:sc}); });
+  out.sort(function(a,b){ return b.s-a.s; });
+  return {list:out,n:ws.length};
+}
 function aiCard(){
   var c=card("hero"); c.style.cursor="pointer";
   var f=el("div","flex"); var ic=el("span",null,"🤖"); ic.style.cssText="font-size:2rem;line-height:1"; f.appendChild(ic);
-  var w=el("div"); w.style.flex="1"; w.appendChild(el("h3",null,t("🤖 AI Madad"))); w.appendChild(el("small","mut",t("App ka koi bhi sawal pucho — turant jawab"))); f.appendChild(w);
+  var w=el("div"); w.style.flex="1"; w.appendChild(el("h3",null,t("🤖 Madad Chat"))); w.appendChild(el("small","mut",t("App ka koi bhi sawal pucho — turant jawab"))); f.appendChild(w);
   f.appendChild(el("b",null,"›")); c.appendChild(f);
   c.addEventListener("click",function(){haptic(); aiChat();});
   return c;
 }
 function aiChat(q0){
-  if(!cfg.ai_on){ toast(t("AI Madad abhi band hai")); return; }
   if(!document.getElementById("ai-css")){ var cs=document.createElement("style"); cs.id="ai-css";
     cs.textContent=".ai-log{max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:2px}"+
     ".ai-m{max-width:86%;padding:9px 12px;border-radius:14px;font-size:.9rem;line-height:1.4;white-space:pre-line;word-break:break-word;user-select:text;-webkit-user-select:text}"+
     ".ai-m.u{align-self:flex-end;background:var(--vio);color:#fff;border-bottom-right-radius:4px}"+
     ".ai-m.a{align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-bottom-left-radius:4px}"+
     ".ai-m.w{opacity:.7;font-style:italic}.ai-row{display:flex;gap:8px;align-items:center}.ai-row .inp{margin:0;flex:1}.ai-row .btn{width:auto;padding:12px 16px;margin:0}"+
-    ".ai-sg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ai-sg button{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:999px;padding:6px 11px;font:inherit;font-size:.78rem;cursor:pointer}";
+    ".ai-sg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.ai-sg button{border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:999px;padding:6px 11px;font:inherit;font-size:.78rem;cursor:pointer}";
     document.head.appendChild(cs); }
   sheet(function(sh,close){
-    var hd=el("div","flex sp"); hd.appendChild(el("h3",null,t("🤖 AI Madad")));
+    var hd=el("div","flex sp"); hd.appendChild(el("h3",null,t("🤖 Madad Chat")));
     var nw=el("button","lnk",t("🧹 Naya chat")); nw.type="button"; nw.addEventListener("click",function(){ S.aiHist=[]; paint(); }); hd.appendChild(nw); sh.appendChild(hd);
     var log=el("div","ai-log"); sh.appendChild(log);
-    var sg=el("div","ai-sg"); sh.appendChild(sg);
-    ["Redeem kaise karein?","Giveaway me entry kaise?","Refer se kya milta hai?","Points kaise badhayein?"].forEach(function(s){
-      var b=el("button",null,t(s)); b.type="button"; b.addEventListener("click",function(){ haptic(); send(t(s)); }); sg.appendChild(b); });
     var row=el("div","ai-row"); var inp=el("input","inp"); inp.type="text"; inp.maxLength=300; inp.placeholder=t("Apna sawal likho…");
     inp.autocomplete="off"; inp.setAttribute("enterkeyhint","send"); row.appendChild(inp);
     var go_=B(t("Pucho"),"gold",function(){ send(inp.value); }); row.appendChild(go_); sh.appendChild(row);
-    var foot=el("p","mut small mt",t("AI galti kar sakta hai. Paise / account ki baat ke liye Support se pucho.")); sh.appendChild(foot);
+    sh.appendChild(el("p","mut small mt",t("Jawab galat lage ya paise / account ki baat ho to Support se pucho.")));
     var left=el("p","mut small"); sh.appendChild(left);
     inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); send(inp.value); } });
     var busy=false;
     function bubble(txt,cls){ var m=el("div","ai-m "+cls); m.textContent=txt; log.appendChild(m); log.scrollTop=log.scrollHeight; return m; }
-    function paint(){ log.textContent=""; bubble(t("Namaste! Main ASB Help hoon 🤖 App ke baare me kuch bhi pucho — redeem, giveaway, refer, bonus…"),"a");
-      S.aiHist.forEach(function(h){ bubble(h.t,h.r==="u"?"u":"a"); }); sg.hidden=S.aiHist.length>0; }
+    function chips(qs,head){ var box=el("div","ai-sg"); if(head) log.appendChild(el("small","mut",head));
+      qs.forEach(function(q){ var b=el("button",null,q); b.type="button"; b.addEventListener("click",function(){ haptic(); send(q); }); box.appendChild(b); });
+      log.appendChild(box); log.scrollTop=log.scrollHeight; }
+    function supportBtn(){ var b=B(t("Support se baat karo"),"vio",function(){ close(); contactSheet(); }); b.style.cssText="width:auto;align-self:flex-start;margin:0;padding:8px 14px"; log.appendChild(b); }
+    function say(q,a,sup){ S.aiHist.push({r:"u",t:q},{r:"a",t:a}); if(S.aiHist.length>12) S.aiHist=S.aiHist.slice(-12); bubble(a,"a"); if(sup) supportBtn(); }
+    function noIdea(m){ bubble(t("Iska pakka jawab mere paas nahi. Neeche ke sawal dekho, ya Support se pucho."),"a");
+      var qs=(m&&m.list.length?m.list.slice(0,3).map(function(x){return x.e[1];}):[]);
+      if(!qs.length) qs=[t("Withdraw kaise hota hai?"),t("Giveaway me entry kaise?"),t("Refer ka paisa kab milta hai?")];
+      chips(qs,t("Ye sawal milte-julte hain:")); supportBtn(); }
+    function paint(){ log.textContent=""; bubble(t("Namaste! App ke baare me kuch bhi pucho — redeem, giveaway, refer, bonus…"),"a");
+      S.aiHist.forEach(function(h){ bubble(h.t,h.r==="u"?"u":"a"); });
+      if(!S.aiHist.length) chips([t("Withdraw kaise hota hai?"),t("Giveaway me entry kaise?"),t("Refer ka paisa kab milta hai?"),t("Bonus Wheel kaise chalayein?")]); }
     function send(q){
       q=String(q||"").trim(); if(busy) return; if(q.length<2){ toast(t("Sawal thoda lamba likho")); return; }
-      busy=true; go_.disabled=true; inp.value=""; sg.hidden=true;
-      var hist=S.aiHist.slice(-4); bubble(q,"u"); var wait=bubble(t("AI soch raha hai…"),"a w");
-      api("/api/ai/chat",{q:q,lang:S.lang,hist:hist}).then(function(r){
-        busy=false; go_.disabled=false; wait.remove();
-        if(r&&r.status==="ok"&&r.a){ S.aiHist.push({r:"u",t:q},{r:"a",t:r.a}); if(S.aiHist.length>12) S.aiHist=S.aiHist.slice(-12); bubble(r.a,"a"); }
-        else if(r&&r.status==="limit") bubble(t("Aaj ke sawal khatam — kal phir pucho 🙂"),"a");
-        else if(r&&r.status==="off") bubble(t("AI Madad abhi band hai"),"a");
-        else bubble(t("AI abhi busy hai — thodi der baad pucho, ya Support se baat karo."),"a");
-        if(r&&r.left!=null) left.textContent=t("Aaj ke sawal baaki:")+" "+r.left+"/"+(cfg.ai_limit||15);
-      }).catch(function(){ busy=false; go_.disabled=false; wait.remove(); bubble(t("AI abhi busy hai — thodi der baad pucho, ya Support se baat karo."),"a"); });
+      inp.value=""; bubble(q,"u");
+      var m=aiMatch(q), top=m.list[0];
+      /* pakka FAQ match = turant jawab, bina server / key ke */
+      if(top&&(top.s>=2||m.n<=3||!cfg.ai_on)){ say(q,top.e[2],top.e[3]); return; }
+      if(!cfg.ai_on){ noIdea(m); return; }
+      busy=true; go_.disabled=true; var hist=S.aiHist.slice(-4); var wait=bubble(t("Soch raha hoon…"),"a w");
+      function done(){ busy=false; go_.disabled=false; wait.remove(); }
+      api("/api/ai/chat",{q:q,lang:S.lang,hist:hist}).then(function(r){ done();
+        if(r&&r.status==="ok"&&r.a) say(q,r.a);
+        else if(top) say(q,top.e[2],top.e[3]);
+        else if(r&&r.status==="limit"){ bubble(t("Aaj ke AI sawal khatam — kal phir pucho 🙂"),"a"); noIdea(m); }
+        else noIdea(m);
+        if(r&&r.left!=null) left.textContent=t("Aaj ke AI sawal baaki:")+" "+r.left+"/"+(cfg.ai_limit||15);
+      }).catch(function(){ done(); if(top) say(q,top.e[2],top.e[3]); else noIdea(m); });
     }
     paint(); if(q0) send(q0); else setTimeout(function(){ try{ inp.focus(); }catch(e){} },250);
   });
@@ -3254,7 +3308,7 @@ function aiChat(q0){
 function renderHelp(d){
   var b=$("#t-help"); b.textContent="";
   b.appendChild(subHead(t("Madad & FAQ"),"d_faq",t("Sab kuch simple me")));
-  if(cfg.ai_on) b.appendChild(aiCard());   /* v16.7 */
+  b.appendChild(aiCard());   /* v16.8: bina key bhi chalta hai */
   var gc=card("hero"); gc.appendChild(el("h3",null,t("3 step me shuru karo")));
   [["1️⃣","d_shield",t("Login / Verify karo"),t("Shuru me 3 free spin + roz 1 free spin")],["2️⃣","l_tasks",t("Spin, Ad, Tasks, Daily Bonus"),t("Har kaam par points — 100 pts = ₹1")],["3️⃣","l_withdraw",t("5,000 pts (₹50) par Withdraw"),t("Pakke dost bhi chahiye — admin khud UPI par bhejta hai")]].forEach(function(x){
     var r=el("div","mis-row"); r.style.marginTop="8px"; r.appendChild(ico(x[1])); var nm=el("div","nm"); nm.appendChild(el("b",null,x[0]+" "+x[2])); nm.appendChild(el("small",null,x[3])); r.appendChild(nm); gc.appendChild(r); });
@@ -10898,7 +10952,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       ["Meri entries","entries entry tickets","e_list",function(){ go("entries"); }],
       ["Settings","settings setting language bhasha","e_user",function(){ go("settings"); }],
       ["Help / Rules","help rules niyam faq madad","e_scroll",function(){ go("help"); }],
-      ["AI Madad — sawal pucho","ai chat bot sawal question puchho pucho help madad","e_chat",function(){ aiChat(); }],
+      ["Madad Chat — sawal pucho","ai chat bot sawal question puchho pucho help madad","e_chat",function(){ aiChat(); }],
       ["Support se baat","support help contact baat","e_chat",function(){ try{ openLink(cfg.support_link||""); }catch(e){} }]
     ];
     ((S.data&&S.data.ads)||[]).slice(0,30).forEach(function(a){ if(a&&a.title) L.push([String(a.title).slice(0,48),"task "+String(a.title).toLowerCase()+" "+(a.cat||""),"l_tasks",function(){ go("tasks"); }]); });
