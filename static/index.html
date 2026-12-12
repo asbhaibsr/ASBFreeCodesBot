@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="monetag" content="6b0e2933baa2900be3b2a1406674c059">
+<meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
 <script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards</title>
@@ -9715,6 +9716,48 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   ".sr164x img{width:34px;height:34px;object-fit:contain}.sr164x span{flex:1}.sr164x i{font-style:normal;opacity:.5;font-size:1.3rem}.sr164x:active{transform:scale(.98);background:rgba(255,213,77,.15)}"+
   "html.lite164 *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html.lite164 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}";
   document.head.appendChild(st);
+})();
+
+
+/* ===== v16.5 · 📺 Mini App me Monetag ads phir se dikhte hain
+   Wajah: pehla ad sirf 1 min baad, aur auto ad 2½–4½ min baad aata tha — zyada log usse pehle hi app band kar dete the, isliye ad dikhta hi nahi tha.
+   Ab ad sahi moment par: app khulte hi (open), app par wapas aane par / koi page band karne par (back), entry pakki aur Daily Bonus ke baad.
+   Same niyam: 2 ad ke beech kam se kam 2 min, ghante me limit, game / popup / typing ke waqt kabhi nahi. ASB Games app aur website par ye nahi chalta. ===== */
+(function(){
+  if(!inTG||(typeof GM!=="undefined"&&GM===true)||/^\/tn\//.test(location.pathname)) return;
+  ADS.FIRST=0;                                       /* pehle minute wali rok hata di — 2 min ka gap ab bhi lagta hai */
+  var _mom165=ADS.moment;
+  ADS.moment=function(kind){                         /* SDK abhi load ho raha ho to 10 sec tak ruko, phir dikhao */
+    var self=this;
+    /* "quiet" (1 min ki rok) sirf game band hone ke baad ke liye thi — Daily Check-in jaisi popup band karne par bhi lag jaati thi */
+    if(!document.querySelector(".gmw,.gmp,.rmw,.bbw,.djw,.tnw,[data-asb-gameplay]")) this.quiet=0;
+    if(this.sdk()) return _mom165.call(this,kind);
+    waitSdk(10000).then(function(ok){ if(ok) try{ _mom165.call(self,kind); }catch(e){} });
+    return false;
+  };
+  var waiting=false;
+  function openAd(){                                 /* app khula / wapas aaya: popup (jaise Daily Check-in) band hone ka intezar, phir ek ad */
+    if(waiting) return; waiting=true; var t0=Date.now(), calm=0;
+    (function w(){                                   /* app lagataar ~3 sec khaali (koi popup / page nahi) ho tabhi ad */
+      if(Date.now()-t0>90000){ waiting=false; return; }
+      var busy=true; try{ busy=!S.data||!S.mainApp||document.hidden||ADS.playing(true); }catch(e){}
+      calm=busy?0:calm+1;
+      if(calm<3){ setTimeout(w,1000); return; }
+      waiting=false; try{ ADS.moment("open"); }catch(e){}
+    })();
+  }
+  var _sia165=startInApp; startInApp=function(){ var r=_sia165.apply(this,arguments); openAd(); return r; };
+  var hidAt=0;
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ hidAt=Date.now(); return; }
+    if(hidAt&&Date.now()-hidAt>=20000) openAd(); hidAt=0;
+  });
+  /* koi full page (Creator, Reels, Help, Menu…) band karke wapas aaye = "back" moment */
+  var FULL=".cpw,.cr15,.rl15,.gi15,.gd16,.hp,.drawer-bg";
+  function boot165(){ new MutationObserver(function(ms){ var gone=false;
+      ms.forEach(function(m){ [].forEach.call(m.removedNodes,function(n){ if(n.nodeType===1&&n.matches&&n.matches(FULL)) gone=true; }); });
+      if(gone) try{ ADS.later("back",1200); }catch(e){} }).observe(document.body,{childList:true}); }
+  if(document.body) boot165(); else document.addEventListener("DOMContentLoaded",boot165);
 })();
 
 boot();
