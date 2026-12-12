@@ -9,6 +9,10 @@
 - 🏹 Teer Nikalo: nikalte teer par chingari + combo, takkar par laal ring + shake.
 - 🚫 ASB Games app me ab points / login / contest nahi (Play Store safe). App sirf secret words deta hai — Mini App users unhe Mini App me use karte hain. "Mere words" me optional Player ID (Mini App wala) — codes usi se bante hain. TRUST NOTHING me bhi account / points wale button aur text hata diye.
 - sw.js cache v54, tn/sw.js tn-v19, game files v16-9-0
+- v16.9b · 🏙 TRUST NOTHING shehar: floor ke aakhir me darwaze ki jagah PATTHAR KI SEEDHI (upar chadh ke agla floor; nakli / bhaagti seedhi bhi). 🌀 Jaadui gate = kisi aur map par (kisi ka ghar 🏠 ya tehkhana 🕸), wahan se gate se wapas — floor wahi.
+- 😈 Gunde + ajeeb monster (Gunda Golu, Tamatar Tyson, Aloo Bhoot, Chuha Chacha, Chappal Chor) — sar par kood ke maaro. 🤖 Pinjre wala dost CHHOTU azaad karo = saath chal ke dushmanon ko maarta hai. 🚗 Gaadi chalao (gunde udte hain), 🅿 par ruk jaati hai.
+- 💪 Powers khelne se milti hain, har ek ka card "isse ye hoga": 👟 Kood-Dhishoom (shuru se), 👊 Mukka (floor 3), 🦘 Double jump (floor 5), 🛡 Kavach (floor 8, har floor ek maut maaf). Ghar ke 🎁 dabbe se bhi kavach.
+- Level 1 (floor 1-12) me naye kamre mix: galli, gate, gaadi, dost; remix floors me bhi. tn/sw.js tn-v20
 ## v16.8 — 🤖 Madad Chat bina key ke bhi
 
 - Madad Chat ab hamesha dikhta hai (Help tab, Menu → "Sawal pucho", Search). Aam sawal (withdraw, refer, giveaway, drop, spin, check-in, login, language, support, ban, expire…) ka jawab app ke andar ki FAQ se turant — koi server, koi key, koi limit nahi.
