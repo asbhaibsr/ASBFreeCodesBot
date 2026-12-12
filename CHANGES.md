@@ -1,3 +1,12 @@
+## v16.7 — 🌐 English default + 🤖 AI Madad (Mini App)
+
+- 🌐 Mini App ab English me khulta hai. Settings / Menu → Language se Hinglish; choice phone me yaad rehti hai. ~1,100 aur lines ka English, toast / popup ke messages bhi.
+- 🤖 AI Madad: Help tab, Menu aur Search me "AI se pucho". App ke baare me sawal ka chhota jawab, user ki language me. Sirf app ke sawal; paise / OTP / guarantee wali baat nahi.
+- Free AI services, ek busy ho to agli: Groq → Cerebras → Gemini → Cloudflare Workers AI → OpenRouter. Keys sirf Koyeb env me (GROQ_API_KEY, CEREBRAS_API_KEY, GEMINI_API_KEY, CF_AI_ACCOUNT_ID + CF_AI_TOKEN, OPENROUTER_API_KEY). Koi key nahi = AI button chhupa rehta hai.
+- Roz ki limit har user: AI_DAILY_LIMIT (default 15). Same sawal ka jawab 6 ghante cache. Sab services busy = sawal ginti me nahi.
+- Admin: `/aiinfo text` = AI ko naya rule / feature batao, `/aiinfo clear`, `/aiinfo` = dekho.
+- sw.js cache v52
+
 ## v16.6 — 📺 Monetag: SDK backup, In-App (aapki settings), postback
 
 - 🔌 Bonus Wheel par "Ad load nahi hua" = Monetag ka SDK (`show_12395325`) phone par bana hi nahi. Ab: Telegram script head me SDK se pehle (Monetag SDK ko Telegram user chahiye), aur libtl.com 6 sec me na khule to Monetag ka doosra official SDK host (yoszi.com — Monetag ke npm package wala) apne aap lagta hai. Bonus dabane par bhi pehle backup try hota hai ("Ad load ho raha hai…").

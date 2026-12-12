@@ -1139,6 +1139,7 @@ async def init_db() -> None:
         users.create_index("devs"),
         db["app_accounts"].create_index("refcode", unique=True, sparse=True),
         inbox_col.create_index("at", expireAfterSeconds=45 * 86400),     # inbox 45 din baad apne aap saaf
+        db["ai_usage"].create_index("at", expireAfterSeconds=3 * 86400),  # v16.7: AI Madad ki roz ki ginti 3 din baad saaf
         inbox_col.create_index([("uid", 1), ("at", -1)]),
         tg_logins.create_index("exp", expireAfterSeconds=0),            # login request 10 min baad apne aap saaf
         db["pub_requests"].create_index([("pub", 1), ("created", -1)]),
@@ -1199,6 +1200,7 @@ async def init_db() -> None:
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"], ad_requests=db["ad_requests"],
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
         posts=posts,                    # v12: creator posts
+        ai_usage=db["ai_usage"],        # v16.7: AI Madad — har user ke roz ke sawal
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 
@@ -6616,6 +6618,26 @@ async def cmd_boost(m: Message, command: CommandObject):
     )
     await deliver(TASK_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=_post_rows(("bot",), "⚡ Abhi kholo")))
     await m.answer(f"⚡ <b>{mult}x Bonus Points Hour ON</b> — {hours:g} ghante.\nChannel par announce bhi ho gaya ✅")
+
+
+@router.message(Command("aiinfo"))
+async def cmd_aiinfo(m: Message, command: CommandObject):
+    """v16.7: AI Madad ko extra jaankari do (naya feature, badla rule). /aiinfo text | /aiinfo clear | /aiinfo"""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    if arg.lower() in ("clear", "off", "hatao"):
+        await config.delete_one({"_id": "ai_info"})
+        await m.answer("🤖 AI Madad ki extra jaankari hata di ✅ (5 min me lagu)")
+        return
+    if arg:
+        await config.update_one({"_id": "ai_info"}, {"$set": {"text": arg[:1500], "at": datetime.now(timezone.utc)}}, upsert=True)
+        await m.answer("🤖 AI Madad ko nayi jaankari mil gayi ✅ (5 min me lagu)")
+        return
+    d = await config.find_one({"_id": "ai_info"})
+    cur = esc((d or {}).get("text") or "— kuch nahi —")
+    await m.answer("🤖 <b>AI Madad — extra jaankari</b>\n" + cur
+                   + "\n\nBadalne ke liye: <code>/aiinfo naya feature ya rule yahan likho</code>\nHatane ke liye: <code>/aiinfo clear</code>")
 
 
 @router.message(Command("autopost"))

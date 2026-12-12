@@ -17,6 +17,7 @@ Routes
   POST /api/ad/open         -> sponsor ad ka link khola (bina-code ad ka timer)
   POST /api/ad/done         -> sponsor ad task complete (code check)
   POST /api/wdcheck         -> withdraw dabate hi eligibility check
+  POST /api/ai/chat         -> AI Madad: app ke baare me sawal (free AI services, roz ki limit)
   GET  /spin/<file>.webp    -> spin wheel ke images (lamba cache)
 
 Har POST me Telegram ka signed `initData` chahiye — bina Telegram ke koi data nahi dekh sakta.
@@ -47,6 +48,8 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import aiohttp
 import xml.etree.ElementTree as ET
+
+import ai_help   # v16.7: Mini App ka AI Madad chat (free AI services, fallback ke saath)
 from aiohttp import web
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -1157,6 +1160,15 @@ def create_app(ctx: dict) -> web.Application:
     app["signup_day"] = {}                     # ip -> signup timestamps (24h)
     app["auth_sem"] = asyncio.Semaphore(2)     # password hashing CPU kha leta hai (0.1 vCPU)
     app["invite_limiter"] = RateLimiter(10)    # refer code lookup: ek user 10/min
+    ai = app["ai"] = ai_help.AIHelper()        # v16.7: AI Madad chat
+    app["ai_limiter"] = RateLimiter(6)         # ek user 6 sawal / min
+    app["ai_mem"] = {}                         # DB na ho to roz ki ginti yahan
+    app["ai_info"] = {"t": 0.0, "text": ""}
+    ctx.setdefault("public", {}).update(ai_on=ai.enabled, ai_limit=ai.daily_limit)
+
+    async def _ai_close(_a):
+        await ai.close()
+    app.on_cleanup.append(_ai_close)
     refcode_cache: dict = {}
     app_secret = hashlib.sha256(("asb-app|" + (os.getenv("APP_SECRET") or ctx["bot_token"])).encode()).digest()
     def _invalidate(uid):
@@ -1606,6 +1618,63 @@ def create_app(ctx: dict) -> web.Application:
             return (uid, method, str(b.get("detail", ""))[:90], str(b.get("name", ""))[:60], bool(b.get("starter")))
 
         return await action(request, "withdraw", build)
+
+    async def api_ai_chat(request):
+        """v16.7: AI Madad — app ke baare me sawal, chhota jawab. Roz ki limit + free AI services ka fallback."""
+        uid, _u, body, err = await authed(request, app["ai_limiter"])
+        if err:
+            return err
+        nc = {"Cache-Control": "no-store"}
+        if not ai.enabled:
+            return web.json_response({"ok": True, "status": "off"}, headers=nc)
+        q = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", str(body.get("q") or "")).strip()[:300]
+        if len(q) < 2:
+            return jerr("bad request", 400)
+        lang = "hi" if body.get("lang") == "hi" else "en"
+        hist = []
+        for h in (body.get("hist") or [])[-4:] if isinstance(body.get("hist"), list) else []:
+            if isinstance(h, dict) and h.get("t"):
+                hist.append({"r": "a" if h.get("r") == "a" else "u", "t": str(h["t"])[:400]})
+        day = datetime.now(IST).strftime("%Y%m%d")
+        col = ctx["db"].get("ai_usage")
+        n = 0
+        try:
+            if col is not None:
+                doc = await col.find_one_and_update(
+                    {"_id": f"{uid}:{day}"}, {"$inc": {"n": 1}, "$setOnInsert": {"at": datetime.now(timezone.utc)}},
+                    upsert=True, return_document=ReturnDocument.AFTER)
+                n = int((doc or {}).get("n", 1))
+            else:
+                raise RuntimeError("no col")
+        except Exception:
+            mem = app["ai_mem"]
+            if len(mem) > 50000:
+                mem.clear()
+            k = f"{uid}:{day}"
+            mem[k] = n = mem.get(k, 0) + 1
+            col = None
+        if n > ai.daily_limit:
+            return web.json_response({"ok": True, "status": "limit", "left": 0}, headers=nc)
+        inf = app["ai_info"]
+        if time.time() - inf["t"] > 300 and ctx["db"].get("config") is not None:
+            try:
+                d = await ctx["db"]["config"].find_one({"_id": "ai_info"})
+                inf["text"] = str((d or {}).get("text") or "")
+            except Exception:
+                pass
+            inf["t"] = time.time()
+        system = ai_help.build_system(ctx.get("public") or {}, lang, inf["text"])
+        ans, prov = await ai.ask(system, q, lang, hist)
+        if not ans:       # sab services busy -> ye sawal ginti me nahi
+            try:
+                if col is not None:
+                    await col.update_one({"_id": f"{uid}:{day}"}, {"$inc": {"n": -1}})
+                else:
+                    app["ai_mem"][f"{uid}:{day}"] -= 1
+            except Exception:
+                pass
+            return web.json_response({"ok": True, "status": "busy", "left": max(0, ai.daily_limit - n + 1)}, headers=nc)
+        return web.json_response({"ok": True, "status": "ok", "a": ans, "left": max(0, ai.daily_limit - n)}, headers=nc)
 
     async def api_settings(request):
         return await action(request, "settings", lambda uid, b: (uid, bool(b.get("streak_remind"))))
@@ -4152,6 +4221,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/invite", api_invite)
     app.router.add_post("/api/withdraw", api_withdraw)
     app.router.add_post("/api/settings", api_settings)
+    app.router.add_post("/api/ai/chat", api_ai_chat)     # v16.7: AI Madad
     app.router.add_post("/api/spin", api_spin)
     app.router.add_post("/api/ad/open", api_ad_open)
     app.router.add_post("/api/ad/done", api_ad_done)
