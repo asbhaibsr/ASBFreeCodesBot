@@ -125,7 +125,7 @@ html,body{margin:0;height:100%;background:#120a2e;color:#fff;font-family:"Trebuc
       <button class="btn" id="bPlay">▶ KHELO</button>
       <div class="row"><button class="btn s" id="bLv">🗺 Levels</button><button class="btn s" id="bSkin">👕 Skins</button></div>
       <div class="row"><button class="btn s" id="bTop">🏆 Top</button><button class="btn s" id="bCh">🏅 Challenge</button></div>
-      <div class="row"><button class="btn s" id="bCtl">🎮 Buttons</button><button class="btn s" id="bAcc">🔗 Account</button></div>
+      <div class="row"><button class="btn s" id="bCtl">🎮 Buttons</button><button class="btn s" id="bAcc" hidden>🔗 Account</button></div>
       <div class="row"><button class="btn g" id="bSnd">🔊</button><button class="btn g" id="bMus">🎵</button><button class="btn g" id="bVo">🗣</button><button class="btn g" id="bRot">⟳</button></div>
       <p class="note" id="mNote">📶 Bina net ke chalta hai · koi ad nahi</p>
     </div>
@@ -890,7 +890,7 @@ $("bSkin").onclick=function(){ var L=$("skL"); L.textContent="";
 var TOPP="day";
 function topLoad(){ var L=$("topL"); L.textContent="…"; [].forEach.call(document.querySelectorAll("#topT button"),function(b){ b.classList.toggle("on",b.getAttribute("data-p")===TOPP); });
   fetch("/api/tn/top?p="+TOPP).then(function(r){ return r.json(); }).then(function(j){ L.textContent=""; var rows=(j&&j.rows)||[];
-    if(!rows.length){ L.textContent=TOPP==="all"?"Abhi koi nahi — pehle aap bano!":"Abhi koi nahi — ASB account jod kar level jeeto, naam yahan aayega!"; return; }
+    if(!rows.length){ L.textContent=TOPP==="all"?"Abhi koi nahi — pehle aap bano!":"Abhi koi nahi — pehle aap bano!"; return; }
     rows.forEach(function(r,i){ var d=document.createElement("div"); var a_=document.createElement("span"); a_.textContent=(i<3?["🥇","🥈","🥉"][i]:(i+1)+".")+" "+r.name; var b_=document.createElement("b"); b_.textContent=TOPP==="all"?("Level "+r.lv):("+"+(r.g|0)+" level"); d.appendChild(a_); d.appendChild(b_); L.appendChild(d); }); })
   .catch(function(){ L.textContent="📶 Top list ke liye net chahiye"; }); }
 $("bTop").onclick=function(){ showScr("sTop"); topLoad(); };
@@ -905,22 +905,21 @@ function scrollTop(s){ var b=s.querySelector(".body"); if(b) b.scrollTop=0; }
   b.addEventListener("wheel",function(e){ b.scrollTop+=e.deltaY; },{passive:true}); });
 
 /* ---- 🔗 ASB account (Telegram se) — time Weekly Contest me + Top list */
-var ACC={tok:null,name:""}; try{ var _a=JSON.parse(localStorage.getItem("tn_acc")||"null"); if(_a&&_a.tok){ ACC=_a; } }catch(e){}
+var ACC={tok:null,name:""};   /* v16.9: app me koi account / points link nahi */
 /* v14: ASB Games app me login (Google / Telegram) hua ho to wahi account yahan bhi */
-try{ if(!ACC.tok){ var _ss=JSON.parse(localStorage.getItem("asb_session")||"null"); if(_ss&&_ss.token&&(_ss.role||"user")==="user") ACC={tok:_ss.token,name:_ss.name||"Player"}; } }catch(e){}
 function accPaint(){ var T_=$("accT"), B_=$("accB"); B_.textContent="";
   function btn(txt,cls,fn){ var b=document.createElement("button"); b.className="btn "+(cls||""); b.textContent=txt; b.onclick=fn; b.style.marginTop="10px"; B_.appendChild(b); }
   if(ACC.tok){ T_.textContent="✅ Juda hai: "+ACC.name+" · khelne ka time Weekly Contest me judta hai, best level Top list me.";
     btn("🚪 Hatao","g",function(){ ACC={tok:null}; try{ localStorage.removeItem("tn_acc"); }catch(e){} accPaint(); }); }
-  else { T_.textContent="Telegram se ASB Rewards account jodo — Weekly Game Contest (points) me aapka time ginega.";
-    btn("✈️ Telegram se jodo","",function(){ if(!navigator.onLine){ toast("📶 Iske liye net chahiye"); return; }
+  else { T_.textContent="Ye option abhi band hai.";
+    btn("OK","",function(){ if(!navigator.onLine){ toast("📶 Iske liye net chahiye"); return; }
       fetch("/api/auth/tg/start",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(function(r){ return r.json(); }).then(function(x){
         if(!x||!x.ok){ toast((x&&x.error)||"Abhi nahi hua, baad me try karo"); return; }
         try{ localStorage.setItem("tn_pend",JSON.stringify({t:x.token,e:Date.now()+9*60000})); }catch(e){}
         var m=String(x.link).match(/t\.me\/([A-Za-z0-9_]+)\?start=([A-Za-z0-9_\-]+)/);
         if(m&&/Android/i.test(navigator.userAgent)){ location.href="tg://resolve?domain="+m[1]+"&start="+m[2]; setTimeout(function(){ if(!document.hidden) window.open(x.link,"_blank"); },1800); }
         else window.open(x.link,"_blank");
-        toast("Telegram me START dabao, phir yahan wapas aao",2600); accResume(); }).catch(function(){ toast("📶 Net check karo"); }); }); }
+        toast("Wapas aao",2600); accResume(); }).catch(function(){ toast("📶 Net check karo"); }); }); }
 }
 var accBusy=0;
 function accResume(){ var p=null; try{ p=JSON.parse(localStorage.getItem("tn_pend")||"null"); }catch(e){} if(!p||Date.now()>p.e||accBusy) return; accBusy=1;
@@ -1082,11 +1081,11 @@ function chTick(){ var c=SV.ch; if(!c||c.st!=="on"||!chDone()) return; c.st="don
 function chDayCheck(today){ var c=SV.ch; if(!c||c.st!=="on") return; var last=c.days[c.days.length-1], gap=dnum(today)-dnum(last);
   if(gap===1) c.days.push(today); else if(gap>1){ c.st="fail"; CHFAIL=1; return; }
   if(dnum(today)>dnum(c.start)+CH[c.k].d-1&&!chDone()){ c.st="fail"; CHFAIL=1; } chTick(); }
-function chClaim(manual){ var c=SV.ch; if(!c||c.st!=="done"||c.claimed) return;
-  if(!ACC.tok){ if(manual) toast("🔗 Pehle ASB account jodo (Menu → 🔗 Account) — tabhi points milte hain",3400); return; }
+function chClaim(manual){ return; var c=SV.ch; if(!c||c.st!=="done"||c.claimed) return;
+  if(!ACC.tok){ if(manual) toast("🏅 Badge aapke phone me save hai",3400); return; }
   if(!navigator.onLine){ if(manual) toast("📶 Net chalu karo"); return; }
   post("/api/tn/claim",{k:c.k}).then(function(r){
-    if(r&&r.status==="ok"){ c.claimed=1; save(); toast(r.pts?("🎉 +"+r.pts+" ASB points mil gaye!"):"🏅 Challenge pakka ho gaya!",3500); }
+    if(r&&r.status==="ok"){ c.claimed=1; save(); toast("🏅 Challenge pakka ho gaya!",3500); }
     else if(r&&r.status==="done"){ c.claimed=1; save(); if(manual) toast("✅ Is hafte ka ye inaam pehle hi mil chuka"); }
     else if(r&&r.status==="notyet"){ if(manual) toast("⏳ Server par "+(r.run|0)+"/"+((r.need||[])[0]||"?")+" din dikhe — account jod kar har din kam se kam 1 level jeeto",4200); }
     else if(manual) toast((r&&r.error)||"Abhi nahi hua, baad me try karo");
@@ -1099,21 +1098,21 @@ function chPaint(){ var I=$("chI"); I.textContent="";
   var d=SV.dch, dc=d&&DCH[d.i]; if(dc){ var dd=mk("div","chc"); dd.appendChild(mk("h4",null,"📅 Aaj ka challenge")); var tk=mk("div","tk"+(d.done?" ok":"")); tk.appendChild(mk("i",null,d.done?"✓":"")); tk.appendChild(mk("span",null,dc.x+" ("+d.p+"/"+dc.n+")")); dd.appendChild(tk); dd.appendChild(mk("p",null,"Inaam: 🎁 Mystery Box · kal naya challenge aayega")); I.appendChild(dd); }
   var c=SV.ch;
   if(c&&c.st==="on"){ var C=CH[c.k], v=chProg(), bx=mk("div","chc on"), left=dnum(c.start)+C.d-1-dnum(dkey()); bx.appendChild(mk("h4",null,C.n+" — chal raha hai"));
-    bx.appendChild(mk("p",null,"Din: "+c.days.length+"/"+C.d+" · "+(left>0?left+" din aur bache":"aaj aakhri din!")+" · Inaam: "+C.rw+" + ASB points"));
+    bx.appendChild(mk("p",null,"Din: "+c.days.length+"/"+C.d+" · "+(left>0?left+" din aur bache":"aaj aakhri din!")+" · Inaam: "+C.rw));
     C.tasks.forEach(function(t){ var ok=(v[t[0]]|0)>=t[2], r=mk("div","tk"+(ok?" ok":"")); r.appendChild(mk("i",null,ok?"✓":"")); r.appendChild(mk("span",null,t[1]+" ("+Math.min(v[t[0]]|0,t[2])+"/"+t[2]+")")); bx.appendChild(r); });
     var q=mk("button","btn g","❌ Chhod do"); q.onclick=function(){ SV.ch.st="fail"; save(); toast(pick(FAILS),3000); chPaint(); }; bx.appendChild(q); I.appendChild(bx); }
   else {
-    if(c&&c.st==="done"){ var dn=mk("div","chc on"); dn.appendChild(mk("h4",null,"🏆 "+CH[c.k].n+" PURA!")); dn.appendChild(mk("p",null,CH[c.k].rw+(c.claimed?" · ✅ inaam mil gaya":"")));
-      if(!c.claimed){ var cl=mk("button","btn","🎁 ASB points lo"); cl.onclick=function(){ chClaim(true); }; dn.appendChild(cl); } I.appendChild(dn); }
+    if(c&&c.st==="done"){ var dn=mk("div","chc on"); dn.appendChild(mk("h4",null,"🏆 "+CH[c.k].n+" PURA!")); dn.appendChild(mk("p",null,CH[c.k].rw));
+      I.appendChild(dn); }
     if(c&&c.st==="fail"){ var fl=mk("div","chc"); fl.appendChild(mk("h4",null,pick(FAILS))); fl.appendChild(mk("p",null,CH[c.k].n+" adhoora reh gaya. Koi baat nahi — chaho to phir se shuru karo.")); var rb=mk("button","btn","🔁 Dobara shuru karo"); rb.onclick=function(){ chStart(c.k); }; fl.appendChild(rb); I.appendChild(fl); }
     I.appendChild(mk("p","sub","Challenge apni marzi se chuno. Shuru karne se pehle rules padh lo:"));
     ["c1","c2","c3"].forEach(function(k){ var C=CH[k], b=mk("div","chc"); b.appendChild(mk("h4",null,C.n)); C.tasks.forEach(function(t){ b.appendChild(mk("p",null,"• "+t[1])); });
-      b.appendChild(mk("p",null,"🎁 Inaam: "+C.rw+" + ASB points (ASB account juda ho to — server check karta hai)"));
+      b.appendChild(mk("p",null,"🎁 Inaam: "+C.rw));
       b.appendChild(mk("p",null,"⏳ "+C.d+" din ke andar. Beech me ek din chhoota to challenge khatam — phir se shuru kar sakte ho."));
       var sb=mk("button","btn s","▶ Ye wala shuru karo"); sb.onclick=function(){ chStart(k); }; b.appendChild(sb); I.appendChild(b); }); }
   I.appendChild(mk("h4",null,"🏅 Badges ("+Object.keys(SV.ach).length+"/"+ACH.length+")"));
   var gd=mk("div","bdg"); ACH.forEach(function(a){ var x=mk("div",SV.ach[a[0]]?"":"lk"); x.appendChild(mk("b",null,a[1])); x.appendChild(document.createTextNode(a[2])); x.appendChild(mk("small",null,a[3])); gd.appendChild(x); }); I.appendChild(gd);
-  I.appendChild(mk("p","note","Sab progress isi phone me save hota hai. ASB points sirf server ke check ke baad milte hain."));
+  I.appendChild(mk("p","note","Sab progress isi phone me save hota hai."));
 }
 $("bCh").onclick=function(){ chPaint(); showScr("sCh"); scrollTop($("sCh")); };
 

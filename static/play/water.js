@@ -42,6 +42,11 @@ function solve(bt0,limit){ var seen={}, st=[bt0.map(function(x){ return x.slice(
     for(var a=0;a<bt.length;a++) for(var b=0;b<bt.length;b++){ if(!canPour(bt,a,b)) continue;
       var nb=bt.map(function(x){ return x.slice(); }); pour(nb,a,b); var k=key(nb); if(seen[k]) continue; seen[k]=1; st.push(nb); } }
   return false; }
+/* v16.9: level 12+ me kuch neeche wale rang "?" (chhupe) — upar aate hi dikh jaate hain */
+function mkHid(bt,L,seed){ var R=A.rng(A.hash("wbq"+(seed||L))), p=L<12?0:Math.min(0.75,0.35+(L-12)*0.02);
+  return bt.map(function(x){ return x.map(function(c,k){ return k<x.length-1&&R()<p; }); }); }
+function snap(){ return {bt:G.bt.map(function(x){ return x.slice(); }),hid:G.hid.map(function(x){ return x.slice(); })}; }
+function scr(i,fy){ var r=G.cv.getBoundingClientRect(), p=G.pos[i]; return {x:r.left+p.x+p.w/2,y:r.top+p.y+p.h*(fy==null?0.3:fy)}; }
 function hint(bt){ for(var a=0;a<bt.length;a++) for(var b=0;b<bt.length;b++){ if(!canPour(bt,a,b)) continue;
     var nb=bt.map(function(x){ return x.slice(); }); pour(nb,a,b); if(solve(nb,2500)) return [a,b]; } return null; }
 
@@ -70,7 +75,8 @@ function menu(){
 function play(L,opt){
   opt=opt||{}; var b=body(); if(!b){ A.screen("wbw"); b=body(); } stop(); b.textContent="";
   var bt=gen(L,opt.daily?opt.daily.seed:null);
-  G={L:L,daily:opt.daily||null,helps:0,undos:0,anim:null,bt:bt,start:bt.map(function(x){ return x.slice(); }),sel:-1,hist:[],moves:0,extra:0,hintAB:null,t0:Date.now(),live:true,won:false,lift:{}};
+  var hid=mkHid(bt,L,opt.daily?opt.daily.seed:null);
+  G={L:L,daily:opt.daily||null,helps:0,undos:0,anim:null,bt:bt,hid:hid,startHid:hid.map(function(x){ return x.slice(); }),start:bt.map(function(x){ return x.slice(); }),sel:-1,hist:[],moves:0,extra:0,hintAB:null,t0:Date.now(),live:true,won:false,lift:{}};
   var info=el("button","rmwbtn","🔄"); info.type="button"; info.addEventListener("click",function(){ A.haptic&&A.haptic("light"); restart(); });
   b.appendChild(A.head(t("Rang Bharo")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):t("Level")+" "+L),function(){ menu(); },info,["wb_icon","🧪"]));
   var wrap=el("div","wbplay"); G.wrap=wrap; b.appendChild(wrap);
@@ -82,6 +88,7 @@ function play(L,opt){
   ["wb_bottle","wb_cork","wb_bottle_glow","wb_stream","wb_sparkle"].concat(COL.map(function(c){ return "wb_l_"+c; })).forEach(img);
   cv.addEventListener("pointerdown",tap);
   size(); draw(); loop();
+  if(L===12&&!opt.daily) setTimeout(function(){ A.toast("❓ "+t("Naya: kuch rang chhupe hain — upar aate hi dikhenge!")); },600);
 }
 function size(){ if(!G) return; var cv=G.cv, w=G.wrap.clientWidth||340, h=Math.max(260,(G.wrap.clientHeight||520)-74), d=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=w+"px"; cv.style.height=h+"px"; cv.width=Math.round(w*d); cv.height=Math.round(h*d); G.d=d; G.W=w; G.H=h; layout(); }
@@ -94,13 +101,18 @@ function seg(p,k){ /* bottle ke andar k-wa hissa (neeche se) */ var top=p.y+p.h*
 function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTransform(G.d,0,0,G.d,0,0); cx.clearRect(0,0,G.W,G.H);
   var now=Date.now();
   var AN=G.anim, ak=0; if(AN){ ak=Math.min(1,(now-AN.t)/AN.dur); }
-  G.bt.forEach(function(x,i){ var p0=G.pos[i], lf=(G.sel===i?-p0.h*0.12:0), p={x:p0.x,y:p0.y+lf,w:p0.w,h:p0.h};
+  G.bt.forEach(function(x,i){ var p0=G.pos[i], lf=(G.sel===i?-p0.h*0.12+Math.sin(now/170)*p0.h*0.015:0), p={x:p0.x,y:p0.y+lf,w:p0.w,h:p0.h};
     if(AN&&AN.a===i){ var q=G.pos[AN.b], side=(q.x>=p0.x)?-1:1, e=ak<0.35?ak/0.35:(ak>0.75?(1-ak)/0.25:1), ee=e*e*(3-2*e);
       var tx=q.x+q.w*0.5+side*q.w*0.55-p0.w*0.5, ty=q.y-p0.h*0.62;
       p={x:p0.x+(tx-p0.x)*ee,y:p0.y+(ty-p0.y)*ee,w:p0.w,h:p0.h};
       cx.save(); cx.translate(p.x+p.w/2,p.y+p.h*0.3); cx.rotate(-side*ee*1.15); cx.translate(-(p.x+p.w/2),-(p.y+p.h*0.3));
       drawOne(cx,x,p,i,now,false); cx.restore();
-      if(ak>0.35&&ak<0.8){ var st2=img("wb_stream"), mx=p.x+p.w/2-side*p.w*0.62; cx.save(); cx.globalAlpha=0.9; cx.fillStyle=HEX[AN.col]||"#fff"; cx.fillRect(mx-3,p.y+p.h*0.18,6,(q.y+q.h*0.5)-(p.y+p.h*0.18)); if(ok(st2)) cx.drawImage(st2,mx-q.w*0.18,q.y-q.h*0.1,q.w*0.36,q.h*0.45); cx.restore(); }
+      if(ak>0.33&&ak<0.82){ var mx=p.x+p.w/2-side*p.w*0.62, my=p.y+p.h*0.2, ex=q.x+q.w/2, ey=q.y+q.h*0.5, sk=Math.min(1,(ak-0.33)/0.12), ek=ak>0.7?(ak-0.7)/0.12:0, col=HEX[AN.col]||"#fff";
+        cx.save(); cx.lineCap="round"; cx.strokeStyle=col; cx.shadowColor=col; cx.shadowBlur=10; cx.lineWidth=Math.max(4,q.w*0.09)*(1-ek*0.7);
+        var c1x=mx-side*q.w*0.25, c1y=my+(ey-my)*0.15; cx.beginPath();
+        var t0=ek, t1=sk; function bz(tt){ var u=1-tt; return [u*u*mx+2*u*tt*c1x+tt*tt*ex,u*u*my+2*u*tt*c1y+tt*tt*ey]; }
+        var a0=bz(t0); cx.moveTo(a0[0],a0[1]); for(var z=1;z<=12;z++){ var pp=bz(t0+(t1-t0)*z/12); cx.lineTo(pp[0],pp[1]); } cx.stroke();
+        cx.shadowBlur=0; cx.globalAlpha=0.55; cx.strokeStyle="#fff"; cx.lineWidth=Math.max(1.5,q.w*0.025); cx.stroke(); cx.restore(); }
       return; }
     drawOne(cx,x,p,i,now,true); });
   if(G.pourFx&&now<G.pourFx.t){ var q2=G.pos[G.pourFx.b], st3=img("wb_stream"); if(ok(st3)){ cx.globalAlpha=0.85; cx.drawImage(st3,q2.x+q2.w*0.3,q2.y-q2.h*0.32,q2.w*0.4,q2.h*0.55); cx.globalAlpha=1; } }
@@ -112,34 +124,46 @@ function drawOne(cx,x,p,i,now,hl){ var p0=p;
     var bi=img(G.sel===i?"wb_bottle_glow":"wb_bottle"); if(ok(bi)) cx.drawImage(bi,p.x,p.y,p.w,p.h); else { cx.strokeStyle="#cde"; cx.strokeRect(p.x+p.w*.15,p.y+p.h*.25,p.w*.7,p.h*.7); }
     if(x.length){ var b0=seg(p,0), bt_=seg(p,x.length-1); cx.save(); cx.beginPath();
       var rr=b0.w*0.22; cx.moveTo(b0.x,bt_.y); cx.lineTo(b0.x+b0.w,bt_.y); cx.lineTo(b0.x+b0.w,b0.y+b0.h-rr); cx.quadraticCurveTo(b0.x+b0.w,b0.y+b0.h,b0.x+b0.w-rr,b0.y+b0.h); cx.lineTo(b0.x+rr,b0.y+b0.h); cx.quadraticCurveTo(b0.x,b0.y+b0.h,b0.x,b0.y+b0.h-rr); cx.closePath(); cx.clip();
+      var FL=G.fl&&G.fl.b===i?G.fl:null, fk=FL?Math.min(1,(now-FL.t)/FL.dur):1, hd=G.hid&&G.hid[i]||[];
       x.forEach(function(c,k){ var s=seg(p,k), im=img("wb_l_"+c);
+        if(FL&&k>=x.length-FL.n){ var e=1-Math.pow(1-fk,2), part=Math.max(0,Math.min(1,e*FL.n-(k-(x.length-FL.n)))); if(part<=0) return; s={x:s.x,y:s.y+s.h*(1-part),w:s.w,h:s.h*part}; }
+        if(hd[k]){ var gg=cx.createLinearGradient(s.x,s.y,s.x+s.w,s.y); gg.addColorStop(0,"#3a3550"); gg.addColorStop(.5,"#5a5474"); gg.addColorStop(1,"#3a3550"); cx.fillStyle=gg; cx.fillRect(s.x,s.y,s.w,s.h);
+          cx.fillStyle="rgba(255,255,255,.85)"; cx.font="900 "+Math.round(s.h*0.62)+"px system-ui,sans-serif"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("?",s.x+s.w/2,s.y+s.h/2+1); return; }
         if(ok(im)) cx.drawImage(im,s.x-s.w*0.08,s.y-2,s.w*1.16,s.h+3); else { cx.fillStyle=HEX[c]; cx.fillRect(s.x,s.y,s.w,s.h); } });
       cx.restore();
+      var tsg=seg(p,x.length-1), tc=x[x.length-1]; if(!hd[x.length-1]&&fk>=1){ cx.save(); cx.globalAlpha=0.45; cx.fillStyle="#fff"; cx.beginPath(); cx.ellipse(tsg.x+tsg.w/2,tsg.y+1.5,tsg.w*0.47,Math.max(1.5,tsg.h*0.09),0,0,7); cx.fill(); cx.restore(); }
       cx.save(); cx.globalAlpha=0.28; cx.fillStyle="#fff"; cx.fillRect(b0.x+b0.w*0.12,bt_.y+2,b0.w*0.1,(b0.y+b0.h)-bt_.y-6); cx.restore(); }
-    if(full){ var ck=img("wb_cork"); if(ok(ck)) cx.drawImage(ck,p.x+p.w*0.27,p.y-p.h*0.04,p.w*0.46,p.w*0.5); }
+    if(full){ var ck=img("wb_cork"); if(ok(ck)) cx.drawImage(ck,p.x+p.w*0.27,p.y-p.h*0.04,p.w*0.46,p.w*0.5);
+      var bb=img("wb_bubbles"); if(ok(bb)){ cx.globalAlpha=0.55; cx.drawImage(bb,p.x+p.w*0.18,p.y+p.h*0.38,p.w*0.64,p.h*0.5); cx.globalAlpha=1; } }
     if(G.fx&&G.fx.i===i&&now<G.fx.t){ var sp=img("wb_sparkle"); if(ok(sp)){ var a=(G.fx.t-now)/700; cx.globalAlpha=a; cx.drawImage(sp,p.x-p.w*0.2,p.y-p.w*0.5,p.w*1.4,p.w*1.4); cx.globalAlpha=1; } }
   }
 }
-function loop(){ if(!G||!G.live) return; if(G.anim||(G.fx&&Date.now()<G.fx.t)||(G.pourFx&&Date.now()<G.pourFx.t)||(G.hintAB&&Date.now()<G.hintT)) draw(); requestAnimationFrame(loop); }
+function loop(){ if(!G||!G.live) return; var n_=Date.now(); if(G.anim||G.sel>=0||(G.fl&&n_<G.fl.t+G.fl.dur+30)||(G.fx&&n_<G.fx.t)||(G.pourFx&&n_<G.pourFx.t)||(G.hintAB&&n_<G.hintT)) draw(); requestAnimationFrame(loop); }
 function hit(x,y){ for(var i=0;i<G.pos.length;i++){ var p=G.pos[i]; if(x>=p.x-6&&x<=p.x+p.w+6&&y>=p.y-p.h*0.15&&y<=p.y+p.h+6) return i; } return -1; }
 function tap(e){ if(!G||G.won||G.anim) return; var r=G.cv.getBoundingClientRect(), i=hit(e.clientX-r.left,e.clientY-r.top); if(i<0){ G.sel=-1; draw(); return; }
   if(G.sel<0){ if(!G.bt[i].length) return; G.sel=i; A.sfx("pick"); draw(); return; }
   if(G.sel===i){ G.sel=-1; draw(); return; }
   var a=G.sel; G.sel=-1;
-  if(!canPour(G.bt,a,i)){ if(G.bt[i].length){ G.sel=i; A.sfx("pick"); } else A.sfx("error"); draw(); return; }
+  if(!canPour(G.bt,a,i)){ if(G.bt[i].length){ G.sel=i; A.sfx("pick"); } else { A.sfx("error"); if(A.fx) A.fx.shake(G.cv,5,220); } draw(); return; }
   G.hintAB=null; G.anim={a:a,b:i,t:Date.now(),dur:520,col:G.bt[a][G.bt[a].length-1]}; A.sfx("whoosh");
   setTimeout(function(){ if(!G||!G.anim) return;
-    G.hist.push(G.bt.map(function(x){ return x.slice(); })); pour(G.bt,a,i); G.moves++; A.sfx("place"); A.haptic&&A.haptic("light");
-    var x=G.bt[i]; if(x.length===CAP&&x.every(function(c){ return c===x[0]; })){ G.fx={i:i,t:Date.now()+700}; setTimeout(function(){ A.sfx("pop"); },120); }
+    G.hist.push(snap()); var n=pour(G.bt,a,i); G.moves++; A.sfx("place"); A.haptic&&A.haptic("light");
+    for(var z=0;z<n;z++){ G.hid[a].pop(); G.hid[i].push(false); }
+    var col=HEX[G.bt[i][G.bt[i].length-1]]||"#fff";
+    G.fl={b:i,n:n,t:Date.now(),dur:260+n*70};
+    if(A.fx){ var sp=scr(i,0.32); A.fx.burst(sp.x,sp.y,{n:10,color:col,speed:3.2,dir:-Math.PI/2,spread:1.6,grav:.28,size:5,life:520}); }
+    if(G.hid[a].length&&G.hid[a][G.hid[a].length-1]){ G.hid[a][G.hid[a].length-1]=false; A.sfx("gem"); if(A.fx){ var rp=scr(a,0.5); A.fx.ring(rp.x,rp.y,{r:40,color:"#ffd54d"}); A.fx.text(rp.x,rp.y-20,"❓→🎨",{size:20}); } }
+    var x=G.bt[i]; if(x.length===CAP&&x.every(function(c){ return c===x[0]; })){ G.fx={i:i,t:Date.now()+700}; setTimeout(function(){ A.sfx("pop");
+        if(A.fx){ var cp=scr(i,0.05); A.fx.burst(cp.x,cp.y,{n:22,colors:[col,"#fff","#ffd54d"],shape:"star",size:9,speed:6,life:800}); A.fx.text(cp.x,cp.y-26,["Bhar gaya!","Perfect!","Waah!"][Math.floor(Math.random()*3)],{color:col,size:22}); A.fx.combo(cp.x,cp.y-56); } },120); }
     draw(); if(done(G.bt)) setTimeout(win,450); },300);
   setTimeout(function(){ if(G) { G.anim=null; draw(); } },520); }
-function undo(){ if(!G||G.won||G.anim||!G.hist.length) return; G.undos++; G.bt=G.hist.pop(); G.sel=-1; layout(); A.sfx("pick"); draw(); }
-function restart(){ if(!G) return; G.bt=G.start.map(function(x){ return x.slice(); }); for(var e=0;e<G.extra;e++) G.bt.push([]); G.hist=[]; G.sel=-1; G.moves=0; layout(); draw(); }
+function undo(){ if(!G||G.won||G.anim||!G.hist.length) return; G.undos++; var s_=G.hist.pop(); G.bt=s_.bt; G.hid=s_.hid; G.fl=null; G.sel=-1; layout(); A.sfx("pick"); draw(); }
+function restart(){ if(!G) return; G.bt=G.start.map(function(x){ return x.slice(); }); G.hid=G.startHid.map(function(x){ return x.slice(); }); G.fl=null; for(var e=0;e<G.extra;e++){ G.bt.push([]); G.hid.push([]); } G.hist=[]; G.sel=-1; G.moves=0; layout(); draw(); }
 function addBottle(force){ if(!G||G.won) return;
   if(G.extra>=1&&force!==true){ if(G.extra>=2){ A.toast("➕ "+t("Is level me aur bottle nahi")); return; }
     if(A.pro&&A.pro.canAd()){ A.pro.adHelp("bottle",function(){ addBottle(true); }); A.toast("📺 "+t("Ad poora dekho = ek aur bottle")); } else A.toast("➕ "+t("Is level me ek hi extra bottle milti hai"));
     return; }
-  G.extra++; G.helps++; G.hist.push(G.bt.map(function(x){ return x.slice(); })); G.bt.push([]); layout(); A.sfx("gift"); draw(); }
+  G.extra++; G.helps++; G.hist.push(snap()); G.bt.push([]); G.hid.push([]); layout(); A.sfx("gift"); draw(); }
 function doHint(){ if(!G||G.won||G.anim) return; var h=hint(G.bt); if(h) G.helps++; if(!h){ A.toast("💡 "+t("Koi seedha raasta nahi — ↶ Wapas ya ➕ Bottle lo")); return; } G.hintAB=h; G.hintT=Date.now()+1800; A.sfx("hint"); }
 function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)), PR=A.pro;
   var stars=(G.helps===0&&G.undos<=2)?3:(G.helps<=1&&G.undos<=6?2:1);

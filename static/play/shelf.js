@@ -84,7 +84,7 @@ function play(L,opt){
 function render(){
   if(!G) return; var g=G.grid; g.textContent=""; var S=G.sh.length; g.style.gridTemplateColumns="repeat("+(S<=6?2:3)+",minmax(0,1fr))";
   G.sh.forEach(function(s,si){
-    var w=el("div","shs"+(s.lock?" lk":"")); var f=s.L[0]||[null,null,null], nx=s.L[1];
+    var w=el("div","shs"+(s.lock?" lk":"")+(G.fwd&&G.fwd[si]?" shfw":"")); var f=s.L[0]||[null,null,null], nx=s.L[1];
     if(s.lock){ var li=new Image(); li.src="/brand/sh_shelf_lock.webp?v=1"; li.className="shlockimg"; w.appendChild(li); w.appendChild(el("i","shlk","🔒 "+s.lock+" "+t("jod"))); g.appendChild(w); return; }
     for(var c=0;c<3;c++){ (function(c){
       var cell=el("div","shc"+(G.sel&&G.sel[0]===si&&G.sel[1]===c?" on":"")+(G.hint&&G.hint.some(function(h){ return h[0]===si&&h[1]===c; })?" hn":""));
@@ -95,6 +95,7 @@ function render(){
     if(s.L.length>1) w.appendChild(el("i","shdep","📦 "+(s.L.length-1)));
     g.appendChild(w);
   });
+  G.fwd=null;
   G.cnt.textContent="🛒 "+left(G.sh)+" "+t("saaman baaki")+(G.combo>1?"  ·  🔥 x"+G.combo:"");
   if(G.shB) G.shB.querySelector("small").textContent=t("Milao")+" ×"+G.shuf;
 }
@@ -117,7 +118,10 @@ function tap(si,c){
 }
 function settle(si){ var s=G.sh[si], f=s.L[0]; if(!f) return;
   if(f[0]&&f[0]===f[1]&&f[1]===f[2]){ s.L[0]=[null,null,null]; G.matches++; var now=Date.now(); G.combo=(now-G.lastM<5000)?G.combo+1:1; G.lastM=now;
-    pop(si,G.combo>1?"sh_combo":"sh_match3"); A.sfx(G.combo>1?"levelup":"success");
+    pop(si,G.combo>1?"sh_combo":"sh_match3"); A.sfx(G.combo>1?"levelup":"success"); if(s.L.length>1){ G.fwd=G.fwd||{}; G.fwd[si]=1; }
+    if(A.fx){ var w_=G.grid.children[si]; if(w_){ var pp=A.fx.at(w_); A.fx.burst(pp.x,pp.y,{n:20,shape:"star",size:9,speed:6,colors:["#ffd54d","#fff3a0","#ff9f43","#7cff8a"]}); A.fx.ring(pp.x,pp.y,{r:70,color:"rgba(255,213,77,.9)"});
+      if(G.combo>1) A.fx.text(pp.x,pp.y-22,"COMBO x"+G.combo,{color:G.combo>3?"#ff5d8f":"#ffd54d",size:26+Math.min(14,G.combo*2)}); else A.fx.text(pp.x,pp.y-18,[t("Badhiya!"),t("Sahi!"),t("Waah!")][G.matches%3],{size:22,color:"#7cff8a"});
+      A.fx.shake(w_,4,200); } }
     G.sh.forEach(function(o){ if(o.lock){ o.lock--; if(!o.lock){ o.L=[[null,null,null]]; A.toast("🔓 "+t("Nayi shelf khul gayi!")); } } }); }
   fix(s); if(!s.L.length) s.L=[[null,null,null]]; }
 function pop(si,img){ var w=G.grid.children[si]; if(!w) return; var p=new Image(); p.src="/brand/"+img+".webp?v=1"; p.className="shpop"; w.appendChild(p); setTimeout(function(){ p.remove(); },900); }
@@ -169,7 +173,8 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 ".shs.lk{display:flex;align-items:center;justify-content:center;min-height:76px;background:linear-gradient(180deg,#6b5a7a,#3e3150);border-color:#8c7aa0}.shlockimg{width:62px;height:auto}.shlk{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-style:normal;font-size:.66rem;font-weight:800}"+
 ".shc{position:relative;min-width:0;aspect-ratio:1/1.1;border-radius:8px;background:rgba(40,18,4,.35);display:grid;place-items:end center;overflow:visible}"+
 ".shc.on{background:rgba(255,213,77,.45);box-shadow:0 0 0 2px #ffd54d}.shc.hn{animation:shhn .6s ease-in-out infinite alternate}@keyframes shhn{to{box-shadow:0 0 0 3px #7CFFB2}}"+
-".shit{position:relative;width:92%;height:auto;max-height:96%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));transition:transform .12s}.shc.on .shit{transform:translateY(-6px) scale(1.08)}"+
+".shit{position:relative;width:92%;height:auto;max-height:96%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));transition:transform .12s}.shc.on .shit{transform:translateY(-6px) scale(1.08);animation:shbob .7s ease-in-out infinite}@keyframes shbob{50%{transform:translateY(-10px) scale(1.12) rotate(-3deg)}}"+
+".shfw .shit{animation:shfw .4s cubic-bezier(.2,1.5,.4,1) both}@keyframes shfw{from{transform:translateY(-14px) scale(.4);opacity:0}}.shs{transition:transform .1s}"+
 ".shbk{position:absolute;left:14%;bottom:12%;width:72%;opacity:.35;filter:brightness(.35) saturate(.6)}"+
 ".shdep{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:900;padding:1px 6px;border-radius:99px;background:#2a1a5e;border:1px solid #8b7bd8}"+
 ".shfly{position:fixed;z-index:9800;pointer-events:none;transition:transform .22s cubic-bezier(.3,.8,.4,1.15);filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}"+

@@ -1,3 +1,14 @@
+## v16.9 — 🎮 ASB Games app: naya home, game feel, points app se bahar
+
+- 🏠 Naya games home (play/gx.js): upar slider (TRUST NOTHING + naye games), "Continue playing", roz ka challenge + streak, category chips (Action / Puzzle / Brain), 2-column game cards (banner, icon, NEW / HOT, level). Player level + XP bar (jeet se badhta hai). Menu: language, sound, vibration, light theme, mere words, reset, help / privacy / terms.
+- ✨ Saare games ke liye FX: chingari, ring, combo text, screen shake, jeet par jashn (ASBG.fx).
+- 🧪 Rang Bharo: girta hua chamakdaar paani, bharti bottle ka animation, bulbule, level 12+ me chhupe "?" rang.
+- 🌀 Bhool Maze: 3D deewar + glow, chalti raah ki roshni, hero bounce, har level me 3 sikke (3⭐), har 5th level me andhera (fog).
+- 🛒 Dukaan Jodo: match par tare + combo text, chuna saaman uchhalta hai, peeche ka saaman pop hoke aage aata hai.
+- 🚗 Jam Chhudao: asli sadak jaisa parking, gaadi nikalte waqt dhuan + speed lines, ruki gaadi par laal ring, bhari gaadi jaate waqt tare.
+- 🏹 Teer Nikalo: nikalte teer par chingari + combo, takkar par laal ring + shake.
+- 🚫 ASB Games app me ab points / login / contest nahi (Play Store safe). App sirf secret words deta hai — Mini App users unhe Mini App me use karte hain. "Mere words" me optional Player ID (Mini App wala) — codes usi se bante hain. TRUST NOTHING me bhi account / points wale button aur text hata diye.
+- sw.js cache v54, tn/sw.js tn-v19, game files v16-9-0
 ## v16.8 — 🤖 Madad Chat bina key ke bhi
 
 - Madad Chat ab hamesha dikhta hai (Help tab, Menu → "Sawal pucho", Search). Aam sawal (withdraw, refer, giveaway, drop, spin, check-in, login, language, support, ban, expire…) ka jawab app ke andar ki FAQ se turant — koi server, koi key, koi limit nahi.

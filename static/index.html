@@ -11128,6 +11128,77 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   }catch(e){} return c; };
 })();
 
+/* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
+(function(){
+  try{ GV="16.9.0"; ASBG.v=GV; }catch(e){}
+  if(!(typeof GM!=="undefined"&&GM)) return;
+  /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
+  var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
+    ["In games ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
+    ["Ye aapka apna code hai — Task me","Ye aapka secret word hai — 🏅 Words me hamesha rahega.","This is your secret word — it stays in 🏅 Words."],
+    ["Badge aur points sirf ek chhota sa bonus","Beech-beech me break lo 🙂 Game ka maza tab hai jab aankhen fresh hon.","Take short breaks 🙂 Games are more fun with fresh eyes."],
+    ["Aapke points safe hain","Net chalu hote hi app apne aap khul jayega 🙂","The app opens by itself once the net is back 🙂"],
+    ["Sirf is phone ka level / jeet mit jayega","Sirf is phone ka level / jeet mit jayega.","Only this phone's levels and wins will be cleared."]];
+  var _t=t; t=function(s){ if(typeof s==="string"&&s.length>20){ for(var i=0;i<RW.length;i++){ if(s.indexOf(RW[i][0])===0) return S.lang==="en"?RW[i][2]:RW[i][1]; } } return _t(s); };
+  ASBG.t=t;
+  /* login / points / contest app me band */
+  gmLoginSheet=function(){};
+  var _api168=api; api=function(p){ if(/^\/api\/(game|games)\//.test(String(p))) return Promise.resolve({}); return _api168.apply(this,arguments); };
+  /* 🏅 Words — har game ke secret words (koi points / task ki baat nahi) */
+  rmWordsSheet=function(){
+    var all=[], st=rmLoad(), ts=tnLoad();
+    st.words.forEach(function(x){ all.push({w:x.w,at:x.at,l:"🎨 Rang Milao "+x.n+"x"+x.n+" · "+x.m}); });
+    (ts.words||[]).forEach(function(x){ all.push({w:x.w,at:x.at,l:"🏹 Teer Nikalo · "+x.m}); });
+    OGAMES.forEach(function(g){ if(g.k==="rm"||g.k==="tn") return; var s_={}; try{ s_=g.st()||{}; }catch(e){} (s_.words||[]).forEach(function(x){ all.push({w:x.w,at:x.at,l:g.e+" "+t(g.n)+(x.m?" · "+x.m:"")}); }); });
+    all.sort(function(a,b){ return (b.at||0)-(a.at||0); });
+    var en=S.lang==="en";
+    sheet(function(sh,close){
+      sh.classList.add("gxws");
+      sh.appendChild(el("h3",null,"🏅 "+(en?"My words":"Mere words")));
+      sh.appendChild(el("p","mut small",en?"Every game hides secret words. Win 10, 25, 50 and 100 times to unlock them.":"Har game me secret words chhupe hain. 10, 25, 50, 100 jeet par khulte hain."));
+      if(!all.length) sh.appendChild(el("p","mut",en?"No word yet — win 10 levels in any game!":"Abhi koi word nahi — kisi bhi game me 10 level jeeto!"));
+      all.forEach(function(x){ var r=el("div","rmwrow"), w=el("div"); w.appendChild(el("b",null,gCode(x.w))); w.appendChild(el("small","mut",x.l)); r.appendChild(w);
+        var cb=el("button","rmwcp","📋"); cb.type="button"; cb.addEventListener("click",function(){ copy(gCode(x.w),"✅ "+(en?"Copied":"Copy ho gaya")); }); r.appendChild(cb); sh.appendChild(r); });
+      var idw=el("div","gxwid"), lb=el("small","mut",en?"Player ID (optional) — words are made for this ID":"Player ID (optional) — words isi ID ke hisaab se bante hain");
+      var inp=document.createElement("input"); inp.type="text"; inp.inputMode="numeric"; inp.maxLength=14; inp.placeholder=en?"Your ID":"Aapki ID"; inp.className="gxwin";
+      try{ inp.value=localStorage.getItem("asb_uid")||""; }catch(e){}
+      var sv=B(en?"Save":"Save karo","sm",function(){ var v=String(inp.value||"").replace(/\D/g,"").slice(0,14); try{ if(v) localStorage.setItem("asb_uid",v); else localStorage.removeItem("asb_uid"); }catch(e){} toast("✅ "+(en?"Saved":"Save ho gaya")); close(); setTimeout(rmWordsSheet,250); });
+      var rw=el("div","gxwir"); rw.appendChild(inp); rw.appendChild(sv); idw.appendChild(lb); idw.appendChild(rw);
+      if(!(SESSION&&SESSION.uid)) sh.appendChild(idw);
+      var c2=B(en?"Close":"Band karo","",close); c2.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c2);
+    });
+  };
+  /* gx.js ko andar ki cheezein do */
+  ASBG.gxb={
+    screen:function(c){ return ogScreen(c); }, games:function(){ return OGAMES; }, lang:function(){ return S.lang; },
+    setLang:function(l){ S.lang=l; try{ saveLang(); }catch(e){} },
+    sfxOn:function(){ return SFX.on(); }, sfxSet:function(v){ SFX.set(v); VO.set(v); if(v){ try{ spAudio(); SFX.play("pop"); }catch(e){} } },
+    theme:function(){ return gmTheme(); }, setTheme:function(v){ try{ localStorage.setItem("asb_gm_theme",v); }catch(e){} try{ gmApplyTheme(); }catch(e){} },
+    words:function(){ rmWordsSheet(); }, hub:function(){ gmHub(); }, img:rmImg,
+    after:function(){ try{ gmApplyTheme(); }catch(e){} try{ gmHistory("hub"); }catch(e){} }
+  };
+  /* 🏹 Teer Nikalo: nikalte teer ke peeche chingari + combo, takkar par laal ring */
+  try{
+    var _tnRm168=tnRemove; tnRemove=function(ix,kind){ var G=TN.G, A_=G&&G.lv.arrows[ix], pt=null;
+      try{ if(A_&&G.cv&&ASBG.fx){ var h=A_.c[A_.c.length-1], W=G.lv.W, r=G.cv.getBoundingClientRect(); pt={x:r.left+((h%W)+0.5)*G.cs,y:r.top+(((h/W)|0)+0.5)*G.cs,a:Math.atan2(-A_.d[0],-A_.d[1]),col:gmPal()[A_.col]}; } }catch(e){}
+      var out=_tnRm168.apply(this,arguments);
+      if(pt){ try{ ASBG.fx.burst(pt.x,pt.y,{n:kind==="boom"?22:12,dir:kind==="boom"?null:pt.a,spread:1.1,speed:kind==="boom"?7:4,size:6,shape:"spark",colors:[pt.col||"#ffd54d","#fff3a0","#ffffff"],life:600}); ASBG.fx.combo(pt.x,pt.y-16);
+        if(G.left===0) ASBG.fx.text(pt.x,pt.y-30,S.lang==="en"?"Last one!":"Aakhri!",{size:22,color:"#7cff8a"}); }catch(e){} }
+      return out; };
+    var _tnTap168=tnTap; tnTap=function(ix){ var G=TN.G, A_=G&&G.lv.arrows[ix], blk=false;
+      try{ blk=!!(G&&A_&&A_.alive&&!G.done&&!G.boom&&tnBlock(G,A_)>=0); }catch(e){}
+      var out=_tnTap168.apply(this,arguments);
+      if(blk&&ASBG.fx){ try{ var h=A_.c[A_.c.length-1], W=G.lv.W, r=G.cv.getBoundingClientRect(); ASBG.fx.ring(r.left+((h%W)+0.5)*G.cs,r.top+(((h/W)|0)+0.5)*G.cs,{r:G.cs*1.4,color:"rgba(255,80,80,.9)"}); ASBG.fx.shake(G.cv.parentNode,5,240); }catch(e){} }
+      return out; };
+  }catch(e){}
+  var _gh168=gmHub; gmHub=function(){ if(ASBG.gxHome){ try{ return ASBG.gxHome(); }catch(e){ try{ console.error(e); }catch(x){} } } return _gh168.apply(this,arguments); };
+  var sc=document.createElement("script"); sc.src="/play/gx.v"+GV.replace(/\./g,"-")+".js"; sc.async=true;
+  sc.onload=function(){ if(document.querySelector(".rmw.oghubw.gmhub")) gmHub(); };
+  document.head.appendChild(sc);
+  var css=document.createElement("style"); css.textContent=".gxwid{margin-top:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.15)}.gxwir{display:flex;gap:8px;margin-top:6px}.gxwin{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font:inherit}";
+  document.head.appendChild(css);
+})();
+
 boot();
 })();
 </script>
