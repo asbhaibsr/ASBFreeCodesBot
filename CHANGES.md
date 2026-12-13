@@ -1,3 +1,13 @@
+## v19.0 — 🎮 ASB Games round 5: TRUST NOTHING lambi duniya + 30 naye jaal, login + contest wapas, dost ko challenge, naya back button
+
+- 😂 TRUST NOTHING (tn/index.html, nayi art /tn/a/tn7.webp + hero7.webp): har level ek poori duniya ka lamba safar, paar karo to agli duniya. Level 3 se har level ke aakhir me BOSS. Naye jaal: upar se drone ki goli + khulta gaddha, tunnel jo patli hoti jaaye, nikalte kaante, dabao to patthar aata hai, chain reaction, mystery box (11 tarah ke inaam / mazaak), nakli crash / nakli jeet, bhaagta darwaza, thakne wala saand, sote jeev jo kudne se jaagte hain, din / raat / baarish / toofan, jelly / barf / keechad ki zameen, hawa, tairte tukde, boomerang, slow-mo / fast, do darwaze (ek asli), dikhte-chhupte platform, ulti ginti, sheeshe wala hamshakal, ulti gravity, ghoomti duniya, rang badalta raasta, chhota karne wali dawa, chheenk wala panel, "baal baal bache", ruk gaye to patthar, peeche gaye to patthar. Upar raasta kitna bacha wali patti.
+- 💡 Robot ke tips kam: ek hi jagah 3 baar haare tabhi asli tarika batata hai. 🔄 button se phone ghuma kar (tedha) khelna. Nayi back / pause / retry / home buttons (ui5).
+- 🏹 Teer: ruka hua teer dobara dabao (beech me kuch na hila ho) to ❤️ dobara nahi katta; jo teer raasta rok raha hai wo peela chamakta hai.
+- ⬅ Har game ke upar naya back button (ui5_back).
+- 🔐 ASB Games app me login (Google / Telegram) wapas, Game Badge, har 200 level par points aur 🏆 Weekly Contest (home par card + ☰ menu). v16.9 wali rok hata di.
+- ⚔️ Dost ko challenge: "tu ye karke dikha" — game + 3 / 5 / 10 level chuno, link share karo. Dost link kholta hai to uske home par challenge card (jeet ginti usi waqt se), poora hone par jashn + "Dost ko batao".
+- sw.js cache v57, tn/sw.js tn-v24, game files v19-0-0
+
 ## v18.0 — 🎮 ASB Games round 4: TRUST NOTHING poora naya + Bhool, Teer, Dabba, Dukaan sudhar (Asad ki 41 nayi tasveerein)
 
 - 🏙 TRUST NOTHING poora naya (static/tn/index.html, art /tn/a/*.webp + /tn/assets4.js): page ghoomta nahi, phone par kuch katta nahi, khel ke page par 🏠 back button. Powers sirf button se, aur tabhi jab kamaai ho (double jump unlock ke baad hi). Asli ghar andar se (kamre, seedhi, tehkhana), deewar par likhe text hata diye, kaala hissa nahi — khula sheher / gaon / jungle. Theme: sundar dikhne wali cheez jaal, bhaddi dikhne wali safe. Gunde, daaku, ladai, logon ki madad, gaon, gaadiyan, boss. Har 3 level ek duniya, level kabhi khatam nahi. 45 level test me bina galti chale.

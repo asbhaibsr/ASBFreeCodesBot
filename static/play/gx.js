@@ -148,6 +148,7 @@ function dailyCard(){ var D=daily(); if(!D) return null; var fresh=checkDaily(D)
   return c; }
 
 function home(){
+  try{ chIn(); }catch(e){}
   var body=X.screen("oghubw gmhub gxhome"); body.textContent=""; body.setAttribute("data-noemo","1");
   var w=el("div","gxw"); body.appendChild(w);
   /* top bar */
@@ -164,11 +165,13 @@ function home(){
   var pt=el("div","gxplt"); var nm=""; try{ nm=(tnSave().name||"").trim(); }catch(e){}
   pt.appendChild(el("b",null,(nm?L("Namaste, ","Hi, ")+nm:L("Namaste, Khiladi","Hi, Player"))+" 👋")); pt.appendChild(el("small",null,P.t+" · "+L("Level ","Level ")+P.lv+" · "+P.x+" "+L("jeet","wins")));
   var xb=el("div","gxbar sm"), xf=el("i"); xf.style.width=Math.max(4,Math.round(P.p*100))+"%"; xb.appendChild(xf); pt.appendChild(xb); ps.appendChild(pt); sc.appendChild(ps);
+  var ac=accCard(); if(ac) sc.appendChild(ac);
   var rc=restoreCard(); if(rc) sc.appendChild(rc);
   sc.appendChild(bagStrip());
   sc.appendChild(hero());
   var cr=continueRow(); if(cr) sc.appendChild(cr);
   var dc=dailyCard(); if(dc) sc.appendChild(dc);
+  try{ sc.appendChild(chCard()); }catch(e){}
   /* categories */
   var hh=el("div","gxhd"); hh.appendChild(el("b",null,"🎮 "+L("Saare games","All games"))); sc.appendChild(hh);
   var chips=el("div","gxchips"), grid=el("div","gxgrid");
@@ -211,6 +214,56 @@ function resetSheet(){ A.sheet(function(sh,close){ sh.appendChild(el("h3",null,"
       confirmSheet(L("Pakka reset?","Reset for sure?"),g[0]+" — "+L("saare level shuru se. Ye wapas nahi aayega.","all levels start over. This can't be undone."),L("Haan, reset","Yes, reset"),function(){
         g[1].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); try{ A.toast("♻️ "+g[0]+" "+L("reset ho gaya","was reset")); }catch(e){} try{ X.hub(); }catch(e){} }); })); sh.appendChild(r); });
 }); }
+
+/* v19: ⚔️ Dost ko challenge — "tu ye karke dikha". Dost ko link bhejo: "Teer Nikalo me 5 level jeet ke dikha".
+   Dost link kholta hai → challenge uske phone me shuru (us waqt se jeet ginti). Mushkil nahi, par mehnat chahiye. */
+var CHN=[3,5,10];
+function chGames(){ var a=[{k:"TN",n:"TRUST NOTHING",ic:"/brand/tn_icon.webp?v=1"}]; games().forEach(function(g){ a.push({k:g.k,n:A.t(g.n),ic:ico(g),g:g}); }); return a; }
+function chFind(k){ var r=null; chGames().forEach(function(x){ if(x.k===k) r=x; }); return r; }
+function chNow(k){ if(k==="TN"){ return Math.max(0,(+tnSave().lv||1)-1); } var x=chFind(k); return x&&x.g?(+gst(x.g).wins||0):0; }
+function chMyLv(k){ if(k==="TN") return +tnSave().lv||1; var x=chFind(k); if(!x||!x.g) return 0; var s_=gst(x.g); return +s_.lv||+s_.wins||0; }
+function chName(){ var n=""; try{ var a=X.acc&&X.acc(); n=(a&&a.name)||""; }catch(e){} if(!n){ try{ n=(tnSave().name||"").trim(); }catch(e){} } return n.slice(0,24); }
+function b64e(o){ try{ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }catch(e){ return ""; } }
+function b64d(s){ try{ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return JSON.parse(decodeURIComponent(escape(atob(s)))); }catch(e){ return null; } }
+function chIn(){ try{ var m=/[?&]ch=([A-Za-z0-9_-]{8,600})/.exec(location.search), raw=null; try{ raw=localStorage.getItem("gx_chraw"); localStorage.removeItem("gx_chraw"); }catch(e){} if(!m&&raw&&/^[A-Za-z0-9_-]{8,600}$/.test(raw)) m=[0,raw]; if(m){ var o=b64d(m[1]); if(location.search.indexOf("ch=")>=0){ try{ history.replaceState(null,"",location.pathname); }catch(e){} } if(o&&o.g&&chFind(o.g)&&CHN.indexOf(+o.n)>=0) lsSet("gx_chin",{g:o.g,n:+o.n,nm:String(o.nm||"").slice(0,24),lv:+o.lv||0,at:Date.now()}); } }catch(e){} }
+function chShare(tx){ if(navigator.share) navigator.share({text:tx}).catch(function(){}); else { try{ navigator.clipboard.writeText(tx); A.toast("📋 "+L("Copy ho gaya — dost ko bhej do","Copied — send it to your friend")); }catch(e){} } }
+function chSend(){ A.sheet(function(sh,close){ sh.appendChild(el("h3",null,"⚔️ "+L("Dost ko challenge do","Challenge a friend")));
+  sh.appendChild(el("p","mut small",L("Game chuno aur kitne level. Dost ko link jayega: \"tu ye karke dikha!\"","Pick a game and how many levels. Your friend gets a link: \"beat this!\"")));
+  var pick={g:null,n:5}, gl=el("div","gxchg"), nl=el("div","gxchn"), go;
+  chGames().forEach(function(x){ var b=btn("gxchgi"); b.appendChild(img(x.ic)); b.appendChild(el("small",null,x.n)); b.addEventListener("click",function(){ hap(); pick.g=x.k; [].forEach.call(gl.children,function(c){ c.classList.toggle("on",c===b); }); go.disabled=false; }); gl.appendChild(b); });
+  sh.appendChild(gl);
+  CHN.forEach(function(n){ var b=btn("gxchip"+(n===5?" on":""),n+" "+L("level","levels")); b.addEventListener("click",function(){ hap(); pick.n=n; [].forEach.call(nl.children,function(c){ c.classList.toggle("on",c===b); }); }); nl.appendChild(b); });
+  sh.appendChild(nl);
+  go=A.B("📤 "+L("Challenge bhejo","Send challenge"),"",function(){ if(!pick.g) return; var x=chFind(pick.g), nm=chName(), lv=chMyLv(pick.g);
+    var u=location.origin+"/games?ch="+b64e({g:pick.g,n:pick.n,nm:nm,lv:lv});
+    var tx="⚔️ "+(nm?nm+" ":"")+L("ka challenge: ","challenges you: ")+x.n+L(" me "+pick.n+" level jeet ke dikha! 😎"," — win "+pick.n+" levels! 😎")+(lv>1?L(" (Mera level: "," (My level: ")+lv+")":"")+"\n🎮 ASB Games: "+u;
+    close(); chShare(tx); }); go.disabled=true; go.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(go);
+}); }
+function chCard(){ var c=ls("gx_chin",null), w=el("div","gxch");
+  var top=el("div","gxcht"); top.appendChild(img("/brand/ui5_challenge.webp?v=1","gxchi")); var tx=el("div"); w.appendChild(top);
+  if(c&&chFind(c.g)){ var x=chFind(c.g); if(c.base==null){ c.base=chNow(c.g); lsSet("gx_chin",c); } var got=Math.max(0,chNow(c.g)-c.base), done=got>=c.n;
+    tx.appendChild(el("small",null,"⚔️ "+(c.nm?c.nm+L(" ka challenge"," challenged you"):L("Dost ka challenge","Friend's challenge"))));
+    tx.appendChild(el("b",null,done?L("Kar dikhaya! 🏆","You did it! 🏆"):(x.n+L(" me "+c.n+" level jeeto"," — win "+c.n+" levels")))); top.appendChild(tx);
+    top.appendChild(el("span","gxchc",Math.min(got,c.n)+"/"+c.n));
+    var bar=el("div","gxbar sm"), f=el("i"); f.style.width=Math.max(4,Math.round(Math.min(1,got/c.n)*100))+"%"; bar.appendChild(f); w.appendChild(bar);
+    var r=el("div","gxchr");
+    if(done){ if(!c.fx){ c.fx=1; lsSet("gx_chin",c); setTimeout(function(){ try{ FX.win(); }catch(e){} },300); }
+      r.appendChild(A.B("📤 "+L("Dost ko batao","Tell your friend"),"sm",function(){ chShare("🏆 "+L("Maine kar dikhaya! ","I did it! ")+x.n+L(" me "+c.n+" level jeet liye 😎"," — "+c.n+" levels won 😎")+"\n🎮 ASB Games: "+location.origin+"/games"); }));
+      r.appendChild(A.B(L("Naya challenge","New challenge"),"sm",function(){ try{ localStorage.removeItem("gx_chin"); }catch(e){} chSend(); })); }
+    else { r.appendChild(A.B("▶ "+L("Khelo","Play"),"sm",function(){ if(c.g==="TN") openTN(); else openGame(x.g); }));
+      r.appendChild(A.B("✕","sm",function(){ confirmSheet(L("Challenge chhod doge?","Give up the challenge?"),L("Ye challenge hat jayega.","This challenge will be removed."),L("Haan, hatao","Yes, remove"),function(){ try{ localStorage.removeItem("gx_chin"); }catch(e){} try{ X.hub(); }catch(e){} }); })); }
+    w.appendChild(r); return w; }
+  tx.appendChild(el("small",null,"⚔️ "+L("Dost ko challenge","Challenge a friend"))); tx.appendChild(el("b",null,L("\"Tu ye karke dikha!\" — link bhejo","\"Beat this!\" — send a link"))); top.appendChild(tx);
+  var sb=A.B("📤 "+L("Bhejo","Send"),"sm",function(){ hap(); chSend(); }); top.appendChild(sb); return w; }
+/* v19: 🔐 login (Google / Telegram) + 🏅 Game Badge + 🏆 Weekly Contest */
+function accCard(){ if(!X.acc) return null; var a=X.acc(), w=el("div","gxacc");
+  if(a.logged){ var bd=X.badge&&X.badge(); if(bd) w.appendChild(bd); }
+  else { var t1=el("div","gxacct"); t1.appendChild(img("/brand/ui5_crown.webp?v=1","gxacci")); var tx=el("div"); tx.appendChild(el("b",null,L("Login karo, inaam jeeto","Log in and win rewards")));
+    tx.appendChild(el("small",null,L("Har 200 level par +500 points, Game Badge aur Weekly Contest. Bina login bhi khel sakte ho.","+500 points every 200 levels, Game Badge and the Weekly Contest. You can play without login too."))); t1.appendChild(tx); w.appendChild(t1);
+    var lb=btn("gxaccb",L("🔐 Google / Telegram se login","🔐 Log in with Google / Telegram")); lb.addEventListener("click",function(){ hap(); X.login&&X.login(); }); w.appendChild(lb); }
+  var cb=btn("gxaccc"); cb.appendChild(img("/brand/ui5_medal.webp?v=1","gxacci2")); cb.appendChild(el("span",null,L("🏆 Weekly Contest — Top 20","🏆 Weekly Contest — Top 20"))); cb.appendChild(el("span","gxma","›"));
+  cb.addEventListener("click",function(){ hap(); X.contest&&X.contest(); }); w.appendChild(cb);
+  return w; }
 function menu(){ var o=document.querySelector(".gxm"); if(o) o.remove();
   var bg=el("div","gxm"), p=el("aside","gxmp"); p.setAttribute("data-noemo","1"); bg.appendChild(p); document.body.appendChild(bg);
   function close(){ bg.classList.remove("on"); setTimeout(function(){ if(bg.parentNode) bg.remove(); },240); }
@@ -220,6 +273,10 @@ function menu(){ var o=document.querySelector(".gxm"); if(o) o.remove();
   function tog(ic,txt,on,fn){ var b=btn("gxmi"); b.appendChild(el("span",null,ic)); b.appendChild(el("span",null,txt)); var s=el("span","gxmt"+(on?" on":"")); b.appendChild(s);
     b.addEventListener("click",function(){ on=!on; s.classList.toggle("on",on); fn(on); hap(); }); return b; }
   var P=plv(), hd=el("div","gxmh"); hd.appendChild(el("span","gxav",String(P.lv))); var ht=el("div"); ht.appendChild(el("b",null,P.t)); ht.appendChild(el("small",null,"🔥 "+(streak().n||0)+" "+L("din ki streak","day streak")+" · "+P.x+" "+L("jeet","wins"))); hd.appendChild(ht); p.appendChild(hd);
+  if(X.acc){ var ac=X.acc(); p.appendChild(el("p","gxms",L("Account","Account")));
+    if(ac.logged){ p.appendChild(el("p","gxmacc","✅ "+(ac.name||L("ASB account","ASB account"))+(ac.uid?" · ID "+ac.uid:""))); p.appendChild(item("🚪",L("Logout","Log out"),function(){ close(); X.logout&&X.logout(); })); }
+    else p.appendChild(item("🔐",L("Login karo (Google / Telegram)","Log in (Google / Telegram)"),function(){ close(); X.login&&X.login(); }));
+    p.appendChild(item("🏆",L("Weekly Contest — Top 20","Weekly Contest — Top 20"),function(){ close(); X.contest&&X.contest(); })); }
   p.appendChild(el("p","gxms",L("Settings","Settings")));
   p.appendChild(tog("🌐",L("English me dikhao","Show in English"),en(),function(v){ X.setLang&&X.setLang(v?"en":"hi"); close(); setTimeout(function(){ try{ X.hub(); }catch(e){} },250); }));
   p.appendChild(tog("🔊",L("Awaaz","Sound"),X.sfxOn&&X.sfxOn(),function(v){ X.sfxSet(v); var sb=document.querySelectorAll(".gxtop .gxib")[2]; if(sb) sb.textContent=v?"🔊":"🔇"; }));
@@ -237,7 +294,7 @@ function menu(){ var o=document.querySelector(".gxm"); if(o) o.remove();
   p.appendChild(link("📜",L("Terms","Terms"),"/terms"));
   p.appendChild(item("📤",L("Dost ko app bhejo","Share with a friend"),function(){ var u=location.origin+"/games", tx="🎮 ASB Games — TRUST NOTHING + "+games().length+" "+L("mazedaar games, bina net ke bhi!","fun games, even offline!")+" "+u;
     if(navigator.share) navigator.share({text:tx}).catch(function(){}); else { try{ navigator.clipboard.writeText(tx); A.toast("📋 "+L("Link copy ho gaya","Link copied")); }catch(e){} } }));
-  p.appendChild(el("p","gxmv","ASB Games · v17 · Made in India 🇮🇳"));
+  p.appendChild(el("p","gxmv","ASB Games · v19 · Made in India 🇮🇳"));
   requestAnimationFrame(function(){ bg.classList.add("on"); });
 }
 
@@ -256,6 +313,16 @@ var st=document.createElement("style"); st.textContent=
 ".gxlogo b{display:block;font-size:1.12rem;font-weight:900;letter-spacing:-.01em;background:linear-gradient(180deg,#fff,#ffd54d);-webkit-background-clip:text;background-clip:text;color:transparent}.gxlogo small{display:block;font-size:.68rem;opacity:.7}"+
 ".gxib{flex:none;width:40px;height:40px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font-size:1.05rem;display:grid;place-items:center;transition:transform .12s}.gxib:active{transform:scale(.9)}"+
 ".gxsc{flex:1;overflow-y:auto;padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 28px);-webkit-overflow-scrolling:touch}"+
+".gxch{margin:0 0 12px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,77,109,.16),rgba(124,92,255,.16));border:1px solid rgba(255,120,140,.3)}.gxcht{display:flex;align-items:center;gap:10px}.gxcht>div{flex:1;min-width:0}"+
+".gxcht small{display:block;font-size:.72rem;opacity:.8}.gxcht b{display:block;font-size:.92rem}.gxchi{width:46px;height:46px;object-fit:contain;flex:none}.gxchc{font-weight:900;font-size:1rem;color:#ffd54d}.gxch .gxbar{margin-top:8px}"+
+".gxchr{display:flex;gap:8px;margin-top:8px}.gxchr .btn:first-child{flex:1}.gxchg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}"+
+".gxchgi{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit}.gxchgi img{width:38px;height:38px;object-fit:contain;border-radius:10px}"+
+".gxchgi small{font-size:.62rem;font-weight:700;line-height:1.15;text-align:center}.gxchgi.on{border-color:#ffd54d;background:rgba(255,213,77,.15)}.gxchn{display:flex;gap:6px;flex-wrap:wrap}"+
+".gxacc{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.gxacct{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,200,61,.16),rgba(124,92,255,.14));border:1px solid rgba(255,200,61,.3)}"+
+".gxacct b{display:block;font-size:.92rem}.gxacct small{display:block;font-size:.72rem;opacity:.8;line-height:1.3}.gxacci{width:44px;height:44px;object-fit:contain;flex:none}"+
+".gxaccb{width:100%;padding:11px;border-radius:14px;border:0;font-weight:900;color:#2a1600;background:linear-gradient(180deg,#ffe27a,#ffb300);box-shadow:0 4px 14px rgba(255,179,0,.35)}"+
+".gxaccc{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font-weight:800;text-align:left}.gxaccc span:nth-child(2){flex:1}.gxacci2{width:30px;height:30px;object-fit:contain}"+
+".gxmacc{margin:2px 14px 6px;font-size:.78rem;opacity:.8}"+
 ".gxpl{display:flex;align-items:center;gap:11px;padding:10px 12px;margin:2px 0 12px;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1)}"+
 ".gxav{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.05rem;color:#2a1600;background:conic-gradient(#ffd54d,#ff9f43,#ffd54d);box-shadow:0 0 0 3px rgba(255,213,77,.25),0 6px 16px rgba(255,159,67,.35)}"+
 ".gxplt{flex:1;min-width:0}.gxplt b{display:block;font-size:.95rem}.gxplt small{display:block;font-size:.72rem;opacity:.75;margin:1px 0 6px}"+

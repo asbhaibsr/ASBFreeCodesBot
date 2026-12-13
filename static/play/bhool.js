@@ -45,19 +45,24 @@ function gen(L){
       M.key=best>0?best:-1; if(M.key<0) M.door=-1; }
   }
   var bad={}; bad[0]=1; bad[M.goal]=1; if(M.key>=0) bad[M.key]=1; if(M.door>=0) bad[M.door]=1;
-  M.ghosts=[];
-  for(var gi=0,tries=0;gi<ghosts&&tries<300;tries++){
+  M.ghosts=[]; var gBlk={};
+  for(var gi=0,tries=0;gi<ghosts&&tries<600;tries++){
     var s0=(R_()*n)|0; if(bad[s0]||b0.dist[s0]<5) continue;
     var route=[s0], used={}, want=4+((R_()*6)|0); used[s0]=1;
     while(route.length<want){ var cu=route[route.length-1], cr=(cu/C)|0, ccl=cu%C, nb=[];
       for(var k5=0;k5<4;k5++){ if(!(open[cu]&D[k5][2])) continue; var w=(cr+D[k5][0])*C+ccl+D[k5][1]; if(!used[w]&&!bad[w]&&b0.dist[w]>=3) nb.push(w); }
       if(!nb.length) break; var nn=nb[(R_()*nb.length)|0]; used[nn]=1; route.push(nn); }
     if(route.length<3) continue;
+    /* v19: bhoot kabhi akele raaste par nahi — uske poore chakkar ko band maan kar bhi khazana / chaabi tak doosra raasta hona chahiye */
+    var blkG={}; Object.keys(gBlk).forEach(function(x){ blkG[x]=1; }); route.forEach(function(x){ blkG[x]=1; });
+    var bg=bfs(M,0,blkG); if(bg.dist[M.goal]<0||(M.key>=0&&bg.dist[M.key]<0)) continue;
+    if(M.key>=0){ var bk=bfs(M,M.key,blkG); if(bk.dist[M.goal]<0) continue; }
+    route.forEach(function(x){ gBlk[x]=1; });
     M.ghosts.push({route:route,s:R_()*(route.length-1),dir:R_()<0.5?1:-1}); gi++;
   }
   M.fog=L>=12&&(L%3===0||(L>=30&&L%2===0));
   var tR=A.rng(A.hash("bbt"+L)); M.timed=L>=5&&tR()<0.3; M.tight=tR()<0.4;
-  var need=sol.length+(M.key>=0?(reach2(M)*2):0);
+  var bgA=bfs(M,0,gBlk), need=Math.max(sol.length,bgA.dist[M.goal]+1)+(M.key>=0?(Math.max(reach2(M),bgA.dist[M.key])*2):0);
   M.tlim=Math.round(need*(M.tight?0.45:0.66)+(M.tight?7:11)+M.ghosts.length*3);
   M.gspeed=2.4+Math.min(2.2,L/22);
   return M;
