@@ -95,7 +95,7 @@ function play(L,opt){
   render();
 }
 function render(){
-  if(!G) return; var g=G.grid; g.textContent=""; var S=G.sh.length; g.style.gridTemplateColumns="repeat("+(S<=4?2:3)+",minmax(0,1fr))"; g.classList.toggle("sh3",S>4);
+  if(!G) return; var g=G.grid; g.textContent=""; var S=G.sh.length; g.classList.toggle("sh3",S>4);
   var ART4=A.art&&A.art.has("dk4","ice");
   G.sh.forEach(function(s,si){
     var w=el("div","shs sk-"+skin(G.L)+(s.lock?" lk":"")+(s.ice?" ice":"")+(G.fwd&&G.fwd[si]?" shfw":"")); var f=s.L[0]||[null,null,null], nx=s.L[1];
@@ -111,9 +111,19 @@ function render(){
     if(s.L.length>1) w.appendChild(el("i","shdep","📦 "+(s.L.length-1)));
     g.appendChild(w);
   });
-  G.fwd=null;
+  G.fwd=null; fit();
   G.cnt.textContent="🛒 "+left(G.sh)+" "+t("saaman baaki")+(G.combo>1?"  ·  🔥 x"+G.combo:"");
 }
+/* v20: shelf ka size screen ke hisaab se — kam shelf = bade dabbe, sab beech me */
+function fit(){ if(!G||!G.grid) return; var g=G.grid, W=g.clientWidth||0, H=g.clientHeight||0; if(W<50||H<50){ if(!G.fitT) G.fitT=setTimeout(function(){ G.fitT=0; fit(); },60); return; }
+  var S=G.sh.length, best=null, cap=S<=4?128:(S<=6?110:96);
+  for(var cols=1;cols<=4;cols++){ var rows=Math.ceil(S/cols);
+    var cw=((W-8-(cols-1)*10)/cols-26)/3, ch=((H-12-(rows-1)*14)/rows-30)/1.1, c=Math.min(cw,ch,cap);
+    if(cols===1&&S>3) c=Math.min(c,cw*0.8);
+    if(!best||c>best.c+0.5) best={c:c,cols:cols}; }
+  var c=Math.max(34,Math.floor(best.c));
+  if(g.style.setProperty) g.style.setProperty("--cw",c+"px"); g.style.gridTemplateColumns="repeat("+best.cols+",max-content)"; }
+window.addEventListener("resize",function(){ if(G&&G.live) fit(); });
 /* v18: saaman ko ungli se khinch kar kisi bhi shelf par chhodo (tap bhi chalta hai) */
 var DR=null;
 function down(e,si,c){
@@ -205,10 +215,14 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 ".shlv{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 12px}.shlv b{font-size:2.6rem;line-height:1;background:linear-gradient(180deg,#fff3a0,#ffb300);-webkit-background-clip:text;background-clip:text;color:transparent}.shlv small{opacity:.8}"+
 ".shhow{margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}.shhow p{margin:6px 0 0;font-size:.86rem;opacity:.9}"+
 ".shplay{flex:1;min-height:0;display:flex;flex-direction:column}.shtop{text-align:center;padding:2px 0 6px;font-size:.9rem}"+
-".shgrid{flex:1;min-height:0;overflow:auto;display:grid;gap:12px 8px;align-content:start;padding:4px 2px 8px}"+
-".shs{position:relative;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:8px 7px 12px;border-radius:12px;background:linear-gradient(180deg,#c98a4a,#8a5226);box-shadow:inset 0 -6px 0 #6b3c18,0 4px 10px rgba(0,0,0,.35);border:2px solid #f2c27a}"+
-".shs.lk{display:flex;align-items:center;justify-content:center;min-height:76px;background:linear-gradient(180deg,#6b5a7a,#3e3150);border-color:#8c7aa0}.shlockimg{width:62px;height:auto}.shlk{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-style:normal;font-size:.66rem;font-weight:800}"+
-".shc{position:relative;min-width:0;aspect-ratio:1/1.1;border-radius:8px;background:rgba(40,18,4,.35);display:grid;place-items:end center;overflow:visible}"+
+".shgrid{--cw:56px;flex:1;min-height:0;overflow:auto;display:grid;gap:14px 10px;align-content:center;align-content:safe center;justify-content:center;padding:6px 4px 8px}"+
+".shs{--b1:#4a2b14;--b2:#6e4423;--fr:#3a200c;--p1:#f0b878;--p2:#b87436;--p3:#6b3c18;--sl:rgba(0,0,0,.22);position:relative;min-width:0;display:grid;grid-template-columns:repeat(3,var(--cw));gap:0;padding:9px 6px 12px;border-radius:7px 7px 5px 5px;"+
+  "background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 10px,rgba(0,0,0,.05) 10px 20px),linear-gradient(180deg,var(--b1),var(--b2));border:4px solid var(--fr);border-bottom:0;box-shadow:inset 0 10px 14px rgba(0,0,0,.45),0 8px 14px rgba(0,0,0,.45)}"+
+".shs::before{content:'';position:absolute;left:-4px;right:-4px;top:-4px;height:7px;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--p1),var(--p2));pointer-events:none}"+
+".shs::after{content:'';position:absolute;left:-7px;right:-7px;bottom:-3px;height:15px;border-radius:3px;background:linear-gradient(180deg,var(--p1) 0,var(--p2) 45%,var(--p3) 100%);box-shadow:0 4px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);pointer-events:none;z-index:1}"+
+".shs.lk{display:flex;align-items:center;justify-content:center;min-height:calc(var(--cw)*1.1 + 26px);min-width:calc(var(--cw)*3 + 20px);background:linear-gradient(180deg,#6b5a7a,#3e3150);border-color:#8c7aa0}.shlockimg{width:62px;height:auto}.shlk{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-style:normal;font-size:.66rem;font-weight:800}"+
+".shc{position:relative;min-width:0;width:var(--cw);aspect-ratio:1/1.1;border-radius:6px 6px 0 0;background:radial-gradient(70% 30% at 50% 100%,var(--sl),transparent 75%);display:grid;place-items:end center;overflow:visible;z-index:2}"+
+".shc+.shc{box-shadow:inset 1px 0 0 rgba(255,255,255,.07),inset 2px 0 0 rgba(0,0,0,.18)}"+
 ".shc.on{background:rgba(255,213,77,.45);box-shadow:0 0 0 2px #ffd54d}.shc.hn{animation:shhn .6s ease-in-out infinite alternate}@keyframes shhn{to{box-shadow:0 0 0 3px #7CFFB2}}"+
 ".shit{position:relative;width:92%;height:auto;max-height:96%;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));transition:transform .12s}.shc.on .shit{transform:translateY(-6px) scale(1.08);animation:shbob .7s ease-in-out infinite}@keyframes shbob{50%{transform:translateY(-10px) scale(1.12) rotate(-3deg)}}"+
 ".shfw .shit{animation:shfw .4s cubic-bezier(.2,1.5,.4,1) both}@keyframes shfw{from{transform:translateY(-14px) scale(.4);opacity:0}}.shs{transition:transform .1s}"+
@@ -219,13 +233,11 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 ".shbar{display:flex;justify-content:space-around;gap:6px;padding:6px 4px 10px}.shib{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:inherit;font-weight:800}.shib img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.shib small{font-size:.7rem}"+
 ".rmw.lt.shw .rmbody{background:radial-gradient(120% 80% at 50% 0%,#fff4d6,#f3e6ff 70%)}"+
 /* v18: duniya ke hisaab se shelf (lakdi / kaanch / fridge / sona), barf, band dabba, khinchna */
-".shgrid.sh3{gap:12px 6px}.shgrid.sh3 .shs{padding:7px 5px 11px}"+
-".shs.sk-glass{background:linear-gradient(180deg,rgba(200,245,255,.45),rgba(90,180,220,.42));box-shadow:inset 0 -6px 0 #3f8fb3,0 4px 12px rgba(0,40,80,.35),inset 0 0 18px rgba(255,255,255,.35);border-color:#c9f6ff}"+
-".shs.sk-glass .shc{background:rgba(255,255,255,.14)}"+
-".shs.sk-fridge{background:linear-gradient(180deg,#f4f7ff,#cfd9f2);box-shadow:inset 0 -6px 0 #9aa8c8,0 4px 12px rgba(0,0,0,.35);border-color:#ffffff}"+
-".shs.sk-fridge .shc{background:linear-gradient(180deg,rgba(120,190,255,.45),rgba(60,130,220,.35));box-shadow:inset 0 0 10px rgba(160,220,255,.7)}"+
-".shs.sk-gold{background:linear-gradient(180deg,#ffe07a,#d79a1a);box-shadow:inset 0 -6px 0 #a06a0c,0 4px 14px rgba(255,190,40,.35);border-color:#fff3b0}"+
-".shs.sk-gold .shc{background:rgba(120,70,0,.28)}"+
+".shgrid.sh3{gap:14px 8px}.shgrid.sh3 .shs{padding:8px 4px 12px}"+
+".shs.sk-glass{--b1:rgba(30,70,100,.75);--b2:rgba(60,130,170,.6);--fr:#9fb7c6;--p1:#e9fbff;--p2:#9ed8ef;--p3:#4e9cc0;--sl:rgba(0,30,60,.25)}"+
+".shs.sk-fridge{--b1:#1d3f70;--b2:#3d6fb0;--fr:#e8eef8;--p1:#ffffff;--p2:#cfd9ea;--p3:#8a99b4;--sl:rgba(160,220,255,.35)}"+
+".shs.sk-fridge{box-shadow:inset 0 10px 18px rgba(170,225,255,.45),0 8px 14px rgba(0,0,0,.45)}"+
+".shs.sk-gold{--b1:#5a2f05;--b2:#8a4e0b;--fr:#c88a17;--p1:#fff0a8;--p2:#e0a82a;--p3:#9a630a;--sl:rgba(255,200,60,.25)}"+
 ".shs.ice .shc{filter:saturate(.6) brightness(1.1)}.shiceimg{position:absolute;inset:-6px -4px -4px;width:auto!important;height:auto!important;aspect-ratio:auto!important;opacity:.82;pointer-events:none;z-index:2}"+
 ".shicen{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);font-style:normal;font-weight:900;font-size:.9rem;padding:3px 10px;border-radius:99px;background:rgba(10,60,110,.85);border:1.5px solid #bfefff;color:#fff;pointer-events:none}"+
 ".shs.lk .shlockimg{width:66px}"+

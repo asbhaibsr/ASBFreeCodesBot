@@ -114,13 +114,16 @@ function cellAt(px,py){ var x=(px-G.ox)/G.s, y=(py-G.oy)/G.s, M=G.M, last=G.path
 function bind(cv){ var down=false;
   function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(G.W/r.width),(e.clientY-r.top)*(G.H/r.height)]; }
   cv.addEventListener("pointerdown",function(e){ if(!G||G.done) return; var p=pos(e), c=cellAt(p[0],p[1]); if(c<0) return; var k=G.path.indexOf(c);
-    if(k>=0){ G.path=G.path.slice(0,k+1); down=true; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} A.sfx("pick"); draw(); }
+    /* v20: sirf line ke sire (ya uske theek bagal) se kheench sakte ho — purani line chhoo jane par banda wahan kood kar nahi jata */
+    var last=G.path[G.path.length-1], near=k===G.path.length-1||k===G.path.length-2||(k<0&&G.M.adj[last].indexOf(c)>=0&&isOpen(G.M,last,c));
+    if(near){ down=true; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} A.sfx("pick"); if(k<0) step(c); else if(k===G.path.length-2) step(c); draw(); }
+    else if(k>=0&&G.zoom===1) A.toast("🟢 "+t("Line ke aakhri sire se kheencho. Peeche jana ho to line par ulta kheencho"));
     else if(G.zoom===1) A.toast("🟢 "+t("Raasta wahin se kheencho jahan line khatam hui hai")); });
   cv.addEventListener("pointermove",function(e){ if(!down||!G||G.done) return; e.preventDefault(); var p=pos(e), c=cellAt(p[0],p[1]); if(c<0) return; step(c); });
   function up(){ down=false; } cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
 }
 function step(c){ var M=G.M, path=G.path, last=path[path.length-1]; if(c===last) return;
-  var k=path.indexOf(c); if(k>=0){ G.path=path.slice(0,k+1); draw(); return; }
+  var k=path.indexOf(c); if(k>=0){ if(k===path.length-2&&isOpen(M,last,c)){ path.pop(); A.sfx("pick"); draw(); } return; }
   if(M.adj[last].indexOf(c)>=0){ if(isOpen(M,last,c)){ path.push(c); G.mt=Date.now(); if(path.length%4===0) A.sfx("tick"); coin(c); draw(); if(c===M.end) win(); } else { if(!G.bumpT||Date.now()-G.bumpT>500){ G.bumpT=Date.now(); A.haptic&&A.haptic("light"); if(A.fx){ var hp=scrP(M.cells[last].c); A.fx.ring(hp[0],hp[1],{r:22,w:4,color:"rgba(255,70,90,.9)",life:300}); } } } return; }
   /* tez ungli: 2 kadam door ho to beech wala khaana dhoondo */
   var mid=M.adj[last].filter(function(x){ return isOpen(M,last,x)&&path.indexOf(x)<0&&M.adj[x].indexOf(c)>=0&&isOpen(M,x,c); })[0];

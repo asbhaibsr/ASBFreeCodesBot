@@ -1,3 +1,15 @@
+## v20.0 — 🎮 ASB Games round 6: Asad ki v19 test wali saari dikkatein theek
+
+- 😂 TRUST NOTHING: game shuru hote hi buttons dikhte hain (pehle chhup jaate the). Ab phone ghuma kar (tircha) khelne ka game — seedha pakdo to bhi screen apne aap tirchi ho jaati hai; seedha khelna ho to menu me "📱↔️ Tircha khelo" band karo. Neeche ki mitti ab gehri / andheri, poori screen par ek jaisi zameen nahi. Mazedaar meme awaazein (fx.mp3) aur Hindi awaaz (shabash / phir se / jaldi) wapas: marne, jaal khulne, mazaak wale text, boss par.
+- 🌀 Bhool Bhulaiya: bhoot kabhi us raaste par nahi baithte jo bahar jaane ke liye zaroori hai (chaabi ke saath aur bina) — 120 level test.
+- 🔷 Classic maze: ungli khinchte waqt purani line chhoo jaye to hero wahan nahi kudta. Sirf line ke aakhri sire se aage, ya ek kadam peeche.
+- 🎨 Rang Milao: ek rang ki line doosre rang ki line par khinchne se wo nahi hatti. Hatani ho to us line par tap karo.
+- 🏹 Teer: patle teer, zoom max 250%, bade board par chhaya band — zoom par phone hang nahi.
+- 🚗 Jam Chhudao: naya look — footpath wala parking, asphalt, parking ke nishaan, badi gaadiyan, gaadi jaisi chhaya, bus stop par chhat aur peeli bay.
+- 🛒 Dukaan Jodo: shelf ab asli lakdi ki almari jaisi (peeche ki deewar, aage ka patta). Kam level par bade dabbe, level badhe to chhote; sab screen ke beech me.
+- 🔊 Sab games me: haar / chot / galti par mazedaar meme awaaz (/tn/fx.mp3); "shuru", "phir se", "jaldi", "combo" wali awaazein jo chup thi wo wapas. Koi sound file nahi hata — sab repo me hain.
+- sw.js cache v58, tn/sw.js tn-v25, game files v20-0-0
+
 ## v19.0 — 🎮 ASB Games round 5: TRUST NOTHING lambi duniya + 30 naye jaal, login + contest wapas, dost ko challenge, naya back button
 
 - 😂 TRUST NOTHING (tn/index.html, nayi art /tn/a/tn7.webp + hero7.webp): har level ek poori duniya ka lamba safar, paar karo to agli duniya. Level 3 se har level ke aakhir me BOSS. Naye jaal: upar se drone ki goli + khulta gaddha, tunnel jo patli hoti jaaye, nikalte kaante, dabao to patthar aata hai, chain reaction, mystery box (11 tarah ke inaam / mazaak), nakli crash / nakli jeet, bhaagta darwaza, thakne wala saand, sote jeev jo kudne se jaagte hain, din / raat / baarish / toofan, jelly / barf / keechad ki zameen, hawa, tairte tukde, boomerang, slow-mo / fast, do darwaze (ek asli), dikhte-chhupte platform, ulti ginti, sheeshe wala hamshakal, ulti gravity, ghoomti duniya, rang badalta raasta, chhota karne wali dawa, chheenk wala panel, "baal baal bache", ruk gaye to patthar, peeche gaye to patthar. Upar raasta kitna bacha wali patti.

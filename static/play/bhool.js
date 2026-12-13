@@ -45,6 +45,9 @@ function gen(L){
       M.key=best>0?best:-1; if(M.key<0) M.door=-1; }
   }
   var bad={}; bad[0]=1; bad[M.goal]=1; if(M.key>=0) bad[M.key]=1; if(M.door>=0) bad[M.door]=1;
+  /* v20: asli raasta (shuru -> chaabi -> khazana) par koi bhoot nahi baithega — nikalne ka raasta hamesha khula */
+  var dB={}; if(M.door>=0) dB[M.door]=1; var solP=M.key>=0?(pathTo(bfs(M,0,dB),M.key)||[]).concat(pathTo(bfs(M,M.key),M.goal)||[]):sol;
+  solP.forEach(function(x){ bad[x]=1; var xr=(x/C)|0, xc=x%C; for(var k6=0;k6<4;k6++){ if(!(open[x]&D[k6][2])) continue; bad[(xr+D[k6][0])*C+xc+D[k6][1]]=1; } });
   M.ghosts=[]; var gBlk={};
   for(var gi=0,tries=0;gi<ghosts&&tries<600;tries++){
     var s0=(R_()*n)|0; if(bad[s0]||b0.dist[s0]<5) continue;
@@ -55,7 +58,7 @@ function gen(L){
     if(route.length<3) continue;
     /* v19: bhoot kabhi akele raaste par nahi — uske poore chakkar ko band maan kar bhi khazana / chaabi tak doosra raasta hona chahiye */
     var blkG={}; Object.keys(gBlk).forEach(function(x){ blkG[x]=1; }); route.forEach(function(x){ blkG[x]=1; });
-    var bg=bfs(M,0,blkG); if(bg.dist[M.goal]<0||(M.key>=0&&bg.dist[M.key]<0)) continue;
+    if(M.door>=0) blkG[M.door]=1; var bg=bfs(M,0,blkG); if(M.door>=0) delete blkG[M.door]; if(M.key<0&&bg.dist[M.goal]<0) continue; if(M.key>=0&&bg.dist[M.key]<0) continue;
     if(M.key>=0){ var bk=bfs(M,M.key,blkG); if(bk.dist[M.goal]<0) continue; }
     route.forEach(function(x){ gBlk[x]=1; });
     M.ghosts.push({route:route,s:R_()*(route.length-1),dir:R_()<0.5?1:-1}); gi++;

@@ -14,6 +14,8 @@
 html,body{margin:0;height:100%;background:#120a2e;color:#fff;font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none}
 #safe{position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #cv{position:fixed;left:0;top:0;display:block}
+#app.rot{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden}
+#app.rot .scr{touch-action:pan-x pan-y}
 [hidden]{display:none!important}
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 0 calc(env(safe-area-inset-left) + 8px);display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none;z-index:5;font-weight:900}
@@ -89,6 +91,7 @@ button:active{transform:translateY(2px)}
 </style>
 </head>
 <body>
+<div id="app">
 <div id="safe"></div>
 <canvas id="cv"></canvas>
 <div id="hud" hidden>
@@ -131,7 +134,7 @@ button:active{transform:translateY(2px)}
 <li>Logon ki madad karo, woh tohfa denge. Dukaan se sikkon me power card lo.</li>
 <li><b>Laat</b> Level 2 ke baad milti hai, <b>double jump</b> Level 3 ke baad. Power card sirf naye level jeetne par milte hain.</li>
 <li>Har level ek poori duniya ka lamba safar hai, paar karo to agli duniya. Level 3 se har level ke aakhir me BOSS hai. Level ki koi had nahi.</li>
-<li><b>🔄</b> button se phone ghuma kar (tedha) bhi khel sakte ho.</li>
+<li>Ye game <b>phone ghuma kar (tircha)</b> khelne ka hai. Phone seedha ho tab bhi game tircha dikhega — bas phone ghuma lo. Seedha khelna ho to <b>📱</b> button.</li>
 <li>Ek hi jagah 3 baar haare to robot asli tarika bata deta hai 💡</li>
 <li>Phone ki <b>wapas</b> button se game ruk jata hai.</li>
 </ul><button data-back>⬅ Wapas</button></div></div>
@@ -150,6 +153,7 @@ button:active{transform:translateY(2px)}
 <div class="scr" id="sShop" hidden><div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <span id="shC"></span></p><div id="shL" style="display:flex;flex-direction:column;gap:8px"></div><button id="shX">✖ Wapas khelo</button></div></div>
 
 <div id="toast"></div>
+</div>
 <script src="/tn/assets4.js?v=2"></script>
 <script>
 (function(){
@@ -1441,6 +1445,63 @@ function drawOver(m){ var s=G.nx||{};
     try{ st.call(cx,DPR,0,0,DPR,0,0); cx.fillStyle="#000"; cx.fillRect(0,0,W,H); _d(); } finally { cx.setTransform=st; } }
   else _d();
   cx.setTransform(DPR,0,0,DPR,0,0); if(G.m===G.out&&P) drawOver(G.m); }; })();
+/* ================= v20: funny awaaz wapas + tircha (landscape) khel + shuru me buttons ================= */
+/* 😂 Asad ka funny sound pack (/tn/fx.mp3) aur Hindi awaaz (/play/vo_game.mp3) — v17 jaisa */
+var VOG={src:"/play/vo_game.mp3?v=1",map:{shabash:[0.0,1.157],zabardast:[1.277,1.007],kamaal:[2.405,1.168],combo:[3.693,0.833],supercombo:[4.645,1.324],excellent:[6.089,0.819],levelpaar:[7.029,0.98],badhiya:[8.129,0.905],record:[9.154,0.987],raasta:[10.261,0.96],shuru:[11.341,1.185],jaldi:[12.646,0.695],timeup:[13.461,1.803],dilkhatam:[15.384,1.277],phirse:[16.781,2.815]},buf:null,busy:0};
+var FXS={src:"/tn/fx.mp3?v=1",map:[[0.0,1.83],[1.95,1.14],[3.21,1.11],[4.44,1.38],[5.94,1.4],[7.46,1.59],[9.17,1.11],[10.4,2.6],[13.12,0.87],[14.11,0.66],[14.89,0.85],[15.86,1.55],[17.53,2.6],[20.25,1.75],[22.12,2.6],[24.84,2.6],[27.56,2.6],[30.28,1.21],[31.61,0.91],[32.64,2.6],[35.36,2.14],[37.62,2.6],[40.34,2.22],[42.68,2.21],[45.01,2.6],[47.73,2.6],[50.45,2.6],[53.17,2.03],[55.32,0.67],[56.11,0.68],[56.91,2.6]],buf:null,busy:0,last:[],at:0};
+function abuf(o){ if(o.buf||o.busy||!window.fetch) return; audioUnlock(); if(!AC) return; o.busy=1;
+  fetch(o.src).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ return new Promise(function(res,rej){ AC.decodeAudioData(b,res,rej); }); }).then(function(b){ o.buf=b; }).catch(function(){ o.busy=0; }); }
+function aplay(o,s0,d,vol){ if(!o.buf||!AC) return false; try{ var src=AC.createBufferSource(), gn=AC.createGain(); gn.gain.value=vol||1; src.buffer=o.buf; src.connect(gn); gn.connect(MG||AC.destination); src.start(0,Math.max(0,s0-.01),d+.04); return true; }catch(e){ return false; } }
+function fxPlay(vol,gap){ if(!SV.snd) return; audioUnlock(); abuf(FXS); var now=Date.now(); if(now-FXS.at<(gap==null?2500:gap)) return; FXS.at=now;
+  var n=FXS.map.length, i=0, k=0; do{ i=(Math.random()*n)|0; }while(FXS.last.indexOf(i)>=0&&k++<12); FXS.last.push(i); if(FXS.last.length>10) FXS.last.shift(); var m=FXS.map[i]; aplay(FXS,m[0],m[1],vol||.9); }
+var VOT=0; function vsay(list,force){ if(!SV.snd) return; audioUnlock(); abuf(VOG); var now=Date.now(); if(!force&&now-VOT<1800) return; VOT=now; var k=list[(Math.random()*list.length)|0], m=VOG.map[k]; if(m) aplay(VOG,m[0],m[1],1); }
+document.addEventListener("pointerdown",function(){ audioUnlock(); abuf(VOG); abuf(FXS); },true);
+(function(){
+  var _die=die; die=function(kind){ var r=_die.apply(this,arguments); setTimeout(function(){ fxPlay(.9,0); },250); var d=SV.deaths|0; if(d>0&&d%4===0) setTimeout(function(){ vsay(["phirse"],true); },1500); return r; };
+  var _rv=reveal; reveal=function(e){ var was=e&&e.st==="hide"; _rv.apply(this,arguments); if(was) fxPlay(.8); };
+  var _ft=ftxt; ftxt=function(s){ _ft.apply(this,arguments); if(/dhokha|mazaak|nakli|ulti|😂|😈|🙃|😜|jhooth|trust/i.test(String(s||""))) fxPlay(.8); };
+  var _sw=showWin; showWin=function(){ var r=_sw.apply(this,arguments); vsay(["shabash","zabardast","kamaal","excellent","levelpaar","badhiya"],true); return r; };
+  var _sl=startLevel; startLevel=function(lv,cp){ var r=_sl.apply(this,arguments); if(!cp) setTimeout(function(){ vsay(["shuru"]); },400); return r; };
+  var _bb=bossBar; bossBar=function(){ _bb.apply(this,arguments); if(G&&G.boss&&!G.bossSaid){ G.bossSaid=1; vsay(["jaldi"],true); } };
+})();
+
+/* 📱 tircha khel: phone seedha pakda ho to bhi game apne aap tircha (landscape) dikhta hai — phone ghuma kar khelo.
+   🔄 button se seedha/tircha badal sakte ho (yaad rehta hai). */
+var ROT=false;
+(function(){
+  var app=document.getElementById("app");
+  function apply(){ var iw=innerWidth, ih=innerHeight, want=SV.land!==0&&ih>iw*1.05; ROT=!!(want&&app);
+    if(!app) return;
+    if(ROT){ app.className="rot"; app.style.width=ih+"px"; app.style.height=iw+"px"; app.style.transform="translateX("+iw+"px) rotate(90deg)"; }
+    else { app.className=""; app.style.width=""; app.style.height=""; app.style.transform=""; } }
+  var _rs=resize; resize=function(){ apply(); _rs.apply(this,arguments);
+    if(ROT){ W=innerHeight; H=innerWidth; PORT=false; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); cv.style.width=W+"px"; cv.style.height=H+"px";
+      KB=Math.round(clamp(Math.min(W,H)*.16,56,84)); PLAYH=H; T=clamp(Math.min(H/9.2,W/15),30,64); document.documentElement.style.setProperty("--kb",KB+"px"); layoutBtns(); if(G) camUpd(0,true); }
+    var b=$("bRot"); if(b) b.textContent=SV.land===0?"📱":"🔄"; var r=$("pRot"); if(r) r.textContent=SV.land===0?"📱↔️ Tircha khelo (phone ghuma kar)":"📱 Seedha khelo";
+    var m=$("mRot"); if(m) m.textContent=SV.land===0?"📱↔️ Tircha khelo: Off":"📱↔️ Tircha khelo: On"; };
+  rotScreen=function(){ SV.land=SV.land===0?1:0; save(); resize(); toast(SV.land===0?"📱 Seedha khel":"📱↔️ Phone ko tircha ghumao — game tircha ho gaya"); };
+  /* menu me bhi option */
+  var bs=$("bSnd"); if(bs&&!$("mRot")){ var mb=document.createElement("button"); mb.id="mRot"; mb.onclick=function(){ rotScreen(); }; bs.parentNode.insertBefore(mb,bs); }
+  /* tircha hone par ⬅➡ ka aadha hissa clientY se */
+  var mv=$("mv"); if(mv){ var own={};
+    function sideR(e){ var r=mv.getBoundingClientRect(); return ROT?(e.clientY<r.top+r.height/2?"L":"R"):(e.clientX<r.left+r.width/2?"L":"R"); }
+    ["pointerdown","pointermove"].forEach(function(t){ mv.addEventListener(t,function(e){ if(!ROT) return; if(t==="pointermove"&&!(e.pointerId in own)) return;
+      if(t==="pointerdown"){ e.preventDefault(); audioUnlock(); try{ mv.setPointerCapture(e.pointerId); }catch(_){} } own[e.pointerId]=1;
+      var s=sideR(e); K.L=s==="L"?1:0; K.R=s==="R"?1:0; $("bL").classList.toggle("on",!!K.L); $("bR").classList.toggle("on",!!K.R); e.stopImmediatePropagation(); },true); });
+    ["pointerup","pointercancel","lostpointercapture"].forEach(function(t){ mv.addEventListener(t,function(e){ if(!ROT) return; delete own[e.pointerId]; if(!Object.keys(own).length){ K.L=KD.L; K.R=KD.R; $("bL").classList.remove("on"); $("bR").classList.remove("on"); } },true); }); }
+})();
+
+/* ▶ khelte hi HUD + buttons dikhen (pehle show() G banne se pehle chalta tha, isliye buttons gayab the) */
+play=function(lv,cp){ audioUnlock(); startLevel(lv,cp); show(null); musStart(); try{ history.pushState({tn:1},""); }catch(e){} };
+$("bPlay").onclick=function(){ play(SV.lv); };
+$("wNext").onclick=function(){ play(G.lv+1); }; $("pRe").onclick=function(){ var cp=G.cp; play(G.lv,cp); };
+$("fCp").onclick=function(){ play(G.lv,G.cp); }; $("fNew").onclick=function(){ play(G.lv); };
+
+/* zameen ke neeche ki parten gehri (andheri) — upar se neeche tak ek jaisi ghaas ki deewar nahi dikhti */
+(function(){ var _dt=drawTiles; drawTiles=function(m){ _dt(m); if(!G||m.type==="room") return;
+  var x0=Math.floor(G.cam.x)-1, x1=Math.ceil(G.cam.x+W/T)+1, y0=Math.floor(G.cam.y)-1, y1=Math.ceil(G.cam.y+H/T)+1;
+  for(var x=x0;x<=x1;x++){ var xx=clamp(x,0,m.w-1), d=0;
+    for(var y=y0-4;y<=y1;y++){ var c=tget(m,xx,y); if(c===1||c===5){ d++; if(y>=y0&&d>=2){ cx.fillStyle="rgba(28,14,6,"+Math.min(.72,(d-1)*.17)+")"; cx.fillRect(SX(x),SY(y),T+1,T+1); } } else d=0; } } }; })();
 window.__tn={start:function(lv,cp){ startLevel(lv,cp); },step:function(d){ step(d); },draw:function(){ draw(); },K:K,SV:SV,gen:genLevel,get G(){ return G; },get P(){ return P; },useCard:useCard,doAct:function(){ doAct(); },get ACT(){ return ACT; },resize:resize,attack:attack,resume:resume,menu:menu,showWin:showWin};
 
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
