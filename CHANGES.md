@@ -1,3 +1,13 @@
+## v21.0 — 😂 TRUST NOTHING round 7: tircha khel poori screen par + zameen ke andar gufa + asli jaal har level me
+
+- 📱 Tircha (landscape) khel ab poori screen par: pehle phone ka asli "resize" signal purane hisaab se screen ko aadha kar deta tha (duniya ek kone me, hero chhota, baaki kaala). Ab duniya, HUD aur buttons poori tirchi screen par, hero bada dikhta hai. Menu aur naksha hamesha seedhe rehte hain; sirf level khelte waqt screen tirchi hoti hai.
+- ⛏ Naya jaal "Gufa" (Minecraft jaisa): upar nadi hai jo paar nahi hoti, isliye kuen se zameen ke andar jaana padta hai. Andar patthar/khanij wali gufa, laaltein, chhat neeche aakar raasta patla, kaante, girti mitti, toota patthar, upar ka raasta band, neeche ki doosri manzil, wahan plate dabate hi saamne se tez patthar, chooha, seedhiyon se wapas upar aur aakhir me seedhi se bahar.
+- 🔥 Naya jaal "Upar se firing": laal chetavni + ulti ginti, phir poore hisse par ek saath goliyan (3 lehar). Door aage aur peeche gaddhe hain, sirf unme chhupne se bachoge. Firing ruk-ruk kar phir aati hai.
+- 🔁 Naya jaal "Badalte raaste": nadi ke upar patthar baari-baari aate-jaate hain, gaayab hone se pehle chamakte hain.
+- 🪨 Plate wala patthar ab zyada tar saamne se aata hai.
+- ✅ Har level me ab pakka: gufa, upar se firing, plate-patthar, upar-neeche manzil, kaante aur badalte raaste (level 1 me bhi). Level 1 aur lamba.
+- Gaddhe ab gehre (pani neeche), duniya 24 khaane oonchi.
+
 ## v20.0 — 🎮 ASB Games round 6: Asad ki v19 test wali saari dikkatein theek
 
 - 😂 TRUST NOTHING: game shuru hote hi buttons dikhte hain (pehle chhup jaate the). Ab phone ghuma kar (tircha) khelne ka game — seedha pakdo to bhi screen apne aap tirchi ho jaati hai; seedha khelna ho to menu me "📱↔️ Tircha khelo" band karo. Neeche ki mitti ab gehri / andheri, poori screen par ek jaisi zameen nahi. Mazedaar meme awaazein (fx.mp3) aur Hindi awaaz (shabash / phir se / jaldi) wapas: marne, jaal khulne, mazaak wale text, boss par.
