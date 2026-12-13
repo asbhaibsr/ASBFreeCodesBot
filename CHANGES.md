@@ -1,3 +1,12 @@
+## v22.0
+- TRUST NOTHING: firing wale gaddhe ab seedhi-daar aur khule (mitti ke dabbe hataye), banda aasaani se bahar nikalta hai.
+- Zameen ke andar asli mitti: gehrai ke saath andhera, keede aur patthar; ghaas wali tile ab neeche repeat nahi hoti.
+- 7 naye mazedaar jaal (net par troll games dekh ke): chhupa patthar (sar takrata hai), bomb sikka, kabootar ki beet, chhat se tamatar gunda, daant wala phool, nakli manhole dhakkan, ulta SHORTCUT portal. Har level me 3 naye jaal.
+- Purani na use hui tasveerein lagayi: kabootar, gunda, tamatar, phool, dhakkan, portal, aur 25 duniya ki bg tasveerein (pause/jeet/haar screens par).
+- Hang kam: Jam, Rang Bharo, Dabba, Bhool me har naye level par loop dohra ho jaata tha, ab ek hi chalta hai. TN me halka mode (phone dheema ho to barikee kam).
+- Maze, Hex, Line games me bhi background tasveer.
+- Offline: sab awaazein (sfx) aur baaki tasveerein bhi pehli baar me phone me save.
+
 ## v21.0 — 😂 TRUST NOTHING round 7: tircha khel poori screen par + zameen ke andar gufa + asli jaal har level me
 
 - 📱 Tircha (landscape) khel ab poori screen par: pehle phone ka asli "resize" signal purane hisaab se screen ko aadha kar deta tha (duniya ek kone me, hero chhota, baaki kaala). Ab duniya, HUD aur buttons poori tirchi screen par, hero bada dikhta hai. Menu aur naksha hamesha seedhe rehte hain; sirf level khelte waqt screen tirchi hoti hai.

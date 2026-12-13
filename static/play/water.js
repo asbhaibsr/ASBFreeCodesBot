@@ -140,7 +140,7 @@ function drawOne(cx,x,p,i,now,hl){ var p0=p;
     if(G.fx&&G.fx.i===i&&now<G.fx.t){ var sp=img("wb_sparkle"); if(ok(sp)){ var a=(G.fx.t-now)/700; cx.globalAlpha=a; cx.drawImage(sp,p.x-p.w*0.2,p.y-p.w*0.5,p.w*1.4,p.w*1.4); cx.globalAlpha=1; } }
   }
 }
-function loop(){ if(!G||!G.live) return; var n_=Date.now(); if(G.anim||G.sel>=0||(G.fl&&n_<G.fl.t+G.fl.dur+30)||(G.fx&&n_<G.fx.t)||(G.pourFx&&n_<G.pourFx.t)||(G.hintAB&&n_<G.hintT)) draw(); requestAnimationFrame(loop); }
+function loop(){ if(loop._r){ cancelAnimationFrame(loop._r); loop._r=0; } if(!G||!G.live) return; var n_=Date.now(); if(G.anim||G.sel>=0||(G.fl&&n_<G.fl.t+G.fl.dur+30)||(G.fx&&n_<G.fx.t)||(G.pourFx&&n_<G.pourFx.t)||(G.hintAB&&n_<G.hintT)) draw(); loop._r=requestAnimationFrame(loop); }
 function hit(x,y){ for(var i=0;i<G.pos.length;i++){ var p=G.pos[i]; if(x>=p.x-6&&x<=p.x+p.w+6&&y>=p.y-p.h*0.15&&y<=p.y+p.h+6) return i; } return -1; }
 function tap(e){ if(!G||G.won||G.anim) return; var r=G.cv.getBoundingClientRect(), i=hit(e.clientX-r.left,e.clientY-r.top); if(i<0){ G.sel=-1; draw(); return; }
   if(G.sel<0){ if(!G.bt[i].length) return; G.sel=i; A.sfx("pick"); draw(); return; }

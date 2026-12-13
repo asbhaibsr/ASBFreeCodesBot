@@ -61,7 +61,7 @@ function level(L){ var art=L<=ART.length?ART[L-1]:gen(L), deg=art.p.map(function
   return {L:L,art:art,adj:adj,odd:odd,E:art.ed.length}; }
 
 function menu(){
-  stop(); var b=body(); if(!b){ A.screen("lnw"); b=body(); } b.textContent="";
+  stop(); var b=body(); if(!b){ A.screen("lnw"); b=body(); } b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_water4"); }catch(e){}
   b.appendChild(A.head(t("Ek Line"),back,null,["ln_icon","✏️"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var bn=new Image(); bn.src="/brand/ln_banner.webp?v=1"; bn.alt=""; bn.className="lnbn"; sc.appendChild(bn);
@@ -75,7 +75,7 @@ function menu(){
 }
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._ln) A.G=null; }
 function play(L){
-  var b=body(); if(!b){ A.screen("lnw"); b=body(); } stop(); b.textContent="";
+  var b=body(); if(!b){ A.screen("lnw"); b=body(); } stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_water4"); }catch(e){}
   var Lv=level(L); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0};
   A.G={_ln:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Lv.art.boss?"👑 ":"")+t("Level")+" "+L);

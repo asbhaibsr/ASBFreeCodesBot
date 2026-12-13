@@ -244,9 +244,9 @@ function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTrans
   if(G.pow){ cx.fillStyle="rgba(255,213,77,.95)"; cx.font="900 13px system-ui"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("💥 "+L2("Kisi bhi gaadi par tap karo","Tap any car"),G.W/2,G.gy-8); }
   G.dirty=0; }
 function pg(x,y){ var r=G.cv.getBoundingClientRect(); return {x:r.left+x,y:r.top+y}; }
-function loop(){ if(!G||!G.live) return; var now=Date.now();
+function loop(){ if(loop._r){ cancelAnimationFrame(loop._r); loop._r=0; } if(!G||!G.live) return; var now=Date.now();
   G.anims=G.anims.filter(function(a){ if(now-a.t<a.dur) return true; if(a.done) a.done(); return false; });
-  if(G.anims.length||G.dirty||now-(G.lastD||0)>45){ G.lastD=now; draw(); } requestAnimationFrame(loop); }
+  if(G.anims.length||G.dirty||now-(G.lastD||0)>45){ G.lastD=now; draw(); } loop._r=requestAnimationFrame(loop); }
 function at(px,py){ var x=Math.floor((px-G.gx)/G.cs), y=Math.floor((py-G.gy)/G.cs); if(x<0||y<0||x>=G.C||y>=G.R) return -1; var g=occ(G.vs,G.R,G.C); return g[y][x]; }
 function busy(i){ return G.anims.some(function(a){ return a.i===i&&(a.k==="out"||a.k==="lift"); }); }
 

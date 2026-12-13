@@ -202,7 +202,7 @@ function draw(){
     c.font="900 "+Math.round(tx.s*(1+0.15*Math.sin(u*3.14)))+"px system-ui,sans-serif"; c.lineWidth=tx.s*0.16; c.strokeStyle="rgba(30,10,80,.85)"; c.strokeText(tx.m,tx.x,tx.y-u*40);
     var tgd=c.createLinearGradient(0,tx.y-tx.s,0,tx.y+tx.s); tgd.addColorStop(0,"#fff7c2"); tgd.addColorStop(1,tx.col||"#ffc83d"); c.fillStyle=tgd; c.fillText(tx.m,tx.x,tx.y-u*40); c.globalAlpha=1; return true; });
 }
-function loop(){ if(!G||!G.live) return; if(G.anims.length||G.parts.length||G.texts.length||G.drag) draw(); G.raf=requestAnimationFrame(loop); }
+function loop(){ if(loop._r){ cancelAnimationFrame(loop._r); loop._r=0; } if(!G||!G.live) return; if(G.anims.length||G.parts.length||G.texts.length||G.drag) draw(); loop._r=G.raf=requestAnimationFrame(loop); }
 function stop(){ if(!G) return; G.live=false; cancelAnimationFrame(G.raf); if(A.G&&A.G.stop===stop) A.G=null; }
 
 /* ---------- ungli ---------- */

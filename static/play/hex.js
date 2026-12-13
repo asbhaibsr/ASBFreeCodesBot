@@ -118,7 +118,7 @@ function gen(Bd,L){
 }
 /* ---- menu (Rang Milao ke andar) */
 function menu(){
-  stop(); var b=body(); if(!b){ A.screen("hxw"); b=body(); } b.textContent="";
+  stop(); var b=body(); if(!b){ A.screen("hxw"); b=body(); } b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_dabba4"); }catch(e){}
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic&&A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Rang Shapes"),back,wb,["rs_icon","🎨"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
@@ -133,7 +133,7 @@ function menu(){
 }
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._hx) A.G=null; }
 function play(L){
-  var b=body(); if(!b){ A.screen("hxw"); b=body(); } var prev=G; stop(); b.textContent="";
+  var b=body(); if(!b){ A.screen("hxw"); b=body(); } var prev=G; stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_dabba4"); }catch(e){}
   var st=load(); L=L||st.lv; var Bd=shape(L), sol=gen(Bd,L);
   if(!sol){ Bd=shape(1); sol=gen(Bd,1); }
   var N=Bd.cells.length, dots=new Array(N); for(var i=0;i<N;i++) dots[i]=-1;

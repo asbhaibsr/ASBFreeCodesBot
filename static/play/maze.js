@@ -66,7 +66,7 @@ function isOpen(M,a,b){ return !!M.open[a<b?a+"_"+b:b+"_"+a]; }
 
 /* ---------- menu */
 function menu(){
-  stop(); var b=body(); if(!b){ A.screen("mzw"); b=body(); } b.textContent="";
+  stop(); var b=body(); if(!b){ A.screen("mzw"); b=body(); } b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_bhool4"); }catch(e){}
   b.appendChild(A.head(t("Bhool Maze"),back,null,["mz_icon","🌀"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var hero=el("div","mzhero"); hero.appendChild(el("b",null,"🌀 "+t("Naye Maze")));
@@ -83,7 +83,7 @@ function menu(){
 }
 function stop(){ if(G){ G.live=false; clearInterval(G.tk); cancelAnimationFrame(G.raf); G=null; } if(A.G&&A.G._mz) A.G=null; }
 function play(kind,Lv){
-  var b=body(); if(!b){ A.screen("mzw"); b=body(); } stop(); b.textContent="";
+  var b=body(); if(!b){ A.screen("mzw"); b=body(); } stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_bhool4"); }catch(e){}
   var st=load(), L=Lv||st.lv[kind], M=build(kind,L);
   G={kind:kind,L:L,M:M,path:[M.start],done:false,live:true,t0:Date.now(),zoom:1,got:{},mt:0};
   A.G={_mz:1,draw:function(){ draw(); },stop:function(){ stop(); }};

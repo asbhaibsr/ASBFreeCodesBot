@@ -206,7 +206,7 @@ function draw(){
 }
 
 /* ---------- chalna, bhoot, timer ---------- */
-function loop(){
+function loop(){ if(loop._r){ cancelAnimationFrame(loop._r); loop._r=0; }
   if(!G||!G.live) return; var now=performance.now(), dt=Math.min(0.05,(now-G.last)/1000); G.last=now;
   if(!G.done&&!G.pause&&!G.care&&!document.hidden){
     var sp=G.M.gspeed*(G.slowT>0?0.45:1); if(G.slowT>0) G.slowT=Math.max(0,G.slowT-dt);
@@ -216,7 +216,7 @@ function loop(){
       if(left===10&&!G.said10){ G.said10=true; A.vo.say("jaldi"); } if(left>0&&left<=10&&left!==G.lastTick){ G.lastTick=left; A.sfx("tick"); } if(left<=0) timeUp(); }
     if(!G.done) caught();
   }
-  draw(); G.raf=requestAnimationFrame(loop);
+  draw(); loop._r=G.raf=requestAnimationFrame(loop);
 }
 function step(dt){
   /* v18: tez chaal; ungli ke saath-saath chalta hai (live), raasta sirf khuli galiyon se */
