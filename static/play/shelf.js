@@ -28,7 +28,7 @@ function gen(L,seed){
   var slots=S*3*D, n=Math.floor((slots-empty)/3)*3, k=n/3;
   function shuf(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(R()*(i+1)), x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
   var types=shuf(NEW4.slice()).concat(shuf(GOODS.filter(function(g){ return NEW4.indexOf(g)<0; }))), i, j, x;
-  var kinds=Math.min(types.length,Math.max(3,Math.min(k,4+Math.floor(L*0.9))));
+  var kinds=Math.min(types.length,Math.max(3,Math.min(k,4+Math.floor(L*0.7),16+Math.floor(L/12))));   /* v23: itne zyada prakar nahi ki khel kismat ka ho jaye */
   var items=[]; for(var q=0;q<k;q++){ var ty=types[q%kinds]; items.push(ty,ty,ty); }
   for(i=items.length-1;i>0;i--){ j=Math.floor(R()*(i+1)); x=items[i]; items[i]=items[j]; items[j]=x; }
   var sh=[]; for(var s=0;s<S;s++) sh.push({L:[],lock:0});
@@ -52,8 +52,60 @@ function gen(L,seed){
     for(i=0;i<ni&&i<cand.length&&i<S-2;i++) sh[cand[i]].ice=2+((L+i)%3)+Math.floor(L/25); }
   if(L>=8) sh.forEach(function(s_,ix){ if(s_.L.length>1&&R()<Math.min(0.6,0.2+L/80)) s_.box=true; });
   if(L>=6) sh.push({L:[[null,null,null]],lock:2+Math.min(4,Math.floor(L/12))});   /* 🔒 inaam wali shelf: kuch jod ke baad khulti hai */
+  /* v23: shuru me kam se kam 3 khaali jagah (barf/taale wali shelf ko chhod kar) */
+  var fr0=0; sh.forEach(function(s_){ if(!s_.lock&&!s_.ice) s_.L[0].forEach(function(v){ if(!v) fr0++; }); });
+  var need0=6;
+  if(fr0<need0) for(i=0;i<sh.length&&fr0<need0;i++) if(sh[i].ice&&L<10){ sh[i].ice=0; sh[i].L[0].forEach(function(v){ if(!v) fr0++; }); }
+  while(fr0<need0){ sh.splice(S,0,{L:[[null,null,null]],lock:0}); fr0+=3; }
   return sh;
 }
+/* v23: koi chaal hai? (khaali jagah + 3 same dikh rahe, ya koi aage wali line khaali karke peeche ka saaman la sakte) */
+function canGo(sh){
+  var free=0, cnt={}, U=[]; sh.forEach(function(s,si){ if(s.lock||s.ice) return; U.push(si); s.L[0].forEach(function(v){ if(v) cnt[v]=(cnt[v]||0)+1; else free++; }); });
+  if(!free) return false;
+  for(var k in cnt) if(cnt[k]>=3) return true;
+  for(var i=0;i<U.length;i++){ var s=sh[U[i]]; if(s.L.length<2) continue; var n=0, fo=0; s.L[0].forEach(function(v){ if(v) n++; });
+    U.forEach(function(sj){ if(sj!==U[i]) sh[sj].L[0].forEach(function(v){ if(!v) fo++; }); }); if(fo>=n) return true; }
+  return false;
+}
+/* v23: bina UI ke ek chaal chalao (khel ke niyam wahi) */
+function simMove(sh,a,b){ var f=sh[b[0]].L[0], fr=sh[a[0]].L[0]; f[b[1]]=fr[a[1]]; fr[a[1]]=null;
+  [b[0],a[0]].forEach(function(si){ var s=sh[si], r=s.L[0];
+    if(r[0]&&r[0]===r[1]&&r[1]===r[2]){ s.L[0]=[null,null,null]; sh.forEach(function(o){ if(o.lock){ o.lock--; if(!o.lock) o.L=[[null,null,null]]; } if(o.ice) o.ice--; }); }
+    fix(s); if(!s.L.length) s.L=[[null,null,null]]; }); }
+/* v23: samajhdar khiladi — kya level poora ho sakta hai? (3 same ikatthe karo, warna peeche ka saaman aage lao) */
+function solvable(sh0,tries){
+  function U(sh){ var u=[]; sh.forEach(function(s,si){ if(!s.lock&&!s.ice) u.push(si); }); return u; }
+  function freeOut(sh,ts,avoid){ var best=null; U(sh).forEach(function(si){ if(si===ts) return; var r=sh[si].L[0]; r.forEach(function(v,c){ if(v) return; var sc=(avoid&&r.indexOf(avoid)>=0)?1:0; if(!best||sc<best.sc) best={c:[si,c],sc:sc}; }); }); return best&&best.c; }
+  for(var t_=0;t_<(tries||3);t_++){ var sh=clone(sh0), R=A.rng(977+t_*131), g=0;
+    while(g++<3000){ if(!left(sh)) return true; if(!canGo(sh)) break;
+      var u=U(sh), cnt={}, done=false;
+      u.forEach(function(si){ sh[si].L[0].forEach(function(v){ if(v) cnt[v]=(cnt[v]||0)+1; }); });
+      var ks=Object.keys(cnt).filter(function(k){ return cnt[k]>=3; }); if(t_) ks.sort(function(){ return R()-.5; });
+      for(var ki=0;ki<ks.length&&!done;ki++){ var T=ks[ki], opts=[];
+        u.forEach(function(si){ var r=sh[si].L[0], nT=0, nO=0; r.forEach(function(v){ if(v===T) nT++; else if(v) nO++; }); opts.push({si:si,nT:nT,nO:nO}); });
+        opts.sort(function(x,y){ return (x.nO-x.nT)-(y.nO-y.nT); });
+        for(var oi=0;oi<opts.length&&!done;oi++){ var ts=opts[oi].si, fo=0; u.forEach(function(si){ if(si!==ts) sh[si].L[0].forEach(function(v){ if(!v) fo++; }); });
+          if(fo<opts[oi].nO) continue;
+          var r=sh[ts].L[0], c;
+          for(c=0;c<3;c++) if(r[c]&&r[c]!==T){ var d=freeOut(sh,ts,r[c]); simMove(sh,[ts,c],d); r=sh[ts].L[0]; }
+          var need=3-r.filter(function(v){ return v===T; }).length;
+          while(need-->0){ var src=null; u.forEach(function(si){ if(si!==ts&&!src) sh[si].L[0].forEach(function(v,cc){ if(v===T&&!src) src=[si,cc]; }); }); var ec=sh[ts].L[0].indexOf(null); if(!src||ec<0) break; simMove(sh,src,[ts,ec]); }
+          done=true; } }
+      if(done) continue;
+      /* peeche saaman wali shelf ki aage wali line khaali karo */
+      var best=null; u.forEach(function(si){ var s=sh[si]; if(s.L.length<2) return; var n=s.L[0].filter(function(v){ return v; }).length, fo=0; u.forEach(function(sj){ if(sj!==si) sh[sj].L[0].forEach(function(v){ if(!v) fo++; }); });
+        /* peeche wali line kitne jod banayegi — wahi pehle */
+        var sc=0, bk=s.L[1]; bk.forEach(function(v){ if(v&&cnt[v]) sc+=cnt[v]; }); sc+=t_?R()*3:0;
+        if(fo>=n&&(!best||sc>best.sc||(sc===best.sc&&n<best.n))) best={si:si,n:n,sc:sc}; });
+      if(!best) break;
+      for(var c2=0;c2<3;c2++){ var v2=sh[best.si].L[0][c2]; if(v2){ var d2=freeOut(sh,best.si,null); if(!d2) break; simMove(sh,[best.si,c2],d2); } } } }
+  return false;
+}
+function genOK(L,seed){ var sh, base=seed||("sh"+L);
+  for(var k=0;k<8;k++){ sh=gen(L,k?base+"~"+k:base); if(solvable(sh,4)) return sh; }
+  sh=gen(L,base); for(k=0;k<4;k++){ sh.splice(sh.length-(sh[sh.length-1].lock?1:0),0,{L:[[null,null,null]],lock:0}); if(solvable(sh,4)) return sh; }
+  return sh; }
 function fix(s){ while(s.L.length>1&&s.L[0].every(function(v){ return !v; })) s.L.shift(); }
 function left(sh){ var n=0; sh.forEach(function(s){ s.L.forEach(function(r){ r.forEach(function(v){ if(v) n++; }); }); }); return n; }
 
@@ -80,7 +132,7 @@ function menu(){
 /* ---------- khel */
 function play(L,opt){
   opt=opt||{}; var b=body(); if(!b){ A.screen("shw"); b=body(); } stop(); b.textContent=""; if(A.art){ A.art.bg(b,"bgx_shelf4"); A.art.warm("dk4","dkg4"); }
-  var sh=gen(L,opt.daily?opt.daily.seed:null);
+  var sh=genOK(L,opt.daily?opt.daily.seed:null);
   G={L:L,daily:opt.daily||null,helps:0,undos:0,sh:sh,start:clone(sh),sel:null,hist:[],moves:0,matches:0,combo:0,lastM:0,shuf:0,t0:Date.now(),live:true,won:false};
   var rb=el("button","rmwbtn","🔄"); rb.type="button"; rb.addEventListener("click",function(){ A.haptic&&A.haptic("light"); restart(); });
   b.appendChild(A.head(t("Dukaan Jodo")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):t("Level")+" "+L),function(){ menu(); },rb,["sh_icon","🛒"]));
@@ -176,8 +228,19 @@ function pop(si,img){ var w=G.grid.children[si]; if(!w) return; var p=new Image(
 function check(){
   if(left(G.sh)===0){ setTimeout(win,500); return; }
   var free=0; G.sh.forEach(function(s){ if(!s.lock&&!s.ice) s.L[0].forEach(function(v){ if(!v) free++; }); });
-  if(!free&&!G.won){ A.sfx("fail"); A.toast("😵 "+t("Jagah khatam! ↶ Wapas ya 🔀 Milao dabao")); }
+  if(!G.won&&!canGo(G.sh)) rescue();
 }
+/* v23: khiladi kabhi fanse nahi — fanse to muft madad */
+function rescue(){ var how="";
+  for(var i=0;i<G.sh.length&&!how;i++) if(G.sh[i].lock){ G.sh[i].lock=0; G.sh[i].L=[[null,null,null]]; how="🔓 "+t("Fans gaye the — inaam wali shelf khol di!"); }
+  if(!how) for(i=0;i<G.sh.length&&!how;i++) if(G.sh[i].ice){ G.sh[i].ice=0; how="🧊 "+t("Fans gaye the — barf pighla di!"); }
+  if(!how||!canGo(G.sh)){ var n=G.sh.length; if(n<16){ G.sh.push({L:[[null,null,null]],lock:0}); how="🎁 "+t("Jagah khatam thi — nayi khaali shelf mil gayi!"); } }
+  /* v23: shelf ki jagah bhi khatam — 🧲 chumbak ek jaise 3 saaman khud utha leta hai (jab tak chaal na mil jaye) */
+  var mg=0; while(!canGo(G.sh)&&left(G.sh)>0&&mg++<6){ var cnt={}, vis={}; G.sh.forEach(function(s){ if(s.lock||s.ice) return; s.L.forEach(function(r,ri){ r.forEach(function(v){ if(v){ cnt[v]=(cnt[v]||0)+1; if(!ri) vis[v]=(vis[v]||0)+1; } }); }); });
+    var best=null; for(var k in cnt) if(cnt[k]>=3&&(!best||(vis[k]|0)>(vis[best]|0))) best=k; if(!best) break; var need=3;
+    for(var ri=0;ri<8&&need;ri++) G.sh.forEach(function(s){ if(s.lock||s.ice||!s.L[ri]) return; s.L[ri].forEach(function(v,c){ if(need&&v===best){ s.L[ri][c]=null; need--; } }); });
+    G.sh.forEach(function(s,si){ if(!s.lock&&!s.ice) settle(si); }); how="🧲 "+t("Fans gaye the — chumbak ne 3 saaman utha liye!"); }
+  G.helps++; G.rescues=(G.rescues|0)+1; A.sfx("levelup"); A.toast(how||("🔀 "+t("Milao dabao"))); render(); if(left(G.sh)===0) setTimeout(win,500); }
 function undo(){ if(!G||G.won||!G.hist.length) return; inv("undo",function(){ G.undos++; G.sh=G.hist.pop(); G.sel=null; A.sfx("pick"); render(); }); }
 function restart(){ if(!G) return; G.sh=clone(G.start); G.hist=[]; G.sel=null; G.moves=0; G.combo=0; render(); }
 function shuffle(force){ if(!G||G.won) return; if(force!==true){ inv("extra",function(){ shuffle(true); }); return; }
@@ -245,5 +308,5 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 ".shdrag{position:fixed;z-index:9900;width:64px;transform:translate(-50%,-75%) scale(1.15);pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.5))}"+
 ".shc .art17f.shit{width:86%;max-height:none}.shc .art17f.shbk{position:absolute;left:16%;bottom:12%;width:68%;opacity:.35;filter:brightness(.35) saturate(.6)}";
 document.head.appendChild(s); })();
-A.games.shelf={open:function(){ menu(); },_t:{gen:gen,left:left,get G(){ return G; },play:play,tap:tap,win:win}};
+A.games.shelf={open:function(){ menu(); },_t:{gen:gen,genOK:genOK,solvable:solvable,canGo:canGo,left:left,get G(){ return G; },play:play,tap:tap,win:win}};
 })();

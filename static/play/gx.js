@@ -70,11 +70,11 @@ var FX=(function(){
 A.fx=FX;
 
 /* =============================== 2) Home =============================== */
-var CAT={water:"puzzle",shelf:"puzzle",jam:"puzzle",tn:"puzzle",dabba:"puzzle",rm:"brain",line:"brain",hex:"brain",bhool:"action",maze:"action",TN:"action"};
-var COL={TN:"#ff4d6d",water:"#22d3ee",shelf:"#f59e0b",jam:"#ef4444",rm:"#a855f7",tn:"#fb923c",line:"#ec4899",dabba:"#3b82f6",hex:"#10b981",bhool:"#8b5cf6",maze:"#14b8a6"};
-var ORD={water:1,shelf:2,jam:3,rm:4,tn:5,line:6,dabba:7,hex:8,bhool:9,maze:10};
-var TAG={water:"NEW",shelf:"NEW",jam:"NEW",rm:"HOT",tn:"HOT"};
-var SUB={water:["Bottle me ek-ek rang bharo","Pour colours until each bottle has one"],shelf:["3 ek jaise saaman jodo","Match 3 items on the shelves"],jam:["Gaadi nikalo, bachche ghar bhejo","Clear the jam, send kids home"],
+var CAT={phal:"action",chupke:"action",water:"puzzle",shelf:"puzzle",jam:"puzzle",tn:"puzzle",dabba:"puzzle",rm:"brain",line:"brain",hex:"brain",bhool:"action",maze:"action",TN:"action"};
+var COL={phal:"#ff5a36",chupke:"#3b6fd8",TN:"#ff4d6d",water:"#22d3ee",shelf:"#f59e0b",jam:"#ef4444",rm:"#a855f7",tn:"#fb923c",line:"#ec4899",dabba:"#3b82f6",hex:"#10b981",bhool:"#8b5cf6",maze:"#14b8a6"};
+var ORD={phal:-2,chupke:-1,water:1,shelf:2,jam:3,rm:4,tn:5,line:6,dabba:7,hex:8,bhool:9,maze:10};
+var TAG={phal:"NEW",chupke:"NEW",water:"NEW",shelf:"NEW",jam:"NEW",rm:"HOT",tn:"HOT"};
+var SUB={phal:["Ungli se phal kaato, bomb se bacho","Slice fruit, dodge bombs"],chupke:["Peeche se jao, pahredaar hatao","Sneak behind, take guards out"],water:["Bottle me ek-ek rang bharo","Pour colours until each bottle has one"],shelf:["3 ek jaise saaman jodo","Match 3 items on the shelves"],jam:["Gaadi nikalo, bachche ghar bhejo","Clear the jam, send kids home"],
   rm:["Rang jodo, box bharo","Connect colours, fill the board"],tn:["Teer sahi order me nikalo","Pull arrows out in the right order"],line:["Ek line me tasveer banao","Draw it in one stroke"],
   dabba:["Line bharo, dabba todo","Fill lines, break blocks"],hex:["Shapes me rang jodo","Connect colours on shapes"],bhool:["Raasta dhundo, bhoot se bacho","Find the way, dodge ghosts"],maze:["Maze ke andar se nikal ke dikhao","Escape the maze"]};
 var NB={water:"bn2_water",jam:"bn2_jam",shelf:"bn2_shelf",rm:"bn2_rm",tn:"bn2_teer",line:"bn2_line",dabba:"bn2_dabba",hex:"bn2_hex",bhool:"bn2_bhool",maze:"bn2_maze",TN:"bn2_tn"};   /* v17: naye banner + icon */
@@ -108,7 +108,7 @@ function slideEl(o){ var s=document.createElement(o.href?"a":"button"); s.classN
 
 function hero(){ var gs=games(), w=el("div","gxhero"), tr=el("div","gxtrack"), dots=el("div","gxdots"); w.appendChild(tr); w.appendChild(dots);
   var tn=tnSave(), S_=[{href:"/tn/?from=games",img:"/brand/bn2_tn.webp?v=1",n:"TRUST NOTHING 😂",sub:L("Kuch bhi bharosa mat karo · Level "+(tn.lv||1),"Trust nothing · Level "+(tn.lv||1)),tag:"⭐ "+L("SABSE HIT","TOP PICK"),c:COL.TN}];
-  ["jam","tn","shelf","water"].forEach(function(k){ var g=gs.filter(function(x){ return x.k===k; })[0]; if(!g) return; S_.push({img:ban(g),n:A.t(g.n),sub:L(SUB[k][0],SUB[k][1]),tag:"🆕 NEW",c:COL[k],go:function(){ openGame(g); }}); });
+  ["phal","chupke","jam","tn","shelf","water"].forEach(function(k){ var g=gs.filter(function(x){ return x.k===k; })[0]; if(!g) return; S_.push({img:ban(g),n:A.t(g.n),sub:L(SUB[k][0],SUB[k][1]),tag:"🆕 NEW",c:COL[k],go:function(){ openGame(g); }}); });
   S_.forEach(function(o,i){ tr.appendChild(slideEl(o)); var d=el("i",i?"":"on"); dots.appendChild(d); });
   var cur=0, tm=0, user=false;
   function mark(){ var i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth)); if(i!==cur){ cur=i; [].forEach.call(dots.children,function(d,j){ d.classList.toggle("on",j===i); }); } }

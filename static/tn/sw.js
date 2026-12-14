@@ -1,12 +1,12 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v27";
+var C = "tn-v28";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx.mp3"]
   .concat(Object.keys(A.atlas).map(function (k) { return "/tn/" + A.atlas[k].src; }))
   .concat(Object.keys(A.bg).map(function (k) { return "/tn/" + A.bg[k].src; }));
 /* games page ki cheezein — ek-ek karke (koi ek na mile to baaki phir bhi phone me aa jayein) */
-var GAMES = ["/tn/games", "/play/gx.v22-0-0.js", "/play/hex.v22-0-0.js", "/play/maze.v22-0-0.js", "/play/line.v22-0-0.js", "/play/dabba.v22-0-0.js", "/play/bhool.v22-0-0.js", "/play/water.v22-0-0.js", "/play/shelf.v22-0-0.js", "/play/jam.v22-0-0.js", "/play/vo_game.mp3?v=1",
+var GAMES = ["/tn/games", "/play/gx.v23-0-0.js", "/play/hex.v23-0-0.js", "/play/maze.v23-0-0.js", "/play/line.v23-0-0.js", "/play/dabba.v23-0-0.js", "/play/bhool.v23-0-0.js", "/play/water.v23-0-0.js", "/play/shelf.v23-0-0.js", "/play/jam.v23-0-0.js", "/play/phal.v23-0-0.js", "/play/chupke.v23-0-0.js", "/brand/pk_icon.webp?v=1", "/brand/pk_banner.webp?v=1", "/brand/cc_icon.webp?v=1", "/brand/cc_banner.webp?v=1", "/play/vo_game.mp3?v=1",
   "/brand/rm_banner.webp?v=1", "/brand/tn_banner.webp?v=1", "/brand/dj_banner.webp?v=1", "/brand/bb_banner.webp?v=1",
   "/brand/rm_icon.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/bb_icon.webp?v=1",
   "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1",

@@ -1,3 +1,14 @@
+## v23.0 — 🎮 ASB Games round 9: galtiyan theek, TRUST NOTHING me upar-neeche duniya, 2 naye games
+- Dukaan Jodo: ab koi level phansne wala nahi banta (har level pehle khud hal karke dekha jaata hai). Khelte waqt fans gaye to muft madad: band shelf khulti hai, barf pighalti hai, nayi khaali shelf, aur jagah bhi na ho to 🧲 chumbak 3 ek jaise saaman utha leta hai.
+- TRUST NOTHING: seedhi ke upar pahunch kar ab banda apne aap side wali zameen par chala jaata hai (bedroom wali seedhi theek). Seedhi par chadhte waqt banda beech me rehta hai, chhat se nahi atakta.
+- TRUST NOTHING: level 3 ka sone ke daant wala gate — ab kood kar, maar kar ya bhaag kar paar ho jaata hai.
+- TRUST NOTHING: 4 nayi upar-neeche jagah — 🏢 Imarat (3-4 manzil, andar Asad ki kitchen/kamra/dukaan/school wali tasveerein, seedhi se upar, chhat par jhopdi aur tanki), 🏙 Chhat-se-chhat (oonchi-neechi imaratein, gali kood kar), ⛏ Khaan (zameen ke andar do manzil ki gufa), ⛰ Pahaad (lakdi ke takhton par zig-zag chadhai).
+- TRUST NOTHING: naya jaal "girta saaman" (fridge, TV, sofa, pankha upar se girta hai) aur "⬇ Neeche utro" button (lakdi ke farsh se neeche kudo). Purani funa/funb/skins tasveerein ab game me.
+- TRUST NOTHING: level 1 se 60 tak har level ka raasta computer se check (0 band raaste).
+- Naya game 🍉 Phal Kaato: ungli se phal kaato, 💣 bomb se bacho, 3 phal gire to game over, combo, ⭐ sona, 🧊 slow, 🌶 double, samay wale level, chaku ke rang taaron se khulte hain. Level kabhi khatam nahi.
+- Naya game 🥷 Chupke Chupke: upar se dikhne wala chhupne ka game. Tap karo, ninja chalta hai; pahredaar ki roshni se bacho, peeche se jaakar hatao. Ghoomne wale, chalne wale pahredaar, ⭐ shuriken (L5), 🔴 laser (L8), 💎 heera. Har level ka hal pakka.
+- Dono naye games home page, games app aur offline list me.
+
 ## v22.0
 - TRUST NOTHING: firing wale gaddhe ab seedhi-daar aur khule (mitti ke dabbe hataye), banda aasaani se bahar nikalta hai.
 - Zameen ke andar asli mitti: gehrai ke saath andhera, keede aur patthar; ghaas wali tile ab neeche repeat nahi hoti.
