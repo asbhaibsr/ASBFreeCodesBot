@@ -69,14 +69,15 @@ function menu(){
   hero.appendChild(el("small",null,t("Kisi bindu se shuru karo aur saari lines ek hi baar me rang do. Ek line do baar nahi chal sakti. Atak gaye? ↶ wapas lo ya 💡 sahi shuruaat dekho.")));
   var ics=el("div","lnics"); ART.forEach(function(a){ ics.appendChild(el("i",null,a.e)); }); ics.appendChild(el("i",null,"♾")); hero.appendChild(ics); sc.appendChild(hero);
   sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold lnplay",function(){ play(st.lv); }));
+  if(A.dyBtn) A.dyBtn(KEY,sc,"Sabke liye ek hi jaal — roz khelo, streak badhao",function(dy){ play(30+dy.L,dy); });
   var lv=el("div","lnlv"); for(var i=Math.max(1,st.lv-11);i<=st.lv;i++){ (function(L){ var x=el("button","lnl"+(L===st.lv?" on":"")+(L%10===0?" bs":""),(L%10===0?"👑":"")+L); x.type="button"; x.addEventListener("click",function(){ play(L); }); lv.appendChild(x); })(i); } sc.appendChild(lv);
   sc.appendChild(el("p","rmfoot","🏆 "+st.wins+" "+t("jeet")+" · "+t("pehle 9 tasveerein, phir unlimited jaal · har 10va 👑 BOSS")));
   sc.appendChild(el("p","rmfoot",t("📱 Progress phone me save hota hai · bina net ke bhi chalta hai")));
 }
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._ln) A.G=null; }
-function play(L){
+function play(L,dy){
   var b=body(); if(!b){ A.screen("lnw"); b=body(); } stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_water4"); }catch(e){}
-  var Lv=level(L); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0};
+  var Lv=level(L); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0,dy:dy||null};
   A.G={_ln:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Lv.art.boss?"👑 ":"")+t("Level")+" "+L);
   b.appendChild(A.head(Lv.art.e+" "+t(Lv.art.n),function(){ menu(); },info,["ln_icon","✏️"]));
@@ -137,7 +138,9 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), lt=LT(), s=G
     if(hint){ x.fillStyle="rgba(255,200,61,.35)"; x.beginPath(); x.arc(q[0],q[1],lw*2.2,0,7); x.fill(); }
     x.fillStyle=i===G.cur?col:(lt?"#7c6fb0":"#e8e4ff"); x.beginPath(); x.arc(q[0],q[1],i===G.cur?lw*1.15:lw*.62,0,7); x.fill();
     if(i===G.cur){ x.fillStyle="#fff"; x.beginPath(); x.arc(q[0],q[1],lw*.45,0,7); x.fill(); } }); }
-function win(){ G.won=true; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)); if(L===st.lv){ st.lv=L+1; st.wins++; } A.save(KEY,st); draw();
+function win(){ G.won=true; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000));
+  if(G.dy&&A.dyWin){ draw(); var w=G.wrap; setTimeout(function(){ if(document.body.contains(w)) A.dyWin(KEY,w,"Ek Line","✏️",G.hint?2:3,"⏱ "+secs+"s",menu); },450); return; }
+  if(L===st.lv){ st.lv=L+1; st.wins++; } A.save(KEY,st); draw();
   A.sfx("win"); A.confetti&&A.confetti(); if(A.vo&&A.vo.pick) A.vo.pick(A.vo.WIN,{force:true,delay:250}); A.notify&&A.notify("success");
   var praise=G.Lv.art.boss?"BOSS jaal toot gaya! 👑":(L<=ART.length?G.Lv.art.e+" "+t(G.Lv.art.n)+" — "+t("ek hi line me!"):["Shabaash!","Ek hi line me! Wah!","Kalakaar ho!","Zabardast!"][st.wins%4]);
   setTimeout(function(){ if(!G||!document.body.contains(G.wrap)) return;

@@ -22,7 +22,7 @@ function ok(i){ return i&&i.complete&&i.naturalWidth>0; }
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=Math.max(1,s.lv|0); s.wins=s.wins|0; return s; }
 function body(){ return document.querySelector(".jmw .rmbody"); }
 function back(){ stop(); A.hub(); }
-function stop(){ if(G){ G.live=false; } if(A.G===G) A.G=null; }
+function stop(){ if(G){ G.live=false; clearInterval(G.tk); } if(A.G===G) A.G=null; }
 function haptic(k){ try{ A.haptic&&A.haptic(k||"light"); }catch(e){} }
 function sfx(k){ try{ A.sfx(k); }catch(e){} }
 function inv(k,fn){ if(INV) return INV.use(k,G.L,fn,G); return fn()!==false; }
@@ -100,6 +100,10 @@ function menu(){
   if(dy){ var db=el("button","dy163"+(dy.done?" ok":"")); db.type="button"; db.appendChild(el("i",null,dy.done?"✅":"🔥"));
     var dt=el("div"); dt.appendChild(el("b",null,t("Aaj ka Challenge"))); dt.appendChild(el("small",null,dy.done?t("Aaj ka ho gaya! Kal naya aayega · streak ")+dy.streak:t("Sabke liye ek hi parking — roz khelo, streak badhao")+(dy.streak?" · 🔥 "+dy.streak:""))); db.appendChild(dt);
     db.addEventListener("click",function(){ haptic(); play(dy.L,{daily:dy}); }); sc.appendChild(db); }
+  /* v24: ⏱ Rush Hour — ghadi ke saath, ek ke baad ek parking */
+  var rh=el("button","dy163 jmrh"); rh.type="button"; rh.appendChild(el("i",null,"⏱")); var rt=el("div"); rt.appendChild(el("b",null,"Rush Hour"));
+  rt.appendChild(el("small",null,L2("Samay khatam hone se pehle parking khaali karo — har jeet par agli, aur samay kam!","Clear the lot before time runs out — each win brings the next, with less time!")+(st.rush?" · 🏆 "+st.rush:""))); rh.appendChild(rt);
+  rh.addEventListener("click",function(){ haptic(); play(Math.max(4,Math.min(st.lv,12)),{rush:1}); }); sc.appendChild(rh);
   if(INV){ var bag=el("div","jmbag"); bag.appendChild(el("b",null,"🎒 "+L2("Madad ka thaila","Your helps"))); bag.appendChild(INV.table(null,st.lv));
     bag.appendChild(el("small",null,L2("Madad free nahi — level jeeto, thaila bharta hai.","Helps aren't free — win levels to fill the bag."))); sc.appendChild(bag); }
   var hw=el("div","jmhow"); hw.appendChild(el("b",null,"🚗 "+t("Kaise khelein?")));
@@ -120,9 +124,11 @@ function play(L,opt){
      anims:[],t0:Date.now(),live:true,won:false,lost:false,dirty:1,moves:0,lv:lv,pow:0,hintI:-1};
   A.G=G;
   var rb=el("button","rmwbtn","🔄"); rb.type="button"; rb.addEventListener("click",function(){ haptic(); play(L,opt); });
-  var ttl=t("Jam Chhudao")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):t("Level")+" "+L+(lv.boss?" 👑":""));
+  var ttl=t("Jam Chhudao")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):(opt.rush?"⏱ Rush "+opt.rush:t("Level")+" "+L+(lv.boss?" 👑":"")));
   b.appendChild(A.head(ttl,function(){ menu(); },rb,["ic2_jam","🚗"]));
   var wrap=el("div","jmplay"); G.wrap=wrap; b.appendChild(wrap);
+  if(opt.rush){ G.lim=Math.max(25,Math.round(lv.q.length*4.2+30-opt.rush*4)); var rtb=el("div","jmrt","⏱ "+G.lim+"s"); wrap.appendChild(rtb);
+    G.tk=setInterval(function(){ if(!G||!G.live||G.won||G.lost) return; var left=G.lim-Math.floor((Date.now()-G.t0)/1000); rtb.textContent="⏱ "+Math.max(0,left)+"s"; rtb.classList.toggle("low",left<=8); if(left<=0) rushOut(); },400); }
   var cv=document.createElement("canvas"); cv.className="jmcv"; wrap.appendChild(cv); G.cv=cv;
   var bar=el("div","jmbar"); G.bar=bar;
   function ib(sheet,fr,label,fn,k){ var x=el("button","jmib"); x.type="button"; x.appendChild(ART?ART.el(sheet,fr,40):el("i",null,"•")); x.appendChild(el("small",null,label));
@@ -299,7 +305,10 @@ function check(){ if(!G||G.won||G.lost) return;
   if(moving||G.anims.some(function(a){ return a.k==="out"||a.k==="lift"; })) return;
   if(full>=tot()&&G.q.length){ var c=G.q[0]; if(!G.slots.some(function(v){ return v&&v.col===c&&v.in<v.cap; })) lose(); }
 }
-function lose(){ G.lost=true; sfx("fail"); A.notify&&A.notify("error"); G.dirty=1;
+function rushOut(){ G.lost=true; clearInterval(G.tk); sfx("fail"); A.notify&&A.notify("error"); G.dirty=1; var st=load(), n=G.opt.rush|0, best=Math.max(st.rush|0,n-1); st.rush=best; A.save(KEY,st);
+  A.over(G.wrap,"⏰ "+L2("Samay khatam!","Time's up!"),L2("Rush Hour me "+(n-1)+" parking khaali ki","You cleared "+(n-1)+" lots in Rush Hour")+" · 🏆 "+best,null,
+    [["🔄 "+L2("Phir se Rush","Rush again"),"gold",function(){ play(Math.max(4,Math.min(load().lv,12)),{rush:1}); }],["🚗 "+t("Menu"),"",function(){ menu(); }]],0); }
+function lose(){ G.lost=true; clearInterval(G.tk); sfx("fail"); A.notify&&A.notify("error"); G.dirty=1;
   A.over(G.wrap,"🚦 "+L2("Jam ho gaya!","Traffic jam!"),L2("Stop ki saari jagah bhar gayi — aage wale bachche ki gaadi stop par nahi thi.","Every stop space is full — the front kid's car wasn't there."),null,
     [["➕ "+L2("Ek extra jagah lo","Get one more space"),"gold",function(){ if(G.extra>=2){ A.toast("➕ "+L2("Is level me aur jagah nahi — 🔄 dobara khelo","No more spaces this level — 🔄 try again")); return; }
         inv("extra",function(){ var o=G.wrap.querySelector(".rmover"); if(o) o.remove(); G.lost=false; G.extra++; G.helps++; sfx("gift"); G.dirty=1; board(); }); }],
@@ -321,7 +330,9 @@ function powBtn(){ if(!G||G.won||G.lost) return;
   if(INV.locked("power",G.L)||INV.left("power",G)<=0){ INV.use("power",G.L,function(){ G.pow=2; G.dirty=1; A.toast("💥 "+L2("Ab kisi bhi gaadi par tap karo — crane utha legi","Now tap any car — the crane lifts it")); return false; },G); return; }
   if(freeSlot()<0){ A.toast("🅿 "+L2("Pehle stop par jagah chahiye","You need a free stop space first")); return; }
   G.pow=1; G.dirty=1; sfx("tap"); A.toast("💥 "+L2("Kisi bhi gaadi par tap karo — crane utha legi","Tap any car — the crane lifts it")); }
-function win(){ if(!G||G.won) return; G.won=true; G.dirty=1; var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)), PR=A.pro;
+function win(){ if(!G||G.won) return; G.won=true; G.dirty=1; clearInterval(G.tk);
+  if(G.opt&&G.opt.rush){ var rn=G.opt.rush, rs=load(); rs.rush=Math.max(rs.rush|0,rn); A.save(KEY,rs); sfx("win"); A.toast("⏱ Rush "+rn+" "+L2("paar! Agli parking…","cleared! Next lot…")); var rL=G.L;
+    setTimeout(function(){ if(document.querySelector(".jmw")) play(rL+1,{rush:rn+1}); },800); return; } var st=load(), L=G.L, secs=Math.max(1,Math.round((Date.now()-G.t0)/1000)), PR=A.pro;
   var stars=G.helps===0?3:(G.helps<=1?2:1);
   sfx("win"); A.confetti&&A.confetti(); A.notify&&A.notify("success");
   if(G.daily){ var sk=PR?PR.dailyDone(KEY):1;
@@ -335,6 +346,8 @@ function win(){ if(!G||G.won) return; G.won=true; G.dirty=1; var st=load(), L=G.
   PR&&PR.winStars(o,stars); }
 addEventListener("resize",function(){ if(G&&G.live&&document.body.contains(G.cv)){ size(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
+".jmrh{border-color:rgba(61,214,255,.7)!important;background:linear-gradient(135deg,rgba(61,214,255,.18),rgba(120,80,255,.14))!important}"+
+".jmplay{position:relative}.jmrt{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:3;padding:5px 14px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-weight:900;font-size:1rem;pointer-events:none}.jmrt.low{background:#e11d48;animation:jmbl .5s infinite alternate}@keyframes jmbl{to{opacity:.5}}"+
 ".jmw .rmbody{background:radial-gradient(120% 80% at 50% 0%,#2e5bd8,#101a4a 70%)}"+
 ".jmhero{position:relative;border-radius:18px;overflow:hidden;margin:4px 0 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.jmhero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}"+
 ".jmhl{position:absolute;right:10px;bottom:10px;padding:5px 12px;border-radius:999px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#3a2400;font-weight:900;box-shadow:0 3px 0 #b97a00}"+

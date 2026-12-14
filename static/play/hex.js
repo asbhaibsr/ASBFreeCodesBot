@@ -127,18 +127,19 @@ function menu(){
   hero.appendChild(el("small",null,t("Chhatte wale board par ek rang ke do bindu jodo aur poora board bhar do. Har level nayi shakal — 8, 🧊 3D dabbe, dil, gaanth, batakh, machhli, kachhua…")));
   var ic=el("div","hxics"); ["⬢","🧊","◯","8","♥","☘","🦆","🐟","🐢"].forEach(function(x){ ic.appendChild(el("i",null,x)); }); hero.appendChild(ic); sc.appendChild(hero);
   var pb=B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold gmbig hxplay",function(){ play(); }); sc.appendChild(pb);
+  if(A.dyBtn) A.dyBtn(KEY,sc,"Sabke liye ek hi bada board — roz khelo, streak badhao",function(dy){ play(30+dy.L,dy); });
   var lv=el("div","hxlv"); for(var n=Math.max(1,st.lv-11);n<=st.lv;n++){ (function(n){ var x=el("button","hxl"+(n===st.lv?" on":"")+(boss(n)?" bs":""),boss(n)?"👑"+n:String(n)); x.type="button"; x.addEventListener("click",function(){ play(n); }); lv.appendChild(x); })(n); } sc.appendChild(lv);
   sc.appendChild(el("p","rmfoot","🏆 "+st.wins+" "+t("jeet")+" · "+t("har 10va level 👑 BOSS — bada board, lambe raaste")));
   sc.appendChild(el("p","rmfoot",t("📱 Progress phone me save hota hai · bina net ke bhi chalta hai · level paar karke hi agla khulta hai")));
 }
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._hx) A.G=null; }
-function play(L){
+function play(L,dy){
   var b=body(); if(!b){ A.screen("hxw"); b=body(); } var prev=G; stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_dabba4"); }catch(e){}
   var st=load(); L=L||st.lv; var Bd=shape(L), sol=gen(Bd,L);
   if(!sol){ Bd=shape(1); sol=gen(Bd,1); }
   var N=Bd.cells.length, dots=new Array(N); for(var i=0;i<N;i++) dots[i]=-1;
   sol.forEach(function(p,ci){ dots[p[0]]=ci; dots[p[p.length-1]]=ci; });
-  G={L:L,Bd:Bd,sol:sol,dots:dots,nc:sol.length,paths:sol.map(function(){ return []; }),cur:-1,moves:0,hints:Bd.boss?2:1,done:false,live:true,hist:[],fx:null,lastC:-1};
+  G={L:L,Bd:Bd,sol:sol,dots:dots,nc:sol.length,paths:sol.map(function(){ return []; }),cur:-1,moves:0,hints:Bd.boss?2:1,done:false,live:true,hist:[],fx:null,lastC:-1,dy:dy||null};
   A.G={_hx:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Bd.boss?"👑 ":"")+t("Level")+" "+L);
   b.appendChild(A.head(t("Rang Shapes")+" · "+t(NAMES[Bd.k]||"Shapes"),function(){ menu(); },info,["rs_icon","🎨"]));
@@ -218,7 +219,9 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), s=G.u||G.s, 
     if(lt&&C[ci]==="#f1f1f1"){ x.lineWidth=1; x.strokeStyle="#888"; x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.stroke(); } });
   if(G.fx&&G.cur>=0){ x.globalAlpha=.28; x.fillStyle=C[G.cur]; x.beginPath(); x.arc(G.fx[0],G.fx[1],s*1.6,0,Math.PI*2); x.fill(); x.globalAlpha=1; } }
 function hexA(h,a){ var n=parseInt(h.slice(1),16); return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"; }
-function win(){ G.done=true; G.won=true; var st=load(), L=G.L; if(L===st.lv){ st.lv=L+1; st.wins++; } st.best=Math.max(st.best||0,L); A.save(KEY,st);
+function win(){ G.done=true; G.won=true; var st=load(), L=G.L;
+  if(G.dy&&A.dyWin){ A.dyWin(KEY,G.wrap,"Rang Shapes","🎨",G.hints<(G.Bd.boss?2:1)?2:3,t("Chaal")+" "+G.moves,menu); return; }
+  if(L===st.lv){ st.lv=L+1; st.wins++; } st.best=Math.max(st.best||0,L); A.save(KEY,st);
   A.sfx("win"); A.confetti&&A.confetti(); if(A.vo&&A.vo.pick) A.vo.pick(A.vo.WIN,{force:true,delay:250}); A.notify&&A.notify("success");
   var praise=G.Bd.boss?"BOSS haar gaya! 👑":["Shabaash!","Wah!","Kya baat hai!","Zabardast!","Mast!"][st.wins%5];
   A.over(G.wrap,"🎉 "+t(praise),t("Level")+" "+L+" "+t("pura")+" · "+t("Chaal")+" "+G.moves+" · 🏆 "+st.wins,null,

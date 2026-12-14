@@ -4135,6 +4135,59 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else []},
                                  headers={"Cache-Control": "public, max-age=120"})
 
+    # ---- v24: 🛠 admin ka code-paste (ASB Games app) — Asad apna HTML/JS (jaise ad code) yahan se lagata hai.
+    # Sirf tab chalta hai jab Koyeb me GAMES_ADMIN_KEY set ho. Key galat ho to kuch save nahi hota.
+    gcode_cache: dict = {"t": 0.0, "v": None}
+    gcode_limiter = RateLimiter(8)   # ek IP se 8 save-try / min (key guess karna mushkil)
+
+    async def api_games_code(_request):
+        on = bool((os.getenv("GAMES_ADMIN_KEY") or "").strip())
+        if gcode_cache["v"] is None or time.time() - gcode_cache["t"] > 30:
+            d = {}
+            try:
+                db_ = ctx.get("db") or {}
+                if db_.get("config") is not None:
+                    d = await db_["config"].find_one({"_id": "games_code"}) or {}
+            except Exception:
+                logger.exception("games_code read")
+            gcode_cache["v"] = {"html": str(d.get("html") or ""), "at": _int(d.get("at"), 0)}
+            gcode_cache["t"] = time.time()
+        v = gcode_cache["v"]
+        return web.json_response({"ok": True, "on": on, "html": v["html"] if on else "", "at": v["at"]},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_games_code_save(request):
+        key_env = (os.getenv("GAMES_ADMIN_KEY") or "").strip()
+        if not key_env:
+            return web.json_response({"ok": False, "error": "off"}, status=403, headers={"Cache-Control": "no-store"})
+        if not gcode_limiter.allow(client_ip(request)):
+            return web.json_response({"ok": False, "error": "slow"}, status=429, headers={"Cache-Control": "no-store"})
+        if (request.content_length or 0) > 60_000:
+            return web.json_response({"ok": False, "error": "too_big"}, status=413, headers={"Cache-Control": "no-store"})
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        given = str(body.get("key") or "")
+        if not hmac.compare_digest(hashlib.sha256(given.encode()).digest(), hashlib.sha256(key_env.encode()).digest()):
+            logger.warning("games_code: galat admin key (ip %s)", client_ip(request))
+            return web.json_response({"ok": False, "error": "bad_key"}, status=403, headers={"Cache-Control": "no-store"})
+        html_code = body.get("html")
+        html_code = "" if html_code is None else str(html_code)
+        if len(html_code.encode()) > 55_000:
+            return web.json_response({"ok": False, "error": "too_big"}, status=413, headers={"Cache-Control": "no-store"})
+        db_ = ctx.get("db") or {}
+        if db_.get("config") is None:
+            return web.json_response({"ok": False, "error": "db"}, status=503, headers={"Cache-Control": "no-store"})
+        now = int(time.time())
+        await db_["config"].update_one({"_id": "games_code"}, {"$set": {"html": html_code, "at": now}}, upsert=True)
+        gcode_cache["v"] = {"html": html_code, "at": now}
+        gcode_cache["t"] = time.time()
+        logger.info("games_code: admin ne code badla (%d bytes)", len(html_code))
+        return web.json_response({"ok": True, "at": now}, headers={"Cache-Control": "no-store"})
+
     gc_cache: dict = {"t": 0.0, "v": None}
 
     async def api_games_contest(_request):
@@ -4357,6 +4410,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/games/dl", api_games_dl)
     app.router.add_get("/api/tn/top", api_tn_top)
     app.router.add_get("/api/games/contest", api_games_contest)
+    app.router.add_get("/api/games/code", api_games_code)
+    app.router.add_post("/api/games/code/save", api_games_code_save)
     app.router.add_get("/api/webad", api_webad)
     app.router.add_get("/games/privacy", legal_handler("games-privacy"))
     app.router.add_get("/games/support", legal_handler("games-support"))

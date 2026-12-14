@@ -1,3 +1,13 @@
+## v24.0 — 🎮 ASB Games round 10: baaki saara kaam
+- TRUST NOTHING: Asad ki purani "traps" tasveer se 6 naye jaal — 🔨 jhoolte hathode, 🔥 laava ka gaddha (lakdi ke takhte), ⚡ bijli wala paani (jalta-bujhta), ☠️ zeher ka paani, 🕳 chor-darwaza (gir kar spring se bahar), ⚙️ ulti chalne wali patti. Level 1 me 2, baaki har level me 2 random.
+- TRUST NOTHING: purani "boss" tasveer se 8 naye BOSS — 🍌 Kela, 🚽 Toilet, 🐸 Mendhak, 🐀 Chooha, 🦇 Udta bhoot, 🤝 Nakli dost, 🐉 Hydra, 🪞 Copycat. Ab 12 boss baari-baari aate hain, har ek ka apna hamla.
+- Bhool Maze: 🔥 Aaj ka Maze (roz naya, streak), ⏱ Time Race (ghadi ke against, har jeet par bada maze), 💡 Raasta button.
+- Aaj ka Challenge (roz naya, sabke liye ek hi level, streak): Teer Nikalo, Rang Milao (8x8), Rang Shapes, Ek Line, Bhool Bhulaiya, Dabba Jodo.
+- Jam Chhudao: ⏱ Rush Hour mode. Dabba Jodo: 🔃 Ghumao (dabba 90° ghumao). Rang Bharo: 🔒 taale wali bonus bottle (L8+, har 4th level).
+- Phal Kaato aur Chupke Chupke: English text.
+- 🛠 Admin code-paste: /tn/games?admin=1 — Koyeb me GAMES_ADMIN_KEY daalne ke baad apna HTML/JS (ad code) games app me laga sakte ho (50KB tak).
+- Phone par abhi test nahi hua.
+
 ## v23.0 — 🎮 ASB Games round 9: galtiyan theek, TRUST NOTHING me upar-neeche duniya, 2 naye games
 - Dukaan Jodo: ab koi level phansne wala nahi banta (har level pehle khud hal karke dekha jaata hai). Khelte waqt fans gaye to muft madad: band shelf khulti hai, barf pighalti hai, nayi khaali shelf, aur jagah bhi na ho to 🧲 chumbak 3 ek jaise saaman utha leta hai.
 - TRUST NOTHING: seedhi ke upar pahunch kar ab banda apne aap side wali zameen par chala jaata hai (bedroom wali seedhi theek). Seedhi par chadhte waqt banda beech me rehta hai, chhat se nahi atakta.

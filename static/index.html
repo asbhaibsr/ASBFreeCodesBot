@@ -11173,7 +11173,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="23.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11247,7 +11247,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="23.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11348,6 +11348,17 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       var L=(G&&(G.L|0))||(1+INV.total()); return INV.use(KM[key]||"hint",L,function(){ try{ notify("success"); }catch(e){} try{ onOk(); }catch(e){} },G); }
   };
   ASBG.inv=INV;
+  /* v24: 🔥 "Aaj ka Challenge" sab games ke liye ek jaisa — button aur jeet */
+  ASBG.dyBtn=function(key,sc,sub,onPlay){ var PR=ASBG.pro; if(!PR||!PR.daily) return null; var dy=PR.daily(key), db=el("button","dy163"+(dy.done?" ok":"")); db.type="button";
+    db.appendChild(el("i",null,dy.done?"✅":"🔥")); var dt=el("div"); dt.appendChild(el("b",null,ASBG.t("Aaj ka Challenge")));
+    dt.appendChild(el("small",null,dy.done?ASBG.t("Aaj ka ho gaya! Kal naya aayega · streak ")+dy.streak:ASBG.t(sub||"Sabke liye ek hi level — roz khelo, streak badhao")+(dy.streak?" · 🔥 "+dy.streak:""))); db.appendChild(dt);
+    db.addEventListener("click",function(){ try{ haptic(); }catch(e){} onPlay(dy); }); sc.appendChild(db); return dy; };
+  ASBG.dyWin=function(key,wrap,game,icon,stars,extra,menuFn){ var PR=ASBG.pro, sk=PR&&PR.dailyDone?PR.dailyDone(key):1;
+    try{ ASBG.sfx("win"); }catch(e){} try{ ASBG.confetti&&ASBG.confetti(); }catch(e){}
+    var od=ASBG.over(wrap,"🔥 "+ASBG.t("Aaj ka Challenge paar!"),ASBG.t("Streak")+": "+sk+" "+ASBG.t("din")+(extra?" · "+extra:"")+" · "+ASBG.t("Kal naya challenge aayega"),null,
+      [["📤 "+ASBG.t("Dost ko challenge karo"),"gold",function(){ PR&&PR.share&&PR.share(game,"🔥",stars||3,ASBG.t("aaj ka challenge")); }],[icon+" "+ASBG.t("Menu"),"",function(){ menuFn(); }]],0);
+    try{ PR&&PR.winStars&&PR.winStars(od,stars||3); }catch(e){} return od; };
+  ASBG.en=function(o){ try{ Object.assign(EN,o); }catch(e){} };
   try{ gmHelp=function(G,key,cap,onOk){ return INV.help(G,key,cap,onOk); }; }catch(e){}
 
   /* jeet ke popup me "🎁 Mila" */
@@ -11557,7 +11568,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="23.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11660,7 +11671,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="23.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11678,7 +11689,57 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="23.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+})();
+
+
+/* ===== v24 · 🔥 Rang Milao + Teer me "Aaj ka Challenge" · 🛠 admin ka code-paste ===== */
+(function(){
+  function L2(hi,en){ return S.lang==="en"?en:hi; }
+  try{ Object.assign(EN,{"Phal Kaato": "Fruit Slice", "Chupke Chupke": "Sneaky Ninja", "Ungli se phal kaato, bomb se bacho": "Swipe to slice fruit, dodge the bombs", "Peeche se jao, pahredaar hatao": "Sneak behind, take the guards out", "Aaj ka Challenge": "Today's Challenge", "Aaj ka Challenge paar!": "Today's Challenge done!", "Streak": "Streak", "Kal naya challenge aayega": "A new challenge comes tomorrow", "Dost ko challenge karo": "Challenge a friend", "Menu": "Menu", "aaj ka challenge": "today's challenge", "Aaj ka ho gaya! Kal naya aayega · streak ": "Done for today! New one tomorrow · streak ", "Sabke liye ek hi level — roz khelo, streak badhao": "Same level for everyone — play daily, grow your streak", "Sabke liye ek hi bada board — roz khelo, streak badhao": "Same big board for everyone — play daily, grow your streak", "Sabke liye ek hi jaal — roz khelo, streak badhao": "Same puzzle for everyone — play daily, grow your streak", "Sabke liye ek hi bhool-bhulaiya — roz khelo, streak badhao": "Same maze for everyone — play daily, grow your streak", "Sabke liye ek hi mission — roz khelo, streak badhao": "Same mission for everyone — play daily, grow your streak", "Sabke liye ek hi 8x8 board — roz khelo, streak badhao": "Same 8x8 board for everyone — play daily, grow your streak", "Sabke liye ek hi teer-jaal — roz khelo, streak badhao": "Same arrow puzzle for everyone — play daily, grow your streak", "Aaj ka Maze": "Today's Maze", "Aaj ka": "Today", "Aaj ka ho gaya! Kal naya aayega": "Done for today! New one tomorrow", "Sabke liye ek hi maze — roz khelo, streak badhao": "Same maze for everyone — play daily, grow your streak", "Time Race": "Time Race", "Race": "Race", "Ghadi khatam hone se pehle 🚩 tak pahuncho! Har jeet par agla maze bada aur samay kam.": "Reach the 🚩 before the clock runs out! Each win brings a bigger maze and less time.", "Sahi raasta dikha diya — aage tum chalo!": "Showed you the right way — take it from here!", "Samay khatam!": "Time's up!", "Race me": "In the race you cleared", "maze paar kiye": "mazes", "Phir se race": "Race again", "paar! Agla aur bada…": "cleared! Next one is bigger…", "Aaj ka Maze paar!": "Today's Maze done!", "Kal naya maze aayega": "A new maze comes tomorrow", "aaj ka maze": "today's maze", "Maze menu": "Maze menu", "Best": "Best", "Chaal": "Moves", "Neeche jis dabbe ko ghumana hai us par tap karo": "Tap the piece below that you want to rotate", "Ghumana band": "Rotate off", "Ek bottle par taala hai — koi ek rang poora karo, taala khul jayega!": "One bottle is locked — finish any one colour to unlock it!", "Pehle koi ek rang poora bharo — phir ye bottle khulegi": "Fill one colour completely first — then this bottle opens", "Taala khul gaya! Ek nayi khaali bottle mili": "Unlocked! You got a new empty bottle"}); }catch(e){}
+  /* --- Rang Milao: 8x8 par sabke liye ek hi level, roz naya --- */
+  RM.dy=null;
+  var _rmL24=rmLoad; rmLoad=function(){ var st=_rmL24(); if(RM.dy){ st=JSON.parse(JSON.stringify(st)); st.g["8"]={lv:20+RM.dy.L,wins:0}; } return st; };
+  var _rmS24=rmSave; rmSave=function(st){ if(RM.dy) return; return _rmS24(st); };
+  var _rmM24=rmMenu; rmMenu=function(){ RM.dy=null; var r=_rmM24.apply(this,arguments); try{ var sc=document.querySelector(".rmw .rmscroll"); if(sc&&ASBG.dyBtn){ var tmp=el("div"); ASBG.dyBtn("asb_rm",tmp,"Sabke liye ek hi 8x8 board — roz khelo, streak badhao",function(dy){ RM.dy=dy; rmPlay(8); }); if(tmp.firstChild) sc.insertBefore(tmp.firstChild,sc.children[2]||null); } }catch(e){} return r; };
+  var _rmW24=rmWin; rmWin=function(){ var G=RM.G; if(!RM.dy||!G) return _rmW24.apply(this,arguments); if(G.done) return; G.done=true; G.won=true; clearInterval(G.tk);
+    ASBG.dyWin("asb_rm",document.querySelector(".rmw .rmcw"),"Rang Milao","🎨",G.hints?2:3,t("Chaal")+" "+G.moves,function(){ rmMenu(); }); };
+  /* --- Teer Nikalo: sabke liye ek hi level, roz naya --- */
+  TN.dy=null;
+  var _tnL24=tnLoad; tnLoad=function(){ var st=_tnL24(); if(TN.dy){ st=JSON.parse(JSON.stringify(st)); st.lv=25+TN.dy.L; } return st; };
+  var _tnS24=tnSave; tnSave=function(st){ if(TN.dy) return; return _tnS24(st); };
+  var _tnM24=tnMenu; tnMenu=function(){ TN.dy=null; var r=_tnM24.apply(this,arguments); try{ var sc=document.querySelector(".tnw .rmscroll"), nb=sc&&sc.querySelector(".tnname"); if(sc&&ASBG.dyBtn){ var tmp=el("div"); ASBG.dyBtn("asb_tn",tmp,"Sabke liye ek hi teer-jaal — roz khelo, streak badhao",function(dy){ TN.chal=null; TN.dy=dy; tnPlay(); }); if(tmp.firstChild) sc.insertBefore(tmp.firstChild,nb?nb.nextSibling:null); } }catch(e){} return r; };
+  var _tnW24=tnWin; tnWin=function(){ var G=TN.G; if(!TN.dy||!G||G.special) return _tnW24.apply(this,arguments); if(G.done) return; G.done=true; G.won=true; clearInterval(G.tk);
+    ASBG.dyWin("asb_tn",document.querySelector(".tnw .tncw")||document.querySelector(".tnw .rmbody"),"Teer Nikalo","🏹",G.hearts>=3?3:2,"❤️ "+G.hearts,function(){ tnMenu(); }); };
+
+  /* --- 🛠 Admin code-paste: Asad ka apna code (ads, banner, kuch bhi) games app me chalega ---
+     Server par GAMES_ADMIN_KEY ho tabhi save hota hai. Admin screen: /tn/games?admin=1 */
+  function runCode(html){ if(!html) return; var box=document.getElementById("asbAdminCode"); if(box) box.remove(); box=document.createElement("div"); box.id="asbAdminCode"; document.body.appendChild(box);
+    box.innerHTML=html; [].slice.call(box.querySelectorAll("script")).forEach(function(o){ var n=document.createElement("script"); [].forEach.call(o.attributes,function(a){ n.setAttribute(a.name,a.value); }); n.text=o.text||o.textContent||""; o.parentNode.replaceChild(n,o); }); }
+  function getCode(cb){ try{ fetch("/api/games/code",{cache:"no-store",credentials:"omit"}).then(function(r){ return r.ok?r.json():{}; }).then(function(j){ cb(j||{}); }).catch(function(){ cb({}); }); }catch(e){ cb({}); } }
+  function adminScreen(){ var w=el("div","adm24"), bx=el("div","adm24b"); w.appendChild(bx);
+    bx.appendChild(el("h3",null,"🛠 "+L2("Admin: apna code lagao","Admin: add your code")));
+    bx.appendChild(el("p",null,L2("Yahan jo HTML/JS code paste karoge wo ASB Games app me sabke liye chalega (jaise ad ka code). Galat code se app kharab ho sakta hai — dhyaan se.","Any HTML/JS you paste here runs in ASB Games for everyone (like ad code). Wrong code can break the app — be careful.")));
+    var k=document.createElement("input"); k.type="password"; k.placeholder=L2("Admin key","Admin key"); k.autocomplete="off"; bx.appendChild(k);
+    var ta=document.createElement("textarea"); ta.placeholder=L2("Apna code yahan paste karo…","Paste your code here…"); ta.spellcheck=false; bx.appendChild(ta);
+    var msg=el("p","adm24m",""); bx.appendChild(msg);
+    getCode(function(j){ ta.value=j.html||""; msg.textContent=j.on===false?L2("⚠️ Server par admin key set nahi hai — Koyeb me GAMES_ADMIN_KEY daalo.","⚠️ No admin key on server — add GAMES_ADMIN_KEY in Koyeb."):(j.at?L2("Aakhri badlav: ","Last change: ")+new Date(j.at*1000).toLocaleString():""); });
+    function send(html){ if(!k.value){ msg.textContent=L2("Pehle admin key daalo","Enter the admin key first"); return; } msg.textContent="…";
+      fetch("/api/games/code/save",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({key:k.value,html:html})}).then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+        .then(function(j){ msg.textContent=j&&j.ok?"✅ "+L2("Save ho gaya! Sabke app me agli baar khulne par chalega.","Saved! It runs for everyone next time the app opens."):"❌ "+(j&&j.error==="bad_key"?L2("Galat key","Wrong key"):(j&&j.error==="off"?L2("Server par GAMES_ADMIN_KEY set nahi hai","GAMES_ADMIN_KEY is not set on the server"):(j&&j.error==="too_big"?L2("Code bahut bada hai (50KB tak)","Code too big (max 50KB)"):L2("Save nahi hua, phir try karo","Not saved, try again")))); })
+        .catch(function(){ msg.textContent="❌ "+L2("Net nahi chal raha","No internet"); }); }
+    var row=el("div","adm24r");
+    var sv=B("💾 "+L2("Save karo","Save"),"gold",function(){ send(ta.value); }); row.appendChild(sv);
+    var cl=B("🗑 "+L2("Code hatao","Remove code"),"",function(){ if(confirm(L2("Saara code hata dein?","Remove all code?"))){ ta.value=""; send(""); } }); row.appendChild(cl);
+    var cx=B("✖ "+L2("Band karo","Close"),"",function(){ w.remove(); try{ history.replaceState(null,"",location.pathname); }catch(e){} }); row.appendChild(cx);
+    bx.appendChild(row); document.body.appendChild(w); }
+  var st24=document.createElement("style"); st24.textContent=".adm24{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px}.adm24b{width:100%;max-width:560px;max-height:100%;overflow:auto;background:#141a33;color:#fff;border-radius:18px;padding:16px;border:1px solid rgba(255,255,255,.15)}.adm24b h3{margin:0 0 6px}.adm24b p{font-size:.82rem;opacity:.85;margin:0 0 10px}.adm24b input,.adm24b textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0b1024;color:#fff;padding:10px;font:14px monospace;margin-bottom:10px}.adm24b textarea{height:42vh;resize:vertical}.adm24r{display:flex;gap:8px;flex-wrap:wrap}.adm24r button{flex:1}.adm24m{min-height:1.2em;font-weight:700}";
+  document.head.appendChild(st24);
+  if(typeof GM!=="undefined"&&GM===true){
+    if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
+    else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
+  }
+  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 boot();

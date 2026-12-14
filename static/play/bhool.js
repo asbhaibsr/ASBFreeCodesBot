@@ -75,7 +75,7 @@ function reach2(M){ if(M.key<0) return 0; var b=bfs(M,0); return Math.max(0,b.di
 /* ---------- screens ---------- */
 function body(){ return document.querySelector(".bbw .rmbody"); }
 function menu(){
-  if(G) stop(); var b=body(); if(!b){ A.screen("bbw"); b=body(); } b.textContent=""; if(A.art){ A.art.bg(b,"bgx_bhool4"); A.art.warm("bh4"); }
+  if(G) stop(); DYC=null; var b=body(); if(!b){ A.screen("bbw"); b=body(); } b.textContent=""; if(A.art){ A.art.bg(b,"bgx_bhool4"); A.art.warm("bh4"); }
   var wb=el("button","rmwbtn","🏅 "+t("Words")); wb.type="button"; wb.addEventListener("click",function(){ A.haptic(); A.wordsSheet(); });
   b.appendChild(A.head(t("Bhool Bhulaiya"),function(){ A.hub(); },wb,["bb_icon","🏃"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
@@ -87,7 +87,8 @@ function menu(){
   var hw=el("div","bbhow");
   [["bb_man","🏃",t("Aap")],["bb_ghost","👻",t("Bhoot — bacho!")],["bb_key","🔑",t("Chaabi")],["bb_door","🚪",t("Darwaza")],["bb_chest","🧰",t("Khazana")]].forEach(function(x){ var d=el("div"); d.appendChild(A.img("/brand/"+x[0]+".webp?v=1","",x[1])); d.appendChild(el("small",null,x[2])); hw.appendChild(d); });
   sc.appendChild(hw);
-  sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play(); }));
+  sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play(null); }));
+  if(A.dyBtn) A.dyBtn(KEY,sc,"Sabke liye ek hi bhool-bhulaiya — roz khelo, streak badhao",function(dy){ play(dy); });
   if(A.open){ var mz=el("button","bbmz"); mz.type="button"; mz.appendChild(A.img("/brand/mz_tile.webp?v=1","","🌀")); var mt=el("div");
     mt.appendChild(el("b",null,"🌀 "+t("Naye Maze")+" "+"✨")); mt.appendChild(el("small",null,t("Classic ⬛ · Gol ⭕ · Tikona 🔺 · Chhatta ⬢ — ungli se raasta kheencho")));
     mz.appendChild(mt); mz.appendChild(el("span","oghplay","▶")); mz.addEventListener("click",function(){ A.haptic(); A.open("maze"); }); sc.appendChild(mz); }
@@ -95,11 +96,12 @@ function menu(){
   sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — app uninstall karne ya data clear karne par level aur words mit jayenge.")));
   sc.appendChild(el("p","rmfoot",t("Is game ke seedhe points nahi milte. 10, 25, 50, 100 level jeetne par aapka apna word-code milta hai — kabhi Tasks me kaam aata hai.")));
 }
-function play(){
+var DYC=null;   /* v24: aaj ka challenge chal raha ho to (dobara khelne par bhi wahi) */
+function play(dy){ if(dy!==undefined) DYC=(dy&&typeof dy==="object")?dy:null;
   var b=body(); if(!b){ A.screen("bbw"); b=body(); }
   var prev=G; if(G) stop(); b.textContent=""; if(A.art){ A.art.bg(b,"bgx_bhool4"); A.art.warm("bh4"); }
   if(prev&&prev.failed) A.vo.say("phirse",{force:true}); else if(!prev||prev.won) A.vo.say("shuru");
-  var st=load(), L=st.lv, M=gen(L); if(A.art&&M.fog) A.art.bg(b,"bgx_bhool4n");
+  var st=load(), L=DYC?30+DYC.L:st.lv, M=gen(L); if(A.art&&M.fog) A.art.bg(b,"bgx_bhool4n");
   G={L:L,M:M,pos:0,px:0,py:0,face:1,path:[],walk:null,key:false,doorOpen:false,hearts:3,done:false,pause:false,care:false,used:0,hints:0,
     hint:null,slowT:0,fear:0,flash:0,ghosts:M.ghosts.map(function(g){ return {route:g.route,s:g.s,dir:g.dir,s0:g.s,d0:g.dir}; }),live:true,raf:0,last:0,drawing:false,said10:false};
   A.G={stop:stop,draw:draw,get care(){ return G&&G.care; },set care(v){ if(G) G.care=v; },get pause(){ return G&&G.pause; },set pause(v){ if(G) G.pause=v; }};
@@ -262,7 +264,9 @@ function fail(time){
   A.over(wrap,"💔 "+t("Dil khatam!"),t("Naya ❤️ 30 min mein milta hai. Tab tak ruko ya dusra game khelo."),null,btns);
 }
 function win(){
-  if(G.done) return; G.done=true; G.won=true; G.walk=null; G.path=[]; var st=load(), word=null; st.lv=G.L+1; st.wins++;
+  if(G.done) return; G.done=true; G.won=true; G.walk=null; G.path=[];
+  if(DYC&&A.dyWin){ A.sfx("levelup"); var w0=document.querySelector(".bbw .rmcw"), hz=G.hints, hr=G.hearts; setTimeout(function(){ if(G&&G.won) A.dyWin(KEY,w0,"Bhool Bhulaiya","🏃",hz?2:(hr<3?2:3),"❤️ "+hr,menu); },700); return; }
+  var st=load(), word=null; st.lv=G.L+1; st.wins++;
   var mi=A.miles.indexOf(st.wins); if(mi>=0){ word=(A.words().bhool||[])[mi]; if(word) st.words.push({m:st.wins,w:word,at:Date.now()}); }
   save(st); A.sfx("levelup"); A.confetti(); A.vo.say("raasta",{force:true,delay:600});
   setTimeout(function(){ if(!G||!G.won) return; var praise=["Shabaash!","Wah!","Kya baat hai!","Zabardast!","Mast!"][st.wins%5];
