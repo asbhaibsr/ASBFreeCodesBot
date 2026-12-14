@@ -119,7 +119,7 @@ function menu(){
 /* ---------- khel */
 function play(L,opt){
   opt=opt||{}; var b=body(); if(!b){ A.screen("jmw"); b=body(); } stop(); b.textContent=""; if(ART) ART.bg(b,"bgx_jam");
-  var lv=gen(L,opt.daily?opt.daily.seed:null);
+  var lv=gen(opt.daily?L:L+2,opt.daily?opt.daily.seed:null);
   G={L:L,daily:opt.daily||null,helps:0,opt:opt,R:lv.R,C:lv.C,mask:lv.mask,deco:lv.deco,vs:lv.vs,q:lv.q.slice(),q0:lv.q.length,slots:[],nslot:lv.slots,extra:0,
      anims:[],t0:Date.now(),live:true,won:false,lost:false,dirty:1,moves:0,lv:lv,pow:0,hintI:-1};
   A.G=G;

@@ -75,7 +75,7 @@ function menu(){
 /* ---------- khel */
 function play(L,opt){
   opt=opt||{}; var b=body(); if(!b){ A.screen("wbw"); b=body(); } stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_water4");
-  var bt=gen(L,opt.daily?opt.daily.seed:null);
+  var bt=gen(opt.daily?L:L+2,opt.daily?opt.daily.seed:null);
   var hid=mkHid(bt,L,opt.daily?opt.daily.seed:null);
   /* v24: 🔒 taale wali bonus bottle — pehla rang poora karo to khulti hai (L8+, har 4th level) */
   var lockI=-1; if(L>=8&&L%4===0&&!opt.daily){ bt.push([]); hid.push([]); lockI=bt.length-1; }

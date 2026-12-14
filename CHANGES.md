@@ -1,3 +1,15 @@
+## v25.0 — 🎮 ASB Games round 11: Asad ki sab tasveerein, mazedaar awaazein, kuch bhi muft nahi
+- TRUST NOTHING: 3 nayi tarah ki jagah — ⛏ Khudai (zameen khod ke neeche jao, dhaatu, seedhi, mashaal), 🥊 Ladai (factory/akhada me dushman se ladke darwaza kholo, HP bar, hathiyar), 🌫 Dhundh (andhere me roshni ke ghere me chalo). Asad ki 5 nayi TN sheets (t25, h25, f25, x25, bg25) game me.
+- TRUST NOTHING: Asad ki dushman wali sheet se 50 naye dushman (police, SWAT, ninja, zombie, mummy, kutta, chooha, saanp, golem, bhoot…), har duniya ke hisaab se.
+- Phal Kaato: Asad ki nayi tasveerein (phal, chaku, 4 background), naye phal papita aur aaloo-bukhara, 🐾 jaanwar (kaato to jaan jaati hai, chhod do to +2), ⚙️ aara/kaante/gada.
+- Chupke Chupke: Asad ki nayi tasveerein, police wale pahredaar, kutte, dhaal wale, 5 tarah ke heere.
+- Awaaz: Asad ki mp3 se 79 mazedaar awaazein sab games me (fx2.mp3).
+- Kuch muft nahi: madad ka thaila shuru me khaali, har 20 level par inaam. Purana muft saaman ek baar hata diya. Roz ka muft dabba hataya. Dukaan me fansne par madad ab thaile se.
+- Sab games level 1 se thode mushkil (L+2), aage aur mushkil, levels unlimited.
+- Asad ki UI sheet ke bache icon (next, share, hint, streak, ghadi, target, thaila, settings, vs, awaaz, mute, mukka) ab games ke buttons par.
+- Ads wali sheet native app ke liye rakhi hai; web par koi ad nahi joda.
+- Phone par abhi test nahi hua.
+
 ## v24.0 — 🎮 ASB Games round 10: baaki saara kaam
 - TRUST NOTHING: Asad ki purani "traps" tasveer se 6 naye jaal — 🔨 jhoolte hathode, 🔥 laava ka gaddha (lakdi ke takhte), ⚡ bijli wala paani (jalta-bujhta), ☠️ zeher ka paani, 🕳 chor-darwaza (gir kar spring se bahar), ⚙️ ulti chalne wali patti. Level 1 me 2, baaki har level me 2 random.
 - TRUST NOTHING: purani "boss" tasveer se 8 naye BOSS — 🍌 Kela, 🚽 Toilet, 🐸 Mendhak, 🐀 Chooha, 🦇 Udta bhoot, 🤝 Nakli dost, 🐉 Hydra, 🪞 Copycat. Ab 12 boss baari-baari aate hain, har ek ka apna hamla.

@@ -135,7 +135,7 @@ function menu(){
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._hx) A.G=null; }
 function play(L,dy){
   var b=body(); if(!b){ A.screen("hxw"); b=body(); } var prev=G; stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_dabba4"); }catch(e){}
-  var st=load(); L=L||st.lv; var Bd=shape(L), sol=gen(Bd,L);
+  var st=load(); L=L||st.lv; var L2_=(dy?L:L+2), Bd=shape(L2_), sol=gen(Bd,L2_);
   if(!sol){ Bd=shape(1); sol=gen(Bd,1); }
   var N=Bd.cells.length, dots=new Array(N); for(var i=0;i<N;i++) dots[i]=-1;
   sol.forEach(function(p,ci){ dots[p[0]]=ci; dots[p[p.length-1]]=ci; });

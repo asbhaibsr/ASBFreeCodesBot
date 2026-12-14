@@ -92,7 +92,7 @@ function menu(){
 function stop(){ if(G){ G.live=false; clearInterval(G.tk); cancelAnimationFrame(G.raf); G=null; } if(A.G&&A.G._mz) A.G=null; }
 function play(kind,Lv,opt){ opt=opt||{};
   var b=body(); if(!b){ A.screen("mzw"); b=body(); } stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_bhool4"); }catch(e){}
-  var st=load(), L=Lv||st.lv[kind], M=build(kind,L,opt.daily?opt.daily.seed:(opt.race?"R"+Date.now():null));
+  var st=load(), L=Lv||st.lv[kind], M=build(kind,(opt.daily||opt.race)?L:L+2,opt.daily?opt.daily.seed:(opt.race?"R"+Date.now():null));
   G={kind:kind,L:L,M:M,path:[M.start],done:false,live:true,t0:Date.now(),zoom:1,got:{},mt:0,opt:opt,hints:0};
   if(opt.race){ opt.n=opt.n||1; G.lim=Math.max(14,Math.round(M.cells.length*0.55/Math.sqrt(opt.n))); }
   A.G={_mz:1,draw:function(){ draw(); },stop:function(){ stop(); }};

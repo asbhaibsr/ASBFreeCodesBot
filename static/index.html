@@ -7555,15 +7555,16 @@ setInterval(function(){
 var _gmRewardV81=gmReward;
 gmReward=function(G,what,onOk){ return _gmRewardV81(G,what,function(){ var w=String(what||""); SFX.play(w.indexOf("Boom")>=0?"boom":(w.indexOf("hint")>=0||w.indexOf("raasta")>=0?"hint":"power")); onOk.apply(this,arguments); }); };
 ASBG.sfx=function(n){ try{ SFX.play(n); }catch(e){} };
-/* v20: 😂 mazedaar meme awaazein (/tn/fx.mp3) — haar, chot ya galti par sab games me */
-var FUN=(function(){ var SRC="/tn/fx.mp3?v=1", B=null, pr=null, at=0, last=[];
-  var MAP=[[0.0,1.83],[1.95,1.14],[3.21,1.11],[4.44,1.38],[5.94,1.4],[7.46,1.59],[9.17,1.11],[10.4,2.6],[13.12,0.87],[14.11,0.66],[14.89,0.85],[15.86,1.55],[17.53,2.6],[20.25,1.75],[22.12,2.6],[24.84,2.6],[27.56,2.6],[30.28,1.21],[31.61,0.91],[32.64,2.6],[35.36,2.14],[37.62,2.6],[40.34,2.22],[42.68,2.21],[45.01,2.6],[47.73,2.6],[50.45,2.6],[53.17,2.03],[55.32,0.67],[56.11,0.68],[56.91,2.6]];
+/* v20/v25: 😂 mazedaar meme awaazein (/tn/fx2.mp3) — haar, chot, galti aur jeet par sab games me */
+var FUN=(function(){ var SRC="/tn/fx2.mp3?v=1", B=null, pr=null, at=0, last=[];
+  /* v25: purana pack (31) + Asad ki nayi sound file (48 tukde) = 79 mazedaar awaazein */
+  var MAP=[[0,1.83],[1.95,1.14],[3.21,1.11],[4.44,1.38],[5.94,1.4],[7.46,1.59],[9.17,1.11],[10.4,2.6],[13.12,0.87],[14.11,0.66],[14.89,0.85],[15.86,1.55],[17.53,2.6],[20.25,1.75],[22.12,2.6],[24.84,2.6],[27.56,2.6],[30.28,1.21],[31.61,0.91],[32.64,2.6],[35.36,2.14],[37.62,2.6],[40.34,2.22],[42.68,2.21],[45.01,2.6],[47.73,2.6],[50.45,2.6],[53.17,2.03],[55.32,0.67],[56.11,0.68],[56.91,2.6],[59.63,0.825],[60.575,0.8],[61.495,0.45],[62.065,0.4],[62.585,0.6],[63.305,0.625],[64.05,1.025],[65.195,2.343],[67.658,1.419],[69.197,1.872],[71.189,1.866],[73.175,1.051],[74.346,2.324],[76.79,0.95],[77.86,0.6],[78.58,0.275],[78.975,0.275],[79.37,0.275],[79.765,0.75],[80.635,0.65],[81.405,1.575],[83.1,1.065],[84.285,1.158],[85.563,1.802],[87.485,1.35],[88.955,1.125],[90.2,0.875],[91.195,0.25],[91.565,0.475],[92.16,0.85],[93.13,1.925],[95.175,0.775],[96.07,1.81],[98.0,2.448],[100.568,0.491],[101.179,2.269],[103.568,1.676],[105.364,1.58],[107.064,0.975],[108.159,1.198],[109.477,2.28],[111.877,2.147],[114.144,1.475],[115.739,2.475],[118.334,1.458],[119.912,1.592],[121.624,1.975],[123.719,2.3]];
   function load(){ var a=spAudio(); if(B||pr||!a||!window.fetch) return; pr=fetch(SRC).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })
     .then(function(b){ return new Promise(function(res,rej){ a.decodeAudioData(b,res,rej); }); }).then(function(x){ B=x; }).catch(function(){ pr=null; }); }
   function play(o){ o=o||{}; try{ if(!SFX.on()||!VO.on()) return false; }catch(e){ return false; }
     var now=Date.now(); if(now-at<(o.gap||4000)) return false; if(o.p!=null&&Math.random()>o.p) return false;
     var a=spAudio(); if(!a) return false; if(!B){ load(); return false; } at=now;
-    var i, n=0; do{ i=(Math.random()*MAP.length)|0; n++; }while(last.indexOf(i)>=0&&n<12); last.push(i); if(last.length>6) last.shift();
+    var i, n=0; do{ i=(Math.random()*MAP.length)|0; n++; }while((last.indexOf(i)>=0||(o.short&&MAP[i][1]>1.1))&&n<40); last.push(i); if(last.length>6) last.shift();
     try{ var s=a.createBufferSource(), g=a.createGain(); g.gain.value=o.vol||0.85; s.buffer=B; s.connect(g); g.connect(a.destination);
       s.start(a.currentTime+(o.delay||250)/1000,MAP[i][0],MAP[i][1]); return true; }catch(e){ return false; } }
   document.addEventListener("pointerdown",function fw(){ document.removeEventListener("pointerdown",fw,true); setTimeout(load,1500); },true);
@@ -7571,7 +7572,8 @@ var FUN=(function(){ var SRC="/tn/fx.mp3?v=1", B=null, pr=null, at=0, last=[];
 })();
 ASBG.fun=FUN.play;
 ASBG.sfx=function(n){ try{ SFX.play(n); }catch(e){}
-  try{ if(n==="fail") FUN.play({p:1,delay:350}); else if(n==="hurt") FUN.play({p:0.6}); else if(n==="error") FUN.play({p:0.4,gap:6000}); }catch(e){} };
+  try{ if(n==="fail") FUN.play({p:1,delay:350}); else if(n==="hurt") FUN.play({p:0.7}); else if(n==="error"||n==="bad") FUN.play({p:0.5,gap:5000});
+    else if(n==="win") FUN.play({p:0.7,delay:700,short:1,gap:3000}); else if(n==="levelup") FUN.play({p:0.35,short:1,gap:6000}); }catch(e){} };
 if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{SFX:SFX,hdrSnd:hdrSnd});
 (function(){ var st=document.createElement("style"); st.textContent=
 "#hdrSnd{font-size:1.15rem;line-height:1}#hdrSnd.off{opacity:.7}"+
@@ -11173,7 +11175,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11247,7 +11249,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11284,13 +11286,16 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
   /* ---------- 🎒 MADAD KA THAILA — sab games ka ek hi thaila (phone me "asb_inv") */
   var KINDS={
-    hint:{e:"💡",n:["Hint","Hint"],need:3,start:3,ic:"b_hint",every:2},
-    undo:{e:"↶",n:["Wapas","Undo"],need:1,start:6,ic:"b_undo",free:3,every:1,amt:2},
-    extra:{e:"➕",n:["Extra","Extra"],need:5,start:2,ic:"plus",every:3},
-    power:{e:"💥",n:["Power","Power"],need:8,start:1,ic:"hammer",every:4}
+    /* v25 (Asad): kuch free nahi — shuru me 0, har level me muft wala bhi nahi. Sirf har 20 jeet par inaam (khel kar kamao). */
+    hint:{e:"💡",n:["Hint","Hint"],need:3,start:0,ic:"b_hint",every:20,amt:2},
+    undo:{e:"↶",n:["Wapas","Undo"],need:1,start:0,ic:"b_undo",every:20,amt:3},
+    extra:{e:"➕",n:["Extra","Extra"],need:5,start:0,ic:"plus",every:20,amt:1},
+    power:{e:"💥",n:["Power","Power"],need:8,start:0,ic:"hammer",every:20,amt:1}
   }, CAP=30;
   function day(){ var x=new Date(Date.now()+330*60000); return x.toISOString().slice(0,10); }
-  function iload(){ var o=null; try{ o=JSON.parse(localStorage.getItem("asb_inv")||"null"); }catch(e){} if(!o||typeof o!=="object"){ o={w:0,d:"",dw:0}; for(var k in KINDS) o[k]=KINDS[k].start; isave(o); } return o; }
+  function iload(){ var o=null; try{ o=JSON.parse(localStorage.getItem("asb_inv")||"null"); }catch(e){} if(!o||typeof o!=="object"){ o={w:0,d:"",dw:0,m25:1}; for(var k in KINDS) o[k]=KINDS[k].start; isave(o); }
+    /* v25: purana muft mila saaman ek baar saaf (Asad: kuch free nahi) */
+    if(!o.m25){ for(var k2 in KINDS) o[k2]=0; o.m25=1; isave(o); } return o; }
   function isave(o){ try{ localStorage.setItem("asb_inv",JSON.stringify(o)); }catch(e){} }
   function nm(k){ var K=KINDS[k]; return K.e+" "+(EN()?K.n[1]:K.n[0]); }
   function nextIn(k,w){ var ev=KINDS[k].every; return ev-((w|0)%ev); }
@@ -11328,7 +11333,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     table:function(G,L){ var o=iload(), w=el("div","inv17t");
       Object.keys(KINDS).forEach(function(k){ var r=el("div","inv17r"+((L&&INV.locked(k,L))?" lk":"")); r.appendChild(ART.el("ui",KINDS[k].ic,30)); r.appendChild(el("b",null,EN()?KINDS[k].n[1]:KINDS[k].n[0]));
         r.appendChild(el("span",null,(L&&INV.locked(k,L))?("🔒 L"+KINDS[k].need):("× "+(G?INV.left(k,G):(o[k]|0))))); r.appendChild(el("small",null,"+"+(KINDS[k].amt||1)+" / "+KINDS[k].every+" 🏆")); w.appendChild(r); });
-      w.appendChild(el("p","inv17n","🎁 "+L2("Roz ki pehli jeet par chest: 💡+1 ➕+1 💥+1 · 3⭐ jeet par 💡+1","First win each day opens a chest: 💡+1 ➕+1 💥+1 · 3⭐ win gives 💡+1")));
+      w.appendChild(el("p","inv17n","🏆 "+L2("Kuch free nahi: har 20 level jeetne par inaam — 💡+2 ↶+3 ➕+1 💥+1","Nothing is free: every 20 level wins gives 💡+2 ↶+3 ➕+1 💥+1")));
       return w; },
     /* button par ginti / taala */
     tag:function(btn,k,L,G){ if(!btn) return btn; btn.setAttribute("data-inv17",k); btn._inv={L:L|0,G:G}; btn.classList.add("inv17btn"); var b=btn.querySelector(".inv17b"); if(!b){ b=el("em","inv17b"); btn.appendChild(b); } INV.paintOne(btn); return btn; },
@@ -11340,7 +11345,6 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     /* 🏆 jeet ka inaam */
     win:function(){ var o=iload(), g=[], td=day(); o.w=(o.w|0)+1; if(o.d!==td){ o.d=td; o.dw=0; o.chest=0; } o.dw=(o.dw|0)+1;
       Object.keys(KINDS).forEach(function(k){ var K=KINDS[k]; if(o.w%K.every===0){ var n=K.amt||1; o[k]=Math.min(CAP,(o[k]|0)+n); g.push([k,n]); } });
-      if(!o.chest){ o.chest=1; ["hint","extra","power"].forEach(function(k){ o[k]=Math.min(CAP,(o[k]|0)+1); }); g.push(["chest",1]); }
       isave(o); INV.paint(); return g; },
     today:function(){ var o=iload(); return o.d===day()?(o.dw|0):0; },
     total:function(){ return iload().w|0; },
@@ -11375,7 +11379,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var _ao17=ASBG.over; ASBG.over=function(wrap,title){ var o=_ao17.apply(this,arguments); try{ if(isWin(title)) deco(o); }catch(e){} return o; };
   try{ var _rmo17=rmOver; rmOver=function(title){ var r=_rmo17.apply(this,arguments); try{ if(isWin(title)){ var os=document.querySelectorAll(".rmw .rmcw .rmover"); deco(os[os.length-1]); } }catch(e){} return r; }; }catch(e){}
   try{ var _tno17=tnOver; tnOver=function(title){ var r=_tno17.apply(this,arguments); try{ if(isWin(title)){ var os=document.querySelectorAll(".tnw .rmcw .rmover"); deco(os[os.length-1]); } }catch(e){} return r; }; }catch(e){}
-  if(ASBG.pro&&ASBG.pro.winStars){ var _ws17=ASBG.pro.winStars; ASBG.pro.winStars=function(o,n){ var r=_ws17.apply(this,arguments); try{ if(o&&n===3&&!o._s3){ o._s3=1; INV.add("hint",1); var g=o.querySelector(".inv17g"); if(g){ var c=el("span","inv17c"); c.appendChild(ART.el("ui","b_hint",26)); c.appendChild(el("i",null,"+1 3⭐")); g.appendChild(c); } } }catch(e){} return r; }; }
+  if(ASBG.pro&&ASBG.pro.winStars){ var _ws17=ASBG.pro.winStars; ASBG.pro.winStars=function(o,n){ var r=_ws17.apply(this,arguments); try{ if(o&&n===3&&!o._s3&&false){ o._s3=1; INV.add("hint",1); var g=o.querySelector(".inv17g"); if(g){ var c=el("span","inv17c"); c.appendChild(ART.el("ui","b_hint",26)); c.appendChild(el("i",null,"+1 3⭐")); g.appendChild(c); } } }catch(e){} return r; }; }
   /* Rang Milao: hint ki purani "2 hi" seema hatao — ab thaila hi seema hai */
   try{ var _rmh17=rmHint; rmHint=function(btn){ var G=RM.G; if(G&&(G.hints|0)>=2) G.hints=1; return _rmh17.apply(this,arguments); }; }catch(e){}
   /* Teer / Rang Milao ke purane buttons par ginti */
@@ -11464,14 +11468,14 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var st=el("div","gc17s"); [["⏱",dur,L2("aaj khele","played today")],["🏆",String(wins),L2("level jeete","levels won")]].forEach(function(x){ var b=el("div"); b.appendChild(el("i",null,x[0])); b.appendChild(el("b",null,x[1])); b.appendChild(el("small",null,x[2])); st.appendChild(b); }); c.appendChild(st);
     c.appendChild(el("p","gcl gc17p",night?L2("Dimaag ko bhi recharge chahiye 🔋 So jao — kal ke level aur mazedaar milenge.","Your brain needs a recharge too 🔋 Sleep now — tomorrow's levels will feel easier."):
       [L2("Pro tip: 20 sec door dekho, aankhen fresh = agla level aasaan 👀","Pro tip: look far away for 20 sec — fresh eyes make the next level easier 👀"),L2("Chhota break = tez dimaag. Paani piyo, thoda chalo, phir wapas aao 💧","A short break = a sharper brain. Drink water, walk a bit, then come back 💧")][(mins/30|0)%2]));
-    var eye=B("👀 "+L2("20 sec aankh aaram = +1 💡","Rest eyes 20 sec = +1 💡"),"gold",function(){ eyeRest(); });
+    var eye=B("👀 "+L2("20 sec aankh aaram","Rest your eyes 20 sec"),"gold",function(){ eyeRest(); });
     var bk=B("☕ "+L2("Break lo, baad me milte hain","Take a break, see you later"),"",function(){ done(); try{ if(document.querySelector(".rmw")) ogClose(); }catch(e){} var x=document.querySelector(".gmp .gpb>button:last-child"); if(x) x.click(); toast("💪 "+L2("Progress save hai — jab aao wahin se shuru","Your progress is saved — continue anytime")); });
     var mo=el("button","gcb gcm2",L2("▶ Thoda aur khelna hai","▶ Keep playing")); mo.type="button";
     function done(){ var g=careG(); if(g) g.care=false; o.remove(); }
     function eyeRest(){ c.textContent=""; var ring=el("div","gc17r"), num=el("b",null,"20"); ring.appendChild(num); c.appendChild(ring);
       c.appendChild(el("h3",null,L2("Screen se door dekho…","Look away from the screen…"))); c.appendChild(el("p","gcl gc17p",L2("Khidki ke bahar, ya kamre ke kone me. Aankhen jhapkao 😌","Out of a window or across the room. Blink slowly 😌")));
-      var s=20, tk=setInterval(function(){ s--; num.textContent=String(Math.max(0,s)); if(s<=0){ clearInterval(tk); INV.add("hint",1); try{ SFX.play("coin"); }catch(e){} notify("success");
-        c.textContent=""; c.appendChild(el("div","gcico","💡")); c.appendChild(el("h3",null,L2("Shabash! +1 Hint mila","Nice! +1 Hint")));
+      var s=20, tk=setInterval(function(){ s--; num.textContent=String(Math.max(0,s)); if(s<=0){ clearInterval(tk); try{ SFX.play("coin"); }catch(e){} notify("success");
+        c.textContent=""; c.appendChild(el("div","gcico","😌")); c.appendChild(el("h3",null,L2("Shabash! Aankhen fresh","Nice! Fresh eyes")));
         var g2=B("▶ "+L2("Ab khelo","Play now"),"gold",done); g2.style.cssText+="width:100%;margin-top:10px"; c.appendChild(g2); } },1000);
       var sk=el("button","gcb gcm2",L2("Rehne do","Skip")); sk.type="button"; sk.addEventListener("click",function(){ clearInterval(tk); done(); }); c.appendChild(sk); }
     mo.addEventListener("click",function(){ haptic(); done(); });
@@ -11568,7 +11572,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11671,7 +11675,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11681,15 +11685,15 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v23 · 🍉 Phal Kaato + 🥷 Chupke Chupke — do naye games (unlimited levels) ===== */
 (function(){
-  [{k:"chupke",n:"Chupke Chupke",sub:"Peeche se jao, pahredaar hatao",ban:"cc_banner",ic:"cc_icon",e:"🥷",cls:"ccw",key:"asb_cc"},
-   {k:"phal",n:"Phal Kaato",sub:"Ungli se phal kaato, bomb se bacho",ban:"pk_banner",ic:"pk_icon",e:"🍉",cls:"pkw",key:"asb_pk"}].forEach(function(g){
+  [{k:"chupke",n:"Chupke Chupke",sub:"Peeche se jao, pahredaar hatao",ban:"cc_ban2",ic:"cc_ic2",e:"🥷",cls:"ccw",key:"asb_cc"},
+   {k:"phal",n:"Phal Kaato",sub:"Ungli se phal kaato, bomb se bacho",ban:"pk_ban2",ic:"pk_ic2",e:"🍉",cls:"pkw",key:"asb_pk"}].forEach(function(g){
     if(OGAMES.some(function(o){ return o.k===g.k; })) return;
     OGAMES.unshift({k:g.k,n:g.n,sub:g.sub,ban:g.ban,ic:g.ic,e:g.e,cls:g.cls,isNew:1,st:function(){ return ogSt(g.key); },go:function(){ ogOpen(g.k); }}); });
   try{ var _gh23=gmHub; gmHub=function(){ var r=_gh23.apply(this,arguments); try{ var gr=document.querySelector(".rmw.gmhub .gh15g"); if(gr&&gr.children.length>2){
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 
@@ -11739,7 +11743,23 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
     else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
   }
-  try{ GV="24.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+})();
+
+/* ===== v25 · Asad round 11: unke UI sheet ke bache icon har game ke buttons par + Dukaan ke naye text ka English ===== */
+(function(){
+  try{ ASBG.en({"Fans gaye!":"Stuck!","Koi chaal nahi bachi. Apne thaile ki madad lagao ya level dobara khelo.":"No moves left. Use a help from your bag or replay the level.",
+    "Ek chaal wapas":"Undo one move","Nayi khaali shelf":"New empty shelf","Chumbak: 3 saaman hatao":"Magnet: remove 3 items","Level dobara":"Replay level"}); }catch(e){}
+  var IC=[[/^(agla|next)/i,"ui5_next"],[/(dobara|phir se|retry|restart|replay)/i,"ui5_retry"],[/(share|bhejo|dost ko|friend)/i,"ui5_share"],[/(hint|sujhav|madad)/i,"ui5_hint"],
+    [/(aaj ka|daily)/i,"ui5_streak"],[/(race|time|samay)/i,"ui5_stopwatch"],[/(challenge|chunauti|target)/i,"ui5_target"],[/(thaila|\bbag\b)/i,"ui5_card"],[/(setting)/i,"ui5_settings"],
+    [/(mukabla|\bvs\b|ladai|fight)/i,"ui5_vs"],[/(awaaz on|sound on)/i,"ui5_sound"],[/(awaaz band|mute|sound off)/i,"ui5_mute"],[/(khelo|play)/i,"ui5_fist"]];
+  function deco(b){ if(b.__u5) return; b.__u5=1; if(b.querySelector("img,canvas,svg")) return; var tx=(b.textContent||"").replace(/^[^A-Za-z0-9]+/,"").trim(); if(!tx||tx.length>42) return;
+    for(var i=0;i<IC.length;i++) if(IC[i][0].test(tx)){ var fc=b.firstChild; if(fc&&fc.nodeType===3) fc.nodeValue=fc.nodeValue.replace(/^[^A-Za-z0-9ऀ-ॿ]+/,"");
+      var im=document.createElement("img"); im.src="/brand/"+IC[i][1]+".webp?v=1"; im.className="u5i"; im.alt=""; im.draggable=false; b.insertBefore(im,b.firstChild); return; } }
+  var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
+  try{ new MutationObserver(function(){ if(!q) q=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  var st=document.createElement("style"); st.textContent=".u5i{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}"; document.head.appendChild(st);
+  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 boot();

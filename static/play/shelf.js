@@ -132,7 +132,7 @@ function menu(){
 /* ---------- khel */
 function play(L,opt){
   opt=opt||{}; var b=body(); if(!b){ A.screen("shw"); b=body(); } stop(); b.textContent=""; if(A.art){ A.art.bg(b,"bgx_shelf4"); A.art.warm("dk4","dkg4"); }
-  var sh=genOK(L,opt.daily?opt.daily.seed:null);
+  var sh=genOK(opt.daily?L:L+2,opt.daily?opt.daily.seed:null);
   G={L:L,daily:opt.daily||null,helps:0,undos:0,sh:sh,start:clone(sh),sel:null,hist:[],moves:0,matches:0,combo:0,lastM:0,shuf:0,t0:Date.now(),live:true,won:false};
   var rb=el("button","rmwbtn","🔄"); rb.type="button"; rb.addEventListener("click",function(){ A.haptic&&A.haptic("light"); restart(); });
   b.appendChild(A.head(t("Dukaan Jodo")+" · "+(opt.daily?"🔥 "+t("Aaj ka Challenge"):t("Level")+" "+L),function(){ menu(); },rb,["sh_icon","🛒"]));
@@ -230,19 +230,20 @@ function check(){
   var free=0; G.sh.forEach(function(s){ if(!s.lock&&!s.ice) s.L[0].forEach(function(v){ if(!v) free++; }); });
   if(!G.won&&!canGo(G.sh)) rescue();
 }
-/* v23: khiladi kabhi fanse nahi — fanse to muft madad */
-function rescue(){ var how="";
-  for(var i=0;i<G.sh.length&&!how;i++) if(G.sh[i].lock){ G.sh[i].lock=0; G.sh[i].L=[[null,null,null]]; how="🔓 "+t("Fans gaye the — inaam wali shelf khol di!"); }
-  if(!how) for(i=0;i<G.sh.length&&!how;i++) if(G.sh[i].ice){ G.sh[i].ice=0; how="🧊 "+t("Fans gaye the — barf pighla di!"); }
-  if(!how||!canGo(G.sh)){ var n=G.sh.length; if(n<16){ G.sh.push({L:[[null,null,null]],lock:0}); how="🎁 "+t("Jagah khatam thi — nayi khaali shelf mil gayi!"); } }
-  /* v23: shelf ki jagah bhi khatam — 🧲 chumbak ek jaise 3 saaman khud utha leta hai (jab tak chaal na mil jaye) */
-  var mg=0; while(!canGo(G.sh)&&left(G.sh)>0&&mg++<6){ var cnt={}, vis={}; G.sh.forEach(function(s){ if(s.lock||s.ice) return; s.L.forEach(function(r,ri){ r.forEach(function(v){ if(v){ cnt[v]=(cnt[v]||0)+1; if(!ri) vis[v]=(vis[v]||0)+1; } }); }); });
+/* v25 (Asad): ab kuch free nahi — fanse to apne thaile ki madad lagao (➕ nayi shelf / 💥 chumbak / ↶ wapas) ya level dobara */
+function magnet(){ var mg=0, did=false; while(!canGo(G.sh)&&left(G.sh)>0&&mg++<6){ var cnt={}, vis={}; G.sh.forEach(function(s){ if(s.lock||s.ice) return; s.L.forEach(function(r,ri){ r.forEach(function(v){ if(v){ cnt[v]=(cnt[v]||0)+1; if(!ri) vis[v]=(vis[v]||0)+1; } }); }); });
     var best=null; for(var k in cnt) if(cnt[k]>=3&&(!best||(vis[k]|0)>(vis[best]|0))) best=k; if(!best) break; var need=3;
     for(var ri=0;ri<8&&need;ri++) G.sh.forEach(function(s){ if(s.lock||s.ice||!s.L[ri]) return; s.L[ri].forEach(function(v,c){ if(need&&v===best){ s.L[ri][c]=null; need--; } }); });
-    G.sh.forEach(function(s,si){ if(!s.lock&&!s.ice) settle(si); }); how="🧲 "+t("Fans gaye the — chumbak ne 3 saaman utha liye!"); }
-  G.helps++; G.rescues=(G.rescues|0)+1; A.sfx("levelup"); A.toast(how||("🔀 "+t("Milao dabao"))); render(); if(left(G.sh)===0) setTimeout(win,500); }
+    G.sh.forEach(function(s,si){ if(!s.lock&&!s.ice) settle(si); }); did=true; } return did; }
+function rescue(){ if(G._stk) return; G._stk=1; A.sfx("bad"); render();
+  var o=A.over(G.wrap,"😵 "+t("Fans gaye!"),t("Koi chaal nahi bachi. Apne thaile ki madad lagao ya level dobara khelo."),null,[
+    ["↶ "+t("Ek chaal wapas"),"gold",function(){ if(!G.hist.length) return; inv("undo",function(){ G.undos++; G.sh=G.hist.pop(); G.sel=null; G._stk=0; close(); render(); }); }],
+    ["➕ "+t("Nayi khaali shelf"),"",function(){ inv("extra",function(){ if(G.sh.length>=16) return false; G.sh.push({L:[[null,null,null]],lock:0}); G.helps++; G._stk=0; close(); A.sfx("levelup"); render(); }); }],
+    ["💥 "+t("Chumbak: 3 saaman hatao"),"",function(){ inv("power",function(){ if(!magnet()) return false; G.helps++; G._stk=0; close(); A.sfx("levelup"); render(); if(left(G.sh)===0) setTimeout(win,500); }); }],
+    ["🔄 "+t("Level dobara"),"",function(){ G._stk=0; close(); restart(); }]]);
+  function close(){ try{ if(o&&o.remove) o.remove(); }catch(e){} } }
 function undo(){ if(!G||G.won||!G.hist.length) return; inv("undo",function(){ G.undos++; G.sh=G.hist.pop(); G.sel=null; A.sfx("pick"); render(); }); }
-function restart(){ if(!G) return; G.sh=clone(G.start); G.hist=[]; G.sel=null; G.moves=0; G.combo=0; render(); }
+function restart(){ if(!G) return; G._stk=0; G.sh=clone(G.start); G.hist=[]; G.sel=null; G.moves=0; G.combo=0; render(); }
 function shuffle(force){ if(!G||G.won) return; if(force!==true){ inv("extra",function(){ shuffle(true); }); return; }
   G.helps++; G.hist.push(clone(G.sh)); var R=A.rng(Date.now()&0xffffff), pool=[], spots=[];
   G.sh.forEach(function(s,si){ if(s.lock||s.ice) return; s.L[0].forEach(function(v,c){ spots.push([si,c]); if(v) pool.push(v); }); });

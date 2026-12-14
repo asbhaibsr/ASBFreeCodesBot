@@ -77,7 +77,7 @@ function menu(){
 function stop(){ if(G){ G.live=false; G=null; } if(A.G&&A.G._ln) A.G=null; }
 function play(L,dy){
   var b=body(); if(!b){ A.screen("lnw"); b=body(); } stop(); b.textContent=""; try{ if(A.art) A.art.bg(b,"bgx_water4"); }catch(e){}
-  var Lv=level(L); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0,dy:dy||null};
+  var Lv=level(dy?L:L+2); G={L:L,Lv:Lv,trail:[],done:{},cur:-1,live:true,fx:null,hint:false,t0:Date.now(),undo:0,dy:dy||null};
   A.G={_ln:1,draw:function(){ draw(); },stop:function(){ stop(); }};
   var info=el("span","rminfo",(Lv.art.boss?"👑 ":"")+t("Level")+" "+L);
   b.appendChild(A.head(Lv.art.e+" "+t(Lv.art.n),function(){ menu(); },info,["ln_icon","✏️"]));

@@ -97,7 +97,7 @@ function play(mode,keep){ if(mode!=="m") DYC=null;
   var b=body(); if(!b){ A.screen("djw"); b=body(); }
   var prev=G; if(G) stop(); b.textContent=""; if(A.art) A.art.bg(b,"bgx_dabba4");
   if(prev&&prev.failed) A.vo.say("phirse",{force:true}); else if(!prev||prev.won||prev.mode!==mode) A.vo.say("shuru");
-  var st=load(), L=(DYC&&mode==="m")?30+DYC.L:st.lv, lv=mode==="m"?level(L):null, att=keep&&prev?prev.att+1:((prev&&prev.mode===mode&&prev.L===L&&prev.failed)?prev.att+1:0);
+  var st=load(), L=(DYC&&mode==="m")?30+DYC.L:st.lv, lv=mode==="m"?level(L+2):null, att=keep&&prev?prev.att+1:((prev&&prev.mode===mode&&prev.L===L&&prev.failed)?prev.att+1:0);
   G={mode:mode,L:L,d:lv?lv.d:0.3,tg:lv?JSON.parse(JSON.stringify(lv.tg)):{},tg0:lv?lv.tg:{},board:lv?lv.board:(function(){ var a=new Array(N*N); for(var i=0;i<N*N;i++) a[i]=null; return a; })(),
     tray:[],score:0,combo:0,life:0,att:att,R:A.rng(A.hash("djt"+mode+L+":"+att+":"+(mode==="c"?Date.now():0))),done:false,pause:false,care:false,
     drag:null,anims:[],parts:[],texts:[],boom:false,conts:0,hearts:3,best:st.best,recSaid:false,raf:0,live:true};
@@ -291,13 +291,6 @@ function stuck(){
   btns.push(["🔄 "+(G.mode==="m"?t("Mission dobara"):t("Naya game")),"gold",function(){ play(G.mode); }]);
   btns.push(["🏠 "+t("Menu"),"",function(){ menu(); }]);
   A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
-}
-function rescue(){
-  var cnt=[]; for(var r=0;r<N;r++){ var n=0; for(var c=0;c<N;c++) if(G.board[r*N+c]) n++; cnt.push([n,r]); }
-  cnt.sort(function(a,b){ return b[0]-a[0]; });
-  var ids=[]; cnt.slice(0,2).forEach(function(x){ for(var c=0;c<N;c++){ var id=x[1]*N+c; if(G.board[id]){ var b=G.board[id]; if(b.g&&G.tg[b.g]!=null) G.tg[b.g]=Math.max(0,G.tg[b.g]-1); ids.push(id); } } });
-  var colOf={}; ids.forEach(function(id){ colOf[id]=G.board[id].c; G.board[id]=null; });
-  G.anims.push({t0:performance.now(),cells:ids,c:colOf}); easyTray(); paintTop(); draw(); check();
 }
 function win(){
   G.done=true; G.won=true;

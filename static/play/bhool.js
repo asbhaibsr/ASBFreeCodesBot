@@ -101,7 +101,7 @@ function play(dy){ if(dy!==undefined) DYC=(dy&&typeof dy==="object")?dy:null;
   var b=body(); if(!b){ A.screen("bbw"); b=body(); }
   var prev=G; if(G) stop(); b.textContent=""; if(A.art){ A.art.bg(b,"bgx_bhool4"); A.art.warm("bh4"); }
   if(prev&&prev.failed) A.vo.say("phirse",{force:true}); else if(!prev||prev.won) A.vo.say("shuru");
-  var st=load(), L=DYC?30+DYC.L:st.lv, M=gen(L); if(A.art&&M.fog) A.art.bg(b,"bgx_bhool4n");
+  var st=load(), L=DYC?30+DYC.L:st.lv, M=gen(L+2); if(A.art&&M.fog) A.art.bg(b,"bgx_bhool4n");
   G={L:L,M:M,pos:0,px:0,py:0,face:1,path:[],walk:null,key:false,doorOpen:false,hearts:3,done:false,pause:false,care:false,used:0,hints:0,
     hint:null,slowT:0,fear:0,flash:0,ghosts:M.ghosts.map(function(g){ return {route:g.route,s:g.s,dir:g.dir,s0:g.s,d0:g.dir}; }),live:true,raf:0,last:0,drawing:false,said10:false};
   A.G={stop:stop,draw:draw,get care(){ return G&&G.care; },set care(v){ if(G) G.care=v; },get pause(){ return G&&G.pause; },set pause(v){ if(G) G.pause=v; }};

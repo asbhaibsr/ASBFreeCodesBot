@@ -1,12 +1,12 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v29";
+var C = "tn-v31";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
-var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx.mp3"]
+var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx2.mp3"]
   .concat(Object.keys(A.atlas).map(function (k) { return "/tn/" + A.atlas[k].src; }))
   .concat(Object.keys(A.bg).map(function (k) { return "/tn/" + A.bg[k].src; }));
 /* games page ki cheezein — ek-ek karke (koi ek na mile to baaki phir bhi phone me aa jayein) */
-var GAMES = ["/tn/games", "/play/gx.v24-0-0.js", "/play/hex.v24-0-0.js", "/play/maze.v24-0-0.js", "/play/line.v24-0-0.js", "/play/dabba.v24-0-0.js", "/play/bhool.v24-0-0.js", "/play/water.v24-0-0.js", "/play/shelf.v24-0-0.js", "/play/jam.v24-0-0.js", "/play/phal.v24-0-0.js", "/play/chupke.v24-0-0.js", "/brand/pk_icon.webp?v=1", "/brand/pk_banner.webp?v=1", "/brand/cc_icon.webp?v=1", "/brand/cc_banner.webp?v=1", "/play/vo_game.mp3?v=1",
+var GAMES = ["/tn/games", "/play/gx.v25-0-0.js", "/play/hex.v25-0-0.js", "/play/maze.v25-0-0.js", "/play/line.v25-0-0.js", "/play/dabba.v25-0-0.js", "/play/bhool.v25-0-0.js", "/play/water.v25-0-0.js", "/play/shelf.v25-0-0.js", "/play/jam.v25-0-0.js", "/play/phal.v25-0-0.js", "/play/chupke.v25-0-0.js", "/brand/pk_ic2.webp?v=1", "/brand/pk_ban2.webp?v=1", "/brand/cc_ic2.webp?v=1", "/brand/cc_ban2.webp?v=1", "/play/vo_game.mp3?v=1",
   "/brand/rm_banner.webp?v=1", "/brand/tn_banner.webp?v=1", "/brand/dj_banner.webp?v=1", "/brand/bb_banner.webp?v=1",
   "/brand/rm_icon.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/dj_icon.webp?v=1", "/brand/bb_icon.webp?v=1",
   "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1",
@@ -62,3 +62,6 @@ self.addEventListener("fetch", function (e) {
   if (p.indexOf("/tn/") === 0) return stale(e, p);
   if (/^\/(play|brand|sfx)\/[A-Za-z0-9_.-]+$/.test(p) || p === "/icon-192.png") return stale(e, p + u.search);
 });
+GAMES = GAMES.concat(["/tn/a/t25.webp", "/tn/a/h25.webp", "/tn/a/f25.webp", "/tn/a/x25.webp", "/tn/a/en46.webp", "/tn/a/bg25_apart.webp", "/tn/a/bg25_mist.webp", "/tn/a/bg25_lava.webp", "/tn/a/bg25_fact.webp"],
+  ["next", "share", "hint", "streak", "stopwatch", "target", "card", "settings", "vs", "sound", "mute", "fist"].map(function (n) { return "/brand/ui5_" + n + ".webp?v=1"; }),
+  ["/brand/pk_at.webp?v=3", "/brand/cc_at.webp?v=2"]);   // v25
