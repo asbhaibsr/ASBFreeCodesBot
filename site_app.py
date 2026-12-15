@@ -4070,7 +4070,11 @@ def create_app(ctx: dict) -> web.Application:
     async def api_game_lv(request):
         def build(uid, b):
             g = str(b.get("g") or "")[:10]
-            return (uid, g) if re.fullmatch(r"[a-z]{2,10}", g) else None
+            try:
+                n = max(1, min(5, int(b.get("n") or 1)))
+            except (TypeError, ValueError):
+                n = 1
+            return (uid, g, n) if re.fullmatch(r"[a-z]{2,10}", g) else None
         return await action(request, "game_lv", build)
 
     async def api_game_task(request):

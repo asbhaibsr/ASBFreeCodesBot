@@ -38,10 +38,10 @@ function circle(R){ var cells=[], m=[1], k, S=3;
   var o=arc(R+1,a0s,a1s,m[R]*S); return {cells:cells,start:startIx,end:0,openS:[o[0],o[o.length-1]],openSArc:o,openE:null}; }
 function build(kind,L,seed){
   var bs=L>=10&&L%10===0, M;
-  if(kind==="sq") M=sq(Math.min(bs?28:24,5+Math.floor(L*0.7)+(bs?3:0)));
-  else if(kind==="tri") M=tri(Math.min(bs?22:20,6+Math.floor(L*0.8)+(bs?2:0)));
-  else if(kind==="hex") M=hex(Math.min(bs?10:9,2+Math.floor(L/2)+(bs?1:0)));
-  else M=circle(Math.min(bs?13:12,3+Math.floor(L/2)+(bs?1:0)));
+  if(kind==="sq") M=sq(Math.min(bs?32:28,7+Math.floor(L*0.85)+(bs?3:0)));
+  else if(kind==="tri") M=tri(Math.min(bs?26:24,8+Math.floor(L*0.9)+(bs?2:0)));
+  else if(kind==="hex") M=hex(Math.min(bs?12:11,3+Math.floor(L/2)+(bs?1:0)));
+  else M=circle(Math.min(bs?15:14,4+Math.floor(L/2)+(bs?1:0)));
   /* centre + padosi */
   var segs={}, R6=function(v){ return Math.round(v*1e4); }, i, j;
   M.cells.forEach(function(cl,ci){ if(!cl.c){ var sx=0,sy=0; cl.poly.forEach(function(p){ sx+=p[0]; sy+=p[1]; }); cl.c=[sx/cl.poly.length,sy/cl.poly.length]; }

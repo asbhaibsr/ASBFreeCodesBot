@@ -27,8 +27,8 @@ var ART=[
 ];
 function gen(L){
   /* aaine wali tasveer: aadha jaal random raaste se, doosra aadha uska aaina — hamesha ek line me ban sakti hai */
-  var bs=L%10===0, R=A.rng(A.hash("ln"+L)), m=Math.min(3,2+Math.floor((L-10)/20)+(bs?1:0)), cols=2*m+1, rows=Math.min(7,4+Math.floor((L-10)/12)+(bs?1:0));
-  var want=Math.min(bs?22:18,5+Math.floor((L-9)*0.3)+(bs?4:0)), best=null;
+  var bs=L%10===0, R=A.rng(A.hash("ln"+L)), m=Math.min(3,2+Math.floor((L-10)/20)+(bs?1:0)), cols=2*m+1, rows=Math.min(8,4+Math.floor((L-10)/9)+(bs?1:0));
+  var want=Math.min(bs?26:22,7+Math.floor((L-9)*0.4)+(bs?4:0)), best=null;
   for(var tr=0;tr<120;tr++){
     var used={}, diag={}, path=[[m,(R()*rows)|0]], cap=want+14;
     while(path.length-1<cap){ var c=path[path.length-1], opts=[];

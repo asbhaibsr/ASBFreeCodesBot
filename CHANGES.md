@@ -1,3 +1,16 @@
+## v28.0 — 🎮 ASB Games round 13: points theek, sikke, TRUST NOTHING buttons, Jam asli, Chupke heroes
+- Points: ab sab 13 games ke jeete level server par ginte hain (pehle sirf 6). Jaldi jeete level phone me ruk kar baad me judte hain. Har level par chhota sandesh: "+1 level juda · X aur, phir +500 pts". Login na ho to yaad dilata hai.
+- Games list: jo game sabse zyada khela, wahi upar ("🔥 SABSE ZYADA KHELA"). TRUST NOTHING ab hamesha upar chipka nahi.
+- Sikke 🪙: madad (hint, undo, extra, power) ab free nahi. Har jeet par 2 sikke (roz 10 jeet ke baad 1), 3⭐ par +1. Madad sikkon se ya ad dekh kar.
+- TRUST NOTHING: naya start page (tasveer saaf dikhe, buttons neeche chhote dibbe me). "🎮 Buttons set karo": har button ko ungli se kahin bhi rakho, ➕➖ se bada-chhota, Save (seedha aur tircha alag yaad). Dil jaane par laal flash, beech me bada sandesh "💔 −1 dil · Kisne: ..." aur thoda slow-motion; haarne par bhi kisne haraya. Raaste ke sikke aadhe, dukaan mehngi (card 60, dil 40). Level 8 se 3 me se 2 dil.
+- Chupke Chupke: 4 naye hero (Bijli, Pehalwan, Barfani, Agni) heeron se. Ninja par ungli rakh kar kheencho to jidhar ungli, udhar chalega. Maarne par awaaz, pahredaar wapas jaata hai to awaaz + "🤷 wapas gaya". Bade naqshe, zyada pahredaar, har 3 level par nayi jagah, heere kam.
+- Jam Chhudao: gaadiyan upar se asli jaisi (car, van, bus), sheeshe ki chhat me seatein, driver hamesha, stop par bharne ke baad log baithe dikhte. Level 8 se chhupi (kaali) gaadiyan, zyada rang mile hue.
+- Teer Nikalo: patle teer, 🎨/🌑/⚫⚪ button (Rangeen, Gehra, Kaala-Safed), ➖➕ zoom. Level 8 se 2 dil.
+- Mushkil: Phal Kaato (zyada bomb, tez, chhote phal, har 3rd level samay), Ek Line (zyada lakeerein), Maze aur Bhool Bhulaiya (bade, zyada aur tez bhoot).
+- Har game me pehli baar "Kaise khelein" guide (3 kadam). Mazaak wali awaaz ab sirf haarne par; chot par kabhi-kabhi.
+- Mini App: dusron ki post 10 sec dekho = +10 pts (roz 15 post tak, POST_VIEW_PTS / POST_VIEW_DAY se badlo). Bot /start me "🌐 Website kholo" aur "🕹 ASB Games app" button.
+- Phone par abhi test nahi hua.
+
 ## v27.0 — 🥷 Chupke Chupke: galti theek, bada naqsha, saaf graphics
 - Galti theek: phone me purani tasveer-sheet atki reh gayi thi, isliye zameen par har khaane me pahredaar, darwaze, heere dikh rahe the. Ab sheet ka naya naam hai, aur galat size ki sheet mili to game khud nayi mangata hai.
 - Bada naqsha (level 1 par 22x22 khaane, aage 36x29 tak). Camera ninja ke saath chalta hai, screen par lagbhag 7 khaane chaude dikhte hain.

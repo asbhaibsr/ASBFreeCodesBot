@@ -106,9 +106,16 @@ function slideEl(o){ var s=document.createElement(o.href?"a":"button"); s.classN
   s.appendChild(img(o.img,"gxsi")); var tx=el("span","gxst"); if(o.tag) tx.appendChild(el("i","gxstag",o.tag)); tx.appendChild(el("b",null,o.n)); tx.appendChild(el("small",null,o.sub));
   tx.appendChild(el("span","gxsplay","▶ "+L("Khelo","Play"))); s.appendChild(tx); s.addEventListener("click",function(e){ if(o.href){ e.preventDefault(); openTN(); } else o.go(); }); return s; }
 
-function hero(){ var gs=games(), w=el("div","gxhero"), tr=el("div","gxtrack"), dots=el("div","gxdots"); w.appendChild(tr); w.appendChild(dots);
-  var tn=tnSave(), S_=[{href:"/tn/?from=games",img:"/brand/bn2_tn.webp?v=1",n:"TRUST NOTHING 😂",sub:L("Kuch bhi bharosa mat karo · Level "+(tn.lv||1),"Trust nothing · Level "+(tn.lv||1)),tag:"⭐ "+L("SABSE HIT","TOP PICK"),c:COL.TN}];
-  ["phal","chupke","jam","tn","shelf","water"].forEach(function(k){ var g=gs.filter(function(x){ return x.k===k; })[0]; if(!g) return; S_.push({img:ban(g),n:A.t(g.n),sub:L(SUB[k][0],SUB[k][1]),tag:"🆕 NEW",c:COL[k],go:function(){ openGame(g); }}); });
+/* v28: jis game ke sabse zyada level khele, wo sabse upar. TRUST NOTHING ab baaki games ke beech, apni ginti se. */
+function plays(k,g){ if(k==="TN") return Math.max(0,(+tnSave().lv||1)-1); var s_=gst(g); return Math.max(+s_.wins||0,(+s_.lv||1)-1); }
+var DEF={phal:1,chupke:2,jam:3,TN:4,tn:5,shelf:6,water:7,rm:8,line:9,dabba:10,hex:11,bhool:12,maze:13};
+function ranked(){ var L_=games().map(function(g){ return {k:g.k,g:g,p:plays(g.k,g)}; }); L_.push({k:"TN",g:null,p:plays("TN")});
+  return L_.sort(function(a,b){ return (b.p-a.p)||((DEF[a.k]||50)-(DEF[b.k]||50)); }); }
+function hero(){ var w=el("div","gxhero"), tr=el("div","gxtrack"), dots=el("div","gxdots"); w.appendChild(tr); w.appendChild(dots);
+  var tn=tnSave(), S_=[];
+  ranked().slice(0,6).forEach(function(r,i){ var tag=r.p>0?(i===0?"🔥 "+L("SABSE ZYADA KHELA","YOUR TOP GAME"):"⭐ "+L("Aapke level: ","Your levels: ")+r.p):(TAG[r.k]==="HOT"?"🔥 HOT":"🆕 NEW");
+    if(r.k==="TN") S_.push({href:"/tn/?from=games",img:"/brand/bn2_tn.webp?v=1",n:"TRUST NOTHING 😂",sub:L("Kuch bhi bharosa mat karo · Level "+(tn.lv||1),"Trust nothing · Level "+(tn.lv||1)),tag:tag,c:COL.TN});
+    else S_.push({img:ban(r.g),n:A.t(r.g.n),sub:SUB[r.k]?L(SUB[r.k][0],SUB[r.k][1]):A.t(r.g.sub||""),tag:tag,c:COL[r.k],go:(function(g){ return function(){ openGame(g); }; })(r.g)}); });
   S_.forEach(function(o,i){ tr.appendChild(slideEl(o)); var d=el("i",i?"":"on"); dots.appendChild(d); });
   var cur=0, tm=0, user=false;
   function mark(){ var i=Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth)); if(i!==cur){ cur=i; [].forEach.call(dots.children,function(d,j){ d.classList.toggle("on",j===i); }); } }
@@ -180,7 +187,7 @@ function home(){
       [].forEach.call(grid.children,function(c){ var on=x[0]==="all"||c.dataset.cat===x[0]; c.hidden=!on; if(on&&!RM_){ c.classList.remove("gxin"); void c.offsetWidth; c.classList.add("gxin"); } }); });
     chips.appendChild(b); });
   sc.appendChild(chips);
-  grid.appendChild(tnCard()); games().forEach(function(g){ grid.appendChild(card(g)); });
+  ranked().forEach(function(r){ grid.appendChild(r.k==="TN"?tnCard():card(r.g)); });
   [].forEach.call(grid.children,function(c,i){ c.style.setProperty("--d",(i*45)+"ms"); c.classList.add("gxin"); });
   sc.appendChild(grid);
   sc.appendChild(el("p","rmfoot gxfoot",L("📱 Games aapke phone me save hote hain — app hatane ya data clear karne par level mit jayenge.","📱 Progress is saved on this phone — uninstalling or clearing data resets it.")));
@@ -191,8 +198,9 @@ A.gxHome=home;
 /* v17: 🎒 madad ka thaila + 💾 save — home par */
 function bagStrip(){ var I=A.inv, w=el("div","gxbag"); if(!I) return w;
   var b=btn("gxbagb"); var r=el("span","gxbagi"); Object.keys(I.kinds).forEach(function(k){ var c=el("span","gxbagc"); c.appendChild(A.art.el("ui",I.kinds[k].ic,24)); c.appendChild(el("b",null,String(I.get(k)))); r.appendChild(c); });
-  b.appendChild(el("small",null,"🎒 "+L("Madad ka thaila","Your helps"))); b.appendChild(r);
-  b.addEventListener("click",function(){ hap(); A.sheet(function(sh,close){ sh.appendChild(el("h3",null,"🎒 "+L("Madad ka thaila","Your helps"))); sh.appendChild(el("p","mut small",L("Hint, Wapas, Extra aur Power free nahi — level jeet kar milte hain. Saare games me ek hi thaila.","Hint, Undo, Extra and Power aren't free — you earn them by winning. One bag for all games."))); sh.appendChild(I.table()); var c=A.B(L("Theek hai","OK"),"gold",close); c.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c); }); });
+  if(A.coin) r.appendChild(A.coin.el("sm"));
+  b.appendChild(el("small",null,"🎒 "+L("Madad ka thaila · 🪙 dukaan","Your helps · 🪙 shop"))); b.appendChild(r);
+  b.addEventListener("click",function(){ hap(); A.sheet(function(sh,close){ sh.appendChild(el("h3",null,"🎒 "+L("Madad ka thaila","Your helps"))); sh.appendChild(el("p","mut small",L("Hint, Wapas, Extra aur Power free nahi — 🪙 sikkon se kharido. Saare games me ek hi thaila.","Hint, Undo, Extra and Power aren't free — buy them with 🪙 coins. One bag for all games."))); sh.appendChild(I.table()); var c=A.B(L("Theek hai","OK"),"gold",close); c.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c); }); });
   w.appendChild(b);
   var s=btn("gxsave"); s.appendChild(el("span",null,"💾")); s.appendChild(el("small",null,L("Save","Save"))); s.addEventListener("click",function(){ hap(); A.backup&&A.backup.sheet(); }); w.appendChild(s);
   return w; }

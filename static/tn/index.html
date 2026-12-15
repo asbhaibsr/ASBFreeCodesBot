@@ -56,8 +56,13 @@ html,body{margin:0;height:100%;background:#120a2e;color:#fff;font-family:"Trebuc
 /* screens */
 .scr{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);overflow:auto;background:#0c0820e8;text-align:center;touch-action:pan-y}
 .scr .box{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
-#sMenu{background:#120a2e url(/tn/a/start4.webp?v=1) center/cover no-repeat;justify-content:flex-end}
-#sMenu .box{background:linear-gradient(#0000,#0c0820ee 30%);padding-top:30px}
+#sMenu{background:#3a8fd6 url(/tn/a/start4.webp?v=1) center top/cover no-repeat;justify-content:space-between;padding-top:calc(env(safe-area-inset-top) + 10px)}
+#sMenu .mtop{width:100%;max-width:520px;padding:8px 10px;border-radius:18px;background:#0006;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#sMenu .mbot{background:#0b0720b3;border:2px solid #ffffff26;border-radius:22px;padding:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 24px #0008}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mgrid button{border:2px solid #ffffff30;border-radius:14px;padding:10px 6px;font-weight:900;font-size:14px;background:#ffffff22;color:#fff;cursor:pointer;min-height:44px}
+.mgrid button:last-child:nth-child(odd){grid-column:1/-1}
+@media (orientation:landscape){ #sMenu{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px} #sMenu .mtop{max-width:44%;align-self:flex-start} #sMenu .mbot{max-width:420px} }
 #sMap{background:#120a2e url(/tn/a/map4.webp?v=1) center/cover no-repeat}
 #sMap .box,#sHelp .box{background:#0c0820d8;border-radius:20px;padding:14px}
 h1{margin:0;font-size:clamp(34px,10vw,54px);line-height:1;letter-spacing:1px;color:#ffe066;text-shadow:0 4px 0 #b4001e,0 8px 18px #000}
@@ -112,15 +117,18 @@ button:active{transform:translateY(2px)}
   <div id="rc"><button class="cb" id="bJ" aria-label="Koodo"></button><button class="cb" id="bP" aria-label="Mukka"></button><button class="cb" id="bK" aria-label="Laat" hidden></button><button class="cb" id="bW" aria-label="Power" hidden><span id="nW"></span></button></div>
 </div>
 
-<div class="scr" id="sMenu" hidden><div class="box">
-  <h1>TRUST NOTHING</h1>
-  <p class="tag">Jo sundar dikhe, wahi dhokha hai! 😈 Jo bekaar dikhe, wahi sahi hai.</p>
+<div class="scr" id="sMenu" hidden>
+  <div class="mtop"><h1>TRUST NOTHING</h1><p class="tag">Jo sundar dikhe, wahi dhokha hai! 😈 Jo bekaar dikhe, wahi sahi hai.</p></div>
+  <div class="box mbot">
   <div class="stats"><span class="chip" id="mLv">Level 1</span><span class="chip">🪙 <b id="mCoin">0</b></span><span class="chip">🃏 <b id="mCard">0</b></span></div>
   <button class="big" id="bPlay">▶ Khelo</button>
+  <div class="mgrid">
   <button id="bMap">🗺 Naksha</button>
   <button id="bHelp">❓ Kaise khelein</button>
   <button id="bSnd">🔊 Awaaz: On</button>
+  <button id="bLay">🎮 Buttons set karo</button>
   <button id="bGames">🎮 Aur games</button>
+  </div>
 </div></div>
 
 <div class="scr" id="sMap" hidden><div class="box"><h2>🗺 Naksha</h2><div id="mapL" style="display:flex;flex-direction:column;gap:8px"></div><button data-back>⬅ Wapas</button></div></div>
@@ -2184,6 +2192,118 @@ TIPS.boss_hydra="Teen sir wala ajgar! 🐉"; TIPS.boss_copycat="Ye tumhari nakal
       if(st==="dizzy") ds("fx4","sparkle",px,py-hh,T*.6); }); };
   /* cheat se test ke liye */
   window.__tn25={dig:function(x,y,p){ return digAt(G.m,x,y,p||1); },WP:WP,FQ:FQ};
+})();
+
+/* ================= v28 (round 13) ================= */
+/* 1) Dil jaane ka saaf pata: laal flash, beech me bada sandesh (kisne maara), dil toot ka animation, thoda slow-motion */
+var HCN={spike:"Kaante 🌵",laser:"Laser 🔥",boom:"Dhamaka 💥",tree:"Girta ped 🌳",chomp:"Sundar darwaza 😈",car:"Gaadi 🚗",zap:"Bijli ⚡",water:"Paani 🌊"};
+var OBN={spike:"Kaante 🌵",pspike:"Chhupe kaante 🌵",cspike:"Kaante 🌵",laser:"Laser 🔥",roller:"Ludhakta belan 🪵",hammer:"Hathoda 🔨",chomp:"Jaadui darwaza 😈",mbox:"Nakli dabba 📦",
+  drone:"Drone 🤖",dart:"Zehreela teer 🎯",drip:"Tezaab ki boond 💧",peel:"Kele ka chhilka 🍌",bull:"Saand 🐂",girta:"Upar se giri cheez ☄️",tree:"Ped 🌳",cbomb:"Bomb 💣",
+  hatch:"Chhupa gaddha 🕳",mhole:"Nakli manhole 🕳",sneeze:"Chheenk 🤧",wind:"Toofan 🌪",chain:"Zanjeer ⛓",gunda:"Goonda 👊",fighter:"Ladaku 🥊",ladai:"Ladaku 🥊",
+  blip:"Gaayab hoti cheez 👻",glitch:"Gadbad block ⚠️",rain:"Aag ki baarish 🔥",swap:"Ulta block 🔀",twist:"Chakkar 🌀",kabu:"Kabutar 🕊",tam:"Tamatar goonda 🍅"};
+function hurtCause(kind,fx){
+  if(kind&&kind!=="hit"&&HCN[kind]) return HCN[kind];
+  var px=P?P.x:0, py=P?P.y:0, best=null, bd=1e9;
+  try{ if(G.boss&&!G.boss.dead&&Math.abs(G.boss.x-px)<4) return "BOSS 👹"; }catch(e){}
+  try{ G.pr.forEach(function(q){ if(q.own!=="e") return; var d=Math.abs(q.x-px)+Math.abs(q.y-py)*.5; if(d<bd&&d<2){ bd=d; best="Phenka hua waar 🎯"; } }); }catch(e){}
+  if(best) return best; bd=1e9;
+  try{ G.m.en.forEach(function(e){ if(e.dead||e.st==="ko") return; var d=Math.abs(e.x-px)+Math.abs(e.y-py)*.5; if(d<bd&&d<3){ bd=d; best="Dushman 👊"; } }); }catch(e){}
+  try{ G.m.ob.forEach(function(o){ if(!OBN[o.k]) return; var ox=o.x!=null?o.x:(o.x0||0); var d=Math.abs(ox-px)+Math.abs((o.y!=null?o.y:py)-py)*.5; if(d<bd&&d<3){ bd=d; best=OBN[o.k]; } }); }catch(e){}
+  return best||"Chot 🤕"; }
+(function(){
+  var st=document.createElement("style");
+  st.textContent="#hurtV{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 35%,#ff0018aa 100%)}"+
+    "#hurtV.go{animation:hv .9s ease-out}@keyframes hv{0%{opacity:1}100%{opacity:0}}"+
+    "#hurtB{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;text-align:center;font-weight:900;color:#fff;background:#b0001ee6;border:3px solid #fff;border-radius:18px;padding:10px 18px;box-shadow:0 8px 30px #000a;min-width:220px}"+
+    "#hurtB b{display:block;font-size:24px;letter-spacing:.5px}#hurtB span{display:block;font-size:15px;margin-top:3px}#hurtB.go{animation:hb 1.6s ease-out forwards}"+
+    "#hurtB.dead{background:#14001ae6;border-color:#ff3b3b}#hurtB.dead b{font-size:30px;color:#ff5a5a}"+
+    "@keyframes hb{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}12%{transform:translate(-50%,-50%) scale(1.12);opacity:1}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}"+
+    "#hearts i.lost{animation:hl .9s ease-out}@keyframes hl{0%{transform:scale(2.2) rotate(-20deg);filter:drop-shadow(0 0 8px red) brightness(1.6)}60%{transform:scale(1.3) rotate(12deg)}100%{transform:scale(1)}}"+
+    "#hud.hit #hearts{animation:hs .5s}@keyframes hs{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}";
+  document.head.appendChild(st);
+  var app=document.getElementById("app")||document.body;
+  var v=document.createElement("div"); v.id="hurtV"; app.appendChild(v);
+  var b=document.createElement("div"); b.id="hurtB"; b.hidden=true; app.appendChild(b);
+  var bt=0;
+  function banner(t1,t2,dead){ b.textContent=""; var x=document.createElement("b"); x.textContent=t1; var y=document.createElement("span"); y.textContent=t2; b.appendChild(x); b.appendChild(y);
+    b.hidden=false; b.className=""; void b.offsetWidth; b.className=dead?"go dead":"go"; clearTimeout(bt); bt=setTimeout(function(){ b.hidden=true; },dead?1500:1700); }
+  function flash(){ v.className=""; void v.offsetWidth; v.className="go"; var h=$("hud"); if(h){ h.classList.remove("hit"); void h.offsetWidth; h.classList.add("hit"); } }
+  var _h=hurtHero; hurtHero=function(n,kind,fromX,force){ var hp0=P?P.hp:0, c=hurtCause(kind,fromX), r=_h.apply(this,arguments);
+    if(r&&P&&P.hp<hp0){ G.lastCause=c; flash(); haptic(P.dead?[120,60,180]:[60,40,60]); G.slowmo=P.dead?.9:.45;
+      var lost=hp0-P.hp, hs=$("hearts")&&$("hearts").children;
+      if(hs) for(var i=P.hp;i<hp0&&i<hs.length;i++) hs[i].classList.add("lost");
+      if(P.dead) banner("💀 Haar gaye!","Kisne maara: "+c,true);
+      else banner("💔 −"+lost+" dil","Kisne: "+c+"  ·  Bache: "+"❤️".repeat(Math.max(0,P.hp)),false); }
+    return r; };
+  var _fw=fellWater; fellWater=function(){ var hp0=P?P.hp:0; _fw.apply(this,arguments);
+    if(P&&P.hp<hp0){ G.lastCause=HCN.water; flash(); haptic([60,40,60]);
+      if(P.dead) banner("💀 Haar gaye!","Kisne maara: "+HCN.water,true); else banner("💔 −1 dil","Paani me gire  ·  Bache: "+"❤️".repeat(Math.max(0,P.hp)),false); } };
+  var _sf=showFail; showFail=function(){ _sf.apply(this,arguments); if(G&&G.lastCause){ $("fT").textContent="💀 "+G.lastCause+" ne haraya!"; $("fS").textContent=(DIEL[P.dk]||"")+"  ·  Kul maut: "+SV.deaths+(G.cp?"  ·  Checkpoint se shuru hoga":""); } };
+  /* slow motion jab chot lage, taaki dikhe kya hua */
+  var _st=step; step=function(dt){ if(G&&G.slowmo>0){ G.slowmo-=dt; dt*=.35; } return _st.call(this,dt); };
+})();
+
+/* 2) Sikke mushkil: raaste ke sikke aadhe, dukaan mehngi */
+(function(){
+  var _ac=addCoins; addCoins=function(n){ var k=n>=3?Math.round(n*.5):(Math.random()<.5?n:0); if(k>0) _ac.call(this,k); else hudAll(); };
+  openShop=function(){ PAUSE=true; show("sShop"); var L=$("shL"); L.textContent=""; $("shC").textContent=SV.coins;
+    var items=G.shopItems||(G.shopItems=[CK[Math.floor(Math.random()*CK.length)],CK[Math.floor(Math.random()*CK.length)],CK[Math.floor(Math.random()*CK.length)]]);
+    items.forEach(function(k,i){ var d=cardEl(k), price=60, b=document.createElement("button"); b.className="buy"; b.textContent=k?"🪙 "+price:"Bik gaya"; b.disabled=!k||SV.coins<price;
+      b.onclick=function(){ if(!k||SV.coins<price) return; SV.coins-=price; SV.pw[k]=(SV.pw[k]|0)+1; items[i]=null; save(); snd("power"); openShop(); hudAll(); }; d.appendChild(b); L.appendChild(d); });
+    var hd=document.createElement("div"); hd.className="card"; var hi=document.createElement("i"); cssSpr(hi,"item4","heart",70); hd.appendChild(hi); var ht=document.createElement("div");
+    var hb2=document.createElement("b"); hb2.textContent="Dil ❤️"; var hs=document.createElement("span"); hs.textContent="Isse ye hoga: 1 dil wapas (40 sikke)"; ht.appendChild(hb2); ht.appendChild(hs); hd.appendChild(ht);
+    var hb=document.createElement("button"); hb.className="buy"; hb.textContent="🪙 40"; hb.disabled=SV.coins<40||P.hp>=P.mx; hb.onclick=function(){ if(SV.coins<40) return; SV.coins-=40; P.hp=Math.min(P.mx,P.hp+1); save(); snd("power"); openShop(); hudAll(); }; hd.appendChild(hb); L.appendChild(hd); };
+  /* Level 8 se 3 me se 2 dil se shuru (checkpoint par bhi) */
+  var _sl=startLevel; startLevel=function(lv,cp){ var r=_sl.apply(this,arguments); try{ if(lv>=8&&P){ P.hp=Math.min(P.hp,2); hudAll(); } }catch(e){} return r; };
+})();
+
+/* 3) Buttons kahin bhi: kheencho, chhota/bada karo, save. Tircha aur seedha dono ke liye alag yaad rehta hai. */
+var LAYK="tn_lay28", LAYIDS=[["mv","⬅➡"],["bJ","Koodo"],["bP","Mukka"],["bK","Laat"],["bW","Power"]];
+function layGet(){ try{ return JSON.parse(localStorage.getItem(LAYK)||"{}")||{}; }catch(e){ return {}; } }
+function layMode(){ return PORT?"p":"l"; }
+function layApply(){ var all=layGet(), L=all[layMode()]||{};
+  LAYIDS.forEach(function(q){ var id=q[0], e=$(id); if(!e) return; var c=L[id];
+    if(!c){ e.style.position=""; e.style.left=""; e.style.top=""; e.style.right=""; e.style.bottom=""; e.style.zIndex=""; if(id==="mv"){ e.style.width=""; e.style.height=""; } return; }
+    var s=clamp(c.s||1,.6,1.8);
+    if(id==="mv"){ cssSpr($("bL"),"btn4","left",KB*s); cssSpr($("bR"),"btn4","right",KB*s); e.style.width=(KB*2.35*s)+"px"; e.style.height=(KB*1.6*s)+"px"; }
+    else cssSpr(e,"btn4",{bJ:"jump",bP:"punch",bK:"kick",bW:"power"}[id],(id==="bJ"?KB*1.12:KB)*s);
+    var w=e.offsetWidth||KB*s, h=e.offsetHeight||KB*s;
+    e.style.position="fixed"; e.style.right="auto"; e.style.bottom="auto"; e.style.zIndex="4";
+    e.style.left=Math.round(clamp(c.x*W-w/2,0,W-w))+"px"; e.style.top=Math.round(clamp(c.y*H-h/2,0,H-h))+"px"; }); }
+(function(){ var _lb=layoutBtns; layoutBtns=function(){ _lb.apply(this,arguments); try{ layApply(); }catch(e){} }; })();
+var LAYED=null;
+function layOpen(back){
+  if(!G){ /* menu se: ek chhota sa khel shuru karke uske upar set karo */ play(SV.lv); PAUSE=true; }
+  show(null); PAUSE=true; $("ctl").hidden=false; ["bK","bW"].forEach(function(i){ $(i).hidden=false; });
+  var all=layGet(), mode=layMode(), L=all[mode]||{}, sel="bJ";
+  var ov=document.createElement("div"); ov.id="layEd";
+  ov.style.cssText="position:fixed;inset:0;z-index:9;touch-action:none;background:#0005";
+  var bar=document.createElement("div"); bar.style.cssText="position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-width:96%;background:#0c0820ee;border:2px solid #ffe066;border-radius:16px;padding:8px 10px;font-weight:900;color:#fff;z-index:2";
+  var info=document.createElement("div"); info.style.cssText="width:100%;text-align:center;font-size:14px"; bar.appendChild(info);
+  function mk(t,f,gold){ var x=document.createElement("button"); x.textContent=t; x.style.cssText="border:0;border-radius:12px;padding:8px 12px;font-weight:900;font-size:15px;color:"+(gold?"#2a1400":"#fff")+";background:"+(gold?"linear-gradient(#ffe066,#ffb000)":"#ffffff26"); x.onclick=function(ev){ ev.stopPropagation(); f(); }; bar.appendChild(x); return x; }
+  function nameOf(id){ for(var i=0;i<LAYIDS.length;i++) if(LAYIDS[i][0]===id) return LAYIDS[i][1]; return id; }
+  function cur(){ if(!L[sel]){ var e=$(sel), r=e.getBoundingClientRect(), c=toApp(r.left+r.width/2,r.top+r.height/2); L[sel]={x:c[0]/W,y:c[1]/H,s:1}; } return L[sel]; }
+  function paint(){ info.textContent="👆 Button ko ungli se kheench kar kahin bhi rakho · Chuna hua: "+nameOf(sel)+" ("+Math.round((L[sel]?L[sel].s:1)*100)+"%)";
+    LAYIDS.forEach(function(q){ var e=$(q[0]); if(e) e.style.outline=q[0]===sel?"3px dashed #ffe066":"2px dashed #ffffff88"; }); }
+  function save2(){ all[mode]=L; try{ localStorage.setItem(LAYK,JSON.stringify(all)); }catch(e){} }
+  mk("➖ Chhota",function(){ var c=cur(); c.s=Math.max(.6,(c.s||1)-.1); all[mode]=L; tmpApply(); paint(); });
+  mk("➕ Bada",function(){ var c=cur(); c.s=Math.min(1.8,(c.s||1)+.1); all[mode]=L; tmpApply(); paint(); });
+  mk("↺ Pehle jaisa",function(){ L={}; all[mode]=L; tmpApply(); paint(); });
+  mk("✅ Save",function(){ save2(); close(); toast("🎮 Buttons ki jagah save ho gayi"); },true);
+  function tmpApply(){ var keep=localStorage.getItem(LAYK); try{ var a2=layGet(); a2[mode]=L; localStorage.setItem(LAYK,JSON.stringify(a2)); layApply(); }catch(e){} if(keep==null) localStorage.removeItem(LAYK); else localStorage.setItem(LAYK,keep); }
+  function close(){ ov.remove(); LAYED=null; LAYIDS.forEach(function(q){ var e=$(q[0]); if(e) e.style.outline=""; }); layoutBtns(); hudAll(); if(back==="menu") menu(); else show("sPause"); }
+  function toApp(cx2,cy2){ return ROT?[cy2,innerWidth-cx2]:[cx2,cy2]; }
+  var drag=null;
+  ov.addEventListener("pointerdown",function(e){ if(e.target!==ov) return; e.preventDefault(); var hit=null;
+    LAYIDS.forEach(function(q){ var el=$(q[0]); if(!el||el.hidden) return; var r=el.getBoundingClientRect(); if(e.clientX>=r.left-8&&e.clientX<=r.right+8&&e.clientY>=r.top-8&&e.clientY<=r.bottom+8) hit=q[0]; });
+    if(!hit) return; sel=hit; var c=cur(), p=toApp(e.clientX,e.clientY); drag={id:hit,ox:c.x*W-p[0],oy:c.y*H-p[1]}; try{ ov.setPointerCapture(e.pointerId); }catch(_){} paint(); });
+  ov.addEventListener("pointermove",function(e){ if(!drag) return; var p=toApp(e.clientX,e.clientY), c=L[drag.id]; c.x=clamp((p[0]+drag.ox)/W,.03,.97); c.y=clamp((p[1]+drag.oy)/H,.05,.97); tmpApply(); });
+  ["pointerup","pointercancel"].forEach(function(t){ ov.addEventListener(t,function(){ drag=null; }); });
+  ov.appendChild(bar); (document.getElementById("app")||document.body).appendChild(ov); LAYED=ov; paint(); }
+(function(){
+  var g=$("bLay"); if(g) g.onclick=function(){ layOpen("menu"); };
+  var pm=$("pMenu"); if(pm&&!$("pLay")){ var x=document.createElement("button"); x.id="pLay"; x.textContent="🎮 Buttons set karo (kahin bhi rakho)"; x.onclick=function(){ layOpen("pause"); }; pm.parentNode.insertBefore(x,pm); }
+  var hl=document.querySelector("#sHelp .help"); if(hl){ var li=document.createElement("li"); li.textContent="🎮 Buttons pasand ki jagah chahiye? ⏸ ya menu me 'Buttons set karo' dabao, button ko kheencho, ➕➖ se bada-chhota karo aur Save."; hl.appendChild(li); }
 })();
 window.__tn={SOLID:SOLID,ONEW:ONEW,tget:tget,genRoom:genRoom,start:function(lv,cp){ startLevel(lv,cp); },step:function(d){ step(d); },draw:function(){ draw(); },K:K,SV:SV,gen:genLevel,get G(){ return G; },get P(){ return P; },useCard:useCard,doAct:function(){ doAct(); },get ACT(){ return ACT; },resize:resize,attack:attack,resume:resume,menu:menu,showWin:showWin};
 

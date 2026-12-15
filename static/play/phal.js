@@ -23,9 +23,10 @@ var BLADES=[{k:"w",n:"Safed",tr:"t_w",c:["#ffffff","#bfe9ff"],lv:0},{k:"a",n:"Aa
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=Math.max(1,s.lv|0); s.wins=s.wins|0; s.best=s.best|0; s.blade=s.blade||"w"; return s; }
 function body(){ return document.querySelector(".pkw .rmbody"); }
 function bladeOpen(x,st){ return (st.lv-1)>=x.lv; }
-function cfg0(L){ return { need:18+Math.min(L,40)*4+Math.max(0,L-40)*2, bomb:Math.min(.32,.06+L*.008), gap:Math.max(.38,1.15-L*.018), wave:Math.min(6,1+Math.floor(L/4)),
-  kinds:Math.min(FK.length,5+Math.floor(L/2)), spd:1+Math.min(.45,Math.max(0,L-15)*.01), rs:Math.max(.78,1-Math.max(0,L-10)*.005),
-  time:L>=8&&L%4===0?Math.max(40,70-Math.floor(L/4)):0 }; }
+/* v28: shuru se mushkil — zyada bomb, tez phal, chhote phal, har 3rd level samay wala */
+function cfg0(L){ return { need:24+Math.min(L,40)*5+Math.max(0,L-40)*3, bomb:Math.min(.4,.1+L*.01), gap:Math.max(.3,1-L*.02), wave:Math.min(7,1+Math.floor(L/3)),
+  kinds:Math.min(FK.length,5+Math.floor(L/2)), spd:1.08+Math.min(.6,L*.012), rs:Math.max(.7,.96-L*.006),
+  time:L>=5&&L%3===0?Math.max(35,62-Math.floor(L/3)):0 }; }
 function cfgT(L){ var c=cfg0(L); if(c.time) c.need=Math.min(c.need,Math.round(c.time*3.2)); return c; }
 function has(k){ return G&&G.L>=SP[k][2]; }
 

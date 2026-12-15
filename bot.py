@@ -2492,11 +2492,12 @@ async def start_silent(m: Message) -> None:
     name = esc((m.from_user.first_name or "Dost")[:30])
     text = (f"👋 <b>Salaam {name}!</b>\n\n"
             "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
-            "📤 Apni post daalo, views par points kamao\n\n"
+            "📤 Apni post daalo, views par points kamao\n👀 Dusron ki post dekho, har post par +10 pts\n\n"
             "👇 Sab kuch Mini App me hai")
     base = WEBSITE_URL.rstrip("/")
     await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
-                                         [btn("🎮 Games khelo", web_app=f"{base}/?go=games"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")]))
+                                         [btn("🎮 Games khelo", web_app=f"{base}/?go=games"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
+                                         [btn("🌐 Website kholo", url=f"{base}/"), btn("🕹 ASB Games app", url=f"{base}/tn/games")]))
 
 
 async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:
@@ -12942,6 +12943,8 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 #  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
 #  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
 # ======================================================================
+POST_VIEW_PTS = int(os.getenv("POST_VIEW_PTS", "10"))     # v28: post dekhne wale ko itne pts (har nayi post)
+POST_VIEW_DAY = int(os.getenv("POST_VIEW_DAY", "15"))     # v28: roz zyada se zyada itni posts par inaam
 POST_CFG = {"on": True, "miles": False, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
             "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
 POST_MIN_VIEW_S = 10
@@ -13080,7 +13083,7 @@ async def post_get_core(uid: int, pid: str) -> dict:
         if len(_post_open) > 50000:
             _post_open.clear()
         _post_open[(uid, d["_id"])] = time.monotonic()
-    return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S}
+    return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S, "viewer_pts": POST_VIEW_PTS if POST_VIEW_DAY > 0 else 0}
 
 
 # v13: 🏁 pakka task — apni posts par itne views paar karo, wahin inaam (har milestone ek hi baar)
@@ -13166,7 +13169,24 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
                                          projection={"views": 1, "acc_m": 1, "uid": 1}, return_document=ReturnDocument.AFTER)
     if d2 and int(d2.get("acc_m") or 0) >= 1000:
         spawn(post_pay(pid))
-    return {"status": "ok", "views": int((d2 or {}).get("views") or 0)}
+    out = {"status": "ok", "views": int((d2 or {}).get("views") or 0), "viewer_pts": 0}
+    # v28: dekhne wale ko bhi inaam — har nayi post (10+ sec) par POST_VIEW_PTS pts, roz max POST_VIEW_DAY posts
+    try:
+        vp, vday = max(0, POST_VIEW_PTS), max(0, POST_VIEW_DAY)
+        if vp and vday:
+            today = datetime.now(IST).date().isoformat()
+            r = await users.update_one({"_id": uid, "pv_d.d": today, "pv_d.n": {"$lt": vday}}, {"$inc": {"pv_d.n": 1}})
+            if not r.modified_count:
+                r = await users.update_one({"_id": uid, "pv_d.d": {"$ne": today}}, {"$set": {"pv_d": {"d": today, "n": 1}}})
+            if r.modified_count:
+                await wallet_apply(uid, vp, "post_view", ref=f"pv:{pid}:{uid}", note="👀 Post dekhi — inaam", earned_delta=vp)
+                invalidate_user(uid)
+                out["viewer_pts"] = vp
+            else:
+                out["viewer_cap"] = 1
+    except Exception as e:
+        logger.warning("post view reward: %s", e)
+    return out
 
 
 async def post_pay(pid: str) -> None:
@@ -13409,11 +13429,11 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
 
 # ---- v15: 🎮 ASB Games ke level — har 200 level par +500 pts (unlimited), Game Badge, roz ke Game Tasks
 GLV_CFG = {"step": int(os.getenv("GLV_STEP", "200")), "bonus": int(os.getenv("GLV_BONUS", "500")),
-           "day_cap": int(os.getenv("GLV_DAY_CAP", "200")), "gap": 6}
+           "day_cap": int(os.getenv("GLV_DAY_CAP", "200")), "gap": 2}
 GLV_TIERS = [(200, "Bronze"), (1000, "Silver"), (5000, "Gold"), (20000, "Diamond"), (100000, "Legend")]
 GLV_TASKS = {"l5": ("Aaj 5 level paar karo", 5, 0, 10), "l20": ("Aaj 20 level paar karo", 20, 0, 30),
              "g2": ("Aaj 2 alag games me level jeeto", 1, 2, 20)}            # (naam, kam se kam level, alag games, pts)
-GLV_GAMES = {"rm", "teer", "dabba", "bhool", "tn", "hex"}
+GLV_GAMES = {"rm", "teer", "dabba", "bhool", "tn", "hex", "line", "maze", "water", "shelf", "jam", "phal", "chupke"}   # v28: sab games ginte hain
 _glv_at: dict = {}
 
 
@@ -13460,18 +13480,24 @@ async def glv_add(uid: int, g: str, n: int = 1) -> dict:
     return out
 
 
-async def game_lv_core(uid: int, g: str) -> dict:
-    """Games app: ek level jeeta. Bahut jaldi-jaldi (6 sec se kam) wale nahi ginte."""
+async def game_lv_core(uid: int, g: str, n: int = 1) -> dict:
+    """Games app: level jeete. v28: phone me ruke hue level (n, max 5) ek saath aate hain, taaki jaldi wale level na chhutein.
+    Har level ke beech kam se kam `gap` sec chahiye (n level = n*gap sec), warna "wait" aur phone dobara bhejta hai."""
     g = str(g or "")[:10]
     if g not in GLV_GAMES:
         return {"status": "bad"}
+    n = max(1, min(5, int(n or 1)))
     now = time.monotonic()
-    if now - _glv_at.get(uid, -1e9) < GLV_CFG["gap"]:
+    last = _glv_at.get(uid, -1e9)
+    if now - last < GLV_CFG["gap"]:
         return {"status": "wait"}
+    n = max(1, min(n, int((now - last) // max(1, GLV_CFG["gap"]))))
     if len(_glv_at) > 50000:
         _glv_at.clear()
     _glv_at[uid] = now
-    return await glv_add(uid, g, 1)
+    out = await glv_add(uid, g, n)
+    out["n"] = n
+    return out
 
 
 async def game_task_core(uid: int, k: str) -> dict:
