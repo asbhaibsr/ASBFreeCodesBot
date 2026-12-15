@@ -1,3 +1,11 @@
+## v27.0 — 🥷 Chupke Chupke: galti theek, bada naqsha, saaf graphics
+- Galti theek: phone me purani tasveer-sheet atki reh gayi thi, isliye zameen par har khaane me pahredaar, darwaze, heere dikh rahe the. Ab sheet ka naya naam hai, aur galat size ki sheet mili to game khud nayi mangata hai.
+- Bada naqsha (level 1 par 22x22 khaane, aage 36x29 tak). Camera ninja ke saath chalta hai, screen par lagbhag 7 khaane chaude dikhte hain.
+- Kone me chhota naqsha: deewarein, sab pahredaar (laal = dekh liya) aur aap.
+- Saaf zameen: har kamre ka apna farsh (cement, tile, lakdi, ghaas), moti kinare wali deewarein, dabbon ke dher, khambe aur chhoti deewarein aad (cover) ke liye. Saaman kam aur sirf kone me.
+- Torch ki roshni safed-peeli, shak par narangi, pakde jaane par laal. Chalne ka raasta narangi teer jaisa. Pahredaar girne ki jagah par nishaan.
+- Phone par abhi test nahi hua.
+
 ## v26.0 — 🥷 ASB Games round 12: Chupke Chupke bilkul naya, Asad ki file ki saari awaazein
 - Chupke Chupke poora naya banaya (apna original game, upar se dikhne wala): jahan tap karo ninja wahan chalta hai, koi joystick nahi.
 - Pahredaaron ke haath me torch: roshni ka kona peela, shak hone par narangi, dekh liya to laal. Andhere aur deewar ke peeche chhupo, peeche ya bagal se paas jaate hi chaku se apne aap waar.

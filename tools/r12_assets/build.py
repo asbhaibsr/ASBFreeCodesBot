@@ -10,5 +10,11 @@ EN=json.load(open('/home/claude/r12/en.json'))
 miss=[s for s in strs if s not in EN]
 if miss: print('MISSING EN',miss)
 # also t(x[1]) and t(ch.n)/t(ch.e) strings
-out=src.replace('__AT__',at).replace('__EA__',json.dumps(ea2,separators=(',',':'))).replace('__EN__',json.dumps(EN,ensure_ascii=False,separators=(',',':')))
+import hashlib,os,shutil
+AP='/home/claude/asbfreecodesbot/static/brand/'
+h=hashlib.sha1(open(AP+'cc_at.webp','rb').read() if os.path.exists(AP+'cc_at.webp') else open([AP+f for f in os.listdir(AP) if f.startswith('cc_at_')][0],'rb').read()).hexdigest()[:8]
+ATN='cc_at_'+h+'.webp'
+if os.path.exists(AP+'cc_at.webp'): os.rename(AP+'cc_at.webp',AP+ATN)
+print('atlas',ATN)
+out=src.replace('__ATSRC__','/brand/'+ATN).replace('__AT__',at).replace('__EA__',json.dumps(ea2,separators=(',',':'))).replace('__EN__',json.dumps(EN,ensure_ascii=False,separators=(',',':')))
 open('/home/claude/asbfreecodesbot/static/play/chupke.js','w').write(out); print(len(out))
