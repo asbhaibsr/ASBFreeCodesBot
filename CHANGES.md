@@ -1,3 +1,16 @@
+## v26.0 — 🥷 ASB Games round 12: Chupke Chupke bilkul naya, Asad ki file ki saari awaazein
+- Chupke Chupke poora naya banaya (apna original game, upar se dikhne wala): jahan tap karo ninja wahan chalta hai, koi joystick nahi.
+- Pahredaaron ke haath me torch: roshni ka kona peela, shak hone par narangi, dekh liya to laal. Andhere aur deewar ke peeche chhupo, peeche ya bagal se paas jaate hi chaku se apne aap waar.
+- Ek saath maaro to DOUBLE / TRIPLE. Har pahredaar heere giraata hai.
+- Pahredaar goli chalate hain, ninja ka HP bar. Ek ne dekha to paas wale sab daudte hain. Awaaz sun kar dhoondhne aate hain.
+- Naye dushman level ke saath: kutta (soongh leta hai), bhaari bandook wala (lakdi ke dabbe tod deta hai), dhaal wala (saamne se nahi marta), bada pahalwan, camera, laser darwaze, har 10 level par BOSS.
+- 💣 bomb utha kar rakho, pahredaar aaye to phatta hai. ❤ dil aur 🎁 khazana bhi.
+- 💎 heeron se 6 ninja khareedo (tez, mazboot, lambi talwar, chhaya, sona ninja).
+- 6 jagah har 5 level par badalti hain: Purana Qila, Godown, Gupt Lab, Fauji Adda, Cyber Shehar, Haveli. 3D deewarein, parchhai, Asad ki tasveerein.
+- Level kabhi khatam nahi, har level naya naksha, level 1 se mushkil.
+- Awaaz: Asad ki mp3 file 65 second ki hai, usme 62 alag awaazein mili. Ab saari 62 + purani 31 = 93 awaazein (fx3.mp3).
+- Phone par abhi test nahi hua.
+
 ## v25.0 — 🎮 ASB Games round 11: Asad ki sab tasveerein, mazedaar awaazein, kuch bhi muft nahi
 - TRUST NOTHING: 3 nayi tarah ki jagah — ⛏ Khudai (zameen khod ke neeche jao, dhaatu, seedhi, mashaal), 🥊 Ladai (factory/akhada me dushman se ladke darwaza kholo, HP bar, hathiyar), 🌫 Dhundh (andhere me roshni ke ghere me chalo). Asad ki 5 nayi TN sheets (t25, h25, f25, x25, bg25) game me.
 - TRUST NOTHING: Asad ki dushman wali sheet se 50 naye dushman (police, SWAT, ninja, zombie, mummy, kutta, chooha, saanp, golem, bhoot…), har duniya ke hisaab se.

@@ -7555,10 +7555,10 @@ setInterval(function(){
 var _gmRewardV81=gmReward;
 gmReward=function(G,what,onOk){ return _gmRewardV81(G,what,function(){ var w=String(what||""); SFX.play(w.indexOf("Boom")>=0?"boom":(w.indexOf("hint")>=0||w.indexOf("raasta")>=0?"hint":"power")); onOk.apply(this,arguments); }); };
 ASBG.sfx=function(n){ try{ SFX.play(n); }catch(e){} };
-/* v20/v25: 😂 mazedaar meme awaazein (/tn/fx2.mp3) — haar, chot, galti aur jeet par sab games me */
-var FUN=(function(){ var SRC="/tn/fx2.mp3?v=1", B=null, pr=null, at=0, last=[];
-  /* v25: purana pack (31) + Asad ki nayi sound file (48 tukde) = 79 mazedaar awaazein */
-  var MAP=[[0,1.83],[1.95,1.14],[3.21,1.11],[4.44,1.38],[5.94,1.4],[7.46,1.59],[9.17,1.11],[10.4,2.6],[13.12,0.87],[14.11,0.66],[14.89,0.85],[15.86,1.55],[17.53,2.6],[20.25,1.75],[22.12,2.6],[24.84,2.6],[27.56,2.6],[30.28,1.21],[31.61,0.91],[32.64,2.6],[35.36,2.14],[37.62,2.6],[40.34,2.22],[42.68,2.21],[45.01,2.6],[47.73,2.6],[50.45,2.6],[53.17,2.03],[55.32,0.67],[56.11,0.68],[56.91,2.6],[59.63,0.825],[60.575,0.8],[61.495,0.45],[62.065,0.4],[62.585,0.6],[63.305,0.625],[64.05,1.025],[65.195,2.343],[67.658,1.419],[69.197,1.872],[71.189,1.866],[73.175,1.051],[74.346,2.324],[76.79,0.95],[77.86,0.6],[78.58,0.275],[78.975,0.275],[79.37,0.275],[79.765,0.75],[80.635,0.65],[81.405,1.575],[83.1,1.065],[84.285,1.158],[85.563,1.802],[87.485,1.35],[88.955,1.125],[90.2,0.875],[91.195,0.25],[91.565,0.475],[92.16,0.85],[93.13,1.925],[95.175,0.775],[96.07,1.81],[98.0,2.448],[100.568,0.491],[101.179,2.269],[103.568,1.676],[105.364,1.58],[107.064,0.975],[108.159,1.198],[109.477,2.28],[111.877,2.147],[114.144,1.475],[115.739,2.475],[118.334,1.458],[119.912,1.592],[121.624,1.975],[123.719,2.3]];
+/* v20/v25: 😂 mazedaar meme awaazein (/tn/fx3.mp3) — haar, chot, galti aur jeet par sab games me */
+var FUN=(function(){ var SRC="/tn/fx3.mp3?v=1", B=null, pr=null, at=0, last=[];
+  /* v26: purana pack (31) + Asad ki sound file ki saari 62 alag awaazein = 93 (unki file 65 second ki hai) */
+  var MAP=[[0.0,1.83],[1.95,1.14],[3.21,1.11],[4.44,1.38],[5.94,1.4],[7.46,1.59],[9.17,1.11],[10.4,2.6],[13.12,0.87],[14.11,0.66],[14.89,0.85],[15.86,1.55],[17.53,2.6],[20.25,1.75],[22.12,2.6],[24.84,2.6],[27.56,2.6],[30.28,1.21],[31.61,0.91],[32.64,2.6],[35.36,2.14],[37.62,2.6],[40.34,2.22],[42.68,2.21],[45.01,2.6],[47.73,2.6],[50.45,2.6],[53.17,2.03],[55.32,0.67],[56.11,0.68],[56.91,2.6],[59.63,0.855],[60.605,0.805],[61.529,0.48],[62.129,0.43],[62.679,0.255],[63.054,0.63],[63.804,0.355],[64.278,0.28],[64.678,1.055],[65.853,6.0],[71.973,0.605],[72.698,0.38],[73.198,0.18],[73.498,2.329],[75.946,0.905],[76.971,0.405],[77.496,0.23],[77.846,0.48],[78.446,0.655],[79.22,5.478],[84.818,1.254],[86.192,1.055],[87.367,0.255],[87.742,0.255],[88.117,0.255],[88.492,0.455],[89.067,0.205],[89.392,0.18],[89.692,0.305],[90.116,0.755],[90.991,0.655],[91.766,0.78],[92.666,4.653],[97.438,0.43],[97.988,0.455],[98.563,0.43],[99.113,0.43],[99.663,0.48],[100.263,0.43],[100.812,0.355],[101.287,0.48],[101.887,0.33],[102.337,0.43],[102.887,0.43],[103.437,0.43],[103.987,0.23],[104.337,0.28],[104.736,0.18],[105.036,0.18],[105.336,0.23],[105.686,3.453],[109.26,1.904],[111.284,1.479],[112.883,2.429],[115.432,1.454],[117.007,0.255],[117.381,1.379],[118.881,0.23],[119.231,1.729],[121.08,0.705],[121.905,0.33],[122.355,0.88]];
   function load(){ var a=spAudio(); if(B||pr||!a||!window.fetch) return; pr=fetch(SRC).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })
     .then(function(b){ return new Promise(function(res,rej){ a.decodeAudioData(b,res,rej); }); }).then(function(x){ B=x; }).catch(function(){ pr=null; }); }
   function play(o){ o=o||{}; try{ if(!SFX.on()||!VO.on()) return false; }catch(e){ return false; }
@@ -11175,7 +11175,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11249,7 +11249,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11572,7 +11572,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11675,7 +11675,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11693,7 +11693,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 
@@ -11743,7 +11743,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
     else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
   }
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v25 · Asad round 11: unke UI sheet ke bache icon har game ke buttons par + Dukaan ke naye text ka English ===== */
@@ -11759,7 +11759,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
   try{ new MutationObserver(function(){ if(!q) q=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   var st=document.createElement("style"); st.textContent=".u5i{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}"; document.head.appendChild(st);
-  try{ GV="25.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="26.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 boot();
