@@ -2307,55 +2307,12 @@ function layOpen(back){
 })();
 window.__tn={SOLID:SOLID,ONEW:ONEW,tget:tget,genRoom:genRoom,start:function(lv,cp){ startLevel(lv,cp); },step:function(d){ step(d); },draw:function(){ draw(); },K:K,SV:SV,gen:genLevel,get G(){ return G; },get P(){ return P; },useCard:useCard,doAct:function(){ doAct(); },get ACT(){ return ACT; },resize:resize,attack:attack,resume:resume,menu:menu,showWin:showWin};
 
-/* ================= v31: 🌑 Chhaya Duniya (Limbo jaisi) · 🌅 Suraj Dhalta (Jungle sunset) · 👊 Shadow-Fight jaisi combo ladai · ⛏ blocky tukde ================= */
-var LK={mode:"",cap:false,main:null,off:null,oc:null,grain:null,gp:null,far:null,farW:0,farK:"",ms:0,n:0,bad:0,last:0,cubes:[]};
-function lookMode(){ if(!G||!G.m||G.m.type==="room"||LK.bad) return ""; var s=SV.look||"auto";
-  if(s==="color") return ""; if(s==="shadow"||s==="sunset") return s; var lv=G.lv||SV.lv||1; return lv%5===0?"shadow":(lv%5===3?"sunset":""); }
-function lkOff(){ if(!LK.off){ LK.off=document.createElement("canvas"); LK.oc=LK.off.getContext("2d"); }
-  if(LK.off.width!==cv.width||LK.off.height!==cv.height){ LK.off.width=cv.width; LK.off.height=cv.height; } return LK.oc; }
-function lkGrain(){ if(LK.gp) return LK.gp; var c=document.createElement("canvas"); c.width=c.height=160; var g=c.getContext("2d"), d=g.createImageData(160,160);
-  for(var i=0;i<d.data.length;i+=4){ var v=(Math.random()*255)|0; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=(Math.random()*60)|0; } g.putImageData(d,0,0); LK.grain=c; LK.gp=cx.createPattern(c,"repeat"); return LK.gp; }
-/* door ki parchhai: ped / pahaad — ek baar bana kar rakho */
-function lkFar(md){ var key=md+"|"+W+"|"+H; if(LK.far&&LK.farK===key) return LK.far; var c=document.createElement("canvas"), w=Math.round(W*2), h=Math.round(H); c.width=w; c.height=h; var g=c.getContext("2d"), R=function(i){ var x=Math.sin(i*127.1+311.7)*43758.5; return x-Math.floor(x); };
-  if(md==="shadow"){
-    for(var L=0;L<2;L++){ g.fillStyle=L?"rgba(40,44,48,.55)":"rgba(70,74,78,.35)"; var n=L?7:10;
-      for(var i=0;i<n;i++){ var x=(i+R(i+L*20)*.6)*w/n, tw=6+R(i*3+L)*10, th=h*(.45+R(i*7+L)*.45), by=h*(.95-L*.04); g.fillRect(x-tw/2,by-th,tw,th);
-        for(var b=0;b<5;b++){ var yy=by-th*(.35+b*.13), dir=R(i*11+b)>.5?1:-1, len=12+R(i+b*5)*h*.09; g.beginPath(); g.moveTo(x,yy); g.lineTo(x+dir*len,yy-len*.55); g.lineTo(x+dir*len,yy-len*.55+3); g.lineTo(x,yy+4); g.fill(); } } } }
-  else { g.fillStyle="#3a1324"; g.beginPath(); g.moveTo(0,h); for(var x2=0;x2<=w;x2+=24){ g.lineTo(x2,h*.72-Math.sin(x2*.006)*h*.05-R(x2)*h*.03); } g.lineTo(w,h); g.fill();
-    g.fillStyle="#24091a";
-    for(var j=0;j<6;j++){ var tx=(j+.3+R(j)*.5)*w/6, ty=h*.78, tt=h*(.16+R(j*5)*.08), cw=tt*1.3;
-      g.fillRect(tx-3,ty-tt,6,tt); g.beginPath(); g.moveTo(tx,ty-tt*.6); g.lineTo(tx-cw*.25,ty-tt*.95); g.lineTo(tx+3,ty-tt*.7); g.fill(); g.beginPath(); g.moveTo(tx,ty-tt*.55); g.lineTo(tx+cw*.28,ty-tt*.92); g.lineTo(tx-3,ty-tt*.65); g.fill();
-      g.beginPath(); g.ellipse(tx,ty-tt,cw*.55,tt*.13,0,0,Math.PI*2); g.fill(); } }
-  LK.far=c; LK.farK=key; LK.farW=w; return c; }
-function lkSky(md){ var t=G.t||0;
-  if(md==="shadow"){ var g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#d8dcd9"); g.addColorStop(.55,"#9aa09d"); g.addColorStop(1,"#5d625f"); cx.fillStyle=g; cx.fillRect(0,0,W,H);
-    var sg=cx.createRadialGradient(W*.75,H*.18,0,W*.75,H*.18,Math.max(W,H)*.55); sg.addColorStop(0,"rgba(255,255,250,.55)"); sg.addColorStop(1,"rgba(255,255,250,0)"); cx.fillStyle=sg; cx.fillRect(0,0,W,H); }
-  else { var g2=cx.createLinearGradient(0,0,0,H); g2.addColorStop(0,"#1c0b2e"); g2.addColorStop(.4,"#6d1d3c"); g2.addColorStop(.72,"#e0561d"); g2.addColorStop(1,"#ffb347"); cx.fillStyle=g2; cx.fillRect(0,0,W,H);
-    var sx=W*.66, sy=H*.62, r=Math.min(W,H)*.17, gl=cx.createRadialGradient(sx,sy,r*.6,sx,sy,r*3.2); gl.addColorStop(0,"rgba(255,214,120,.75)"); gl.addColorStop(1,"rgba(255,140,60,0)"); cx.fillStyle=gl; cx.fillRect(0,0,W,H);
-    cx.fillStyle="#ffd36e"; cx.beginPath(); cx.arc(sx,sy,r,0,Math.PI*2); cx.fill();
-    cx.strokeStyle="rgba(30,8,20,.8)"; cx.lineWidth=2; for(var b=0;b<5;b++){ var bx=((b*173+t*30)%(W+80))-40, by=H*(.18+((b*37)%20)/100)+Math.sin(t*2+b)*6, s=6+b%3*2; cx.beginPath(); cx.moveTo(bx-s,by-s*.4); cx.quadraticCurveTo(bx-s*.4,by-s*.6,bx,by); cx.quadraticCurveTo(bx+s*.4,by-s*.6,bx+s,by-s*.4); cx.stroke(); } }
-  var far=lkFar(md), ox=-((G.cam.x*T*(md==="shadow"?.12:.08))%LK.farW); cx.drawImage(far,ox,0); cx.drawImage(far,ox+LK.farW,0);
-  if(md==="shadow"){ var fg=cx.createLinearGradient(0,H*.55,0,H); fg.addColorStop(0,"rgba(180,185,182,0)"); fg.addColorStop(1,"rgba(180,185,182,.35)"); cx.fillStyle=fg; cx.fillRect(0,0,W,H); } }
-function lkStart(){ var oc=lkOff(); oc.setTransform(1,0,0,1,0,0); oc.clearRect(0,0,LK.off.width,LK.off.height); oc.setTransform(DPR,0,0,DPR,0,0); LK.main=cx; cx=oc; LK.cap=true; }
-function lkEnd(){ var md=LK.mode, oc=cx; cx=LK.main; LK.cap=false;
-  oc.save(); oc.setTransform(1,0,0,1,0,0); oc.globalCompositeOperation="source-atop"; oc.fillStyle=md==="shadow"?"#07080a":"#170806"; oc.fillRect(0,0,LK.off.width,LK.off.height); oc.restore();
-  cx.save(); cx.setTransform(1,0,0,1,0,0); cx.drawImage(LK.off,0,0); cx.restore();
-  /* chamakti aankhen: hero safed, dushman laal */
-  if(P&&!P.dead&&!P.gf){ var gi=G.pw.giant>0?1.55:(G.pw.tiny>0?.58:1), hh=T*1.78*gi, ex=SX(P.x)+P.face*T*.1*gi, ey=SY(P.y)+T*.04-hh*.8; cx.fillStyle="rgba(255,255,240,.95)"; cx.shadowColor="#fff"; cx.shadowBlur=8;
-    cx.beginPath(); cx.arc(ex-T*.07*gi,ey,T*.045*gi,0,7); cx.arc(ex+T*.07*gi,ey,T*.045*gi,0,7); cx.fill(); cx.shadowBlur=0; }
-  try{ cx.fillStyle=md==="shadow"?"rgba(255,60,40,.9)":"rgba(255,200,80,.9)"; G.m.en.forEach(function(e){ if(e.dead||e.st==="ko"||e.st==="hide") return; var x=SX(e.x), y=SY(e.y-(e.h||1)*.78); if(x<-20||x>W+20) return; var d=(e.vx||0)<0?-1:1;
-    cx.beginPath(); cx.arc(x+d*T*.05-T*.06,y,T*.04,0,7); cx.arc(x+d*T*.05+T*.06,y,T*.04,0,7); cx.fill(); }); }catch(e){}
-  if(md==="shadow"){ cx.save(); cx.globalAlpha=.06; for(var i=0;i<3;i++){ var x0=((i*W*.38+(G.t||0)*12)%(W*1.4))-W*.2; cx.fillStyle="#fff"; cx.beginPath(); cx.moveTo(x0,0); cx.lineTo(x0+W*.12,0); cx.lineTo(x0+W*.32,H); cx.lineTo(x0+W*.18,H); cx.fill(); } cx.restore();
-    cx.save(); cx.globalAlpha=.55; cx.fillStyle=lkGrain(); var gx=(Math.random()*160)|0, gy=(Math.random()*160)|0; cx.translate(-gx,-gy); cx.fillRect(gx,gy,W,H); cx.restore(); }
-  else { var wg=cx.createLinearGradient(0,H*.6,0,H); wg.addColorStop(0,"rgba(255,120,40,0)"); wg.addColorStop(1,"rgba(255,120,40,.16)"); cx.fillStyle=wg; cx.fillRect(0,0,W,H); }
-  var vg=cx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,md==="shadow"?"rgba(0,0,0,.55)":"rgba(30,5,10,.45)"); cx.fillStyle=vg; cx.fillRect(0,0,W,H); }
+/* ================= v31.1: 👊 combo ladai (hit-stop + combo + sikke) · ⛏ toote block ke tukde — kaala Chhaya/Suraj look hataya (Asad: kuch dikhta nahi tha) ================= */
+var LK={cubes:[],last:0};
+try{ if(SV.look){ delete SV.look; save(); } }catch(e){}
 (function(){
-  var _bg=drawBg; drawBg=function(m){ LK.mode=lookMode(); if(!LK.mode) return _bg(m); LK.t0=performance.now(); lkSky(LK.mode); };
-  var _ob=drawObs; drawObs=function(m){ if(LK.mode&&!LK.cap) lkStart(); return _ob(m); };
-  var _fx=drawFx; drawFx=function(){ if(LK.cap){ lkEnd(); var ms=performance.now()-(LK.t0||performance.now()); LK.ms+=ms; LK.n++;
-      if(LK.n>=120){ if(LK.ms/LK.n>20){ LK.bad=1; try{ say("⚡ Phone dheema hai — Chhaya look band, rangeen chalu","point",2200); }catch(e){} } LK.ms=0; LK.n=0; } }
-    lkCubes(); return _fx(); };
-  /* ⏸ hit-stop: maar par ek pal ruk jao (asli ladai jaisa jhatka) */
+  var _fx=drawFx; drawFx=function(){ lkCubes(); return _fx(); };
+/* ⏸ hit-stop: maar par ek pal ruk jao (asli ladai jaisa jhatka) */
   var _st=step; step=function(dt){ if(G&&G.hs>0){ G.hs-=dt; return; } return _st(dt); };
   /* 👊 combo */
   var _de=dmgEn; dmgEn=function(e,d,kx){ _de(e,d,kx); try{ if(!G) return; var now=G.t||0, c=G.cmb||(G.cmb={n:0,t:-9});
@@ -2371,12 +2328,6 @@ function lkBreak(x,y,c){ var col=c===9?["#8a5a2b","#6d4420","#a8733c"]:["#7a7a80
 function lkCubes(){ if(!LK.cubes.length||!G) return; var now=performance.now(), dt=Math.min(.05,(now-(LK.last||now))/1000); LK.last=now;
   for(var i=LK.cubes.length-1;i>=0;i--){ var q=LK.cubes[i]; q.t+=dt; q.vy+=22*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.r+=q.vx*dt; if(q.t>1.1){ LK.cubes.splice(i,1); continue; }
     var s=q.s*T, x=SX(q.x), y=SY(q.y); cx.save(); cx.globalAlpha=Math.max(0,1-q.t/1.1); cx.translate(x,y); cx.rotate(q.r); cx.fillStyle=q.c; cx.fillRect(-s/2,-s/2,s,s); cx.fillStyle="rgba(0,0,0,.25)"; cx.fillRect(-s/2,s/6,s,s/3); cx.restore(); } }
-/* 🎨 menu: Look chuno (Auto / Rangeen / Chhaya / Suraj) */
-var LKN={auto:"🎨 Look: Auto",color:"🎨 Look: Rangeen",shadow:"🎨 Look: Chhaya 🌑",sunset:"🎨 Look: Suraj 🌅"}, LKO=["auto","color","shadow","sunset"];
-function lookBtn(){ try{ var bs=$("bSnd"); if(!bs) return; var b=$("mLook"); if(!b){ b=document.createElement("button"); b.id="mLook"; b.type="button"; b.onclick=function(){ var i=LKO.indexOf(SV.look||"auto"); SV.look=LKO[(i+1)%LKO.length]; save(); lookBtn();
-        try{ say(SV.look==="shadow"?"🌑 Chhaya duniya — sab parchhai, sirf aankhen chamkengi!":SV.look==="sunset"?"🌅 Suraj dhalta jungle — sunset me daudo!":SV.look==="color"?"🌈 Rangeen look":"🎨 Auto: har 5 level me Chhaya aur Suraj wali duniya","point",2200); }catch(e){} };
-      bs.parentNode.insertBefore(b,bs); } b.textContent=LKN[SV.look||"auto"]; }catch(e){} }
-(function(){ var _mn=menu; menu=function(){ var r=_mn.apply(this,arguments); lookBtn(); return r; }; })();
 
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }

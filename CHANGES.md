@@ -1,3 +1,8 @@
+## v31.1 — TRUST NOTHING: kaala look hataya
+- Asad: "Chhaya" (Limbo) aur "Suraj" wala kaala look hata diya — sab kuch kaala ho jaata tha, kuch dikhta nahi tha. Ab pehle jaisa rangeen. Menu ka "🎨 Look" button bhi hataya.
+- Combo ladai (hit-stop, "3 HIT COMBO!", combo par sikke + awaaz) aur toote block ke cube tukde rakhe.
+- tn-v36.
+
 ## v31.0 — 🪙 har game ke apne sikke + dukaan, 🌑 TRUST NOTHING ka naya look, Khazana theek, saari galtiyan saaf
 - Galti theek (badi): Mini App / website ka page settings aane se pehle ban jaata tha, isliye 💎 Aaj ka Khazana kabhi dikhta hi nahi tha aur admin se badle check-in points / post rate app tak nahi pahunchte the. Ab settings badalte hi (15 sec me) page naya banta hai.
 - Galti theek (badi): games ka English kabhi lagta hi nahi tha (ASBG.en ek galat jagah likh raha tha). Ab Phal Kaato, Chupke Chupke, Dukaan, Rang Bharo, Ek Line, Dabba, Bhool… sab English mode me English. 77 nayi lines bhi.
