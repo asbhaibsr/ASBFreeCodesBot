@@ -22,7 +22,12 @@ var SP={bomb:["bomb","💣",1],gold:["gold","⭐",2],ice:["ice","🧊",4],pg:["p
 var BLADES=[{k:"w",n:"Safed",tr:"t_w",c:["#ffffff","#bfe9ff"],lv:0},{k:"a",n:"Aag",tr:"t_f",c:["#fff3a0","#ff6a00"],lv:20},{k:"n",n:"Neela",tr:"t_b",c:["#e0f7ff","#2f7bff"],lv:40},{k:"r",n:"Satrangi",tr:"t_r",c:null,lv:60},{k:"s",n:"Talwar",tr:"t_s",c:["#ffffff","#7fd3ff"],lv:80}];
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=Math.max(1,s.lv|0); s.wins=s.wins|0; s.best=s.best|0; s.blade=s.blade||"w"; return s; }
 function body(){ return document.querySelector(".pkw .rmbody"); }
-function bladeOpen(x,st){ return (st.lv-1)>=x.lv; }
+function bladeOpen(x,st){ return (st.lv-1)>=x.lv||(st.own||[]).indexOf(x.k)>=0; }
+/* v31: 🪙 Phal Kaato ke sikkon se chaku khareedo (ya level jeet kar free) */
+function bladeCost(x){ return x.lv*8; }
+function buyBlade(x,done){ var C=A.coin, cost=bladeCost(x); if(!C){ A.toast("🔒 "+t("Level jeet kar khulegi")+" "+x.lv); return; }
+  if(!C.spend(cost)){ C.poor(cost); return; } var s2=load(); s2.own=(s2.own||[]).concat([x.k]); s2.blade=x.k; A.save(KEY,s2); try{ A.notify("success"); A.confetti&&A.confetti(); }catch(e){}
+  A.toast("🔪 "+t("Nayi chaku mili!")+" "+t(x.n)); if(done) done(); }
 /* v28: shuru se mushkil — zyada bomb, tez phal, chhote phal, har 3rd level samay wala */
 function cfg0(L){ return { need:24+Math.min(L,40)*5+Math.max(0,L-40)*3, bomb:Math.min(.4,.1+L*.01), gap:Math.max(.3,1-L*.02), wave:Math.min(7,1+Math.floor(L/3)),
   kinds:Math.min(FK.length,5+Math.floor(L/2)), spd:1.08+Math.min(.6,L*.012), rs:Math.max(.7,.96-L*.006),
@@ -53,7 +58,7 @@ function menu(){
   sc.appendChild(el("p","rmfoot",t("Naye level par naye phal aur naye bomb aate hain")));
   var bl=el("div","pkbl"); bl.appendChild(el("b",null,"🔪 "+t("Apni chaku chuno")));
   var row=el("div","pkblr"); BLADES.forEach(function(x){ var open=bladeOpen(x,st), c=el("button","pkbi"+(st.blade===x.k?" on":"")+(open?"":" lock")); c.type="button";
-    c.appendChild(dspr(x.tr,54)); c.appendChild(el("small",null,open?t(x.n):"🔒 L"+x.lv)); c.addEventListener("click",function(){ if(!open){ A.toast("🔒 "+t("Level jeet kar khulegi")+" "+x.lv); return; } var s2=load(); s2.blade=x.k; A.save(KEY,s2); A.haptic(); menu(); }); row.appendChild(c); });
+    c.appendChild(dspr(x.tr,54)); c.appendChild(el("small",null,open?t(x.n):"🔒 L"+x.lv)); c.addEventListener("click",function(){ if(!open){ if(A.shop) A.shop("phal"); else A.toast("🔒 "+t("Level jeet kar khulegi")+" "+x.lv); return; } var s2=load(); s2.blade=x.k; A.save(KEY,s2); A.haptic(); menu(); }); row.appendChild(c); });
   bl.appendChild(row); sc.appendChild(bl);
   sc.appendChild(el("p","rmfoot",t("📱 Ye game aapke phone ki storage se chalta hai — data clear karne par level mit jayenge.")));
 }
@@ -200,5 +205,11 @@ window.addEventListener("resize",function(){ if(G&&G.live&&G.cv&&document.body.c
 ".pkbar{height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}.pkbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#ffd60a);transition:width .2s}"+
 ".pkcw{flex:1;min-height:0;position:relative;display:flex;justify-content:center}.pkcv{touch-action:none;display:block;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}";
 document.head.appendChild(s); })();
-A.games.phal={open:function(){ menu(); },_t:{cfg:cfgT,get G(){ return G; },play:play,cut:cut,upd:upd,draw:draw,end:end,throwOne:throwOne,segHit:segHit}};
+A.games.phal={open:function(){ menu(); },
+  shop:function(box,done){ var st=load(), row=el("div","pkblr");
+    BLADES.forEach(function(x){ var open=bladeOpen(x,st), c=el("button","pkbi"+(st.blade===x.k?" on":"")+(open?"":" lock")); c.type="button"; c.appendChild(dspr(x.tr,54));
+      c.appendChild(el("small",null,open?(st.blade===x.k?"✅ ":"")+t(x.n):"🪙 "+bladeCost(x)));
+      c.addEventListener("click",function(){ if(open){ var s2=load(); s2.blade=x.k; A.save(KEY,s2); A.haptic(); if(done) done(); return; } buyBlade(x,done); }); row.appendChild(c); });
+    box.appendChild(row); box.appendChild(el("p","mut small",t("Level")+" 20 / 40 / 60 / 80 "+t("par free")+" · "+t("ya")+" 🪙")); },
+  _t:{cfg:cfgT,get G(){ return G; },play:play,cut:cut,upd:upd,draw:draw,end:end,throwOne:throwOne,segHit:segHit}};
 })();

@@ -96,7 +96,7 @@ function checkDaily(D){ if(!D||D.done||D.have<D.need) return false;
   var s=streak(), y=new Date(); y.setDate(y.getDate()-1); s.n=s.last===day(y)?s.n+1:(s.last===day()?s.n:1); s.last=day(); s.best=Math.max(s.best||0,s.n); lsSet("asb_gx_streak",s);
   var d0=ls("asb_gx_day",{}); d0.done=1;
   /* v29: 🪙 roz ka tohfa — challenge poora = sikke, 7ve din sabse zyada */
-  var got=0; if(!d0.paid){ got=TOHFA[(s.n-1)%7]|0; d0.paid=got; try{ if(A.coin&&got) A.coin.add(got); }catch(e){} }
+  var got=0; if(!d0.paid){ got=TOHFA[(s.n-1)%7]|0; d0.paid=got; try{ if(A.coin&&got){ if(A.coin.addTo) A.coin.addTo(D.k,got); else A.coin.add(got); } }catch(e){} }
   lsSet("asb_gx_day",d0); D.done=1; D.got=got; return true; }
 var TOHFA=[3,3,4,4,5,5,10];
 function lastGame(){ return ls("asb_gx_last",null); }
@@ -206,11 +206,13 @@ function home(){
 }
 A.gxHome=home;
 /* v17: 🎒 madad ka thaila + 💾 save — home par */
-function bagStrip(){ var I=A.inv, w=el("div","gxbag"); if(!I) return w;
-  var b=btn("gxbagb"); var r=el("span","gxbagi"); Object.keys(I.kinds).forEach(function(k){ var c=el("span","gxbagc"); c.appendChild(A.art.el("ui",I.kinds[k].ic,24)); c.appendChild(el("b",null,String(I.get(k)))); r.appendChild(c); });
-  if(A.coin) r.appendChild(A.coin.el("sm"));
-  b.appendChild(el("small",null,"🎒 "+L("Madad ka thaila · 🪙 dukaan","Your helps · 🪙 shop"))); b.appendChild(r);
-  b.addEventListener("click",function(){ hap(); A.sheet(function(sh,close){ sh.appendChild(el("h3",null,"🎒 "+L("Madad ka thaila","Your helps"))); sh.appendChild(el("p","mut small",L("Hint, Wapas, Extra aur Power free nahi — 🪙 sikkon se kharido. Saare games me ek hi thaila.","Hint, Undo, Extra and Power aren't free — buy them with 🪙 coins. One bag for all games."))); sh.appendChild(I.table()); var c=A.B(L("Theek hai","OK"),"gold",close); c.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c); }); });
+function bagStrip(){ var C=A.coin, w=el("div","gxbag"); if(!C) return w;
+  /* v31: 🪙 har game ke apne sikke — yahan sab games ke sikke, dabao to dukaan */
+  var b=btn("gxbagb"); var r=el("span","gxbagi");
+  if(C.of&&C.games){ games().filter(function(g){ return C.games[g.k]; }).sort(function(a,b2){ return C.of(b2.k)-C.of(a.k); }).slice(0,4).forEach(function(g){ var c=el("span","gxbagc"); c.appendChild(img(ico(g),"gxbagg")); c.appendChild(el("b",null,String(C.of(g.k)))); r.appendChild(c); }); }
+  r.appendChild(C.el("sm"));
+  b.appendChild(el("small",null,"🪙 "+L("Har game ke apne sikke · dukaan","Each game's coins · shop"))); b.appendChild(r);
+  b.addEventListener("click",function(){ hap(); if(A.shopPick) A.shopPick(); });
   w.appendChild(b);
   var s=btn("gxsave"); s.appendChild(el("span",null,"💾")); s.appendChild(el("small",null,L("Save","Save"))); s.addEventListener("click",function(){ hap(); A.backup&&A.backup.sheet(); }); w.appendChild(s);
   return w; }
@@ -393,7 +395,7 @@ var st=document.createElement("style"); st.textContent=
 /* v17 */
 ".gxday{background-size:cover;background-position:center}.rmw.lt .gxday{color:#fff}"+
 ".gxbag{display:flex;gap:8px;margin:0 0 12px}.gxbagb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px;border-radius:16px;border:1px solid rgba(255,213,77,.35);background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(255,213,77,.08));color:inherit;text-align:left}"+
-".gxbagb small{font-size:.72rem;font-weight:800;opacity:.85}.gxbagi{display:flex;gap:10px;flex-wrap:wrap}.gxbagc{display:inline-flex;align-items:center;gap:3px}.gxbagc b{font-size:.9rem}"+
+".gxbagb small{font-size:.72rem;font-weight:800;opacity:.85}.gxbagi{display:flex;gap:10px;flex-wrap:wrap}.gxbagc{display:inline-flex;align-items:center;gap:3px}.gxbagc b{font-size:.9rem}.gxbagg{width:24px;height:24px;border-radius:7px;object-fit:cover}"+
 ".gxsave{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;border:1px solid rgba(74,222,128,.5);background:linear-gradient(135deg,rgba(74,222,128,.25),rgba(13,148,136,.15));color:inherit;font-size:1.4rem}.gxsave small{font-size:.66rem;font-weight:800}"+
 ".gxrest{position:relative;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 36px 12px 12px;border-radius:16px;background:linear-gradient(135deg,#0d9488,#2563eb);color:#fff}.gxrest>i{font-style:normal;font-size:1.8rem}.gxrest>div{flex:1;min-width:0}.gxrest b{display:block}.gxrest small{font-size:.74rem;opacity:.9}"+
 ".gxrestb{flex:none;border:0;border-radius:99px;padding:8px 12px;font-weight:900;background:#fff;color:#0f766e}.gxrestx{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff}"+

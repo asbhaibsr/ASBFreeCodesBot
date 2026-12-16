@@ -1180,19 +1180,39 @@ def create_app(ctx: dict) -> web.Application:
     sfx_dir = BASE_DIR / "static" / "sfx"           # v22: ElevenLabs wali awaazein yahan daalo (coin.mp3, win.mp3 ...)
     sfx_files = {f.stem: f"/sfx/{f.name}?v={int(f.stat().st_mtime)}" for f in sorted(sfx_dir.glob("*"))
                  if f.suffix in (".mp3", ".ogg", ".m4a", ".wav") and re.fullmatch(r"[a-z0-9_]+", f.stem)} if sfx_dir.is_dir() else {}
-    cfg_json = json.dumps({**ctx["public"], "sfx": sfx_files}, ensure_ascii=False).replace("</", "<\\/")
-    page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
-    page_bytes = page.encode("utf-8")
-    page_gz = gzip.compress(page_bytes, 9)           # 85KB -> ~20KB (ek baar bana kar rakha)
-    # v14: 🎮 ASB Games app (/tn/games) = wahi page, games mode me — bina Monetag / Telegram script (offline + ad-free)
-    games_page = (page.replace('<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>', "")
-                  .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', "")
-                  .replace("<title>ASB Rewards</title>", '<title>ASB Games</title><link rel="manifest" href="/tn/manifest.webmanifest">')
-                  .replace('<meta name="theme-color" content="#0b0f1f">', '<meta name="theme-color" content="#0c0a20">'))
-    games_bytes = games_page.encode("utf-8")
-    games_gz = gzip.compress(games_bytes, 9)
-    games_etag = '"g' + hashlib.md5(games_bytes).hexdigest()[:15] + '"'
-    page_etag = '"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"'
+    # v31: page ki settings (Khazana, check-in, post rate…) bot ke DB se baad me aati hain — pehle page ek hi baar ban jaata tha
+    # aur ye settings kabhi nahi pahunchti thi. Ab settings badalte hi (max 15 sec me) page dobara banta hai.
+    PG: dict = {"sig": None, "t": 0.0}
+
+    def _pg_build() -> None:
+        cfg_json = json.dumps({**ctx["public"], "sfx": sfx_files}, ensure_ascii=False, default=str).replace("</", "<\\/")
+        page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
+        page_bytes = page.encode("utf-8")
+        # v14: 🎮 ASB Games app (/tn/games) = wahi page, games mode me — bina Monetag / Telegram script (offline + ad-free)
+        games_page = (page.replace('<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>', "")
+                      .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', "")
+                      .replace("<title>ASB Rewards</title>", '<title>ASB Games</title><link rel="manifest" href="/tn/manifest.webmanifest">')
+                      .replace('<meta name="theme-color" content="#0b0f1f">', '<meta name="theme-color" content="#0c0a20">'))
+        games_bytes = games_page.encode("utf-8")
+        PG.update(page=page, page_bytes=page_bytes, page_gz=gzip.compress(page_bytes, 9),
+                  page_etag='"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"',
+                  games_bytes=games_bytes, games_gz=gzip.compress(games_bytes, 9),
+                  games_etag='"g' + hashlib.md5(games_bytes).hexdigest()[:15] + '"')
+
+    def _pg() -> dict:
+        now = time.time()
+        if PG["sig"] is None or now - PG["t"] > 15:
+            PG["t"] = now
+            try:
+                sig = hashlib.md5(json.dumps(ctx["public"], sort_keys=True, default=str).encode()).hexdigest()
+            except Exception:
+                sig = PG["sig"] or "x"
+            if sig != PG["sig"]:
+                _pg_build()
+                PG["sig"] = sig
+        return PG
+
+    _pg()
     spin_dir = BASE_DIR / "static" / ("Spin" if (BASE_DIR / "static" / "Spin").is_dir() else "spin")
 
     # v16.4: Upload site ka share link (asbrewards.online/?view=ID) WhatsApp / Telegram me chamakdaar jhalak ke saath (title + photo)
@@ -1224,6 +1244,7 @@ def create_app(ctx: dict) -> web.Application:
             ttl = await _view_title(vid)
             q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
             t_ = q("🔥 " + (ttl or "Ye dekho") + " — ASB Rewards")
+            page = _pg()["page"]
             pg = page.replace(re.search(r'<meta property="og:title"[^>]*>', page).group(0), f'<meta property="og:title" content="{t_}">') if '<meta property="og:title"' in page else page
             pg = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Kholo aur dekho 👀 — 2 minute me unlock">', pg, count=1)
             pg = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/up_hero.webp">', pg, count=1)
@@ -1233,27 +1254,29 @@ def create_app(ctx: dict) -> web.Application:
                 hv["Content-Encoding"] = "gzip"
                 return web.Response(body=gzip.compress(pg.encode("utf-8"), 6), headers=hv)
             return web.Response(body=pg.encode("utf-8"), headers=hv)
-        h = {"Cache-Control": "no-cache", "ETag": page_etag, "Vary": "Accept-Encoding"}
-        if request.headers.get("If-None-Match") == page_etag:
+        P = _pg()
+        h = {"Cache-Control": "no-cache", "ETag": P["page_etag"], "Vary": "Accept-Encoding"}
+        if request.headers.get("If-None-Match") == P["page_etag"]:
             return web.Response(status=304, headers=h)
         h["Content-Type"] = "text/html; charset=utf-8"
         if "gzip" in request.headers.get("Accept-Encoding", ""):
             h["Content-Encoding"] = "gzip"
-            return web.Response(body=page_gz, headers=h)
-        return web.Response(body=page_bytes, headers=h)
+            return web.Response(body=P["page_gz"], headers=h)
+        return web.Response(body=P["page_bytes"], headers=h)
 
     async def games_root(_request):
         raise web.HTTPFound("/tn/games")
 
     async def games_index(request):
-        h = {"Cache-Control": "no-cache", "ETag": games_etag, "Vary": "Accept-Encoding"}
-        if request.headers.get("If-None-Match") == games_etag:
+        P = _pg()
+        h = {"Cache-Control": "no-cache", "ETag": P["games_etag"], "Vary": "Accept-Encoding"}
+        if request.headers.get("If-None-Match") == P["games_etag"]:
             return web.Response(status=304, headers=h)
         h["Content-Type"] = "text/html; charset=utf-8"
         if "gzip" in request.headers.get("Accept-Encoding", ""):
             h["Content-Encoding"] = "gzip"
-            return web.Response(body=games_gz, headers=h)
-        return web.Response(body=games_bytes, headers=h)
+            return web.Response(body=P["games_gz"], headers=h)
+        return web.Response(body=P["games_bytes"], headers=h)
 
     async def spin_asset(request):
         # Bonus Wheel images: static/Spin/ (disc, frame, pointer)

@@ -3029,9 +3029,8 @@ async def cb_g_video(cb: CallbackQuery):
         "<i>100 points = ₹1 · points app me redeem hote hain.</i>"
     )
     await safe_edit(cb, text, kb(
-        [btn("📱 " + sc("app ki video — link bhejo"), web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=video", style="success")],
+        [btn("📱 " + sc("app ki video bhejo · status dekho"), web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=video", style="success")],
         [btn("🎮 " + sc("free fire video bhejo"), "g:vclip", style="primary")],
-        [btn("📋 " + sc("meri videos / status"), web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=video")],
         _back_row(),
     ))
 
@@ -8327,7 +8326,7 @@ async def cb_wd_start(cb: CallbackQuery):
         return
     gate = await wd_gate(uid)   # sirf ₹50+ par, withdraw dabate hi pata chalta hai
     if gate:
-        await safe_edit(cb, need_refs_text(gate), kb([btn("👥 " + sc("dost bulao"), "refer")], [btn("⬅️ " + sc("back"), "refer")]))
+        await safe_edit(cb, need_refs_text(gate), kb([btn("👥 " + sc("dost bulao"), "refer")], _back_row()))
         return
     await safe_edit(
         cb,
@@ -8425,7 +8424,7 @@ async def cb_wd_confirm(cb: CallbackQuery):
     elif s == "banned":
         await safe_edit(cb, f"🚫 Account restricted hai. Support: {esc(SUPPORT_USERNAME)}", back)
     elif s == "need_refs":
-        await safe_edit(cb, need_refs_text(res), kb([btn("👥 " + sc("dost bulao"), "refer")], [btn("⬅️ " + sc("back"), "refer")]))
+        await safe_edit(cb, need_refs_text(res), kb([btn("👥 " + sc("dost bulao"), "refer")], _back_row()))
     else:
         await safe_edit(cb, "⚠️ Abhi thodi dikkat hai. Aapka paisa safe hai — thodi der baad dobara try karo 🙏", back)
 
@@ -13225,7 +13224,13 @@ async def view_open_core(uid: int, vid: str) -> dict:
     u = await get_user_cached(uid) or {}
     pv = u.get("pv_d") or {}
     n = int(pv.get("n") or 0) if pv.get("d") == today else 0
-    return {"status": "ok", "pts": max(0, POST_VIEW_PTS), "day": max(0, POST_VIEW_DAY), "done": n}
+    got = False
+    try:      # v31: is post ka inaam pehle mil chuka? (user ko 2 min ka jhootha intezaar na ho)
+        got = bool(await post_views.find_one({"_id": f"vu:{k[1]}:{uid}"}, {"_id": 1}))
+    except Exception:
+        got = False
+    return {"status": "ok", "pts": max(0, POST_VIEW_PTS), "day": max(0, POST_VIEW_DAY), "done": n, "got": got,
+            "verified": bool(u.get("verified")), "min_s": VIEW_REWARD_MIN_S}
 
 
 async def view_mark_core(uid: int, vid: str) -> dict:
@@ -13511,7 +13516,7 @@ async def tn_claim_core(uid: int, kind: str) -> dict:
 
 # ---- v15: 🎮 ASB Games ke level — har 200 level par +500 pts (unlimited), Game Badge, roz ke Game Tasks
 GLV_CFG = {"step": int(os.getenv("GLV_STEP", "200")), "bonus": int(os.getenv("GLV_BONUS", "500")),
-           "day_cap": int(os.getenv("GLV_DAY_CAP", "200")), "gap": 2}
+           "day_cap": int(os.getenv("GLV_DAY_CAP", "200")), "gap": max(2, int(os.getenv("GLV_GAP", "12")))}   # v31: 2 sec me script se farming hoti thi
 GLV_TIERS = [(200, "Bronze"), (1000, "Silver"), (5000, "Gold"), (20000, "Diamond"), (100000, "Legend")]
 GLV_TASKS = {"l5": ("Aaj 5 level paar karo", 5, 0, 10), "l20": ("Aaj 20 level paar karo", 20, 0, 30),
              "g2": ("Aaj 2 alag games me level jeeto", 1, 2, 20)}            # (naam, kam se kam level, alag games, pts)
@@ -13572,13 +13577,14 @@ async def game_lv_core(uid: int, g: str, n: int = 1) -> dict:
     now = time.monotonic()
     last = _glv_at.get(uid, -1e9)
     if now - last < GLV_CFG["gap"]:
-        return {"status": "wait"}
+        return {"status": "wait", "secs": max(1, math.ceil(GLV_CFG["gap"] - (now - last)))}
     n = max(1, min(n, int((now - last) // max(1, GLV_CFG["gap"]))))
     if len(_glv_at) > 50000:
         _glv_at.clear()
     _glv_at[uid] = now
     out = await glv_add(uid, g, n)
     out["n"] = n
+    out["gap"] = GLV_CFG["gap"]
     return out
 
 

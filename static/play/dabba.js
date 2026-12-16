@@ -82,7 +82,7 @@ function menu(){
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   sc.appendChild(A.img("/brand/dj_logo.webp?v=1","gmlogo",""));
   var nt=el("div","rmnote"+(A.online()?" on":"")); nt.appendChild(A.img("/brand/gm_offline.webp?v=1","","📴")); var nw=el("div");
-  nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai. Net chalu ho to level ke baad kabhi-kabhi chhota ad aata hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
+  nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai. Koi zabardasti ad nahi."):t("📴 Abhi offline ho — maze se khelo 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
   sc.appendChild(el("p","rmhow",t("Neeche ke dabbe ungli se uthao aur board par rakho. Koi bhi poori line (aadi ya khadi) bhar do — line toot jayegi. Jagah khatam = game khatam! Mission me gems wali line todo aur saare gems jama karo.")));
   var mb=B("🎯 "+t("Mission")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play("m"); }); sc.appendChild(mb);

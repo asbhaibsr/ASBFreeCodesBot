@@ -1,3 +1,18 @@
+## v31.0 — 🪙 har game ke apne sikke + dukaan, 🌑 TRUST NOTHING ka naya look, Khazana theek, saari galtiyan saaf
+- Galti theek (badi): Mini App / website ka page settings aane se pehle ban jaata tha, isliye 💎 Aaj ka Khazana kabhi dikhta hi nahi tha aur admin se badle check-in points / post rate app tak nahi pahunchte the. Ab settings badalte hi (15 sec me) page naya banta hai.
+- Galti theek (badi): games ka English kabhi lagta hi nahi tha (ASBG.en ek galat jagah likh raha tha). Ab Phal Kaato, Chupke Chupke, Dukaan, Rang Bharo, Ek Line, Dabba, Bhool… sab English mode me English. 77 nayi lines bhi.
+- Game level ke points: 2 sec ki jagah ab do level ke beech 12 sec (GLV_GAP), script se farming band. Phone ruke hue level baad me bhejta hai, koi jeet nahi chhootti.
+- 🪙 Har game ke apne sikke: jis game me jeeto, usi ke sikke. Purane sanjhe sikke + madad pehle khule game me chale jaate hain (ek baar, sandesh ke saath). Har game ke upar 🪙 chip → 🏪 us game ki dukaan: madad (hint/wapas/extra/power), 🖼 naye background (150/250/400), Phal Kaato me 🔪 chaku (sikkon se ya level se). Games app home par sab games ke sikke. Roz ka challenge ka tohfa usi game me.
+- 🌑 TRUST NOTHING: "Chhaya Duniya" (Limbo jaisi — dhundh, parchhai, film grain, chamakti aankhen) aur "🌅 Suraj Dhalta" (jungle sunset, acacia ped, panchhi). Auto: har 5 level me; menu me "🎨 Look" se chuno. Phone dheema ho to apne aap rangeen.
+- 👊 TRUST NOTHING ladai: maar par hit-stop jhatka, combo ginti ("3 HIT COMBO!"), combo par sikke + awaaz. ⛏ Toote block ke chhote cube tukde.
+- 👀 Post dekho +10 pts saaf: har post par 🎁 +10 / ✅ mil chuka, timer patti me "pehle mil chuka" / "Verify karo", aur har nateeje ka saaf sandesh (pehle mila, timer nahi gina, view check nahi hua).
+- 🔎 Search: Creator / Reels / Rang Milao theek; naye — Khazana, Kamai guide, Post dekho, Teer, Phal Kaato, Chupke, Dabba, Rang Shapes, Bhool Bhulaiya. "13 games".
+- ASB Games install page: 13 games, nayi "Kya naya hai", naye screenshots. Dabba ka "chhota ad aata hai" text hataya. Website par "Create Your Task" → "Apni Post daalo, Views se kamao".
+- Buttons: gold button par halki chamak, tap par lehar (halka mode me band). Line ke beech wale bade emoji-icon chhote.
+- Server bojh kam: khaali samay me /api/state har 30 sec (pehle 15).
+- Bot: dohre button hataye (video menu me ek jaise 2 button, withdraw me "back" bhi refer kholta tha).
+- Version 31.0.0 (shell cache v70, tn-v35). Phone par abhi test nahi hua.
+
 ## v30.1 — ⚡ Mini App jaldi khule
 - Pehle: din ka pehla khulna (ya 24 ghante baad) splash par tab tak atka rehta tha jab tak server ka saara data na aa jaaye. Ab 1.2 sec me app ka dhaancha dikh jaata hai aur data aate hi bhar jaata hai. Pichhli baar ka data ab 7 din tak turant dikhta hai (pehle 24 ghante).
 - Server /api/app: pehle ~10 database kaam ek ke baad ek hote the. Ab saath-saath (ek kaam fail ho to baaki chalte rehte hain).
