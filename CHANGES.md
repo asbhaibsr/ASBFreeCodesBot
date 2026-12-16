@@ -1,3 +1,10 @@
+## v30.1 — ⚡ Mini App jaldi khule
+- Pehle: din ka pehla khulna (ya 24 ghante baad) splash par tab tak atka rehta tha jab tak server ka saara data na aa jaaye. Ab 1.2 sec me app ka dhaancha dikh jaata hai aur data aate hi bhar jaata hai. Pichhli baar ka data ab 7 din tak turant dikhta hai (pehle 24 ghante).
+- Server /api/app: pehle ~10 database kaam ek ke baad ek hote the. Ab saath-saath (ek kaam fail ho to baaki chalte rehte hain).
+- Share link (?view=) wala page pehle bina compress 1.2MB jaata tha, ab gzip (~370KB).
+- Splash aur logo ki tasveer chhoti ki (88KB→64KB, 59KB→42KB), naap wahi.
+- Version 30.1.0 (shell cache v69). Phone par abhi test nahi hua; live site yahan se naap nahi saka.
+
 ## v30.0 — 💡 Kamai kaise hoti hai, post dekhne ka asli inaam, professional buttons (round 15)
 - Galti theek: Mini App ki posts ab upload site se aati hain (2 min wala unlock). Is raaste par dekhne wale ko +10 pts nahi milte the aur Khazana ka "5 post dekho" bhi nahi ginta tha. Ab server khud dekhta hai: post kab khuli (/api/view/open), upload site ne view pass kiya (/api/view/check), aur kam se kam 110 sec (VIEW_REWARD_MIN_S) beete. Tab /api/view/reward par +10 pts (POST_VIEW_PTS), roz 15 post tak (POST_VIEW_DAY), 1 post = 1 baar, sirf verified. Ye Khazana me bhi ginta hai.
 - Posts screen: button "🔓 Dekho · 2 min · 🎁 +10 pts", neeche likha "aapko +10 pts aur creator ko 1 view", upar "🎁 Aaj 3/15" ginti aur ℹ️ button. Unlock hone par "🎁 +10 pts aapko mile! Aaj 4/15" (ya roz ki limit / pehle Verify karo). Upar wali timer patti me bhi "+10 pts".

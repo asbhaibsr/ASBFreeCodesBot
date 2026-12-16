@@ -1228,7 +1228,11 @@ def create_app(ctx: dict) -> web.Application:
             pg = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Kholo aur dekho 👀 — 2 minute me unlock">', pg, count=1)
             pg = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/up_hero.webp">', pg, count=1)
             pg = re.sub(r'<meta property="og:url"[^>]*>', f'<meta property="og:url" content="https://asbrewards.online/?view={q(vid)}">', pg, count=1)
-            return web.Response(text=pg, content_type="text/html", headers={"Cache-Control": "public, max-age=300"})
+            hv = {"Cache-Control": "public, max-age=300", "Content-Type": "text/html; charset=utf-8", "Vary": "Accept-Encoding"}
+            if "gzip" in request.headers.get("Accept-Encoding", ""):      # v30.1: share link wala page bhi chhota (pehle 1.2 MB bina gzip)
+                hv["Content-Encoding"] = "gzip"
+                return web.Response(body=gzip.compress(pg.encode("utf-8"), 6), headers=hv)
+            return web.Response(body=pg.encode("utf-8"), headers=hv)
         h = {"Cache-Control": "no-cache", "ETag": page_etag, "Vary": "Accept-Encoding"}
         if request.headers.get("If-None-Match") == page_etag:
             return web.Response(status=304, headers=h)
@@ -1435,8 +1439,8 @@ def create_app(ctx: dict) -> web.Application:
                         daily_spin = int(await dsh(uid) or 0)
                     except Exception:
                         logger.exception("daily spin")
-                shared, me = await compute(uid, tg_user)
-                me["is_admin"] = await is_admin(uid)
+                (shared, me), adm_ = await asyncio.gather(compute(uid, tg_user), is_admin(uid))
+                me["is_admin"] = adm_
                 me["app_user"] = uid >= APP_UID_BASE
         except Exception as e:
             logger.exception("api_app failed")
@@ -1458,28 +1462,42 @@ def create_app(ctx: dict) -> web.Application:
         payload = {} if pack is not None else personalize(shared, uid)
         dv, fpv, ipv = (re.sub(r"[^a-zA-Z0-9]", "", str(_body.get("dev") or ""))[:64], clean_fp(_body.get("fp")),
                         client_ip(request))
-        if (dv or fpv) and app["dev_seen"].get(uid) != (dv, fpv, ipv):
-            if len(app["dev_seen"]) > 20000:
-                app["dev_seen"].clear()
-            app["dev_seen"][uid] = (dv, fpv, ipv)
+        hooks_ = ctx.get("hooks") or {}
+
+        # v30.1: ye sab alag-alag DB kaam ek saath chalte hain (pehle ek ke baad ek — app khulne me der lagti thi)
+        async def _dev():
+            if (dv or fpv) and app["dev_seen"].get(uid) != (dv, fpv, ipv):
+                if len(app["dev_seen"]) > 20000:
+                    app["dev_seen"].clear()
+                app["dev_seen"][uid] = (dv, fpv, ipv)
+                try:
+                    await note_device(uid, dv, fpv, ipv)
+                except Exception:
+                    logger.exception("note device")
+
+        async def _seen():
+            seen = hooks_.get("seen")
+            if not seen:
+                return 0
             try:
-                await note_device(uid, dv, fpv, ipv)
-            except Exception:
-                logger.exception("note device")
-        seen = (ctx.get("hooks") or {}).get("seen")
-        comeback = 0
-        if seen:
-            try:
-                comeback = int(await seen(uid) or 0)
+                return int(await seen(uid) or 0)
             except Exception:
                 logger.exception("seen hook")
-        paid_p, paid_n = 0, 0
-        hook = (ctx.get("hooks") or {}).get("paid_stats")
-        if hook:
+                return 0
+
+        async def _paid():
+            hook = hooks_.get("paid_stats")
+            if not hook:
+                return 0, 0
             try:
-                paid_p, paid_n = await hook()
+                return await hook()
             except Exception:
                 logger.exception("paid_stats")
+                return 0, 0
+
+        _r1 = await asyncio.gather(_dev(), _seen(), _paid())
+        comeback = _r1[1]
+        paid_p, paid_n = _r1[2]
         payload.update(
             ok=True, server_ms=int(time.time() * 1000), me=me,
             links={k: (v or "") for k, v in (ctx.get("links") or {}).items()},
@@ -1497,41 +1515,61 @@ def create_app(ctx: dict) -> web.Application:
         )
         if comeback and isinstance(me, dict):
             me["comeback_spins"] = comeback      # 'wapas aao' bonus abhi mila (app ek hi baar dikhata hai)
-        for key, name in (("boost", "boost"), ("recent_paid", "recent_paid")):
-            h = (ctx.get("hooks") or {}).get(name)
+
+        async def _hook(key, name):
+            h = hooks_.get(name)
             if h:
                 try:
-                    payload[key] = h()
-                    if asyncio.iscoroutine(payload[key]):
-                        payload[key] = await payload[key]
+                    v = h()
+                    if asyncio.iscoroutine(v):
+                        v = await v
+                    payload[key] = v
                 except Exception:
                     logger.exception("hook %s", name)
-        if uid >= APP_UID_BASE and ctx["db"]:
-            try:
-                await app_extras(uid, me, payload)
-            except Exception:
-                logger.exception("app_extras")
-        if ctx["db"]:
+
+        async def _appx():
+            if uid >= APP_UID_BASE and ctx["db"]:
+                try:
+                    await app_extras(uid, me, payload)
+                except Exception:
+                    logger.exception("app_extras")
+
+        async def _extras():
             # inbox / ad count / withdraw rule: 30 sec yaad rakho (bheed me DB par load kam) — kuch badle to turant hat jata hai
+            if not ctx["db"]:
+                return None
             xc = app["extra_cache"].get(uid)
             if xc and time.time() - xc[0] < 30:
-                ex = xc[1]
-            else:
-                ex = {}
-                try:
-                    ex["items"] = await inbox_items(uid)
-                    ar = ctx["db"].get("ad_rewards")
-                    if ar is not None:
-                        adoc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
-                        ex["ad_n"], ex["ad_last"] = int(adoc.get("n") or 0), float(adoc.get("last") or 0)
-                    wdi = (ctx.get("hooks") or {}).get("wd_info")
-                    if wdi:
-                        ex["wdg"] = await wdi(uid)
-                except Exception:
-                    logger.exception("inbox/ad/wd info")
-                if len(app["extra_cache"]) > 20000:
-                    app["extra_cache"].clear()
-                app["extra_cache"][uid] = (time.time(), ex)
+                return xc[1]
+            ex = {}
+
+            async def _inb():
+                ex["items"] = await inbox_items(uid)
+
+            async def _adr():
+                ar = ctx["db"].get("ad_rewards")
+                if ar is not None:
+                    adoc = await ar.find_one({"_id": f"{uid}:{ist_day()}"}) or {}
+                    ex["ad_n"], ex["ad_last"] = int(adoc.get("n") or 0), float(adoc.get("last") or 0)
+
+            async def _wdg():
+                wdi = hooks_.get("wd_info")
+                if wdi:
+                    ex["wdg"] = await wdi(uid)
+            try:
+                for r_ in await asyncio.gather(_inb(), _adr(), _wdg(), return_exceptions=True):
+                    if isinstance(r_, Exception):
+                        logger.error("inbox/ad/wd info: %r", r_)
+            except Exception:
+                logger.exception("inbox/ad/wd info")
+            if len(app["extra_cache"]) > 20000:
+                app["extra_cache"].clear()
+            app["extra_cache"][uid] = (time.time(), ex)
+            return ex
+
+        _r2 = await asyncio.gather(_hook("boost", "boost"), _hook("recent_paid", "recent_paid"), _appx(), _extras())
+        ex = _r2[3]
+        if ex is not None:
             await inbox_merge(uid, payload, ex.get("items") or [])
             if "ad_n" in ex:
                 last = ex.get("ad_last") or 0
