@@ -1171,6 +1171,10 @@ async def init_db() -> None:
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
     NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:30]
+    qc = await config.find_one({"_id": "quest_cfg"})
+    if qc:
+        QUEST_CFG.update({k: (bool(qc[k]) if k == "on" else int(qc[k])) for k in QUEST_CFG if k in qc})
+    site_ctx.setdefault("public", {}).update(quest=quest_public())
     tc = await config.find_one({"_id": "tn_cfg"})
     if tc:
         TN_CFG.update({k: int(tc[k]) for k in ("c1", "c2", "c3") if k in tc})
@@ -2492,11 +2496,13 @@ async def start_silent(m: Message) -> None:
     name = esc((m.from_user.first_name or "Dost")[:30])
     text = (f"👋 <b>Salaam {name}!</b>\n\n"
             "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
-            "📤 Apni post daalo, views par points kamao\n👀 Dusron ki post dekho, har post par +10 pts\n\n"
-            "👇 Sab kuch Mini App me hai")
+            "📤 Apni post daalo, views par points kamao\n👀 Dusron ki post dekho, har post par +10 pts\n"
+            + ("💎 <b>Aaj ka Khazana</b>: ad + post + game ke 3 kaam = roz extra inaam\n" if QUEST_CFG["on"] else "")
+            + "\n👇 Sab kuch Mini App me hai")
     base = WEBSITE_URL.rstrip("/")
+    # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
     await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
-                                         [btn("🎮 Games khelo", web_app=f"{base}/?go=games"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
+                                         [btn("💎 Aaj ka Khazana", web_app=f"{base}/?go=khazana"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
                                          [btn("🌐 Website kholo", url=f"{base}/"), btn("🕹 ASB Games app", url=f"{base}/tn/games")]))
 
 
@@ -2760,6 +2766,7 @@ USER_COMMANDS = [
     ("start", "🏠 Menu kholo"),
     ("giveaway", "🎟 Giveaway — live hai? entry kaise?"),
     ("daily", "🎁 Aaj ka Daily Bonus lo"),
+    ("aaj", "💎 Aaj ka Khazana — 3 kaam, 1 inaam"),
     ("video", "🎬 Video banao, points pao"),
     ("squad", "👥 Squad Chest — dosto ke saath roz chest"),
     ("refer", "🤝 Dost bulao — Friend Invite Bonus"),
@@ -2794,6 +2801,7 @@ OWNER_COMMANDS = [
     ("funnel", "👑 Funnel report"),
     ("link", "👑 Photo/video ka app link banao"),
     ("dlink", "👑 App download link set karo"),
+    ("khazana", "👑 Aaj ka Khazana set karo"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
 ]
 BOT_DESCRIPTION = (
@@ -7322,7 +7330,8 @@ async def streak_remind_once() -> dict:
         lambda uid: bot.send_message(
             uid,
             f"🔥 <b>Streak bachao!</b>\n\nAapki <b>{streaks[uid]} din</b> ki streak hai — aaj ka Daily Bonus claim nahi hua.\n"
-            "Raat 12 baje se pehle claim karein, warna streak toot jayegi!",
+            "Raat 12 baje se pehle claim karein, warna streak toot jayegi!"
+            + ("\n\n💎 Aaj ka Khazana bhi khula hai — 3 chhote kaam, extra inaam. /aaj dabao." if QUEST_CFG["on"] else ""),
             reply_markup=markup,
         ),
     )
@@ -12944,6 +12953,11 @@ APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_
 #  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
 # ======================================================================
 POST_VIEW_PTS = int(os.getenv("POST_VIEW_PTS", "10"))     # v28: post dekhne wale ko itne pts (har nayi post)
+# v29: 🎁 Aaj ka Khazana — roz 3 kaam (ad dekho + post dekho + game level) poore karo to ek khazana. Server khud ginta hai.
+# Asad ke liye: ad dekhe jaate hain (kamai), posts ko views milte hain, games khele jaate hain. /khazana se badlo, pts 0 = sirf spin.
+QUEST_CFG = {"on": os.getenv("QUEST_ON", "1") != "0", "ads": int(os.getenv("QUEST_ADS", "3")), "posts": int(os.getenv("QUEST_POSTS", "5")),
+             "lv": int(os.getenv("QUEST_LV", "5")), "pts": int(os.getenv("QUEST_PTS", "15")), "spins": int(os.getenv("QUEST_SPINS", "1")),
+             "wk": int(os.getenv("QUEST_WEEK_SPINS", "2"))}
 POST_VIEW_DAY = int(os.getenv("POST_VIEW_DAY", "15"))     # v28: roz zyada se zyada itni posts par inaam
 POST_CFG = {"on": True, "miles": False, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
             "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
@@ -13500,6 +13514,120 @@ async def game_lv_core(uid: int, g: str, n: int = 1) -> dict:
     return out
 
 
+def quest_public() -> dict:
+    q = QUEST_CFG
+    return {"on": bool(q["on"]), "ads": max(0, q["ads"]), "posts": max(0, q["posts"]), "lv": max(0, q["lv"]),
+            "pts": max(0, q["pts"]), "spins": max(0, q["spins"]), "wk": max(0, q["wk"])}
+
+
+async def quest_progress(uid: int, u: Optional[dict] = None) -> dict:
+    """Aaj ke 3 kaam kitne hue — sab server ke apne counters se (ad_rewards, pv_d, glv_d)."""
+    td = datetime.now(IST).date()
+    today = td.isoformat()
+    if u is None:
+        u = await users.find_one({"_id": uid}, {"glv_d": 1, "pv_d": 1, "qst": 1, "verified": 1, "banned": 1}) or {}
+    ads_n = 0
+    try:
+        ar = (site_ctx.get("db") or {}).get("ad_rewards")
+        if ar is not None:
+            ads_n = int((await ar.find_one({"_id": f"{uid}:{td.strftime('%Y%m%d')}"}) or {}).get("n") or 0)
+    except Exception:
+        logger.exception("quest ads")
+    pv, gl, q = u.get("pv_d") or {}, u.get("glv_d") or {}, u.get("qst") or {}
+    yest = (td - timedelta(days=1)).isoformat()
+    s = int(q.get("s") or 0) if q.get("d") in (today, yest) else 0
+    return {"ads": ads_n, "posts": int(pv.get("n") or 0) if pv.get("d") == today else 0,
+            "lv": int(gl.get("n") or 0) if gl.get("d") == today else 0,
+            "claimed": q.get("d") == today, "streak": s, "cfg": quest_public()}
+
+
+async def quest_core(uid: int, claim: bool = False) -> dict:
+    """🎁 Aaj ka Khazana: claim=False = sirf progress. claim=True = teeno kaam poore hon to din me 1 baar inaam."""
+    q = QUEST_CFG
+    if not q["on"]:
+        return {"status": "off"}
+    u = await users.find_one({"_id": uid}, {"glv_d": 1, "pv_d": 1, "qst": 1, "verified": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no", "error": "Account nahi mila"}
+    pr = await quest_progress(uid, u)
+    if not claim:
+        return {"status": "ok", **pr}
+    if not u.get("verified"):
+        return {"status": "no", "error": "Pehle 1-tap Verify karo", **pr}
+    if pr["claimed"]:
+        return {"status": "done", **pr}
+    if pr["ads"] < q["ads"] or pr["posts"] < q["posts"] or pr["lv"] < q["lv"]:
+        return {"status": "notyet", **pr}
+    td = datetime.now(IST).date()
+    today, yest = td.isoformat(), (td - timedelta(days=1)).isoformat()
+    old = u.get("qst") or {}
+    streak = int(old.get("s") or 0) + 1 if old.get("d") == yest else 1
+    r = await users.update_one({"_id": uid, "qst.d": {"$ne": today}}, {"$set": {"qst": {"d": today, "s": streak}}})
+    if not r.modified_count:
+        return {"status": "done", **pr}
+    pts = max(0, q["pts"])
+    spins = max(0, q["spins"]) + (max(0, q["wk"]) if streak % 7 == 0 else 0)
+    if pts:
+        await wallet_apply(uid, pts, "quest", ref=f"qst:{uid}:{today}", note="🎁 Aaj ka Khazana", earned_delta=pts)
+    if spins:
+        await grant_spins(uid, spins, f"qst:{uid}:{today}", "Aaj ka Khazana")
+    invalidate_user(uid)
+    pr.update(claimed=True, streak=streak)
+    return {"status": "ok", "pts": pts, "spins": spins, **pr}
+
+
+def quest_line(pr: dict) -> str:
+    c = pr["cfg"]
+    tick = lambda a, b: "✅" if a >= b else "⬜"  # noqa: E731
+    return (f"{tick(pr['ads'], c['ads'])} 📺 Ad dekho: <b>{min(pr['ads'], c['ads'])}/{c['ads']}</b>\n"
+            f"{tick(pr['posts'], c['posts'])} 👀 Post dekho: <b>{min(pr['posts'], c['posts'])}/{c['posts']}</b>\n"
+            f"{tick(pr['lv'], c['lv'])} 🎮 Game level jeeto: <b>{min(pr['lv'], c['lv'])}/{c['lv']}</b>")
+
+
+@router.message(Command("aaj"))
+async def cmd_aaj(m: Message):
+    """User: aaj ke Khazana ke 3 kaam kitne hue."""
+    if not QUEST_CFG["on"]:
+        await m.answer("🎁 Aaj ka Khazana abhi band hai.")
+        return
+    pr = await quest_progress(m.from_user.id)
+    c = pr["cfg"]
+    gift = (f"+{c['pts']} pts + " if c["pts"] else "") + f"{c['spins']} Bonus"
+    head = "✅ <b>Aaj ka Khazana le liya!</b> Kal phir aana." if pr["claimed"] else f"🎁 <b>Aaj ka Khazana</b> — teeno kaam karo, milega <b>{gift}</b>"
+    txt = (f"{head}\n\n{quest_line(pr)}\n\n🔥 Lagataar: <b>{pr['streak']} din</b> · har 7ve din +{c['wk']} Bonus extra")
+    base = WEBSITE_URL.rstrip("/")
+    await m.answer(txt, reply_markup=kb([btn("🎁 Khazana kholo", web_app=f"{base}/?go=khazana", style="success")]))
+
+
+@router.message(Command("khazana"))
+async def cmd_khazana(m: Message, command: CommandObject):
+    """Admin: /khazana ads posts levels pts spins week_spins  ·  /khazana on|off. Baaki users ko apna progress (jaise /aaj)."""
+    if not is_admin(m.from_user.id):
+        await cmd_aaj(m)
+        return
+    a = (command.args or "").strip().lower()
+    parts = a.split()
+    if a in ("on", "off"):
+        QUEST_CFG["on"] = a == "on"
+    elif len(parts) == 6 and all(x.isdigit() and int(x) <= 100000 for x in parts):
+        QUEST_CFG.update(ads=int(parts[0]), posts=int(parts[1]), lv=int(parts[2]), pts=int(parts[3]), spins=int(parts[4]), wk=int(parts[5]))
+    elif a:
+        await m.answer("⚠️ Aise likho: <code>/khazana 3 5 5 15 1 2</code> (ad, post, level, pts, spin, 7ve din extra spin) · ya <code>/khazana off</code>")
+        return
+    if a:
+        await config.replace_one({"_id": "quest_cfg"}, {"_id": "quest_cfg", **QUEST_CFG}, upsert=True)
+        site_ctx.setdefault("public", {}).update(quest=quest_public())
+        live_state["v"] += 1
+    q = QUEST_CFG
+    await m.answer(
+        "🎁 <b>Aaj ka Khazana</b> — " + ("✅ chalu" if q["on"] else "⛔ band") + "\n\n"
+        f"📺 Ad: <b>{q['ads']}</b> · 👀 Post: <b>{q['posts']}</b> · 🎮 Level: <b>{q['lv']}</b>\n"
+        f"Inaam: <b>{q['pts']}</b> pts + <b>{q['spins']}</b> Bonus spin · har 7ve din +<b>{q['wk']}</b> spin\n\n"
+        "Server khud ginta hai (ad, post aur level ke apne counter). Din me 1 baar, sirf verified user.\n"
+        "Badlo: <code>/khazana 3 5 5 15 1 2</code> · Band: <code>/khazana off</code>"
+    )
+
+
 async def game_task_core(uid: int, k: str) -> dict:
     """Roz ke Game Tasks ka inaam — server khud aaj ke level / games ginta hai."""
     if k not in GLV_TASKS:
@@ -13652,7 +13780,7 @@ async def main() -> None:
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
-        "game_lv": game_lv_core, "game_task": game_task_core, "cards_sync": cards_sync_core,
+        "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "cards_sync": cards_sync_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
                               games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],

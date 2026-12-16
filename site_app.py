@@ -4083,6 +4083,9 @@ def create_app(ctx: dict) -> web.Application:
             return (uid, k) if re.fullmatch(r"[a-z0-9]{2,8}", k) else None
         return await action(request, "game_task", build)
 
+    async def api_quest(request):           # v29: 💎 Aaj ka Khazana (claim=0 sirf progress)
+        return await action(request, "quest", lambda uid, b: (uid, bool(b.get("claim"))))
+
     async def api_cards_sync(request):
         return await action(request, "cards_sync", lambda uid, b: (uid,))
 
@@ -4406,6 +4409,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/tn/score", api_tn_score)
     app.router.add_post("/api/game/lv", api_game_lv)
     app.router.add_post("/api/game/task", api_game_task)
+    app.router.add_post("/api/quest", api_quest)
     app.router.add_post("/api/seen/prof", api_seen_prof)
     app.router.add_post("/api/cards/sync", api_cards_sync)
     app.router.add_post("/api/tn/claim", api_tn_claim)

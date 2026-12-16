@@ -1,3 +1,11 @@
+## v29.0 — 💎 Aaj ka Khazana, bot aur games me sudhaar (round 14)
+- Mini App: naya "💎 Aaj ka Khazana" (Home aur Kamao ke upar). Roz 3 kaam: 3 ad dekho, 5 post dekho, ASB Games app me 5 level jeeto. Teeno hone par khazana: +15 pts + 1 Bonus spin. Har 7ve din lagataar +2 spin extra. Ginti server karta hai (ad, post, level ke apne counter), din me 1 baar, sirf verified user. Website par bhi dikhta hai; ad wala kaam sirf Telegram Mini App me hota hai.
+- Bot: /aaj (ya /khazana) se aaj ke kaam ka hisaab + "Khazana kholo" button. Admin: /khazana 3 5 5 15 1 2 (ad, post, level, pts, spin, 7ve din spin) · /khazana off. Shaam ke streak reminder me Khazana ki ek line.
+- Bot /start: "🎮 Games khelo" aur "🕹 ASB Games app" dono ek hi jagah le jaate the — ab ek hi games button, aur naya "💎 Aaj ka Khazana" button. "🏆 Giveaway" button pehle Mini App ka Home kholta tha, ab seedha Giveaway.
+- Mini App games sheet: pehle sirf 5 game ke icon (aur purana "koi ad nahi" text) — ab saare 13.
+- ASB Games app: "Aaj ka challenge" poora karne par ab sikke milte hain — 7 din ka tohfa (🪙3, 3, 4, 4, 5, 5, 10). Card par 7 din ka calendar. Pehle sirf streak badhti thi, koi inaam nahi.
+- Version 29.0.0 (shell cache v67).
+
 ## v28.0 — 🎮 ASB Games round 13: points theek, sikke, TRUST NOTHING buttons, Jam asli, Chupke heroes
 - Points: ab sab 13 games ke jeete level server par ginte hain (pehle sirf 6). Jaldi jeete level phone me ruk kar baad me judte hain. Har level par chhota sandesh: "+1 level juda · X aur, phir +500 pts". Login na ho to yaad dilata hai.
 - Games list: jo game sabse zyada khela, wahi upar ("🔥 SABSE ZYADA KHELA"). TRUST NOTHING ab hamesha upar chipka nahi.
