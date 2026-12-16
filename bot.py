@@ -2767,6 +2767,7 @@ USER_COMMANDS = [
     ("giveaway", "🎟 Giveaway — live hai? entry kaise?"),
     ("daily", "🎁 Aaj ka Daily Bonus lo"),
     ("aaj", "💎 Aaj ka Khazana — 3 kaam, 1 inaam"),
+    ("kamai", "💡 Kamai kaise hoti hai — points aur withdraw"),
     ("video", "🎬 Video banao, points pao"),
     ("squad", "👥 Squad Chest — dosto ke saath roz chest"),
     ("refer", "🤝 Dost bulao — Friend Invite Bonus"),
@@ -13203,6 +13204,73 @@ async def post_view_core(uid: int, pid: str, sec: int) -> dict:
     return out
 
 
+# v30: 🎬 upload-site wali posts (reels) dekhne par bhi viewer ko inaam + Khazana ka "post dekho" ginti.
+# Server khud dekhta hai: post kab khuli (/api/view/open), upload site ne view pass kiya (/api/view/check),
+# aur kam se kam VIEW_REWARD_MIN_S sec beete. 1 post = 1 baar, roz max POST_VIEW_DAY.
+VIEW_REWARD_MIN_S = int(os.getenv("VIEW_REWARD_MIN_S", "110"))
+_vu_open: dict = {}
+_vu_ok: dict = {}
+
+
+def _vu_key(uid, vid) -> tuple:
+    return (int(uid), str(vid)[:32])
+
+
+async def view_open_core(uid: int, vid: str) -> dict:
+    if len(_vu_open) > 50000:
+        _vu_open.clear()
+    k = _vu_key(uid, vid)
+    _vu_open.setdefault(k, time.monotonic())
+    today = datetime.now(IST).date().isoformat()
+    u = await get_user_cached(uid) or {}
+    pv = u.get("pv_d") or {}
+    n = int(pv.get("n") or 0) if pv.get("d") == today else 0
+    return {"status": "ok", "pts": max(0, POST_VIEW_PTS), "day": max(0, POST_VIEW_DAY), "done": n}
+
+
+async def view_mark_core(uid: int, vid: str) -> dict:
+    if len(_vu_ok) > 50000:
+        _vu_ok.clear()
+    _vu_ok[_vu_key(uid, vid)] = time.monotonic()
+    return {"status": "ok"}
+
+
+async def view_reward_core(uid: int, vid: str) -> dict:
+    k = _vu_key(uid, vid)
+    opened = _vu_open.get(k)
+    if opened is None:
+        return {"status": "noopen"}
+    if time.monotonic() - opened < VIEW_REWARD_MIN_S:
+        return {"status": "short"}
+    if k not in _vu_ok:
+        return {"status": "nocheck"}
+    u = await get_user_cached(uid)
+    if not u or u.get("banned") or not u.get("verified"):
+        return {"status": "skip"}
+    vp, vday = max(0, POST_VIEW_PTS), max(0, POST_VIEW_DAY)
+    if not vp or not vday:
+        return {"status": "off"}
+    today = datetime.now(IST).date().isoformat()
+    pv0 = u.get("pv_d") or {}
+    if pv0.get("d") == today and int(pv0.get("n") or 0) >= vday:
+        return {"status": "cap", "day": vday}
+    try:
+        await post_views.insert_one({"_id": f"vu:{k[1]}:{uid}", "pid": "vu:" + k[1], "uid": uid, "at": now_utc()})
+    except DuplicateKeyError:
+        return {"status": "dup"}
+    _vu_open.pop(k, None)
+    _vu_ok.pop(k, None)
+    r = await users.update_one({"_id": uid, "pv_d.d": today, "pv_d.n": {"$lt": vday}}, {"$inc": {"pv_d.n": 1}})
+    if not r.modified_count:
+        r = await users.update_one({"_id": uid, "pv_d.d": {"$ne": today}}, {"$set": {"pv_d": {"d": today, "n": 1}}})
+    if not r.modified_count:
+        return {"status": "cap", "day": vday}
+    await wallet_apply(uid, vp, "post_view", ref=f"pvu:{k[1]}:{uid}", note="👀 Post dekhi — inaam", earned_delta=vp)
+    invalidate_user(uid)
+    u2 = await users.find_one({"_id": uid}, {"pv_d": 1}) or {}
+    return {"status": "ok", "viewer_pts": vp, "done": int((u2.get("pv_d") or {}).get("n") or 0), "day": vday}
+
+
 async def post_pay(pid: str) -> None:
     """Jama 'milli-points' me se pure points creator ke wallet me (rate badle tab bhi hisaab sahi)."""
     d = await posts.find_one({"_id": pid}, {"acc_m": 1, "uid": 1, "views": 1, "earned": 1})
@@ -13599,6 +13667,30 @@ async def cmd_aaj(m: Message):
     await m.answer(txt, reply_markup=kb([btn("🎁 Khazana kholo", web_app=f"{base}/?go=khazana", style="success")]))
 
 
+@router.message(Command("kamai"))
+async def cmd_kamai(m: Message):
+    """v30: User ko saaf batao — points kaise milte hain aur paise kaise nikalte hain (Mini App me poori guide)."""
+    q = QUEST_CFG
+    lines = ["💡 <b>Kamai kaise hoti hai</b>", "<b>100 pts = ₹1</b>", ""]
+    if CHECKIN_CFG.get("on") and CHECKIN_CFG.get("pts"):
+        cp = CHECKIN_CFG["pts"] if isinstance(CHECKIN_CFG["pts"], list) else [CHECKIN_CFG["pts"]]
+        lines.append(f"🎁 Roz Daily Bonus: +{min(cp)} se +{max(cp)} pts (7 din lagataar aao to zyada)")
+    lines.append("🎡 Bonus Wheel: har spin par points (roz 1 free, ad aur Khazana se aur)")
+    if POST_VIEW_PTS > 0 and POST_VIEW_DAY > 0:
+        lines.append(f"👀 Post dekho (2 min): +{POST_VIEW_PTS} pts, roz {POST_VIEW_DAY} post tak")
+    if q["on"]:
+        lines.append(f"💎 Aaj ka Khazana: {q['ads']} ad + {q['posts']} post + {q['lv']} game level = " + (f"+{q['pts']} pts + " if q["pts"] else "") + f"{q['spins']} Bonus")
+    lines.append(f"🎮 ASB Games: har {GLV_CFG['step']} level = +{GLV_CFG['bonus']} pts")
+    if REF_REWARD_PAISE:
+        lines.append(f"👥 Dost bulao: +{REF_REWARD_PAISE} pts har dost")
+    lines.append("✍️ Apni post (Creator): upload site par post daalo — har asli view ki kamai wahin jama hoti hai, wahin se nikaalo")
+    lines += ["", f"💸 <b>Withdraw:</b> kam se kam {MIN_WITHDRAW_PAISE} pts (₹{MIN_WITHDRAW_PAISE // 100})"
+              + (f", {WD_MIN_ACTIVE_REFS} active dost" if WD_MIN_ACTIVE_REFS else "") + ". UPI, Bank ya Google Play code.",
+              "⛔ Fake account, khud ke views ya VPN par points kat jaate hain."]
+    base = WEBSITE_URL.rstrip("/")
+    await m.answer("\n".join(lines), reply_markup=kb([btn("💡 Poori guide kholo", web_app=f"{base}/?go=kamai", style="success")]))
+
+
 @router.message(Command("khazana"))
 async def cmd_khazana(m: Message, command: CommandObject):
     """Admin: /khazana ads posts levels pts spins week_spins  ·  /khazana on|off. Baaki users ko apna progress (jaise /aaj)."""
@@ -13780,7 +13872,7 @@ async def main() -> None:
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
-        "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "cards_sync": cards_sync_core,
+        "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "view_open": view_open_core, "view_mark": view_mark_core, "view_reward": view_reward_core, "cards_sync": cards_sync_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
                               games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],
@@ -13800,7 +13892,7 @@ async def main() -> None:
     site_ctx["public"].update(
         wd_min_refs=WD_MIN_ACTIVE_REFS, lock_hours=LOCK_HOURS, max_wrong=MAX_WRONG_ATTEMPTS,
         shop_spins=SHOP_SPINS_PER_TICKET, shop_max=SHOP_MAX_PER_DAY, weekly_days=WEEKLY_DAYS, weekly_spins=WEEKLY_SPINS,
-        avatar_pts=AVATAR_PTS,
+        avatar_pts=AVATAR_PTS, post_view_pts=max(0, POST_VIEW_PTS), post_view_day=max(0, POST_VIEW_DAY),
     )
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome

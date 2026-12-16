@@ -1,3 +1,12 @@
+## v30.0 — 💡 Kamai kaise hoti hai, post dekhne ka asli inaam, professional buttons (round 15)
+- Galti theek: Mini App ki posts ab upload site se aati hain (2 min wala unlock). Is raaste par dekhne wale ko +10 pts nahi milte the aur Khazana ka "5 post dekho" bhi nahi ginta tha. Ab server khud dekhta hai: post kab khuli (/api/view/open), upload site ne view pass kiya (/api/view/check), aur kam se kam 110 sec (VIEW_REWARD_MIN_S) beete. Tab /api/view/reward par +10 pts (POST_VIEW_PTS), roz 15 post tak (POST_VIEW_DAY), 1 post = 1 baar, sirf verified. Ye Khazana me bhi ginta hai.
+- Posts screen: button "🔓 Dekho · 2 min · 🎁 +10 pts", neeche likha "aapko +10 pts aur creator ko 1 view", upar "🎁 Aaj 3/15" ginti aur ℹ️ button. Unlock hone par "🎁 +10 pts aapko mile! Aaj 4/15" (ya roz ki limit / pehle Verify karo). Upar wali timer patti me bhi "+10 pts".
+- Naya "💡 Kamai kaise hoti hai?" (Home, Kamao aur Profile me, aur ?go=kamai): 100 pts = ₹1, aapka balance, har tarika asli numbers ke saath (Daily Bonus, Bonus Wheel, ad, post dekho, Khazana, ASB Games, tasks, dost bulao, Creator), withdraw ke kadam (kam se kam pts, dost, UPI/Bank/Google Play, charges, kitne ghante), progress bar, aur kya mana hai. Har line dabao to wahi jagah khulti hai.
+- Bot: naya /kamai — saare tarike aur withdraw ke niyam, "Poori guide kholo" button.
+- Buttons: sab ek jaise professional — kam se kam 46px oonchai, gol kinare, gold/purple naya chamakdaar rang, dabane par halka andar, keyboard focus ring, band button saaf feeka.
+- Khazana: post wala kaam ab "2 min dekho" likhta hai (pehle 10 sec likha tha) aur Dekho button seedha posts kholta hai.
+- Version 30.0.0 (shell cache v68). Phone par abhi test nahi hua.
+
 ## v29.0 — 💎 Aaj ka Khazana, bot aur games me sudhaar (round 14)
 - Mini App: naya "💎 Aaj ka Khazana" (Home aur Kamao ke upar). Roz 3 kaam: 3 ad dekho, 5 post dekho, ASB Games app me 5 level jeeto. Teeno hone par khazana: +15 pts + 1 Bonus spin. Har 7ve din lagataar +2 spin extra. Ginti server karta hai (ad, post, level ke apne counter), din me 1 baar, sirf verified user. Website par bhi dikhta hai; ad wala kaam sirf Telegram Mini App me hota hai.
 - Bot: /aaj (ya /khazana) se aaj ke kaam ka hisaab + "Khazana kholo" button. Admin: /khazana 3 5 5 15 1 2 (ad, post, level, pts, spin, 7ve din spin) · /khazana off. Shaam ke streak reminder me Khazana ki ek line.

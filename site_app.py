@@ -3716,7 +3716,23 @@ def create_app(ctx: dict) -> web.Application:
         obj = _vp_verify((b or {}).get("pass") if isinstance(b, dict) else "")
         if not obj:
             return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        try:                                  # v30: viewer inaam ke liye — upload site ne is post ka view pass kiya
+            fn = ctx.get("actions", {}).get("view_mark")
+            if fn:
+                await fn(int(obj.get("u")), str(obj.get("p")))
+        except Exception:
+            pass
         return web.json_response({"ok": True, "u": str(obj.get("u")), "p": str(obj.get("p"))}, headers={"Cache-Control": "no-store"})
+
+    def _vu_args(uid, b):
+        vid = str(b.get("view") or "")
+        return (uid, vid) if re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid) else None
+
+    async def api_view_open(request):        # v30: post khuli (server ki ghadi)
+        return await action(request, "view_open", _vu_args)
+
+    async def api_view_reward(request):      # v30: 2 min baad dekhne wale ko +pts
+        return await action(request, "view_reward", _vu_args)
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
     # ---- 🖼 profile photo
@@ -4347,6 +4363,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/view/cfg", api_view_cfg)
     app.router.add_post("/api/view/pass", api_view_pass)
     app.router.add_post("/api/view/check", api_view_check)
+    app.router.add_post("/api/view/open", api_view_open)
+    app.router.add_post("/api/view/reward", api_view_reward)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)
     app.router.add_post("/api/avatar", api_avatar)
