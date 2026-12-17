@@ -2554,9 +2554,9 @@ def create_app(ctx: dict) -> web.Application:
                                             "Cache-Control": "no-cache"})
 
     async def app_ads_txt(_request):     # v33.1: AdMob ke liye zaroori (Koyeb env ADMOB_PUB_ID = pub-XXXXXXXXXXXXXXXX)
-        pub = re.sub(r"[^a-z0-9\-]", "", os.getenv("ADMOB_PUB_ID", "").strip().lower())
-        if pub and not pub.startswith("pub-"):
-            pub = "pub-" + pub
+        raw = os.getenv("ADMOB_PUB_ID", "").strip().lower()      # "pub-123…", "123…" ya poora "ca-app-pub-123…~456" — sab chalega
+        m = re.search(r"pub-(\d{6,})", raw) or re.match(r"(\d{6,})", raw)
+        pub = ("pub-" + m.group(1)) if m else ""
         body = f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n" if pub else ""
         extra = os.getenv("APP_ADS_TXT_EXTRA", "").replace("\\n", "\n").strip()
         if extra:
@@ -2907,7 +2907,7 @@ def create_app(ctx: dict) -> web.Application:
 
     # ------------------------------------------------ legal pages (Play Store)
     LEGAL = {n: (static_dir / (n + ".html")).read_bytes() if (static_dir / (n + ".html")).exists() else b"<h1>Coming soon</h1>"
-             for n in ("privacy", "terms", "delete-account", "games-privacy", "games-support")}
+             for n in ("privacy", "terms", "delete-account", "games-privacy", "games-support", "b64-tool")}
 
     def legal_handler(name):
         async def h(_request):
@@ -4531,6 +4531,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/webad", api_webad)
     app.router.add_get("/games/privacy", legal_handler("games-privacy"))
     app.router.add_get("/games/support", legal_handler("games-support"))
+    app.router.add_get("/tools/b64", legal_handler("b64-tool"))
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

@@ -1,3 +1,12 @@
+## v33.2 — 🏪 Play Store ki taiyaari + chhote sudhaar
+- 📱 App (native) me games hub ka "Log in and win rewards" card, Google/Telegram login button aur Weekly Contest bhi chhupa (menu me bhi) — AdMob paise ke badle ad dekhwane ki ijazat nahi deta.
+- 🔒 Games privacy policy (/games/privacy) ab sach batati hai: Android app me Google AdMob ads, advertising ID, consent, opt-out. Website/bot par "koi ad nahi / no ads" ki jagah "bilkul free / totally free" (app me ads aate hain, isliye purani line galat ho jaati).
+- 🔐 /tools/b64 — keystore ko Base64 banane ka offline page (file kahin upload nahi hoti) → GitHub secret ANDROID_KEYSTORE_B64.
+- GitHub app build: key di ho aur AdMob IDs na hon (ya test IDs hon) to build ruk jaata hai — Play Store par galti se test ads nahi jaayenge.
+- /app-ads.txt: ADMOB_PUB_ID me poora App ID (ca-app-pub-…~…) bhi chalega.
+- TRUST NOTHING home: cover tasveer poori dikhti hai (pehle CSS ki galti se zoom/kati hui thi), landscape me buttons chhote — upar "TRUST NOTHING" aur hero dikhte hain. tn-v42.
+- Play Store kit (icon, feature graphic, 9 screenshot, listing text, step-by-step guide) Asad ko bheja.
+
 ## v33.1 — 💰 asli Android app (Google AdMob ads) + bachi hui saari tasveerein games me
 - 📱 Naya ASB Games Android app (android/ folder): games WebView me + Google AdMob ads (neeche banner sirf menu me, level jeet par kabhi-kabhi bada ad — 2 min gap, aur user ki marzi wala "ad dekho → inaam" ad). Europe wagairah ke liye consent popup (UMP). App me Monetag band, points/contest/login wale hisse chhupe (Play Store ke liye).
 - GitHub khud app banata hai (.github/workflows/android.yml) — APK + Play Store wala AAB. Key/AdMob ID na ho to Google ki TEST ads wala beta: asbrewards.online/ASB-Games-beta.apk. /app-ads.txt (Koyeb env ADMOB_PUB_ID).

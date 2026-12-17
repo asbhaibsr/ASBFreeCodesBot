@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>File → Base64 (offline tool)</title>
+<style>
+body{margin:0;background:#0f1226;color:#eef0ff;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:640px;margin:0 auto;padding:22px 16px 50px}
+h1{font-size:1.35rem;margin:0 0 6px}
+p{color:#b9bfe6;margin:8px 0}
+.box{background:#181d3a;border:1px solid #2d3462;border-radius:14px;padding:14px;margin:14px 0}
+input[type=file]{width:100%;padding:12px;border:2px dashed #4a55a0;border-radius:12px;background:#11152e;color:#eef0ff}
+textarea{width:100%;height:160px;border-radius:12px;border:1px solid #2d3462;background:#0b0e20;color:#9fffb0;font:12px/1.4 ui-monospace,monospace;padding:10px;box-sizing:border-box;word-break:break-all}
+button{width:100%;margin-top:10px;padding:14px;border:0;border-radius:12px;background:#ffc83d;color:#1b1400;font-weight:800;font-size:1rem}
+button:disabled{opacity:.4}
+.ok{color:#7dffa0;font-weight:700}
+.warn{background:#3a1d1d;border-color:#7a3434;color:#ffd5d5}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🔐 File → Base64</h1>
+<p>Ye tool aapki file ko <b>aapke hi phone / computer me</b> Base64 text me badalta hai. File kahin upload nahi hoti — is page ka internet se koi connection hi nahi hai (aap chaho to net band karke bhi use kar sakte ho).</p>
+<div class="box warn">⚠️ Keystore ka Base64 text <b>sirf</b> GitHub → Settings → Secrets → <b>ANDROID_KEYSTORE_B64</b> me paste karna. Kisi ko chat/WhatsApp/Telegram par mat bhejna.</div>
+<div class="box">
+<input type="file" id="f">
+<p id="st"></p>
+<textarea id="out" readonly placeholder="Yahan Base64 text aayega…"></textarea>
+<button id="cp" disabled>📋 Copy karo</button>
+<button id="clr" disabled style="background:#2d3462;color:#eef0ff">🧹 Saaf karo</button>
+</div>
+</div>
+<script>
+(function(){
+  var f=document.getElementById("f"), out=document.getElementById("out"), st=document.getElementById("st"),
+      cp=document.getElementById("cp"), clr=document.getElementById("clr");
+  f.addEventListener("change",function(){
+    var file=f.files&&f.files[0]; out.value=""; cp.disabled=clr.disabled=true; st.textContent="";
+    if(!file) return;
+    var r=new FileReader();
+    r.onload=function(){
+      var s=String(r.result||""), i=s.indexOf(",");
+      out.value=i>=0?s.slice(i+1):s;
+      st.innerHTML='<span class="ok">✅ Taiyaar</span> — '+file.name.replace(/[<>&]/g,"")+' ('+file.size+' bytes)';
+      cp.disabled=clr.disabled=false;
+    };
+    r.onerror=function(){ st.textContent="❌ File padh nahi paaye — dobara chuno."; };
+    r.readAsDataURL(file);
+  });
+  cp.addEventListener("click",function(){
+    out.select(); out.setSelectionRange(0,out.value.length);
+    var done=function(){ cp.textContent="✅ Copy ho gaya"; setTimeout(function(){ cp.textContent="📋 Copy karo"; },1800); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(out.value).then(done,function(){ document.execCommand("copy"); done(); }); }
+    else { document.execCommand("copy"); done(); }
+  });
+  clr.addEventListener("click",function(){ out.value=""; f.value=""; st.textContent=""; cp.disabled=clr.disabled=true; });
+})();
+</script>
+</body>
+</html>

@@ -3060,7 +3060,7 @@ async def cb_g_app(cb: CallbackQuery):
     text = (
         f"🎮 <b>{sc('asb games app')}</b>\n\n"
         "TRUST NOTHING 😂 (Level 1 me 20 lambe troll floor) + Rang Milao, Ek Line, Teer Nikalo, Dabba Jodo, Bhool Bhulaiya…\n"
-        "<blockquote>📶 Bina net ke chalta hai\n🚫 Koi ad nahi\n🏆 Weekly Contest + har 200 level par +500 pts (ASB account jodo)</blockquote>\n"
+        "<blockquote>📶 Bina net ke chalta hai\n🆓 Bilkul free\n🏆 Weekly Contest + har 200 level par +500 pts (ASB account jodo)</blockquote>\n"
         "<b>Install:</b> Download dabao → file kholo → phone puche to <b>Allow</b> / <b>Install anyway</b>.\n"
         "<i>Points, bonus, tasks aur redeem — sab Telegram Mini App me hi hain.</i>"
     )
@@ -6070,7 +6070,7 @@ async def post_games():
     lead = (f"🥇 Is hafte aage: {pub_name(top.get('_id'), top.get('name'))} — {int(((top.get('gwk') or {}).get(wk) or 0) // 60)} min\n" if top else "")
     text = (
         "🎮 <b>ASB Games app</b> — TRUST NOTHING 😂 + 10 games\n"
-        f"📶 Bina net · 🚫 koi ad nahi · 🏆 Weekly Contest: {pts(GAME_CONTEST_PTS) if GAME_CONTEST_PTS else 'inaam'}\n"
+        f"📶 Bina net · 🆓 bilkul free · 🏆 Weekly Contest: {pts(GAME_CONTEST_PTS) if GAME_CONTEST_PTS else 'inaam'}\n"
         + lead
         + "👉 Download karo, ASB account jodo — har 200 level par +500 pts"
     )
@@ -6127,8 +6127,8 @@ async def inline_query_h(q: InlineQuery):
             "📱 <b>ASB Rewards</b> — Telegram ke andar hi: 🎁 daily bonus, 🎡 wheel, 📋 tasks, ⚡ free code drops. Seedha kholo 👇",
             [("📱 Mini App kholo", mini)], "l_spin")
         add("games", ["game", "khel", "trust", "puzzle"], "🎮 ASB Games — TRUST NOTHING + 10 games",
-            "Bina net · koi ad nahi · roz ka challenge",
-            "🎮 <b>ASB Games</b> — TRUST NOTHING 😂 (har cheez jhooth bolti hai!) + Rang Bharo, Dukaan Jodo, Jam Chhudao aur 7 aur games.\nBina net chalta hai 📶 · koi ad nahi 🚫\n\nMujhe hara ke dikhao 😎",
+            "Bina net · bilkul free · roz ka challenge",
+            "🎮 <b>ASB Games</b> — TRUST NOTHING 😂 (har cheez jhooth bolti hai!) + Rang Bharo, Dukaan Jodo, Jam Chhudao aur 7 aur games.\nBina net chalta hai 📶 · bilkul free 🆓\n\nMujhe hara ke dikhao 😎",
             [("🎮 Download karo", games)], "e_game")
         if gw and not gw.get("closing"):
             add("gw", ["giveaway", "gift", "code", "entry"], "🔥 Giveaway LIVE hai",
