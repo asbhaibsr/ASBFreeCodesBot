@@ -1,3 +1,13 @@
+## v33.0 — TRUST NOTHING: sirf Level 1, 2, 3… (har level me kai map), bahut hard, beech me koi likhai nahi
+- Duniya/naksha hataya. Ab sirf Level 1, Level 2… (unlimited, phone khud banata hai, har level pichhle se hard).
+- Har level ke andar kai map: Level 1 me 2, phir 3, 4… (max 6). Map khatam → darwaza → andhera → agla map (dusri duniya ki tasveer). Saari tasveerein ghoom ghoom ke aati hain: 6 duniya ke tiles + background, 12 dushman, 7 boss, NPC, jaal.
+- Har 5th level bada boss 💀, 3rd/8th… mini-boss 👹, aur kuch level (2, 6, 10…) ka beech wala map purana 😈 troll level.
+- Level Devil jaisa: kaante, khaai aur jaal = seedha maut, 1 sec me wapas map ki shuruaat se (ya checkpoint). Upar 💀 maut ginti + ⏱ time. Star: 0 maut = 3⭐, 3 tak = 2⭐.
+- Naye jaal: zameen se achanak kaante, pair rakhte hi girne wali zameen, paas aate hi khulne wali khaai, ulta control wala sign (screen baingani). Nakli sikka, piano, girta patthar, laser, nakli jhanda ab seedha maut.
+- Khel ke beech koi likhai nahi (pehle "Jetpack!", "Bal bal bache", NPC ki baatein, combo likha aata tha) — ab sirf effect, chehre, awaaz. Combo upar chhote chip me. Pehli baar ungli ke ishaare (👉 👇) se sikhata hai, koi text nahi.
+- Graphics: zameen ki parchhai, har duniya ki halki hawa (patte/jugnu/chingari/baarish), kinaaron par halka andhera, map badalne par fade. Maut par NPC hasta hai 😂.
+- Purane v32 ke hathiyar, pets, upgrade saath aate hain (tn33 save). tn-v40. Phone par abhi test nahi hua.
+
 ## v32.2 — TRUST NOTHING ek hi khel (koi alag mode / naam nahi)
 - Asad: "naya naam mat do, mode mat do — sab ek me". Ab TRUST NOTHING kholte hi seedha ek hi khel: ek "▶ Khelo" button. "SAFAR 2.0" naam aur "Troll levels (purana)" alag button hata diye.
 - Purane troll level ab usi naksha me 😈 level ban ke aate hain — har duniya me 10 level + 2 😈 troll level, sab ek hi raaste me (1-2-3-😈-4…8-😈-…-💀). Troll level jeeto → "▶ Aage chalo" → wapas naksha.

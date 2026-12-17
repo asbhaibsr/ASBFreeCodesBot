@@ -15,9 +15,11 @@ function $(id){ return document.getElementById(id); }
 function el(tag,cls,html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
 
 /* ---------- save (sirf phone me) ---------- */
-var S={w:0,done:{},stars:{},wp:"wood",own:{wood:1},pet:"",pets:{},hpUp:0,fuelUp:0,seenHelp:0,kills:0,best:{}};
-try{ var o=JSON.parse(localStorage.getItem("tn32")||"null"); if(o&&typeof o==="object") for(var k in o) S[k]=o[k]; }catch(e){}
-function sv(){ try{ localStorage.setItem("tn32",JSON.stringify(S)); }catch(e){} }
+var S={lv:1,done:{},stars:{},wp:"wood",own:{wood:1},pet:"",pets:{},hpUp:0,fuelUp:0,seenHelp:0,kills:0,best:{},deaths:0};
+try{ var o=JSON.parse(localStorage.getItem("tn33")||"null");
+  if(!o){ var o2=JSON.parse(localStorage.getItem("tn32")||"null"); if(o2) o={wp:o2.wp,own:o2.own,pet:o2.pet,pets:o2.pets,hpUp:o2.hpUp,fuelUp:o2.fuelUp,kills:o2.kills}; }   /* v32 ke hathiyar/pets saath aate hain */
+  if(o&&typeof o==="object") for(var k in o) if(o[k]!=null) S[k]=o[k]; }catch(e){}
+function sv(){ try{ localStorage.setItem("tn33",JSON.stringify(S)); }catch(e){} }
 function coins(){ var x=X(); return x.sv?(x.sv.coins|0):(S.c|0); }
 function addC(n){ var x=X(); if(x.sv){ x.sv.coins=Math.max(0,(x.sv.coins|0)+n); try{ x.save&&x.save(); }catch(e){} } else { S.c=Math.max(0,(S.c|0)+n); sv(); } }
 
@@ -132,14 +134,20 @@ var TROLLS={
   cloud:"tr_cloud", mouth:"tr_mouth", thwomp:"tr_thwomp", laser:"tr_laser", coin:"tr_coin", sign:"tr_sign"
 };
 
-/* ---------- level banana (har baar same seed = same level) ---------- */
+/* ---------- level banana: Level N = kai map (Level 1 me 2), har map alag duniya ki tasveer. Same level = same naksha (seed). ---------- */
 function rng(seed){ var s=(seed>>>0)||1; return function(){ s^=s<<13; s>>>=0; s^=s>>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
-function gen(wi,li){
-  var R=rng(7919+wi*1013+li*131), d=(wi*10+li)/59, W=WORLDS[wi];
-  var bossK=li===9?W.bs:li===4?W.mb:"";
-  var HH=32, N=bossK?60+li*3:Math.round(105+li*8+wi*6);
-  var g=[], y, x=0, f=21, ents=[], segs=0, keyAt=-1, doorDone=false, gateDone=false, cpDone=false, trolls=0;
-  for(y=0;y<HH;y++){ g.push([]); for(var i=0;i<N+60;i++) g[y].push(" "); }
+function mapsFor(L){ return Math.min(6,2+Math.floor((L-1)/2)); }
+function themeOf(L,m){ return ((L-1)+m)%WORLDS.length; }
+function bossOf(L,m){ if(m!==mapsFor(L)-1) return ""; var W=WORLDS[themeOf(L,m)]; return L%5===0?W.bs:(L%5===3?W.mb:""); }
+function oldMap(L,m){ return L%4===2&&m===1; }   /* har kuch level me beech wala map purana 😈 troll level */
+var GENERIC_TR=["popspike","dropfloor","gapopen","flip","coin","piano","thwomp"];
+function gen(L,m){
+  var wi=themeOf(L,m), W=WORLDS[wi], R=rng(7919+L*1013+m*131), last=m===mapsFor(L)-1;
+  var d=Math.min(1,.18+(L-1)/26+m*.04);
+  var bossK=bossOf(L,m), first=L===1&&m===0;
+  var HH=32, N=bossK?44:first?72:Math.round(50+Math.min(70,L*4)+m*5);
+  var g=[], y, x=0, f=21, ents=[], segs=0, keyAt=-1, doorDone=false, gateDone=false, cpDone=false, trolls=0, maxTr=Math.min(8,2+Math.floor(L/2));
+  for(y=0;y<HH;y++){ g.push([]); for(var i=0;i<N+70;i++) g[y].push(" "); }
   function col(xx,ff){ for(var yy=ff;yy<HH;yy++) g[yy][xx]="#"; }
   function put(xx,yy,ch){ if(yy>=0&&yy<HH&&xx>=0&&xx<g[0].length) g[yy][xx]=ch; }
   function ent(o){ ents.push(o); return o; }
@@ -148,87 +156,73 @@ function gen(wi,li){
   function coinsArc(x0,n,yy){ for(var i=0;i<n;i++){ var t=i/(n-1||1); ent({k:"coin",x:x0+i+.5,y:yy-Math.sin(t*Math.PI)*2}); } }
   function enemy(xx,ff){ var t=pick(W.en), e=ED[t]; ent({k:"en",t:t,x:xx+.5,y:e.fly?ff-3:ff}); }
   function flat(len,opt){ opt=opt||{}; for(var i=0;i<len;i++) col(x+i,f);
-    if(!opt.calm&&x>14&&len>=4&&R()<.58+d*.37) enemy(x+((len/2)|0),f);
+    if(!opt.calm&&x>12&&len>=4&&R()<.5+d*.45) enemy(x+((len/2)|0),f);
     if(!opt.calm&&R()<.45) coinsLine(x+1,Math.min(len-2,4),f-1.6);
     if(R()<.25) ent({k:"deco",t:R()<.5?"torch":"lantern",x:x+((R()*len)|0)+.5,y:f});
     x+=len; }
-  function room(){ return 5+((R()*5)|0); }
+  function room(){ return 4+((R()*4)|0); }
+  function troll(tt){ tt=tt||(R()<.55?pick(W.tr):pick(GENERIC_TR));
+    if(tt==="dropfloor"||tt==="gapopen"){ for(var a=0;a<3;a++) col(x+a,f); var w=3+((R()*2)|0); for(var b=0;b<w;b++) put(x+3+b,f,"#"); ent({k:"troll",t:tt,x:x+3+w/2,y:f,x0:x+3,w:w}); x+=3+w; for(var c=0;c<3;c++) col(x+c,f); x+=3; }
+    else if(tt==="popspike"){ for(var a2=0;a2<8;a2++) col(x+a2,f); ent({k:"troll",t:tt,x:x+4.5,y:f,w:2+((R()*2)|0)}); x+=8; }
+    else if(tt==="laser"){ for(var a3=0;a3<8;a3++) col(x+a3,f); for(var yy7=0;yy7<f-3;yy7++) put(x+4,yy7,"#"); ent({k:"troll",t:tt,x:x+4.5,y:f}); x+=8; }
+    else { for(var a4=0;a4<8;a4++) col(x+a4,f); ent({k:"troll",t:tt,x:x+4.5,y:f}); x+=8; }
+    trolls++; }
   /* shuru */
-  for(;x<9;x++) col(x,f);
-  ent({k:"npc",t:W.np,x:5.5,y:f,line:pick(NPCLINES[W.np])});
-  var start={x:2.5,y:f};
-  if(li===0&&wi===0){ ent({k:"sign",x:8.5,y:f,txt:"➡ Chalo!"}); }
-  var target=bossK?N-34:N-14;
+  for(;x<7;x++) col(x,f);
+  if(R()<.6||first) ent({k:"npc",t:W.np,x:3.5,y:f});
+  var start={x:1.6,y:f};
+  var target=bossK?N-30:N-10, Q=first?["flat","troll:chicken","pit","flat","spring","troll:popspike","flat","troll:dropfloor","stairs"]:[];
   while(x<target){
-    var r=R(), lo=f<10, hi=f>25;
+    var r=R(), lo=f<10, hi=f>25, q=Q.shift();
     segs++;
-    if(segs===Math.round((target/14)/2)&&!cpDone){ flat(4,{calm:1}); ent({k:"cp",x:x-2+.5,y:f}); cpDone=true; continue; }
-    if(r<.14){ flat(room()); }
-    else if(r<.26){ /* seedhi chadhai/utrai */
-      var up=hi||(!lo&&R()<.55), a=1+(R()<.45?1:0); f+=up?-a:a; flat(3+((R()*3)|0)); }
-    else if(r<.36){ /* dhalaan */
-      var up2=hi||(!lo&&R()<.5), L=2+((R()*2)|0);
-      for(var s=0;s<L;s++){ if(up2){ col(x,f); put(x,f-1,"/"); f-=1; } else { put(x,f,"\\"); col(x,f+1); f+=1; } if(R()<.5) ent({k:"coin",x:x+.5,y:f-1.2}); x++; }
+    if(q){ if(q==="flat") flat(5); else if(q.indexOf("troll:")===0) troll(q.slice(6)); else if(q==="pit"){ coinsArc(x,3,f-1.5); x+=3; flat(4,{calm:1}); }
+      else if(q==="spring"){ col(x,f); col(x+1,f); put(x+1,f-1,"S"); coinsArc(x+2,4,f-5); x+=2; for(var sp=0;sp<5;sp++) col(x+sp,f); x+=1; f-=3; for(var sp2=0;sp2<5;sp2++) col(x+sp2,f); x+=5; }
+      else if(q==="stairs"){ f-=1; flat(3,{calm:1}); f-=1; flat(4,{calm:1}); }
+      continue; }
+    if(N>70&&segs===Math.round((target/12)/2)&&!cpDone){ flat(4,{calm:1}); ent({k:"cp",x:x-2+.5,y:f}); cpDone=true; continue; }
+    if(trolls<maxTr&&x>8&&R()<.22+d*.25){ troll(); continue; }
+    if(r<.12){ flat(room()); }
+    else if(r<.24){ var up=hi||(!lo&&R()<.55), a=1+(R()<.45?1:0); f+=up?-a:a; flat(3+((R()*3)|0)); }
+    else if(r<.34){ var up2=hi||(!lo&&R()<.5), Ln=2+((R()*2)|0);
+      for(var s=0;s<Ln;s++){ if(up2){ col(x,f); put(x,f-1,"/"); f-=1; } else { put(x,f,"\\"); col(x,f+1); f+=1; } if(R()<.5) ent({k:"coin",x:x+.5,y:f-1.2}); x++; }
       flat(3); }
-    else if(r<.52){ /* khaai (pit) */
-      var gap=2+((R()*(2+d*3))|0), nf=clamp(f+((R()*3)|0)-1,9,26);
+    else if(r<.52){ var gap=2+((R()*(2+d*3.5))|0), nf=clamp(f+((R()*3)|0)-1,9,26);
       if(gap<=4){ coinsArc(x,gap,Math.min(f,nf)-1.5); x+=gap; f=nf; flat(4); }
       else { var how=R();
         if(how<.33){ for(var k2=0;k2<gap;k2++) put(x+k2,f,"C"); coinsLine(x,gap,f-1.5); x+=gap; flat(4); }
-        else if(how<.66){ ent({k:"mover",x0:x+.2,x1:x+gap-2.2,y:f,w:2,sp:2+d*1.5}); coinsLine(x+1,gap-2,f-2); x+=gap; flat(4); }
+        else if(how<.66){ ent({k:"mover",x0:x+.2,x1:x+gap-2.2,y:f,w:2,sp:2+d*2}); coinsLine(x+1,gap-2,f-2); x+=gap; flat(4); }
         else { put(x-1,f-1,"S"); coinsArc(x,gap,f-5); x+=gap+1; f=clamp(f-2,9,26); flat(4); } } }
-    else if(r<.62&&f>12){ /* minaar: upar jaana (seedhi / rassi / spring) */
-      var rise=3+((R()*3)|0), aid=R(); col(x,f);
+    else if(r<.62&&f>12){ var rise=3+((R()*3)|0), aid=R(); col(x,f);
       if(aid<.45){ for(var yy2=f-rise;yy2<f;yy2++) put(x,yy2,"H"); }
       else if(aid<.75){ put(x,f-rise-3,"F"); for(var yy3=f-rise-2;yy3<f;yy3++) put(x,yy3,"|"); }
       else { put(x,f-1,"S"); }
       ent({k:"coin",x:x+.5,y:f-rise-1}); x++; f-=rise; flat(4+((R()*3)|0)); }
-    else if(r<.68&&f<23){ /* neeche koodna */
-      var fall=3+((R()*3)|0); coinsLine(x,1,f-1); f=clamp(f+fall,9,27); for(var q=0;q<3;q++) ent({k:"coin",x:x+.5,y:f-1-q*1.2}); flat(4); }
-    else if(r<.82){ /* do manzil: neeche dushman, upar khazana */
-      var len=10+((R()*5)|0), top=f-4, x0=x;
+    else if(r<.68&&f<23){ var fall=3+((R()*3)|0); f=clamp(f+fall,9,27); for(var q2=0;q2<3;q2++) ent({k:"coin",x:x+.5,y:f-1-q2*1.2}); flat(4); }
+    else if(r<.82){ var len=10+((R()*4)|0), top=f-4, x0=x;
       for(var i2=0;i2<len;i2++) col(x+i2,f);
       for(var yy4=top;yy4<f;yy4++) put(x+1,yy4,"H");
       for(var i3=2;i3<len-1;i3++) put(x+i3,top,"=");
       coinsLine(x+3,Math.min(5,len-5),top-1.2);
       var up3=R();
-      if(keyAt<0&&!doorDone&&x>20){ ent({k:"key",x:x+len-3+.5,y:top-.2}); keyAt=x; }
-      else if(up3<.35){ ent({k:"chest",t:R()<.3?"gold":"wood",x:x+len-3+.5,y:top}); }
+      if(keyAt<0&&!doorDone&&x>16&&L>2){ ent({k:"key",x:x+len-3+.5,y:top-.2}); keyAt=x; }
+      else if(up3<.35) ent({k:"chest",t:R()<.3?"gold":"wood",x:x+len-3+.5,y:top});
       else if(up3<.55){ put(x+len-2,top-1,"B"); put(x+len-2,top-2,"B"); ent({k:"chest",t:"secret",x:x+len-1+.5,y:top,secret:1}); put(x+len-1,top,"="); }
-      else if(up3<.7) ent({k:"chest",t:"mimic",x:x+len-3+.5,y:top});
-      if(R()<.7) enemy(x0+((len/2)|0),f);
-      if(R()<.4){ put(x+5,f-1,"^"); }
+      else if(up3<.75) ent({k:"chest",t:"mimic",x:x+len-3+.5,y:top});
+      if(R()<.75) enemy(x0+((len/2)|0),f);
+      if(R()<.5) put(x+5,f-1,"^");
       x+=len; }
-    else if(r<.88){ /* kaante */
-      for(var i4=0;i4<7;i4++) col(x+i4,f);
-      put(x+3,f-1,"^"); if(R()<.5+d*.3) put(x+4,f-1,"^"); coinsArc(x+2,4,f-2.5); x+=7; }
-    else if(r<.93&&keyAt>=0&&!doorDone){ /* darwaza (chaabi chahiye) */
-      for(var i5=0;i5<6;i5++) col(x+i5,f);
-      for(var yy5=0;yy5<f-3;yy5++) put(x+3,yy5,"#"); put(x+3,f-3,"D"); put(x+3,f-2,"D"); put(x+3,f-1,"D");
-      ent({k:"sign",x:x+1.5,y:f,txt:"🔑 Chaabi?"}); doorDone=true; x+=6; }
-    else if(r<.96&&!gateDone&&x>30){ /* lever + laser gate */
-      for(var i6=0;i6<7;i6++) col(x+i6,f);
-      ent({k:"lever",x:x+1.5,y:f}); for(var yy6=0;yy6<f-3;yy6++) put(x+5,yy6,"#"); put(x+5,f-3,"G"); put(x+5,f-2,"G"); put(x+5,f-1,"G");
-      gateDone=true; x+=7; }
-    else if(trolls<1+((wi+li)/4|0)&&x>16){ /* 😈 troll */
-      var tt=pick(W.tr); for(var i7=0;i7<8;i7++) col(x+i7,f);
-      if(tt==="mouth"){ ent({k:"troll",t:tt,x:x+4.5,y:f}); }
-      else if(tt==="laser"){ for(var yy7=0;yy7<f-3;yy7++) put(x+4,yy7,"#"); ent({k:"troll",t:tt,x:x+4.5,y:f}); }
-      else ent({k:"troll",t:tt,x:x+4.5,y:f});
-      trolls++; x+=8; }
+    else if(r<.88){ for(var i4=0;i4<7;i4++) col(x+i4,f); put(x+3,f-1,"^"); if(R()<.5+d*.4) put(x+4,f-1,"^"); coinsArc(x+2,4,f-2.5); x+=7; }
+    else if(r<.93&&keyAt>=0&&!doorDone){ for(var i5=0;i5<6;i5++) col(x+i5,f); for(var yy5=0;yy5<f-3;yy5++) put(x+3,yy5,"#"); put(x+3,f-3,"D"); put(x+3,f-2,"D"); put(x+3,f-1,"D"); doorDone=true; x+=6; }
+    else if(r<.97&&!gateDone&&x>20){ for(var i6=0;i6<7;i6++) col(x+i6,f); ent({k:"lever",x:x+1.5,y:f}); for(var yy6=0;yy6<f-3;yy6++) put(x+5,yy6,"#"); put(x+5,f-3,"G"); put(x+5,f-2,"G"); put(x+5,f-1,"G"); gateDone=true; x+=7; }
     else flat(room());
   }
-  /* aakhri hissa */
-  if(bossK){ /* akhada */
-    flat(4,{calm:1}); var a0=x; for(var i8=0;i8<26;i8++) col(x+i8,f);
+  if(bossK){ flat(3,{calm:1}); var a0=x; for(var i8=0;i8<26;i8++) col(x+i8,f);
     for(var yy8=0;yy8<f;yy8++) put(x+26,yy8,"#"); col(x+26,0);
-    ent({k:"arena",x0:a0,x1:a0+26,y:f}); ent({k:"boss",t:bossK,x:a0+19,y:f}); x+=27;
-  } else {
-    if(R()<.35+d*.3&&W.tr.indexOf("flagm")>=0){ flat(4,{calm:1}); ent({k:"troll",t:"flagm",x:x-1.5,y:f}); }
-    flat(5,{calm:1}); for(var i9=0;i9<6;i9++) col(x+i9,f); ent({k:"flag",x:x+3.5,y:f}); x+=6; for(var i10=0;i10<6;i10++){ col(x,f); x++; }
-  }
+    ent({k:"arena",x0:a0,x1:a0+26,y:f}); ent({k:"boss",t:bossK,x:a0+19,y:f}); x+=27; }
+  else { if(last&&R()<.4+d*.4){ flat(3,{calm:1}); ent({k:"troll",t:"flagm",x:x-1.5,y:f}); }
+    flat(4,{calm:1}); for(var i9=0;i9<6;i9++) col(x+i9,f); ent({k:last?"flag":"exit",x:x+3.5,y:f}); x+=6; for(var i10=0;i10<6;i10++){ col(x,f); x++; } }
   var Wd=x+2; for(y=0;y<HH;y++) g[y].length=Wd;
-  return {g:g,W:Wd,H:HH,ents:ents,start:start,boss:bossK,wi:wi,li:li};
+  return {g:g,W:Wd,H:HH,ents:ents,start:start,boss:bossK,wi:wi,L:L,m:m};
 }
 
 /* ---------- khel ki halat ---------- */
@@ -240,25 +234,35 @@ function cell(x,y){ var L=G.L; if(y<0||y>=L.H) return " "; if(x<0||x>=L.W) retur
 function setCell(x,y,c){ var L=G.L; if(y>=0&&y<L.H&&x>=0&&x<L.W) L.g[y][x]=c; }
 function isLad(c){ return c==="H"||c==="|"; }
 
-function newGame(wi,li){
-  var L=gen(wi,li), W=WORLDS[wi], hpMax=3+(S.hpUp|0);
-  G={L:L,W:W,wi:wi,li:li,t:0,hs:0,shake:0,ents:[],fx:[],pr:[],txt:[],coinsLv:0,coinsTot:0,hits:0,kills:0,chests:0,chestTot:0,secret:0,
-     cp:{x:L.start.x,y:L.start.y},cam:{x:0,y:0},crumb:{},bwall:{},state:"play",boss:null,arena:null,cmb:0,cmbT:0,pet:null,id:1,over:0,started:0};
+/* Level = kai map. G level ki halat rakhta hai, G.L abhi wala map */
+function newLevel(L){
+  var hpMax=3+(S.hpUp|0);
+  G={lv:L,m:0,maps:mapsFor(L),deaths:0,time:0,coinsLv:0,coinsTot:0,hits:0,kills:0,chests:0,chestTot:0,secret:0,got:{},seen:{},fadeDir:-1,
+     t:0,hs:0,shake:0,ents:[],fx:[],pr:[],txt:[],cam:{x:0,y:0},state:"play",cmb:0,cmbT:0,pet:null,id:1,fade:1,hpMax:hpMax,amb:[]};
+  loadMap(0);
+}
+function loadMap(m){
+  var L=gen(G.lv,m), wi=L.wi, W=WORLDS[wi], sc=1+Math.min(1.4,(G.lv-1)*.05), hpMax=G.hpMax;
+  G.m=m; G.L=L; G.W=W; G.wi=wi; G.ents=[]; G.fx=[]; G.pr=[]; G.txt=[]; G.crumb={}; G.bwall={}; G.boss=null; G.arena=null; G.key=0; G.flip=0; G.spr=null; G.zap=null;
+  G.cp={x:L.start.x,y:L.start.y}; G.state="play"; G.failShown=0;
+  var pw=G.h&&G.h.pw;
   G.h={x:L.start.x,y:L.start.y,vx:0,vy:0,w:.6,h:1.35,face:1,gr:false,pgr:false,coy:0,jb:0,climb:"",jet:1+(S.fuelUp|0)*.35,jetMax:1+(S.fuelUp|0)*.35,jetOn:0,jumpHeld:0,
-     dashT:0,dashCD:0,airDash:1,atkT:0,atkCD:0,combo:0,lastAtk:-9,hitSet:{},inv:1,hp:hpMax,max:hpMax,kbT:0,slip:0,dead:0,deadT:0,wall:0,on:null,landT:0,pw:null,shield:0,magnet:0,slow:0,anim:"idle",at:0,face2:"",faceT:0};
-  L.ents.forEach(function(o){ var e=null;
-    if(o.k==="coin"){ e={k:"coin",x:o.x,y:o.y,bob:Math.random()*6}; G.coinsTot++; }
-    else if(o.k==="en"){ var d=ED[o.t]; e={k:"en",t:o.t,x:o.x,y:o.y,y0:o.y,x0:o.x,w:d.w,h:d.h,hp:d.hp*(1+wi*.18),max:d.hp,face:-1,vx:0,vy:0,st:"idle",tm:1+Math.random(),fly:!!d.fly,dead:0,hitT:0,frz:0,stun:0,burn:0,gr:false}; }
-    else if(o.k==="chest"){ e={k:"chest",t:o.t,x:o.x,y:o.y,open:0,hp:o.t==="mimic"?4:0,secret:o.secret}; if(o.t!=="mimic") G.chestTot++; }
+     dashT:0,dashCD:0,airDash:1,atkT:0,atkCD:0,combo:0,lastAtk:-9,hitSet:{},inv:.8,hp:hpMax,max:hpMax,kbT:0,slip:0,dead:0,deadT:0,wall:0,on:null,landT:0,pw:pw||null,shield:0,magnet:0,slow:0,anim:"idle",at:0,face2:"",faceT:0};
+  L.ents.forEach(function(o,ix){ var e=null, uid=m+"_"+ix;
+    if(o.k==="coin"){ if(G.got[uid]) return; e={k:"coin",x:o.x,y:o.y,bob:Math.random()*6}; if(!G.seen[uid]){ G.seen[uid]=1; G.coinsTot++; } }
+    else if(o.k==="en"){ var d=ED[o.t]; e={k:"en",t:o.t,x:o.x,y:o.y,y0:o.y,x0:o.x,w:d.w,h:d.h,hp:d.hp*sc,max:d.hp*sc,face:-1,vx:0,vy:0,st:"idle",tm:1+Math.random(),fly:!!d.fly,dead:0,hitT:0,frz:0,stun:0,burn:0,gr:false}; }
+    else if(o.k==="chest"){ e={k:"chest",t:o.t,x:o.x,y:o.y,open:G.got[uid]?1:0,hp:o.t==="mimic"?4:0,secret:o.secret,dead:G.got[uid]&&o.t==="mimic"?1:0}; if(o.t!=="mimic"&&!G.seen[uid]){ G.seen[uid]=1; G.chestTot++; } }
     else if(o.k==="mover"){ e={k:"mover",x:o.x0,y:o.y,x0:o.x0,x1:o.x1,w:o.w,sp:o.sp,dir:1,dx:0}; }
-    else if(o.k==="boss"){ var b=BOSS[o.t]; e={k:"boss",t:o.t,x:o.x,y:o.y,w:b.w,h:b.h,hp:b.hp*(1+wi*.22),max:b.hp*(1+wi*.22),face:-1,vx:0,vy:0,st:"sleep",tm:0,dead:0,hitT:0,fly:!!b.fly,ai:0,ph:1,frz:0,stun:0,burn:0}; G.boss=e; im(o.t); }
+    else if(o.k==="boss"){ var b=BOSS[o.t], bh=b.hp*(1+Math.min(1.5,(G.lv-1)*.04)); e={k:"boss",t:o.t,x:o.x,y:o.y,w:b.w,h:b.h,hp:bh,max:bh,face:-1,vx:0,vy:0,st:"sleep",tm:0,dead:0,hitT:0,fly:!!b.fly,ai:0,ph:1,frz:0,stun:0,burn:0}; G.boss=e; im(o.t); }
     else if(o.k==="arena"){ G.arena={x0:o.x0,x1:o.x1,y:o.y,on:0}; }
     else { e={}; for(var k in o) e[k]=o[k]; if(e.k==="troll"){ e.st=0; e.tm=0; e.y0=e.y; } if(e.k==="key") e.bob=0; }
-    if(e){ e.id=G.id++; G.ents.push(e); } });
+    if(e){ e.id=G.id++; e.uid=uid; G.ents.push(e); } });
   if(S.pet&&PETS[S.pet]) G.pet={t:S.pet,x:G.h.x-1,y:G.h.y-1.5,cd:2,st:0,tm:0,tgt:null,face:1};
   ["hero","en","it","pet","t_"+W.id,"bg_"+W.id].forEach(im);
-  camSnap();
+  G.amb=[]; camSnap(); try{ hudSync(); bossBar(); }catch(e){}
+  if(oldMap(G.lv,m)){ G.state="old"; setTimeout(function(){ startOldMap(); },350); }
 }
+function nextMap(){ if(!G||G.state!=="play") return; G.state="trans"; G.fadeDir=1; SND.door(); }
 function camView(){ return {w:V.W/V.T,h:V.H/V.T}; }
 function camSnap(){ var v=camView(), h=G.h; G.cam.x=clamp(h.x-v.w*.4,0,Math.max(0,G.L.W-v.w)); G.cam.y=clamp(h.y-v.h*.62,-3,G.L.H-v.h); }
 function camUpd(dt){ var v=camView(), h=G.h, lx=h.face*1.6;
@@ -268,7 +272,7 @@ function camUpd(dt){ var v=camView(), h=G.h, lx=h.face*1.6;
 
 /* ---------- fx ---------- */
 function fx(n,x,y,o){ o=o||{}; G.fx.push({n:n,x:x,y:y,t:0,d:o.d||.4,s:o.s||1,s1:o.s1==null?(o.s||1)*1.3:o.s1,vx:o.vx||0,vy:o.vy||0,rot:o.rot||0,vr:o.vr||0,fl:o.fl||0,a:o.a==null?1:o.a,g:o.g||0,add:o.add||0,tile:o.tile}); if(G.fx.length>160) G.fx.shift(); }
-function ptxt(s,x,y,col,big){ G.txt.push({s:s,x:x,y:y,t:0,c:col||"#fff",b:big?1:0}); if(G.txt.length>24) G.txt.shift(); }
+function ptxt(){ }   /* v33: khel ke beech koi likhai nahi (Asad) */
 function shake(a){ G.shake=Math.max(G.shake,a); }
 function face(f,t){ G.h.face2=f; G.h.faceT=t||1.2; }
 function debris(x,y,n,tile){ for(var i=0;i<(n||6);i++) fx(tile||"hx2_dust",x+(Math.random()-.5)*.8,y-(Math.random()*.8),{d:.6+Math.random()*.4,s:.25+Math.random()*.2,s1:.1,vx:(Math.random()-.5)*6,vy:-3-Math.random()*5,g:20,vr:(Math.random()-.5)*12}); }
@@ -297,21 +301,23 @@ function boxHit(o,x0,y0,x1,y1){ return o.x+o.w/2>x0&&o.x-o.w/2<x1&&o.y>y0&&o.y-o
 
 /* ---------- hero ---------- */
 function hurt(dir,why){ var h=G.h; if(h.dead||h.inv>0||h.dashT>0||G.state!=="play") return false;
-  if(h.shield>0){ h.shield=0; fx("hx2_parry",h.x,h.y-.7,{s:1.2,d:.35,add:1}); SND.block(); h.inv=.8; ptxt("🛡 Bach gaye!",h.x,h.y-2,"#8ff"); return false; }
-  h.hp--; G.hits++; h.inv=1.4; h.vx=(dir||-h.face)*7; h.vy=-9; h.kbT=.28; h.climb=""; h.jetOn=0; SND.hurt(); shake(.35); face(Math.random()<.5?"fc_cry":"fc_shock",1.3);
-  fx("hx2_spark",h.x,h.y-.8,{s:.9,d:.25,add:1}); if(why) ptxt(why,h.x,h.y-2.2,"#ffd23f");
+  if(h.shield>0){ h.shield=0; fx("hx2_parry",h.x,h.y-.7,{s:1.2,d:.35,add:1}); SND.block(); h.inv=.8; return false; }
+  h.hp--; G.hits++; h.inv=1.3; h.vx=(dir||-h.face)*7; h.vy=-9; h.kbT=.28; h.climb=""; h.jetOn=0; SND.hurt(); shake(.35); face(Math.random()<.5?"fc_cry":"fc_shock",1.3);
+  fx("hx2_spark",h.x,h.y-.8,{s:.9,d:.25,add:1});
   if(h.hp<=0) die(); hudSync(); return true; }
-function die(){ var h=G.h; if(h.dead) return; h.dead=1; h.deadT=0; h.vy=-10; h.vx=0; G.state="dead"; SND.fail(); setTimeout(function(){ funny(.9); },350); face("fc_dizzy",3); musDuck(); }
+/* jaal / kaante / khaai = seedha maut, jaldi wapas map ki shuruaat (ya checkpoint) se */
+function kill(){ var h=G.h; if(h.dead||G.state!=="play") return false; if(h.shield>0&&!G.pitting){ h.shield=0; h.inv=1; fx("hx2_parry",h.x,h.y-.7,{s:1.3,d:.35,add:1}); SND.block(); h.vy=-12; return false; } die(); return true; }
+function die(){ var h=G.h; if(h.dead) return; h.dead=1; h.deadT=0; h.vy=-11; h.vx=0; h.hp=0; G.state="dead"; G.deaths++; S.deaths=(S.deaths|0)+1; sv();
+  SND.fail(); shake(.45); fx("hx2_boom",h.x,h.y-.7,{s:1.4,d:.4,add:1}); debris(h.x,h.y-.6,8,"hx2_dust"); setTimeout(function(){ funny(.9); },250); face("fc_dizzy",3);
+  G.ents.forEach(function(e){ if(e.k==="npc") e.laugh=1.6; }); hudSync(); }
 function respawn(){ var h=G.h; h.x=G.cp.x; h.y=G.cp.y; h.vx=h.vy=0; h.climb=""; h.inv=1.6; h.on=null; camSnap(); }
-function pitFall(){ var h=G.h; if(h.dead) return; h.hp--; G.hits++; SND.hurt(); face("fc_sweat",1.5); ptxt("Dhadaam! 😵",h.x,G.cam.y+3,"#ffd23f");
-  if(h.hp<=0){ h.hp=0; die(); h.y=G.L.H+2; } else respawn(); hudSync(); }
-
+function pitFall(){ G.pitting=1; kill(); G.pitting=0; }
 function heroStep(dt){
   var h=G.h; h.pgr=h.gr; h.gr=false; h.land=null; h.bonk=null;
   if(h.dead){ h.deadT+=dt; return; }
   if(h.inv>0) h.inv-=dt; if(h.kbT>0) h.kbT-=dt; if(h.dashCD>0) h.dashCD-=dt; if(h.atkCD>0) h.atkCD-=dt; if(h.faceT>0) h.faceT-=dt;
   if(h.shield>0) h.shield-=dt; if(h.magnet>0) h.magnet-=dt; if(h.slow>0) h.slow-=dt; if(h.landT>0) h.landT-=dt;
-  var mx=(IN.R?1:0)-(IN.L?1:0); if(h.slip>0){ h.slip-=dt; mx=h.slipDir; }
+  var mx=(IN.R?1:0)-(IN.L?1:0); if(G.flip>0){ G.flip-=dt; mx=-mx; } if(h.slip>0){ h.slip-=dt; mx=h.slipDir; }
   if(IN.Jp) h.jb=.14; else h.jb-=dt; h.coy-=dt;
   /* seedhi / rassi */
   var cc=cell(fl(h.x),fl(h.y-.55)), cf=cell(fl(h.x),fl(h.y+.02));
@@ -378,7 +384,7 @@ function heroStep(dt){
   if(IN.Pp) usePower();
   /* kaante, khaai */
   var sx0=fl(h.x-h.w/2+.1), sx1=fl(h.x+h.w/2-.1), sr=fl(h.y-.25);
-  for(var sx=sx0;sx<=sx1;sx++) if(cell(sx,sr)==="^"&&h.y>sr+.45) { if(hurt(-h.face,"Kaante! 🌵")) h.vy=-12; break; }
+  for(var sx=sx0;sx<=sx1;sx++) if(cell(sx,sr)==="^"&&h.y>sr+.45) { kill(); break; }
   if(h.y>G.L.H+1.5) pitFall();
   /* animation */
   h.at+=dt;
@@ -434,7 +440,7 @@ function dropPower(x,y){ var t=["fire","ice","wind","potion","shield","magnet"][
 function openChest(e){ var h=G.h;
   if(e.t==="mimic"){ if(!e.awake){ e.awake=1; e.open=0; ptxt("TRUST NOTHING 😈",e.x,e.y-1.8,"#ff6b6b",1); funny(.9); face("fc_shock",1.4); return; }
     e.hp--; e.hitT=.12; SND.hit("wood"); shake(.12); if(e.hp<=0){ e.open=1; e.dead=1; SND.kill(); fx("hx2_boom",e.x,e.y-.5,{s:1,d:.35,add:1}); for(var i=0;i<12;i++) G.ents.push({k:"coin",x:e.x,y:e.y-.6,vx:(Math.random()-.5)*7,vy:-6-Math.random()*5,fall:1,id:G.id++,bob:0,drop:1}); ptxt("Nakli sandook haara! +12",e.x,e.y-1.8,"#ffd23f"); } return; }
-  e.open=1; G.chests++; var n=e.t==="gold"?40:e.t==="secret"?80:15;
+  e.open=1; G.chests++; if(e.uid) G.got[e.uid]=1; var n=e.t==="gold"?40:e.t==="secret"?80:15;
   SND.chest(); fx("hx2_coins",e.x,e.y-.8,{s:1.2,s1:1.6,d:.5,vy:-2}); fx("hx2_lvlup",e.x,e.y-.2,{s:1,d:.6,a:.8,add:1});
   addC(n); G.coinsLv+=n; ptxt("+"+n+" 🪙",e.x,e.y-1.6,"#ffd23f",1);
   if(e.t==="secret"){ G.secret++; ptxt("🤫 GUPT KHAZANA!",e.x,e.y-2.6,"#e6b3ff",1); say(["kamaal","zabardast"],true); SND.gem(); }
@@ -509,7 +515,7 @@ function enStep(e,dt){
 }
 
 /* ---------- boss ---------- */
-function bossBar(){ var b=G.boss, bb=$("sfBoss"); if(!bb) return; if(!b||!G.arena||!G.arena.on||b.dead){ bb.hidden=true; return; } bb.hidden=false; $("sfBossN").textContent=BOSS[b.t].nm; $("sfBossHp").style.width=Math.max(0,b.hp/b.max*100)+"%"; }
+function bossBar(){ var b=G.boss, bb=$("sfBoss"); if(!bb) return; if(!b||!G.arena||!G.arena.on||b.dead){ bb.hidden=true; return; } bb.hidden=false; $("sfBossN").textContent="💀"; $("sfBossHp").style.width=Math.max(0,b.hp/b.max*100)+"%"; }
 function bossStep(e,dt){
   var h=G.h, b=BOSS[e.t], A=G.arena;
   if(e.dead){ e.deadT+=dt; return; }
@@ -569,23 +575,30 @@ function trollStep(e,dt){ var h=G.h, dx=h.x-e.x, ad=Math.abs(dx); e.tm-=dt;
   switch(e.t){
     case "piano": case "anvil":
       if(e.st===0&&ad<2.2&&dx<1){ e.st=1; e.tm=.5; e.tx=h.x+h.vx*.25; e.py=G.cam.y-2; tone("sine",900,1200,.2,.03); }
-      else if(e.st===1){ if(e.tm<=0){ e.py+=dt*30; if(e.py>=e.y){ e.py=e.y; e.st=2; SND.piano(); shake(.4); debris(e.tx,e.y,8); if(Math.abs(h.x-e.tx)<1.1&&h.y>e.y-1.5) hurt(h.x>e.tx?1:-1,"PIANO! 🎹😵"); else { ptxt("Bal bal bache 😅",h.x,h.y-2.2,"#fff"); } } } } break;
+      else if(e.st===1){ if(e.tm<=0){ e.py+=dt*30; if(e.py>=e.y){ e.py=e.y; e.st=2; SND.piano(); shake(.4); debris(e.tx,e.y,8); if(Math.abs(h.x-e.tx)<1.1&&h.y>e.y-1.5) kill(); } } } break;
     case "glove": if(e.st===0&&ad<1.3&&Math.abs(h.y-e.y)<1.5){ e.st=1; e.tm=.35; h.vx=(dx>0?1:-1)*14; h.vy=-9; h.kbT=.35; SND.spring(); funny(.8); ptxt("BOING! 🥊",e.x,e.y-1.8,"#ffd23f",1); face("fc_shock",1); } if(e.st===1&&e.tm<=0){ e.st=3; e.tm=2.5; } if(e.st===3&&e.tm<=0) e.st=0; break;
-    case "flagm": if(e.st===0&&ad<1.1&&Math.abs(h.y-e.y)<2){ e.st=1; e.tm=1.2; hurt(dx>0?1:-1,"Asli jhanda aage hai 😈"); funny(.9); } else if(e.st===1&&e.tm<=0&&ad<1.1&&Math.abs(h.y-e.y)<2){ e.tm=1.4; hurt(dx>0?1:-1,"Phir se? 😂"); } break;
+    case "flagm": if(e.st===0&&ad<1.1&&Math.abs(h.y-e.y)<2){ e.st=1; e.tm=1.2; tone("square",300,90,.2,.1); kill(); } else if(e.st===1&&ad<1.1&&Math.abs(h.y-e.y)<2){ kill(); } break;
     case "door": if(e.st===0&&dx>-3.2&&dx<0){ e.st=1; e.tm=1.8; ptxt("Darwaza bhaag gaya 😂",e.x,e.y-2.6,"#ffd23f",1); funny(.8); } if(e.st===1){ e.x+=dt*8; if(e.tm<=0) e.st=2; } break;
     case "banana": if(e.st===0&&ad<.6&&Math.abs(h.y-e.y)<.4&&h.gr){ e.st=1; h.slip=.75; h.slipDir=h.face; SND.slip(); ptxt("Phisal gaye 🍌",h.x,h.y-2.2,"#fff"); e.vy=-8; e.vx=-h.face*3; face("fc_dizzy",1.4); }
       if(e.st===1){ e.vy+=GRAV*dt; e.y+=e.vy*dt; e.x+=e.vx*dt; if(e.y>e.y0+8) e.st=2; } break;
     case "chicken": if(e.st===0&&ad<.7&&Math.abs(h.y-e.y)<.5){ e.st=1; e.vy=-9; e.vx=2; SND.squeak(); ptxt("🐔 *chuuuun*",e.x,e.y-1.8,"#fff"); }
       if(e.st===1){ e.vy+=GRAV*.6*dt; e.y+=e.vy*dt; e.x+=e.vx*dt; e.rot=(e.rot||0)+dt*8; if(e.y>e.y0+10) e.st=2; } break;
     case "cloud": if(e.st===0&&dx>0&&dx<2){ e.st=1; e.tm=4.5; ptxt("Baarish 🌧",h.x,h.y-2.5,"#9cf"); } if(e.st===1){ e.x=lerp(e.x,h.x,dt*4); e.cy=h.y-3.2; h.slow=.2; if(e.tm<=0) e.st=2; } break;
-    case "mouth": if(e.st===0&&ad<.7&&Math.abs(h.y-e.y)<.3){ e.st=1; tone("square",200,80,.2,.1); hurt(h.face,"Zameen ne kaata! 🦷"); h.vy=-13; } break;
+    case "mouth": if(e.st===0&&ad<.7&&Math.abs(h.y-e.y)<.3){ e.st=1; tone("square",200,80,.2,.1); kill(); } break;
     case "thwomp": if(e.py==null) e.py=e.y-5.2;
       if(e.st===0){ if(ad<1.3&&h.y>e.py) { e.st=1; e.tm=.3; } }
       else if(e.st===1){ if(e.tm<=0){ e.st=2; e.v=0; } }
-      else if(e.st===2){ e.v+=60*dt; e.py+=e.v*dt; if(e.py>=e.y-1.05){ e.py=e.y-1.05; e.st=3; e.tm=1.2; shake(.35); SND.boom(); debris(e.x,e.y,6); } if(Math.abs(h.x-e.x)<1&&h.y>e.py&&h.y-h.h<e.py+1.05) hurt(h.x>e.x?1:-1,"Dhamm! 🧱"); }
+      else if(e.st===2){ e.v+=60*dt; e.py+=e.v*dt; if(e.py>=e.y-1.05){ e.py=e.y-1.05; e.st=3; e.tm=1.2; shake(.35); SND.boom(); debris(e.x,e.y,6); } if(Math.abs(h.x-e.x)<1&&h.y>e.py&&h.y-h.h<e.py+1.05) kill(); }
       else if(e.st===3){ if(e.tm<=0){ e.py-=dt*2.5; if(e.py<=e.y-5.2){ e.py=e.y-5.2; e.st=0; } } } break;
-    case "laser": e.on=((G.t+e.id)%3)<1.5; if(e.on&&!e.wasOn) SND.laser(); e.wasOn=e.on; if(e.on&&Math.abs(h.x-e.x)<.55&&h.y>e.y-3.1) hurt(h.x>e.x?1:-1,"Laser! ⚡"); break;
-    case "coin": if(e.st===0&&ad<1.4&&Math.abs(h.y-.5-e.y)<1.6){ e.st=1; e.tm=.8; hurt(dx>0?1:-1,"Nakli sikka! 😈"); funny(.8); } if(e.st===1){ e.x+=dt*5; e.y-=dt*1; if(e.tm<=0) e.st=2; } break;
+    case "laser": e.on=((G.t+e.id)%3)<1.5; if(e.on&&!e.wasOn) SND.laser(); e.wasOn=e.on; if(e.on&&Math.abs(h.x-e.x)<.55&&h.y>e.y-3.1) kill(); break;
+    case "popspike": var hw=e.w/2;
+      if(e.st===0&&dx>-hw-1.7&&dx<hw&&Math.abs(h.y-e.y)<1.2&&!h.dead){ e.st=1; e.tm=0; tone("square",900,1500,.08,.06); }
+      if(e.st===1){ e.tm+=dt; if(e.tm>.1&&Math.abs(dx)<hw+.15&&h.y>e.y-.75&&!h.dead) kill(); } break;
+    case "dropfloor": if(e.st===0&&h.gr&&Math.abs(h.y-e.y)<.05&&h.x>e.x0-.2&&h.x<e.x0+e.w+.2){ e.st=1; e.tm=.13; tone("sine",300,120,.2,.08); }
+      if(e.st===1){ e.tm-=dt; if(e.tm<=0){ e.st=2; for(var c=0;c<e.w;c++){ setCell(e.x0+c,e.y," "); debris(e.x0+c+.5,e.y+.5,3,"hx2_dust"); } sfx("thud_2",.8,.9); } } break;
+    case "gapopen": if(e.st===0&&h.x>e.x0-2.3&&h.x<e.x0+.2&&Math.abs(h.y-e.y)<1.5){ e.st=2; for(var c2=0;c2<e.w;c2++){ setCell(e.x0+c2,e.y," "); debris(e.x0+c2+.5,e.y+.5,3,"hx2_dust"); } sfx("thud_2",.8,1.2); funny(.6); } break;
+    case "flip": if(e.st===0&&Math.abs(dx)<.8&&Math.abs(h.y-e.y)<2){ e.st=1; G.flip=4.5; SND.squeak(); face("fc_dizzy",4.5); funny(.7); } break;
+    case "coin": if(e.st===0&&ad<1.2&&Math.abs(h.y-.5-e.y)<1.6){ e.st=1; e.tm=.8; tone("square",260,90,.2,.1); kill(); } if(e.st===1){ e.x+=dt*5; e.y-=dt*1; if(e.tm<=0) e.st=2; } break;
   } }
 
 /* ---------- cheezein ---------- */
@@ -596,7 +609,7 @@ function itemStep(e,dt){ var h=G.h, dx=h.x-e.x, dy=(h.y-.7)-e.y, dd=Math.hypot(d
   if(e.k==="coin"){ var mag=h.magnet>0?4.2:1;
     if(!h.dead&&dd<mag&&(!e.drop||e.age>.35)){ e.x+=dx*Math.min(1,dt*10); e.y+=dy*Math.min(1,dt*10); }
     e.age=(e.age||0)+dt;
-    if(!h.dead&&dd<.75&&(!e.drop||e.age>.3)){ e.gone=1; addC(1); G.coinsLv++; SND.coin(); fx("hx2_coins",e.x,e.y,{s:.35,s1:.1,d:.25,vy:-2}); hudSync(); }
+    if(!h.dead&&dd<.75&&(!e.drop||e.age>.3)){ e.gone=1; if(e.uid) G.got[e.uid]=1; addC(1); G.coinsLv++; SND.coin(); fx("hx2_coins",e.x,e.y,{s:.35,s1:.1,d:.25,vy:-2}); hudSync(); }
     var p=G.pet; if(p&&!e.gone&&Math.hypot(p.x-e.x,p.y-e.y)<1.2&&(!e.drop||e.age>.3)){ e.gone=1; addC(1); G.coinsLv++; SND.coin(); hudSync(); }
   } else if(e.k==="key"){ if(dd<.9){ e.gone=1; G.key=1; SND.key(); ptxt("🔑 Chaabi mil gayi!",e.x,e.y-1.4,"#ffd23f",1); fx("hx2_lvlup",e.x,e.y+.4,{s:1,d:.5,add:1}); hudSync(); } }
   else if(e.k==="pw"){ e.age=(e.age||0)+dt; if(dd<.95&&e.age>.3){ e.gone=1; SND.power(); var nm={fire:"🔥 Aag gola x3",ice:"❄ Baraf teer x3",wind:"🌪 Toofan x3",potion:"❤ +1 Dil",shield:"🛡 Dhaal 10s",magnet:"🧲 Chumbak 12s"}[e.t];
@@ -604,8 +617,8 @@ function itemStep(e,dt){ var h=G.h, dx=h.x-e.x, dy=(h.y-.7)-e.y, dd=Math.hypot(d
       ptxt(nm,h.x,h.y-2.3,"#8ff",1); fx("hx2_heal",h.x,h.y-.8,{s:1,d:.5,add:1}); hudSync(); } }
   else if(e.k==="cp"){ if(!e.on&&Math.abs(dx)<.9&&Math.abs(h.y-e.y)<2){ e.on=1; G.cp={x:e.x,y:e.y}; sfx("success",.7); ptxt("✅ Checkpoint",e.x,e.y-2,"#8f8",1); fx("hx2_lvlup",e.x,e.y,{s:1.2,d:.6,add:1}); h.jet=h.jetMax; } }
   else if(e.k==="flag"){ if(G.state==="play"&&Math.abs(dx)<.9&&Math.abs(h.y-e.y)<2.2) win(); }
-  else if(e.k==="npc"){ if(!e.said&&Math.abs(dx)<3.2){ e.said=1; e.bub=4.5; sfx("pop",.6,1.2); } if(e.bub>0) e.bub-=dt; }
-  else if(e.k==="sign"){ if(Math.abs(dx)<3) e.bub=1; else e.bub=0; }
+  else if(e.k==="exit"){ if(G.state==="play"&&Math.abs(dx)<.8&&Math.abs(h.y-e.y)<2.2) nextMap(); }
+  else if(e.k==="npc"){ if(e.laugh>0) e.laugh-=dt; }
   else if(e.k==="chest"){ if(e.t==="mimic"&&!e.dead){ if(e.hitT>0) e.hitT-=dt; e.cd=(e.cd||0)-dt;
       if(!e.awake&&Math.abs(dx)<1.4&&Math.abs(h.y-e.y)<1.5){ e.awake=1; ptxt("TRUST NOTHING 😈",e.x,e.y-1.8,"#ff6b6b",1); funny(.9); face("fc_shock",1.3); }
       if(e.awake){ if(Math.abs(dx)<1.2&&Math.abs(h.y-e.y)<1.5&&e.cd<=0){ e.cd=1.1; e.bite=.25; tone("square",300,100,.15,.09); hurt(dx>0?1:-1,"Sandook ne kaata! 😱"); } if(e.bite>0) e.bite-=dt; e.x+=clamp(dx,-1,1)*dt*.8; } }
@@ -653,12 +666,10 @@ function petStep(dt){ var p=G.pet; if(!p) return; var h=G.h, P=PETS[p.t]; p.tm+=
 /* ---------- jeet ---------- */
 function win(){ var h=G.h; if(G.state!=="play") return; G.state="win"; G.winT=0; h.vx=0; SND.win(); say(["shabash","zabardast","kamaal","excellent","levelpaar","badhiya"],true); face("fc_proud",4);
   for(var i=0;i<8;i++) fx("hx2_lvlup",h.x+(Math.random()-.5)*3,h.y,{s:1,d:.6+i*.08,add:1});
-  var key=G.wi+"_"+G.li, st=1+(G.coinsLv>=G.coinsTot*.6?1:0)+(G.hits<=1?1:0);
-  var bonus=20+G.wi*6+G.li*3+(G.L.boss?100+G.wi*25:0);
-  addC(bonus); G.bonus=bonus; G.starsGot=st;
-  var first=!S.done[key]; S.done[key]=1; S.stars[key]=Math.max(S.stars[key]|0,st);
-  if(G.li===9&&G.wi+1<WORLDS.length&&S.w<G.wi+1){ S.w=G.wi+1; G.newWorld=1; }
-  G.first=first; sv(); setTimeout(showWin,1300); }
+  var L=G.lv, st=G.deaths===0?3:G.deaths<=3?2:1, bonus=15+Math.min(60,L*2)+(G.L.boss?80+Math.min(200,L*4):0);
+  addC(bonus); G.bonus=bonus; G.starsGot=st; G.first=!S.done[L];
+  S.done[L]=1; S.stars[L]=Math.max(S.stars[L]|0,st); S.lv=Math.max(S.lv|0,L+1); var tm=Math.round(G.time); if(!S.best[L]||tm<S.best[L]) S.best[L]=tm; sv();
+  setTimeout(showWin,1300); }
 
 /* ---------- chitra (render) ---------- */
 function A(n){ return M&&M.it&&M.it[n]; }
@@ -737,11 +748,11 @@ function draw(){
       else if(e.open) drawIt(c,"ch_open",e.x,e.y,1.15,{bot:1});
       else if(e.t==="secret") drawIt(c,"ch_secret",e.x,e.y,1.15,{bot:1});
       else drawTileBig(c,e.t==="gold"?"chestg":"chest",e.x,e.y,1.05);
-      if(!e.open&&e.t!=="mimic"&&Math.abs(h.x-e.x)<1.5&&Math.abs(h.y-e.y)<1.3) bubble(c,e.x,e.y-1.5,"⚔ / ▲ kholo"); }
+      if(!e.open&&e.t!=="mimic"&&Math.abs(h.x-e.x)<1.5&&Math.abs(h.y-e.y)<1.3) arrowHint(c,e.x,e.y-1.5); }
     else if(k==="lever") drawTileBig(c,"lever",e.x,e.y,1,{fl:e.on});
     else if(k==="flag"){ glow(c,e.x,e.y-1.2,1.6,"rgba(255,240,120,.3)"); drawTileBig(c,"flag",e.x,e.y,1.9,{rot:Math.sin(G.t*3)*.03}); }
-    else if(k==="npc"){ drawIt(c,e.t,e.x,e.y,1.7,{bot:1,fl:h.x<e.x}); if(e.bub>0) bubble(c,e.x,e.y-2,e.line); }
-    else if(k==="sign") bubble(c,e.x,e.y-1.2,e.txt,e.bub?1:.65);
+    else if(k==="npc"){ var lj=e.laugh>0?Math.abs(Math.sin(G.t*14))*.35:0; drawIt(c,e.t,e.x,e.y-lj,1.7,{bot:1,fl:h.x<e.x,rot:e.laugh>0?Math.sin(G.t*20)*.08:0}); if(e.laugh>0) drawIt(c,"fc_laugh",e.x+.7,e.y-2.1-lj,.8); }
+    else if(k==="exit"){ glow(c,e.x,e.y-1.3,1.8,"rgba(255,230,140,.35)"); drawTileBig(c,"dooropen",e.x,e.y,2.7); }
     else if(k==="mover"){ for(var i=0;i<e.w;i++) drawTileBig(c,"mover",e.x+i+.5,e.y+.75,.8); }
     else if(k==="troll") drawTroll(c,e);
   });
@@ -752,7 +763,7 @@ function draw(){
     drawStrip(c,"en",128,row,col,e.x,e.y+.06,s,e.face>0,e.hitT>0,a,e.t==="beetle"&&e.st==="roll"?rot:(e.dead?rot*.3:0));
     if(e.frz>0) drawIt(c,"sp_ice",e.x,e.y-e.h*.6,e.h*1.2,{a:.45});
     if(e.stun>0||e.st==="dizzy") for(var q=0;q<3;q++) drawIt(c,"hx2_spark",e.x+Math.cos(G.t*6+q*2.1)*.45,e.y-e.h-.2+Math.sin(G.t*6+q*2.1)*.12,.3);
-    if(!e.dead&&e.hp<e.max*(1+G.wi*.18)-.01) hpBar(c,e.x,e.y-e.h-.35,e.hp/(e.max*(1+G.wi*.18)),.9);
+    if(!e.dead&&e.hp<e.max-.01) hpBar(c,e.x,e.y-e.h-.35,e.hp/e.max,.9);
   });
   /* boss */
   if(G.boss){ var b=G.boss, B2=BOSS[b.t]; if(!(b.dead&&b.deadT>1.6)){
@@ -765,7 +776,8 @@ function draw(){
     drawStrip(c,"pet",96,pr,pc,p.x,p.y+.05,1.15,p.face<0,false,1); }
   /* hero */
   if(!(h.inv>0&&!h.dead&&((G.t*14|0)%2===0)&&h.dashT<=0)){
-    var ps=heroPose(h), hx=h.x, hy=h.y+.05, rot=0; if(h.dead){ hy+=Math.min(.2,h.deadT); }
+    var ps=heroPose(h), hx=h.x, hy=h.y+.05, rot=0; if(h.dead){ rot=h.deadT*9*(h.face>0?1:-1); }
+    if(!h.dead){ var gy=groundBelow(h); if(gy!=null&&gy-h.y<4){ c.fillStyle="rgba(0,0,0,"+(.28*(1-(gy-h.y)/4))+")"; c.beginPath(); c.ellipse(hx*V.T,gy*V.T,V.T*.42,V.T*.1,0,0,7); c.fill(); } }
     if(h.dashT>0){ for(var g=1;g<=3;g++) drawStrip(c,"hero",160,ps[0],ps[1],hx-h.face*g*.35,hy,2.15,h.face<0,false,.25/g); }
     drawStrip(c,"hero",160,ps[0],ps[1],hx,hy,2.15,h.face<0,false,1,rot);
     if(h.shield>0) { c.save(); c.globalAlpha=.35+Math.sin(G.t*6)*.1; c.strokeStyle="#7ff"; c.lineWidth=T*.08; c.beginPath(); c.arc(hx*T,(hy-.75)*T,T*1.05,0,7); c.stroke(); c.restore(); }
@@ -784,7 +796,11 @@ function draw(){
   c.restore();
   /* neeche andhera (khaai) */
   var py=(G.L.H-1-cam.y)*T; if(py<H){ var g2=c.createLinearGradient(0,py-T*3,0,py+T); g2.addColorStop(0,"rgba(10,5,25,0)"); g2.addColorStop(1,"rgba(10,5,25,.85)"); c.fillStyle=g2; c.fillRect(0,py-T*3,W,H); }
+  ambient(c,W,H);
   if(h.inv>0&&h.hp===1&&!h.dead){ c.fillStyle="rgba(255,0,40,"+(.12+Math.sin(G.t*8)*.06)+")"; c.fillRect(0,0,W,H); }
+  if(G.flip>0){ c.fillStyle="rgba(150,60,255,"+(.13+Math.sin(G.t*6)*.05)+")"; c.fillRect(0,0,W,H); }
+  vignette(c,W,H);
+  if(G.fade>0){ c.fillStyle="rgba(8,4,20,"+Math.min(1,G.fade)+")"; c.fillRect(0,0,W,H); }
 }
 function glow(c,x,y,r,col){ var T=V.T, g=c.createRadialGradient(x*T,y*T,0,x*T,y*T,r*T); g.addColorStop(0,col); g.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=g; c.fillRect((x-r)*T,(y-r)*T,r*2*T,r*2*T); }
 function hpBar(c,x,y,f,w){ var T=V.T; c.fillStyle="rgba(0,0,0,.55)"; c.fillRect((x-w/2)*T,y*T,w*T,T*.12); c.fillStyle=f>.5?"#4cff7a":f>.25?"#ffd23f":"#ff4d4d"; c.fillRect((x-w/2)*T,y*T,w*T*Math.max(0,f),T*.12); }
@@ -811,8 +827,23 @@ function drawTroll(c,e){ var t=e.t;
   else if(t==="thwomp"){ var py=e.py==null?e.y-5.2:e.py, jx=e.st===1?(Math.random()-.5)*.1:0; drawIt(c,"tr_thwomp",e.x+jx,py+1.05,1.15,{bot:1}); }
   else if(t==="laser") laserGate(c,e.x,e.y-3,3,e.on);
   else if(t==="coin"){ if(e.st===0) drawIt(c,"cn_coin",e.x,e.y-.6+Math.sin(G.t*4)*.08,.62); else if(e.st===1) drawIt(c,"tr_coin",e.x,e.y-.6,1,{}); }
-  else if(t==="sign") { drawIt(c,"tr_sign",e.x,e.y,1.3,{bot:1}); if(Math.abs(G.h.x-e.x)<3) bubble(c,e.x,e.y-1.6,"Raasta peeche hai 😜"); }
+  else if(t==="sign"||t==="flip") { drawIt(c,"tr_sign",e.x,e.y,1.3,{bot:1,rot:e.st===1?Math.sin(G.t*8)*.1:0}); }
+  else if(t==="popspike"){ if(e.st===1){ var k=Math.min(1,e.tm/.1); for(var i=0;i<e.w;i++){ c.save(); c.beginPath(); c.rect((e.x-e.w/2+i)*V.T,(e.y-1)*V.T,V.T,V.T); c.clip(); drawTileBig(c,"spikes",e.x-e.w/2+i+.5,e.y+(1-k)*.8,.8); c.restore(); } } else { c.fillStyle="rgba(255,255,255,"+(.15+Math.sin(G.t*3)*.08)+")"; c.fillRect((e.x-e.w/2)*V.T,(e.y-.04)*V.T,e.w*V.T,V.T*.05); } }
 }
+
+function arrowHint(c,x,y){ var T=V.T, b=Math.sin(G.t*6)*.12; c.fillStyle="#ffd23f"; c.strokeStyle="rgba(40,20,0,.8)"; c.lineWidth=T*.05; c.beginPath(); c.moveTo((x-.25)*T,(y+b)*T); c.lineTo((x+.25)*T,(y+b)*T); c.lineTo(x*T,(y+.35+b)*T); c.closePath(); c.fill(); c.stroke(); }
+function groundBelow(o){ var cx=fl(o.x); for(var y=fl(o.y);y<Math.min(G.L.H,fl(o.y)+5);y++){ var ch=cell(cx,y); if(solidCh(ch)||ch==="="||ch==="/"||ch==="\\") return y; } return null; }
+var VIG=null;
+function vignette(c,W,H){ if(!VIG||VIG.w!==W||VIG.h!==H){ var cv2=document.createElement("canvas"); cv2.width=Math.max(1,W/2|0); cv2.height=Math.max(1,H/2|0); var x2=cv2.getContext("2d"), g=x2.createRadialGradient(cv2.width/2,cv2.height/2,Math.min(cv2.width,cv2.height)*.35,cv2.width/2,cv2.height/2,Math.max(cv2.width,cv2.height)*.75);
+    g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(10,0,30,.42)"); x2.fillStyle=g; x2.fillRect(0,0,cv2.width,cv2.height); VIG={w:W,h:H,cv:cv2}; } c.drawImage(VIG.cv,0,0,W,H); }
+/* har duniya ki halki hawa: patte, jugnu, chingari, chamak, baarish, baraf */
+var AMB={gaon:["#7bd88f",1,0],jungle:["#d8ff7a",0,1],qila:["#ff9a3c",-1,1],khaan:["#b88cff",0,1],shehar:["#8fd8ff",3,0],badal:["#ffffff",.6,0]};
+function ambient(c,W,H){ var a=AMB[G.W.id]; if(!a) return; var P=G.amb; while(P.length<26) P.push({x:Math.random()*W,y:Math.random()*H,v:.4+Math.random(),r:1+Math.random()*2.2,ph:Math.random()*6});
+  c.save(); c.fillStyle=a[0];
+  P.forEach(function(p){ p.y+=(a[1]*20+6)*p.v/60; p.x+=Math.sin(G.t*1.5+p.ph)*.4-(G.cam.vx||0); if(a[2]) p.y-=(a[1]<0?14:6)*p.v/60*2;
+    if(p.y>H+5) p.y=-5; if(p.y<-6) p.y=H+4; if(p.x<-5) p.x=W+4; if(p.x>W+5) p.x=-4;
+    c.globalAlpha=a[2]?(.35+Math.sin(G.t*3+p.ph)*.35):.55; c.beginPath(); if(a[1]===3){ c.fillRect(p.x,p.y,1.2,p.r*4); } else c.arc(p.x,p.y,p.r,0,7); c.fill(); });
+  c.restore(); }
 
 /* ---------- screen, buttons, menu ---------- */
 var CSS='#sf{position:fixed;left:0;top:0;z-index:60;overflow:hidden;background:#123;color:#fff;font-family:"Trebuchet MS",system-ui,sans-serif;transform-origin:0 0;touch-action:none;user-select:none;-webkit-user-select:none}'+
@@ -837,13 +868,14 @@ var CSS='#sf{position:fixed;left:0;top:0;z-index:60;overflow:hidden;background:#
 '#sf .row{display:flex;gap:8px}#sf .row>*{flex:1}#sf .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}'+
 '#sfHome{background:#123 center/cover no-repeat;justify-content:flex-end;padding-bottom:14px}#sfHome .box{max-width:640px;background:rgba(10,5,30,.55);border-radius:20px;padding:12px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}'+
 '#sf .wcard{border-radius:16px;padding:10px;background:rgba(0,0,0,.45) center/cover no-repeat;border:2px solid rgba(255,255,255,.2);text-align:left;position:relative}#sf .wcard h3{margin:0 0 6px;font-size:18px;text-shadow:0 2px 3px #000}'+
-'#sf .lvs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}#sf .lv.tr{background:#ff5a7a;color:#fff}#sf .lv.tr.done{background:#ffd23f;color:#4a1d00}#sf .lv.tr[disabled]{background:#7a3a4aaa;color:#ddd}#sf .lv{border:0;border-radius:10px;padding:6px 0;font-weight:900;font-size:13px;background:#fff;color:#3b1a9a;cursor:pointer;line-height:1.1}#sf .lv[disabled]{background:#555a;color:#ccc}#sf .lv.done{background:#ffd23f;color:#4a1d00}#sf .lv small{display:block;font-size:9px}'+
+'#sf .lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin:6px 0}#sf .lv.tr{background:#ff5a7a;color:#fff}#sf .lv.tr.done{background:#ffd23f;color:#4a1d00}#sf .lv.tr[disabled]{background:#7a3a4aaa;color:#ddd}#sf .lv{border:0;border-radius:10px;padding:6px 0;font-weight:900;font-size:13px;background:#fff;color:#3b1a9a;cursor:pointer;line-height:1.1}#sf .lv[disabled]{background:#555a;color:#ccc}#sf .lv.done{background:#ffd23f;color:#4a1d00}#sf .lv small{display:block;font-size:9px}'+
 '#sf .item{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.15);text-align:left}#sf .item.eq{border-color:#ffd23f;background:rgba(255,210,63,.18)}#sf .item .nm{flex:1;font-weight:800;font-size:14px}#sf .item .nm small{display:block;font-weight:600;opacity:.8;font-size:12px}#sf .item .btn{padding:7px 10px;font-size:14px}'+
 '#sf .tabs{display:flex;gap:6px}#sf .tabs button{flex:1;border:0;border-radius:12px;padding:8px;font-weight:900;background:rgba(255,255,255,.15);color:#fff}#sf .tabs button.on{background:#ffd23f;color:#4a1d00}'+
 '#sf .stars{font-size:44px;letter-spacing:4px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}#sf .stars i{font-style:normal;display:inline-block;animation:sfpop .45s both}#sf .stars i.off{filter:grayscale(1) brightness(.5)}'+
 '@keyframes sfpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}'+
 '#sfToast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#fffdf3;color:#2a1640;font-weight:800;border-radius:14px;padding:8px 14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}#sfToast.on{opacity:1}'+
-'#sf .ico{display:inline-block;flex:none;background-repeat:no-repeat}';
+'#sf .ico{display:inline-block;flex:none;background-repeat:no-repeat}'+
+'#sfTut{position:absolute;inset:0;pointer-events:none;z-index:6}#sfTut i{position:absolute;font-style:normal;font-size:40px;transform:translate(-50%,-50%);animation:sftut 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}#sfTut i.b{transform:none}@keyframes sftut{0%,100%{margin-left:0;opacity:1}50%{margin-left:26px;opacity:.85}}';
 var root=null, cv=null, RAF=0, last=0, JOY={id:null,bx:0,by:0,dx:0,dy:0}, BTN={};
 function itBg(e,n,size){ var r=A(n); if(!r||!M.itsz){ return; } var s=size/Math.max(r[2],r[3]);
   e.style.backgroundImage="url("+B+"it.webp"+BV+")"; e.style.backgroundSize=(M.itsz[0]*s)+"px "+(M.itsz[1]*s)+"px";
@@ -856,9 +888,9 @@ function build(){
   root=el("div"); root.id="sf"; document.body.appendChild(root);
   cv=el("canvas"); root.appendChild(cv); V.cv=cv; V.cx=cv.getContext("2d");
   root.insertAdjacentHTML("beforeend",
-   '<div class="hud" id="sfHud"><span id="sfHearts"></span><i id="sfFace"></i><span class="chip" id="sfLv"></span><span class="sp"></span><span class="chip" id="sfKey" hidden>🔑</span><span class="chip" id="sfPw" hidden></span><span class="chip">🪙 <b id="sfCoin">0</b></span><button class="ib" id="sfPauseB" aria-label="Pause"></button></div>'+
+   '<div class="hud" id="sfHud"><span id="sfHearts"></span><i id="sfFace"></i><span class="chip" id="sfLv"></span><span class="chip">💀 <b id="sfDe">0</b></span><span class="chip">⏱ <b id="sfTm">0:00</b></span><span class="chip" id="sfCm" hidden></span><span class="sp"></span><span class="chip" id="sfKey" hidden>🔑</span><span class="chip" id="sfPw" hidden></span><span class="chip">🪙 <b id="sfCoin">0</b></span><button class="ib" id="sfPauseB" aria-label="Pause"></button></div>'+
    '<div id="sfFuel"><i></i></div><div id="sfBoss" hidden><span id="sfBossN"></span><div><i id="sfBossHp"></i></div></div>'+
-   '<div id="sfCtl"><div id="sfJoy"><i></i><b>⬅ ➡ chalo · ⬆ ⬇ seedhi</b></div><button class="cb" id="sfJ" aria-label="Jump"></button><button class="cb" id="sfA" aria-label="Talwar"></button><button class="cb" id="sfD" aria-label="Dash"></button><button class="cb" id="sfP" aria-label="Power"><small id="sfPn" hidden></small></button></div>'+
+   '<div id="sfCtl"><div id="sfJoy"><i></i></div><button class="cb" id="sfJ" aria-label="Jump"></button><button class="cb" id="sfA" aria-label="Talwar"></button><button class="cb" id="sfD" aria-label="Dash"></button><button class="cb" id="sfP" aria-label="Power"><small id="sfPn" hidden></small></button></div>'+
    '<div class="scr" id="sfHome" hidden></div><div class="scr" id="sfMap" hidden></div><div class="scr" id="sfShop" hidden></div><div class="scr" id="sfPauseS" hidden></div><div class="scr" id="sfWin" hidden></div><div class="scr" id="sfFail" hidden></div><div class="scr" id="sfHelp" hidden></div><div id="sfToast"></div>');
   /* buttons */
   [["sfJ","J"],["sfA","A"],["sfD","D2"],["sfP","P"]].forEach(function(p){ var b=$(p[0]);
@@ -896,67 +928,66 @@ function layout(){ if(!root) return; var iw=innerWidth, ih=innerHeight, rot=ih>i
 /* ---------- HUD ---------- */
 function hudSync(){ if(!G||!root) return; var h=G.h, s="";
   for(var i=0;i<h.max;i++) s+=i<h.hp?"❤️":"🖤"; $("sfHearts").textContent=s;
-  $("sfCoin").textContent=coins(); $("sfLv").textContent=G.W.nm+" "+(G.wi+1)+"-"+(G.li+1)+(G.L.boss?(G.li===9?" 💀":" 👹"):"");
+  $("sfCoin").textContent=coins(); var dots=""; for(var j=0;j<G.maps;j++) dots+=j<G.m?"●":j===G.m?"◉":"○";
+  $("sfLv").textContent="Lv "+G.lv+" "+dots; $("sfDe").textContent=G.deaths;
   $("sfKey").hidden=!G.key; var pw=h.pw; $("sfPw").hidden=!pw; if(pw) $("sfPw").textContent={fire:"🔥",ice:"❄",wind:"🌪"}[pw.t]+" x"+pw.n;
   $("sfPn").hidden=!pw; if(pw) $("sfPn").textContent=pw.n; $("sfP").style.opacity=pw?".95":".45"; }
 var lastFace="";
 function hudTick(){ var h=G.h, f=h.faceT>0?h.face2:(h.hp<=1?"fc_sweat":"fc_smug"); if(f!==lastFace){ lastFace=f; itBg($("sfFace"),f,38); $("sfFace").style.transform="scale(1.25)"; setTimeout(function(){ $("sfFace").style.transform=""; },180); }
-  var fu=$("sfFuel"); fu.style.opacity=h.jet<h.jetMax-.02?"1":"0"; fu.firstChild.style.width=Math.max(0,h.jet/h.jetMax*100)+"%"; }
+  var fu=$("sfFuel"); fu.style.opacity=h.jet<h.jetMax-.02?"1":"0"; fu.firstChild.style.width=Math.max(0,h.jet/h.jetMax*100)+"%";
+  var sec=Math.floor(G.time); if(sec!==hudTick.s){ hudTick.s=sec; $("sfTm").textContent=Math.floor(sec/60)+":"+("0"+sec%60).slice(-2); }
+  var cm=$("sfCm"); if(G.cmb>=2&&G.cmbT>0){ cm.hidden=false; cm.textContent="🔥 x"+G.cmb; } else cm.hidden=true; }
 
 /* ---------- loop ---------- */
 function loop(ts){ RAF=requestAnimationFrame(loop); if(!G||!V.cx||root.hidden) { last=ts; return; } var dt=Math.min(.05,(ts-(last||ts))/1000); last=ts; if(document.hidden) return;
-  if(G.state==="play"||G.state==="dead"||G.state==="win"){ if(G.hs>0){ G.hs-=dt; dt*=.12; } update(dt); }
+  if(G.state==="play"||G.state==="dead"||G.state==="win"||G.state==="trans"){ if(G.hs>0){ G.hs-=dt; dt*=.12; } update(dt); }
   try{ draw(); }catch(err){ if(!draw.err){ draw.err=1; console.error(err); } } }
-function update(dt){ G.t+=dt; var n=Math.max(1,Math.ceil(dt/(1/120))), sd=dt/n;
-  for(var i=0;i<n;i++){ step(sd); IN.Jp=IN.Ap=IN.Dp=IN.Pp=0; }
+function update(dt){ G.t+=dt; if(G.state==="play") G.time+=dt; var n=Math.max(1,Math.ceil(dt/(1/120))), sd=dt/n;
+  if(G.state!=="old") for(var i=0;i<n;i++){ step(sd); IN.Jp=IN.Ap=IN.Dp=IN.Pp=0; }
   G.fx=G.fx.filter(function(f){ f.t+=dt; f.x+=f.vx*dt; f.vy+=f.g*dt; f.y+=f.vy*dt; f.rot+=f.vr*dt; return f.t<f.d; });
-  G.txt=G.txt.filter(function(t){ t.t+=dt; return t.t<1.1; });
+  G.txt=[];
   if(G.shake>0) G.shake=Math.max(0,G.shake-dt*1.8); if(G.spr) G.spr.t-=dt; if(G.zap) G.zap.t-=dt; if(G.h.shot>0) G.h.shot-=dt;
   if(G.cmbT>0){ G.cmbT-=dt; if(G.cmbT<=0) G.cmb=0; }
   if(G.state==="win") G.winT=(G.winT||0)+dt;
-  if(G.state==="dead"&&G.h.deadT>1.5&&!G.failShown){ G.failShown=1; showFail(); }
+  /* maut ke baad jaldi wapas (Level Devil jaisa) — map phir se shuru, checkpoint mila ho to wahan se */
+  if(G.state==="dead"&&G.h.deadT>.95){ var cp=G.cpOn?{x:G.cp.x,y:G.cp.y}:null; loadMap(G.m); if(cp){ G.cp=cp; G.cpOn=1; G.ents.forEach(function(e){ if(e.k==="cp"&&Math.abs(e.x-cp.x)<.1) e.on=1; }); respawn(); } G.fade=.6; G.fadeDir=-1; }
+  /* map badalna: andhera → naya map → ujala */
+  if(G.state==="trans"){ G.fade=Math.min(1,G.fade+dt*3.2); if(G.fade>=1){ if(G.m+1<G.maps){ G.cpOn=0; loadMap(G.m+1); G.fadeDir=-1; } else { G.state="play"; win(); } } }
+  else if(G.fadeDir<0&&G.fade>0) G.fade=Math.max(0,G.fade-dt*2.6);
   camUpd(dt); hudTick(); }
 function step(dt){ var h=G.h;
   G.ents.forEach(function(e){ if(e.k==="mover") moverStep(e,dt); });
-  if(G.state==="play") heroStep(dt); else if(G.state==="dead"){ h.deadT+=dt; } else if(G.state==="win"){ h.vy=Math.min(h.vy+GRAV*dt,20); h.pgr=h.gr; h.gr=false; moveY(h,h.vy*dt,false); slopeSnap(h); }
-  if(G.arena&&!G.arena.on&&h.x>G.arena.x0+3&&G.state==="play"){ G.arena.on=1; for(var y=G.arena.y-6;y<G.arena.y;y++) setCell(G.arena.x0+1,y,"#"); shake(.3); say(["jaldi"],true); bossBar(); toast("👹 BOSS! Iski chaal dekho, phir maaro"); }
+  if(G.state==="play") heroStep(dt); else if(G.state==="dead"){ h.deadT+=dt; h.vy+=GRAV*dt; h.y+=h.vy*dt*.5; } else if(G.state==="win"){ h.vy=Math.min(h.vy+GRAV*dt,20); h.pgr=h.gr; h.gr=false; moveY(h,h.vy*dt,false); slopeSnap(h); }
+  if(G.arena&&!G.arena.on&&h.x>G.arena.x0+3&&G.state==="play"){ G.arena.on=1; for(var y=G.arena.y-6;y<G.arena.y;y++) setCell(G.arena.x0+1,y,"#"); shake(.4); SND.boom(); say(["jaldi"],true); bossBar(); }
   G.ents.forEach(function(e){ if(e.gone) return; if(e.k==="en") enStep(e,dt); else if(e.k==="boss") bossStep(e,dt); else if(e.k==="troll") trollStep(e,dt); else if(e.k!=="mover"&&e.k!=="deco") itemStep(e,dt); });
-  if(G.state==="play"){ petStep(dt); doorCheck(); }
+  if(G.state==="play"){ petStep(dt); doorCheck(); if(G.cp&&!G.cpOn&&G.ents.some(function(e){ return e.k==="cp"&&e.on; })) G.cpOn=1; }
   prStep(dt); crumbStep(dt);
   if((G.t*2|0)!==G.lastClean){ G.lastClean=G.t*2|0; G.ents=G.ents.filter(function(e){ return !e.gone&&!(e.k==="en"&&e.dead&&e.deadT>2); }); }
 }
 
 /* ---------- screens ---------- */
 function totalStars(){ var n=0; for(var k in S.stars) n+=S.stars[k]|0; return n; }
-/* ek hi raasta: har duniya me 10 level + 2 😈 troll level (purane TRUST NOTHING wale jaal), sab ek ke baad ek */
-var SEQ=[0,1,2,"t0",3,4,5,6,"t1",7,8,9];
-function nkey(wi,n){ return typeof n==="string"?"t"+wi+"_"+n.slice(1):wi+"_"+n; }
-function unlocked(wi,n){ if(wi>S.w) return false; var i=SEQ.indexOf(n); if(i<=0) return true; return !!S.done[nkey(wi,SEQ[i-1])]; }
-function nextTarget(){ for(var w=0;w<=Math.min(S.w,WORLDS.length-1);w++) for(var i=0;i<SEQ.length;i++){ var n=SEQ[i]; if(!S.done[nkey(w,n)]&&unlocked(w,n)) return [w,n]; } return [Math.min(S.w,WORLDS.length-1),9]; }
-function nodeName(t){ return typeof t[1]==="string"?WORLDS[t[0]].nm+" · 😈 Troll "+(+t[1].slice(1)+1):WORLDS[t[0]].nm+" "+(t[0]+1)+"-"+(t[1]+1); }
-function playNode(wi,n){ if(typeof n==="string") startTroll(wi,+n.slice(1)); else startLv(wi,n); }
-function startTroll(wi,k){ var key="t"+wi+"_"+k, x=X(); if(!unlocked(wi,"t"+k)){ toast("🔒 Pehle pichhla level paar karo"); return; } if(!x.playOld){ toast("Thoda ruko, phir try karo"); return; }
-  G=null; root.hidden=true; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0;
-  x.playOld(wi*2+k+1,function(won){ root.hidden=false; layout(); if(won){ S.done[key]=1; S.stars[key]=Math.max(S.stars[key]|0,1); sv(); toast("😈 Troll level paar! Aage badho 💪"); } home(); }); }
-function home(){ G=null; scr("sfHome"); var s=$("sfHome"), t=nextTarget(), x=X(), snd=!x.sv||x.sv.snd!==0; s.style.backgroundImage="url("+B+"tn_cover.webp"+BV+")";
-  s.innerHTML='<div class="box"><h1>TRUST NOTHING</h1><p class="sub">Jo sundar dikhe, wahi dhokha hai 😈 Upar chadho, neeche koodo, talwar chalao — aur kisi pe bharosa mat karna!</p>'+
-   '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b></span><span class="chip" style="flex:none">⚔ '+(WP[S.wp]||WP.wood).nm+'</span>'+(S.pet?'<span class="chip" style="flex:none">🐾 '+PETS[S.pet].nm+'</span>':'')+'</div>'+
-   '<button class="btn gold big" id="sfGo">▶ Khelo — '+nodeName(t)+'</button>'+
-   '<div class="row"><button class="btn" id="sfMapB">🗺 Naksha</button><button class="btn green" id="sfShopB">🛒 Dukaan</button><button class="btn" id="sfInv">👥 Dost bulao</button></div>'+
-   '<div class="row"><button class="btn gray" id="sfHelpB">❓ Kaise khelein</button><button class="btn gray" id="sfSnd">'+(snd?"🔊 Awaaz: On":"🔇 Awaaz: Off")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div></div>';
-  $("sfGo").onclick=function(){ playNode(t[0],t[1]); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
-  $("sfInv").onclick=function(){ share("Bhai TRUST NOTHING khelo 😂 — upar-neeche zameen, talwar, jetpack, pets, boss aur troll jaal! Mujhse zyada ⭐ laa ke dikhao: "+totalStars()+" ⭐"); };
+function curLv(){ return Math.max(1,S.lv|0); }
+function lvTag(L){ return L%5===0?"💀":L%5===3?"👹":L%4===2?"😈":""; }
+function home(){ G=null; scr("sfHome"); var s=$("sfHome"), L=curLv(), x=X(), snd=!x.sv||x.sv.snd!==0; s.style.backgroundImage="url("+B+"tn_cover.webp"+BV+")";
+  s.innerHTML='<div class="box">'+
+   '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b></span><span class="chip" style="flex:none">💀 <b>'+(S.deaths|0)+'</b></span></div>'+
+   '<button class="btn gold big" id="sfGo">▶ Level '+L+' '+lvTag(L)+'</button>'+
+   '<div class="row"><button class="btn" id="sfMapB">📋 Levels</button><button class="btn green" id="sfShopB">🛒 Dukaan</button><button class="btn" id="sfInv">👥 Dost</button></div>'+
+   '<div class="row"><button class="btn gray" id="sfHelpB">❓</button><button class="btn gray" id="sfSnd">'+(snd?"🔊":"🔇")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div></div>';
+  $("sfGo").onclick=function(){ startLv(L); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
+  $("sfInv").onclick=function(){ share("TRUST NOTHING 😈 Main Level "+L+" tak pahunch gaya aur "+(S.deaths|0)+" baar mara 😂 Tum kitni baar maroge?"); };
   $("sfSnd").onclick=function(){ var x2=X(); if(x2.sv){ x2.sv.snd=x2.sv.snd?0:1; try{ x2.save(); if(!x2.sv.snd) x2.musStop&&x2.musStop(); }catch(e){} } home(); };
   $("sfMore").onclick=function(){ location.href="/tn/games"; }; }
-function map(){ scr("sfMap"); var s=$("sfMap"), h='<div class="box" style="max-width:780px"><h2>🗺 Naksha</h2><p class="sub">👹 = mini-boss · 💀 = bada boss · 😈 = troll level (dhokhe wala)</p>';
-  WORLDS.forEach(function(W,wi){ var lock=wi>S.w, st=0; SEQ.forEach(function(n){ st+=S.stars[nkey(wi,n)]|0; });
-    h+='<div class="wcard" style="background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55)),url('+B+'bg_'+W.id+'.webp'+BV+')"><h3>'+(lock?"🔒 ":"")+(wi+1)+'. '+W.nm+' <small style="font-size:13px;opacity:.9">⭐ '+st+'</small></h3>';
-    if(lock) h+='<p class="sub">Pichhli duniya ka BOSS harao, ye khul jayegi.</p>';
-    else { h+='<div class="lvs">'; SEQ.forEach(function(n){ var ok2=unlocked(wi,n), key=nkey(wi,n), d=S.done[key], ss=S.stars[key]|0, tr=typeof n==="string";
-      h+='<button class="lv'+(d?" done":"")+(tr?" tr":"")+'" data-w="'+wi+'" data-l="'+n+'"'+(ok2?"":" disabled")+'>'+(tr?"😈":n===9?"💀":n===4?"👹":(n+1))+'<small>'+(d?"★".repeat(ss):ok2?"▶":"🔒")+'</small></button>'; }); h+='</div>'; }
-    h+='</div>'; });
-  h+='<button class="btn gray" id="sfMapX">⬅ Wapas</button></div>'; s.innerHTML=h;
-  s.querySelectorAll(".lv").forEach(function(b){ b.onclick=function(){ var n=b.dataset.l; playNode(+b.dataset.w,n.charAt(0)==="t"?n:+n); }; }); $("sfMapX").onclick=home; s.scrollTop=0; }
+function map(){ scr("sfMap"); var s=$("sfMap"), top=Math.max(curLv()+4,20), h='<div class="box" style="max-width:780px"><h2>📋 Levels</h2><div class="lvs">';
+  for(var L=1;L<=top;L++){ var ok2=L<=curLv(), d=S.done[L], ss=S.stars[L]|0, tg=lvTag(L);
+    h+='<button class="lv'+(d?" done":"")+(tg==="😈"?" tr":"")+'" data-l="'+L+'"'+(ok2?"":" disabled")+'>'+L+(tg?" "+tg:"")+'<small>'+(d?"★".repeat(ss):ok2?"▶":"🔒")+'</small></button>'; }
+  h+='</div><button class="btn gray" id="sfMapX">⬅</button></div>'; s.innerHTML=h;
+  s.querySelectorAll(".lv").forEach(function(b){ b.onclick=function(){ startLv(+b.dataset.l); }; }); $("sfMapX").onclick=home; s.scrollTop=s.scrollHeight; }
+/* beech wala 😈 map: purana TRUST NOTHING ka troll level, jeet ke wapas isi level ke agle map par */
+function startOldMap(){ var x=X(); if(!G||G.state!=="old") return; if(!x.playOld){ G.state="play"; nextMap(); return; }
+  root.hidden=true; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; var num=Math.max(1,(G.lv+2)/4|0);
+  x.playOld(num,function(won){ root.hidden=false; layout(); if(!G) { home(); return; } if(won){ G.state="play"; G.fade=1; nextMap(); } else home(); }); }
 function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear-gradient(rgba(15,8,40,.7),rgba(15,8,40,.85)),url("+B+"tn_shop_bg.webp"+BV+") center/cover";
   var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs"><button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Taakat</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
   s.innerHTML=h; var L=$("sfShL");
@@ -973,37 +1004,32 @@ function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear
   s.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ shop(b.dataset.t); }; }); $("sfShX").onclick=home; }
 function help(back){ scr("sfHelp"); var s=$("sfHelp");
   s.innerHTML='<div class="box" style="max-width:640px"><h2>❓ Kaise khelein</h2><img src="'+B+'tn_master.webp'+BV+'" alt="" style="width:100%;border-radius:14px;max-height:34vh;object-fit:cover">'+
-  '<p class="sub" style="text-align:left;line-height:1.55">🕹 <b>Baayein haath</b>: kahin bhi ungli rakh ke ghumao — ⬅ ➡ chalo, ⬆ ⬇ seedhi/rassi.<br>🟢 <b>Kood</b>: dabao. <b>Hawa me dobara dabaa ke rakho = 🚀 jetpack.</b> Deewar pe kood ke ulta kood bhi sakte ho.<br>⚔ <b>Talwar</b>: 3 baar jaldi dabao = 3 vaar combo (teesra ghoomta hai). Upar se kood ke dushman pe girna bhi chalta hai 👟<br>💨 <b>Dash</b>: tez sarrr — dushman ke aar-paar, chot nahi lagti.<br>✨ <b>Power</b>: 🔥 ❄ 🌪 mili ho to chalao.<br>🔑 Chaabi lo → darwaza khulega. Tooti deewar pe talwar → 🤫 gupt khazana.<br>😈 <b>TRUST NOTHING</b>: nakli jhanda, kaatne wala sandook, bhaagta darwaza, girta piano… sab pe shak karo! Naksha me 😈 wale level purane dhokhe wale troll level hain — wo bhi isi raaste me aate hain.</p>'+
+  '<p class="sub" style="text-align:left;line-height:1.55">🕹 Baayein haath kahin bhi ungli rakh ke ghumao — ⬅ ➡ chalo, ⬆ ⬇ seedhi/rassi.<br>🟢 Kood · hawa me dobara dabaa ke rakho = 🚀 jetpack · deewar se ulta kood.<br>⚔ Talwar 3 baar jaldi = combo · 💨 Dash · ✨ Power.<br>🚪 Har level me kai map — darwaze se agla map. 💀 Kaante, khaai aur jaal = seedha maut, turant wapas.<br>😈 TRUST NOTHING: zameen gir sakti hai, kaante nikal sakte hain, sikka kaat sakta hai, jhanda nakli ho sakta hai!</p>'+
   '<button class="btn gold" id="sfHX">👍 Samajh gaya</button></div>';
   $("sfHX").onclick=function(){ S.seenHelp=1; sv(); back(); }; }
 function pause(){ if(!G||G.state!=="play") return; G.state="pause"; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; scr("sfPauseS"); var s=$("sfPauseS");
-  s.innerHTML='<div class="box"><h2>⏸ Ruka hua</h2><p class="sub">'+G.W.nm+' '+(G.wi+1)+'-'+(G.li+1)+' · 🪙 +'+G.coinsLv+'</p><button class="btn gold big" id="sfRes">▶ Aage khelo</button><div class="row"><button class="btn" id="sfRe">🔁 Phir se</button><button class="btn" id="sfPH">❓ Madad</button></div><div class="row"><button class="btn" id="sfPM">🗺 Naksha</button><button class="btn gray" id="sfPX">🏠 Ghar</button></div></div>';
-  $("sfRes").onclick=resume; $("sfRe").onclick=function(){ startLv(G.wi,G.li); }; $("sfPM").onclick=map; $("sfPX").onclick=home; $("sfPH").onclick=function(){ help(function(){ scr("sfPauseS"); }); }; }
+  s.innerHTML='<div class="box"><h2>⏸ Level '+G.lv+' · '+(G.m+1)+'/'+G.maps+'</h2><button class="btn gold big" id="sfRes">▶</button><div class="row"><button class="btn" id="sfRe">🔁</button><button class="btn" id="sfPH">❓</button><button class="btn gray" id="sfPX">🏠</button></div></div>';
+  $("sfRes").onclick=resume; $("sfRe").onclick=function(){ startLv(G.lv); }; $("sfPX").onclick=home; $("sfPH").onclick=function(){ help(function(){ scr("sfPauseS"); }); }; }
 function resume(){ if(!G) return; G.state="play"; scr(null); last=0; }
-function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot, boss=!!G.L.boss, nx=nextOf(G.wi,G.li);
+function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot, L=G.lv, sec=Math.round(G.time);
   var stars=""; for(var i=0;i<3;i++) stars+='<i class="'+(i<st?"":"off")+'" style="animation-delay:'+(.25+i*.25)+'s">⭐</i>';
-  s.innerHTML='<div class="box"><h2>'+(boss?"🏆 BOSS HAARA!":"🎉 LEVEL PAAR!")+'</h2><div class="stars">'+stars+'</div>'+
-   '<p class="sub">🪙 Level me: <b>'+G.coinsLv+'</b> · Inaam: <b>+'+G.bonus+'</b><br>📦 Sandook: '+G.chests+'/'+G.chestTot+(G.secret?' · 🤫 Gupt: '+G.secret:'')+' · ⚔ Dushman: '+G.kills+' · 💔 Chot: '+G.hits+'</p>'+
-   '<p class="sub" style="opacity:.8">⭐ paar · ⭐ 60% sikke · ⭐ max 1 chot</p>'+(G.newWorld?'<p class="sub" style="color:#ffd23f;font-weight:900">🔓 Nayi duniya khul gayi: '+WORLDS[G.wi+1].nm+'!</p>':'')+
-   (nx?'<button class="btn gold big" id="sfNx">▶ Agla: '+nodeName(nx)+'</button>':'<p class="sub">🎊 Saari duniya jeet li! Ab ⭐⭐⭐ ke liye phir khelo.</p>')+
-   '<div class="row"><button class="btn" id="sfWR">🔁 Phir se</button><button class="btn" id="sfWS">📤 Dost ko dikhao</button></div><div class="row"><button class="btn green" id="sfWSh">🛒 Dukaan</button><button class="btn gray" id="sfWM">🗺 Naksha</button></div></div>';
-  if(nx) $("sfNx").onclick=function(){ playNode(nx[0],nx[1]); };
-  $("sfWR").onclick=function(){ startLv(G.wi,G.li); }; $("sfWM").onclick=map; $("sfWSh").onclick=function(){ shop("wp"); };
-  $("sfWS").onclick=function(){ share("Maine TRUST NOTHING me "+WORLDS[G.wi].nm+" "+(G.wi+1)+"-"+(G.li+1)+" "+"⭐".repeat(st)+" se paar kiya 😎 Tum karke dikhao!"); };
+  s.innerHTML='<div class="box"><h2>✅ Level '+L+'</h2><div class="stars">'+stars+'</div>'+
+   '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">💀 <b>'+G.deaths+'</b></span><span class="chip" style="flex:none">⏱ <b>'+Math.floor(sec/60)+':'+("0"+sec%60).slice(-2)+'</b></span><span class="chip" style="flex:none">🪙 <b>+'+(G.coinsLv+G.bonus)+'</b></span><span class="chip" style="flex:none">⚔ <b>'+G.kills+'</b></span></div>'+
+   '<button class="btn gold big" id="sfNx">▶ Level '+(L+1)+' '+lvTag(L+1)+'</button>'+
+   '<div class="row"><button class="btn" id="sfWR">🔁</button><button class="btn" id="sfWS">📤</button><button class="btn green" id="sfWSh">🛒</button><button class="btn gray" id="sfWM">🏠</button></div></div>';
+  $("sfNx").onclick=function(){ startLv(L+1); }; $("sfWR").onclick=function(){ startLv(L); }; $("sfWM").onclick=home; $("sfWSh").onclick=function(){ shop("wp"); };
+  $("sfWS").onclick=function(){ share("TRUST NOTHING 😈 Level "+L+" — "+G.deaths+" baar mara, "+"⭐".repeat(st)+" 😂 Tum isse kam me karke dikhao!"); };
   setTimeout(function(){ SND.coin(); },300); }
-function nextOf(wi,li){ var i=SEQ.indexOf(li); if(i>=0&&i<SEQ.length-1) return [wi,SEQ[i+1]]; if(wi+1<WORLDS.length&&wi+1<=S.w) return [wi+1,SEQ[0]]; return null; }
-function showFail(){ scr("sfFail"); var s=$("sfFail"), cost=50+G.wi*10;
-  s.innerHTML='<div class="box"><div style="display:flex;justify-content:center" id="sfFI"></div><h2>💔 Dil khatam!</h2><p class="sub">'+["Piano se bach jaate to… 😅","Trust nothing bola tha na 😈","Koi baat nahi, phir se!","Murga bhi hasa 🐓😂"][(Math.random()*4)|0]+'</p>'+
-   '<button class="btn gold big" id="sfRv"'+(coins()<cost?" disabled":"")+'>❤ Checkpoint se zinda (🪙 '+cost+')</button><div class="row"><button class="btn" id="sfFR">🔁 Shuru se</button><button class="btn gray" id="sfFM">🗺 Naksha</button></div></div>';
-  $("sfFI").appendChild(ico("fc_cry",110));
-  $("sfRv").onclick=function(){ if(coins()<cost) return; addC(-cost); var h=G.h; h.dead=0; h.hp=h.max; G.state="play"; G.failShown=0; respawn(); scr(null); hudSync(); SND.power(); };
-  $("sfFR").onclick=function(){ startLv(G.wi,G.li); }; $("sfFM").onclick=map; }
+function showFail(){ }
 function share(txt){ var url=location.origin+"/tn/games"; try{ if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; } }catch(e){}
   try{ window.open("https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(txt),"_blank"); }catch(e){} }
-function startLv(wi,li){ if(!unlocked(wi,li)){ toast("🔒 Pehle pichhla level paar karo"); return; }
-  newGame(wi,li); scr(null); hudSync(); bossBar(); last=0; preload(); try{ X().musStart&&X().musStart(); }catch(e){}
-  ptxt(WORLDS[wi].nm+" "+(wi+1)+"-"+(li+1),G.h.x+3,G.h.y-3,"#ffd23f",1); say(["shuru"]);
-  if(!S.seenHelp){ G.state="pause"; help(function(){ resume(); }); } }
+function startLv(L){ if(L>curLv()){ toast("🔒"); return; }
+  newLevel(L); scr(null); hudSync(); bossBar(); last=0; preload(); G.fade=1; G.fadeDir=-1; try{ X().musStart&&X().musStart(); }catch(e){} say(["shuru"]);
+  if(!S.seenHelp) tutor(); }
+/* pehli baar: bina likhe — ungli ka ishaara joystick aur buttons par */
+function tutor(){ var t=$("sfTut"); if(!t){ t=el("div","",""); t.id="sfTut"; root.appendChild(t); }
+  var kb=V.kb; t.innerHTML='<i style="left:'+(kb*1.35+10)+'px;top:'+(V.H-kb*1.25-8)+'px">👉</i><i class="b" style="right:'+(kb*.55+20)+'px;bottom:'+(kb*.55+20)+'px">👇</i><i class="b" style="right:'+(kb*1.75+18)+'px;bottom:'+(kb*.5+18)+'px;animation-delay:.6s">👇</i>';
+  t.hidden=false; clearTimeout(tutor.t); tutor.t=setTimeout(function(){ t.hidden=true; S.seenHelp=1; sv(); },9000); }
 function musDuck(){ try{ X().musStop&&X().musStop(); }catch(e){} }
 function close(){ root.hidden=true; G=null; cancelAnimationFrame(RAF); RAF=0; musDuck(); try{ X().back&&X().back(); }catch(e){} }
 function open(){ if(!root) build(); root.hidden=false; ac(); preload();
