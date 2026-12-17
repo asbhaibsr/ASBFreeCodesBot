@@ -1,3 +1,9 @@
+## v32.2 — TRUST NOTHING ek hi khel (koi alag mode / naam nahi)
+- Asad: "naya naam mat do, mode mat do — sab ek me". Ab TRUST NOTHING kholte hi seedha ek hi khel: ek "▶ Khelo" button. "SAFAR 2.0" naam aur "Troll levels (purana)" alag button hata diye.
+- Purane troll level ab usi naksha me 😈 level ban ke aate hain — har duniya me 10 level + 2 😈 troll level, sab ek hi raaste me (1-2-3-😈-4…8-😈-…-💀). Troll level jeeto → "▶ Aage chalo" → wapas naksha.
+- Home par Awaaz on/off aur "🎮 Aur games" bhi. Purana menu sirf tab dikhta hai jab naya khel load na ho paaye (net nahi).
+- tn-v39. Phone par abhi test nahi hua.
+
 ## v32.1 — 🎨 games me nayi tasveerein: skin, background, bhoot, mascot
 - 🎨 Dukaan me naya "Skin" hissa: Dabba Jodo ke block (Jelly, Candy, Lakdi, Heera, Neon), Rang Milao ke bindu (Kaanch, Candy, Heera, Neon), Rang Shapes ke heere. Asli wala hamesha free.
 - 🖼 Har game me 4-4 nayi background (dukaan se): Rang Bharo (jaadu, lab, rasoi, beach), Dukaan Jodo (mithai, Diwali, khilone, stationery), Bhool Bhulaiya (jungle, candy, space, samundar raasta), Bhool Maze (bagicha, candy, lava, neon), Dabba (lakdi, candy, baraf, space), Rang Shapes, Ek Line (neon shehar, bokeh…).

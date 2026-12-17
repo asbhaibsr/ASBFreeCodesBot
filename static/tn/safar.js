@@ -1,6 +1,6 @@
-/* ⚔️ TRUST NOTHING 2.0 — SAFAR (v32)
+/* ⚔️ TRUST NOTHING (v32.2: ek hi khel — naye level + purane troll level ek raaste me)
    Upar-neeche zameen, seedhi/rassi, talwar ke 3 vaar, dash, jetpack, pets, mini-boss + boss, troll jaal.
-   Purana TRUST NOTHING waise hi hai — ye naya "Safar" mode hai. Sab phone me chalta hai (server pe kuch nahi). */
+   Sab phone me chalta hai (server pe kuch nahi). */
 (function(){
 "use strict";
 if(window.SAFAR) return;
@@ -837,7 +837,7 @@ var CSS='#sf{position:fixed;left:0;top:0;z-index:60;overflow:hidden;background:#
 '#sf .row{display:flex;gap:8px}#sf .row>*{flex:1}#sf .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}'+
 '#sfHome{background:#123 center/cover no-repeat;justify-content:flex-end;padding-bottom:14px}#sfHome .box{max-width:640px;background:rgba(10,5,30,.55);border-radius:20px;padding:12px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}'+
 '#sf .wcard{border-radius:16px;padding:10px;background:rgba(0,0,0,.45) center/cover no-repeat;border:2px solid rgba(255,255,255,.2);text-align:left;position:relative}#sf .wcard h3{margin:0 0 6px;font-size:18px;text-shadow:0 2px 3px #000}'+
-'#sf .lvs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#sf .lv{border:0;border-radius:10px;padding:6px 0;font-weight:900;font-size:13px;background:#fff;color:#3b1a9a;cursor:pointer;line-height:1.1}#sf .lv[disabled]{background:#555a;color:#ccc}#sf .lv.done{background:#ffd23f;color:#4a1d00}#sf .lv small{display:block;font-size:9px}'+
+'#sf .lvs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}#sf .lv.tr{background:#ff5a7a;color:#fff}#sf .lv.tr.done{background:#ffd23f;color:#4a1d00}#sf .lv.tr[disabled]{background:#7a3a4aaa;color:#ddd}#sf .lv{border:0;border-radius:10px;padding:6px 0;font-weight:900;font-size:13px;background:#fff;color:#3b1a9a;cursor:pointer;line-height:1.1}#sf .lv[disabled]{background:#555a;color:#ccc}#sf .lv.done{background:#ffd23f;color:#4a1d00}#sf .lv small{display:block;font-size:9px}'+
 '#sf .item{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.15);text-align:left}#sf .item.eq{border-color:#ffd23f;background:rgba(255,210,63,.18)}#sf .item .nm{flex:1;font-weight:800;font-size:14px}#sf .item .nm small{display:block;font-weight:600;opacity:.8;font-size:12px}#sf .item .btn{padding:7px 10px;font-size:14px}'+
 '#sf .tabs{display:flex;gap:6px}#sf .tabs button{flex:1;border:0;border-radius:12px;padding:8px;font-weight:900;background:rgba(255,255,255,.15);color:#fff}#sf .tabs button.on{background:#ffd23f;color:#4a1d00}'+
 '#sf .stars{font-size:44px;letter-spacing:4px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}#sf .stars i{font-style:normal;display:inline-block;animation:sfpop .45s both}#sf .stars i.off{filter:grayscale(1) brightness(.5)}'+
@@ -928,27 +928,35 @@ function step(dt){ var h=G.h;
 
 /* ---------- screens ---------- */
 function totalStars(){ var n=0; for(var k in S.stars) n+=S.stars[k]|0; return n; }
-function unlocked(wi,li){ if(wi>S.w) return false; if(li===0) return true; return !!S.done[wi+"_"+(li-1)]; }
-function nextTarget(){ for(var w=0;w<=Math.min(S.w,WORLDS.length-1);w++) for(var l=0;l<10;l++) if(!S.done[w+"_"+l]&&unlocked(w,l)) return [w,l]; return [Math.min(S.w,WORLDS.length-1),9]; }
-function home(){ G=null; scr("sfHome"); var s=$("sfHome"), t=nextTarget(); s.style.backgroundImage="url("+B+"tn_cover.webp"+BV+")";
-  s.innerHTML='<div class="box"><h1>TRUST NOTHING 2.0</h1><p class="sub">⚔️ SAFAR — upar chadho, neeche koodo, talwar chalao… aur kisi pe bharosa mat karna 😈</p>'+
-   '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b>/180</span><span class="chip" style="flex:none">⚔ '+(WP[S.wp]||WP.wood).nm+'</span>'+(S.pet?'<span class="chip" style="flex:none">🐾 '+PETS[S.pet].nm+'</span>':'')+'</div>'+
-   '<button class="btn gold big" id="sfGo">▶ Safar shuru — '+WORLDS[t[0]].nm+' '+(t[0]+1)+'-'+(t[1]+1)+'</button>'+
-   '<div class="row"><button class="btn" id="sfMapB">🗺 Duniya</button><button class="btn green" id="sfShopB">🛒 Dukaan</button></div>'+
-   '<div class="row"><button class="btn" id="sfInv">👥 Dost ko bulao</button><button class="btn gray" id="sfHelpB">❓ Kaise khelein</button></div>'+
-   '<button class="btn gray" id="sfBack">⬅ Purana TRUST NOTHING</button></div>';
-  $("sfGo").onclick=function(){ startLv(t[0],t[1]); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
-  $("sfInv").onclick=function(){ share("Bhai TRUST NOTHING 2.0 khelo 😂 — upar-neeche zameen, talwar, jetpack, pets aur boss! Mujhse zyada ⭐ laa ke dikhao: "+totalStars()+" ⭐"); };
-  $("sfBack").onclick=close; }
-function map(){ scr("sfMap"); var s=$("sfMap"), h='<div class="box" style="max-width:760px"><h2>🗺 Duniya chuno</h2>';
-  WORLDS.forEach(function(W,wi){ var lock=wi>S.w, st=0; for(var l=0;l<10;l++) st+=S.stars[wi+"_"+l]|0;
-    h+='<div class="wcard" style="background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55)),url('+B+'bg_'+W.id+'.webp'+BV+')"><h3>'+(lock?"🔒 ":"")+(wi+1)+'. '+W.nm+' <small style="font-size:13px;opacity:.9">⭐ '+st+'/30</small></h3>';
+/* ek hi raasta: har duniya me 10 level + 2 😈 troll level (purane TRUST NOTHING wale jaal), sab ek ke baad ek */
+var SEQ=[0,1,2,"t0",3,4,5,6,"t1",7,8,9];
+function nkey(wi,n){ return typeof n==="string"?"t"+wi+"_"+n.slice(1):wi+"_"+n; }
+function unlocked(wi,n){ if(wi>S.w) return false; var i=SEQ.indexOf(n); if(i<=0) return true; return !!S.done[nkey(wi,SEQ[i-1])]; }
+function nextTarget(){ for(var w=0;w<=Math.min(S.w,WORLDS.length-1);w++) for(var i=0;i<SEQ.length;i++){ var n=SEQ[i]; if(!S.done[nkey(w,n)]&&unlocked(w,n)) return [w,n]; } return [Math.min(S.w,WORLDS.length-1),9]; }
+function nodeName(t){ return typeof t[1]==="string"?WORLDS[t[0]].nm+" · 😈 Troll "+(+t[1].slice(1)+1):WORLDS[t[0]].nm+" "+(t[0]+1)+"-"+(t[1]+1); }
+function playNode(wi,n){ if(typeof n==="string") startTroll(wi,+n.slice(1)); else startLv(wi,n); }
+function startTroll(wi,k){ var key="t"+wi+"_"+k, x=X(); if(!unlocked(wi,"t"+k)){ toast("🔒 Pehle pichhla level paar karo"); return; } if(!x.playOld){ toast("Thoda ruko, phir try karo"); return; }
+  G=null; root.hidden=true; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0;
+  x.playOld(wi*2+k+1,function(won){ root.hidden=false; layout(); if(won){ S.done[key]=1; S.stars[key]=Math.max(S.stars[key]|0,1); sv(); toast("😈 Troll level paar! Aage badho 💪"); } home(); }); }
+function home(){ G=null; scr("sfHome"); var s=$("sfHome"), t=nextTarget(), x=X(), snd=!x.sv||x.sv.snd!==0; s.style.backgroundImage="url("+B+"tn_cover.webp"+BV+")";
+  s.innerHTML='<div class="box"><h1>TRUST NOTHING</h1><p class="sub">Jo sundar dikhe, wahi dhokha hai 😈 Upar chadho, neeche koodo, talwar chalao — aur kisi pe bharosa mat karna!</p>'+
+   '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b></span><span class="chip" style="flex:none">⚔ '+(WP[S.wp]||WP.wood).nm+'</span>'+(S.pet?'<span class="chip" style="flex:none">🐾 '+PETS[S.pet].nm+'</span>':'')+'</div>'+
+   '<button class="btn gold big" id="sfGo">▶ Khelo — '+nodeName(t)+'</button>'+
+   '<div class="row"><button class="btn" id="sfMapB">🗺 Naksha</button><button class="btn green" id="sfShopB">🛒 Dukaan</button><button class="btn" id="sfInv">👥 Dost bulao</button></div>'+
+   '<div class="row"><button class="btn gray" id="sfHelpB">❓ Kaise khelein</button><button class="btn gray" id="sfSnd">'+(snd?"🔊 Awaaz: On":"🔇 Awaaz: Off")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div></div>';
+  $("sfGo").onclick=function(){ playNode(t[0],t[1]); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
+  $("sfInv").onclick=function(){ share("Bhai TRUST NOTHING khelo 😂 — upar-neeche zameen, talwar, jetpack, pets, boss aur troll jaal! Mujhse zyada ⭐ laa ke dikhao: "+totalStars()+" ⭐"); };
+  $("sfSnd").onclick=function(){ var x2=X(); if(x2.sv){ x2.sv.snd=x2.sv.snd?0:1; try{ x2.save(); if(!x2.sv.snd) x2.musStop&&x2.musStop(); }catch(e){} } home(); };
+  $("sfMore").onclick=function(){ location.href="/tn/games"; }; }
+function map(){ scr("sfMap"); var s=$("sfMap"), h='<div class="box" style="max-width:780px"><h2>🗺 Naksha</h2><p class="sub">👹 = mini-boss · 💀 = bada boss · 😈 = troll level (dhokhe wala)</p>';
+  WORLDS.forEach(function(W,wi){ var lock=wi>S.w, st=0; SEQ.forEach(function(n){ st+=S.stars[nkey(wi,n)]|0; });
+    h+='<div class="wcard" style="background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55)),url('+B+'bg_'+W.id+'.webp'+BV+')"><h3>'+(lock?"🔒 ":"")+(wi+1)+'. '+W.nm+' <small style="font-size:13px;opacity:.9">⭐ '+st+'</small></h3>';
     if(lock) h+='<p class="sub">Pichhli duniya ka BOSS harao, ye khul jayegi.</p>';
-    else { h+='<div class="lvs">'; for(var l2=0;l2<10;l2++){ var ok2=unlocked(wi,l2), d=S.done[wi+"_"+l2], ss=S.stars[wi+"_"+l2]|0;
-      h+='<button class="lv'+(d?" done":"")+'" data-w="'+wi+'" data-l="'+l2+'"'+(ok2?"":" disabled")+'>'+(l2===9?"💀":l2===4?"👹":(l2+1))+'<small>'+(d?"★".repeat(ss):ok2?"▶":"🔒")+'</small></button>'; } h+='</div>'; }
+    else { h+='<div class="lvs">'; SEQ.forEach(function(n){ var ok2=unlocked(wi,n), key=nkey(wi,n), d=S.done[key], ss=S.stars[key]|0, tr=typeof n==="string";
+      h+='<button class="lv'+(d?" done":"")+(tr?" tr":"")+'" data-w="'+wi+'" data-l="'+n+'"'+(ok2?"":" disabled")+'>'+(tr?"😈":n===9?"💀":n===4?"👹":(n+1))+'<small>'+(d?"★".repeat(ss):ok2?"▶":"🔒")+'</small></button>'; }); h+='</div>'; }
     h+='</div>'; });
   h+='<button class="btn gray" id="sfMapX">⬅ Wapas</button></div>'; s.innerHTML=h;
-  s.querySelectorAll(".lv").forEach(function(b){ b.onclick=function(){ startLv(+b.dataset.w,+b.dataset.l); }; }); $("sfMapX").onclick=home; s.scrollTop=0; }
+  s.querySelectorAll(".lv").forEach(function(b){ b.onclick=function(){ var n=b.dataset.l; playNode(+b.dataset.w,n.charAt(0)==="t"?n:+n); }; }); $("sfMapX").onclick=home; s.scrollTop=0; }
 function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear-gradient(rgba(15,8,40,.7),rgba(15,8,40,.85)),url("+B+"tn_shop_bg.webp"+BV+") center/cover";
   var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs"><button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Taakat</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
   s.innerHTML=h; var L=$("sfShL");
@@ -956,7 +964,7 @@ function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear
   if(tab==="wp") Object.keys(WP).forEach(function(k){ var w=WP[k], own=S.own[k], eq=S.wp===k;
     item(ico(w.ic,44),w.nm,"Vaar "+w.dmg+(w.burn?" · aag":"")+(w.freeze?" · jamaye":"")+(w.chain?" · bijli":"")+(w.stun?" · chakkar":"")+(w.launch?" · chhakka":"")+(w.glide?" · dheere girna":"")+(w.slip?" · phislaye":""),
       eq?"✅ Pakda hai":own?"Pakdo":"🪙 "+w.p,own?"green":"gold",!eq&&(own||coins()>=w.p),function(){ if(!own){ if(coins()<w.p) return; addC(-w.p); S.own[k]=1; SND.chest(); toast("Naya hathiyar: "+w.nm); } S.wp=k; sv(); shop("wp"); },eq); });
-  else if(tab==="pet"){ item(ico("fc_smug",44),"Koi pet nahi","Akele safar",S.pet?"Chuno":"✅",S.pet?"gray":"green",!!S.pet,function(){ S.pet=""; sv(); shop("pet"); },!S.pet);
+  else if(tab==="pet"){ item(ico("fc_smug",44),"Koi pet nahi","Akele khelo",S.pet?"Chuno":"✅",S.pet?"gray":"green",!!S.pet,function(){ S.pet=""; sv(); shop("pet"); },!S.pet);
     PET_ORDER.forEach(function(k){ var p=PETS[k], own=S.pets[k], eq=S.pet===k, ic=el("i","ico"); ic.style.cssText="width:48px;height:48px;background:url("+B+"pet.webp"+BV+") no-repeat;background-size:192px 288px;background-position:0 -"+(PET_ORDER.indexOf(k)*48)+"px";
       item(ic,p.nm,(p.fly?"Udta hai · ":"")+"dushman pe hamla "+p.dmg+(p.shoot?" (door se)":"")+" · sikke uthata hai",eq?"✅ Saath hai":own?"Saath lo":"🪙 "+p.p,own?"green":"gold",!eq&&(own||coins()>=p.p),function(){ if(!own){ if(coins()<p.p) return; addC(-p.p); S.pets[k]=1; SND.chest(); toast("Naya dost: "+p.nm); } S.pet=k; sv(); shop("pet"); },eq); }); }
   else { var hpP=[400,900,1600][S.hpUp|0], fuP=[300,700,1300][S.fuelUp|0];
@@ -965,7 +973,7 @@ function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear
   s.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ shop(b.dataset.t); }; }); $("sfShX").onclick=home; }
 function help(back){ scr("sfHelp"); var s=$("sfHelp");
   s.innerHTML='<div class="box" style="max-width:640px"><h2>❓ Kaise khelein</h2><img src="'+B+'tn_master.webp'+BV+'" alt="" style="width:100%;border-radius:14px;max-height:34vh;object-fit:cover">'+
-  '<p class="sub" style="text-align:left;line-height:1.55">🕹 <b>Baayein haath</b>: kahin bhi ungli rakh ke ghumao — ⬅ ➡ chalo, ⬆ ⬇ seedhi/rassi.<br>🟢 <b>Kood</b>: dabao. <b>Hawa me dobara dabaa ke rakho = 🚀 jetpack.</b> Deewar pe kood ke ulta kood bhi sakte ho.<br>⚔ <b>Talwar</b>: 3 baar jaldi dabao = 3 vaar combo (teesra ghoomta hai). Upar se kood ke dushman pe girna bhi chalta hai 👟<br>💨 <b>Dash</b>: tez sarrr — dushman ke aar-paar, chot nahi lagti.<br>✨ <b>Power</b>: 🔥 ❄ 🌪 mili ho to chalao.<br>🔑 Chaabi lo → darwaza khulega. Tooti deewar pe talwar → 🤫 gupt khazana.<br>😈 <b>TRUST NOTHING</b>: nakli jhanda, kaatne wala sandook, bhaagta darwaza, girta piano… sab pe shak karo!</p>'+
+  '<p class="sub" style="text-align:left;line-height:1.55">🕹 <b>Baayein haath</b>: kahin bhi ungli rakh ke ghumao — ⬅ ➡ chalo, ⬆ ⬇ seedhi/rassi.<br>🟢 <b>Kood</b>: dabao. <b>Hawa me dobara dabaa ke rakho = 🚀 jetpack.</b> Deewar pe kood ke ulta kood bhi sakte ho.<br>⚔ <b>Talwar</b>: 3 baar jaldi dabao = 3 vaar combo (teesra ghoomta hai). Upar se kood ke dushman pe girna bhi chalta hai 👟<br>💨 <b>Dash</b>: tez sarrr — dushman ke aar-paar, chot nahi lagti.<br>✨ <b>Power</b>: 🔥 ❄ 🌪 mili ho to chalao.<br>🔑 Chaabi lo → darwaza khulega. Tooti deewar pe talwar → 🤫 gupt khazana.<br>😈 <b>TRUST NOTHING</b>: nakli jhanda, kaatne wala sandook, bhaagta darwaza, girta piano… sab pe shak karo! Naksha me 😈 wale level purane dhokhe wale troll level hain — wo bhi isi raaste me aate hain.</p>'+
   '<button class="btn gold" id="sfHX">👍 Samajh gaya</button></div>';
   $("sfHX").onclick=function(){ S.seenHelp=1; sv(); back(); }; }
 function pause(){ if(!G||G.state!=="play") return; G.state="pause"; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; scr("sfPauseS"); var s=$("sfPauseS");
@@ -977,13 +985,13 @@ function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot
   s.innerHTML='<div class="box"><h2>'+(boss?"🏆 BOSS HAARA!":"🎉 LEVEL PAAR!")+'</h2><div class="stars">'+stars+'</div>'+
    '<p class="sub">🪙 Level me: <b>'+G.coinsLv+'</b> · Inaam: <b>+'+G.bonus+'</b><br>📦 Sandook: '+G.chests+'/'+G.chestTot+(G.secret?' · 🤫 Gupt: '+G.secret:'')+' · ⚔ Dushman: '+G.kills+' · 💔 Chot: '+G.hits+'</p>'+
    '<p class="sub" style="opacity:.8">⭐ paar · ⭐ 60% sikke · ⭐ max 1 chot</p>'+(G.newWorld?'<p class="sub" style="color:#ffd23f;font-weight:900">🔓 Nayi duniya khul gayi: '+WORLDS[G.wi+1].nm+'!</p>':'')+
-   (nx?'<button class="btn gold big" id="sfNx">▶ Agla: '+WORLDS[nx[0]].nm+' '+(nx[0]+1)+'-'+(nx[1]+1)+'</button>':'<p class="sub">🎊 Saari duniya jeet li! Ab ⭐⭐⭐ ke liye phir khelo.</p>')+
+   (nx?'<button class="btn gold big" id="sfNx">▶ Agla: '+nodeName(nx)+'</button>':'<p class="sub">🎊 Saari duniya jeet li! Ab ⭐⭐⭐ ke liye phir khelo.</p>')+
    '<div class="row"><button class="btn" id="sfWR">🔁 Phir se</button><button class="btn" id="sfWS">📤 Dost ko dikhao</button></div><div class="row"><button class="btn green" id="sfWSh">🛒 Dukaan</button><button class="btn gray" id="sfWM">🗺 Naksha</button></div></div>';
-  if(nx) $("sfNx").onclick=function(){ startLv(nx[0],nx[1]); };
+  if(nx) $("sfNx").onclick=function(){ playNode(nx[0],nx[1]); };
   $("sfWR").onclick=function(){ startLv(G.wi,G.li); }; $("sfWM").onclick=map; $("sfWSh").onclick=function(){ shop("wp"); };
-  $("sfWS").onclick=function(){ share("Maine TRUST NOTHING 2.0 me "+WORLDS[G.wi].nm+" "+(G.wi+1)+"-"+(G.li+1)+" "+"⭐".repeat(st)+" se paar kiya 😎 Tum karke dikhao!"); };
+  $("sfWS").onclick=function(){ share("Maine TRUST NOTHING me "+WORLDS[G.wi].nm+" "+(G.wi+1)+"-"+(G.li+1)+" "+"⭐".repeat(st)+" se paar kiya 😎 Tum karke dikhao!"); };
   setTimeout(function(){ SND.coin(); },300); }
-function nextOf(wi,li){ if(li<9) return [wi,li+1]; if(wi+1<WORLDS.length&&wi+1<=S.w) return [wi+1,0]; return null; }
+function nextOf(wi,li){ var i=SEQ.indexOf(li); if(i>=0&&i<SEQ.length-1) return [wi,SEQ[i+1]]; if(wi+1<WORLDS.length&&wi+1<=S.w) return [wi+1,SEQ[0]]; return null; }
 function showFail(){ scr("sfFail"); var s=$("sfFail"), cost=50+G.wi*10;
   s.innerHTML='<div class="box"><div style="display:flex;justify-content:center" id="sfFI"></div><h2>💔 Dil khatam!</h2><p class="sub">'+["Piano se bach jaate to… 😅","Trust nothing bola tha na 😈","Koi baat nahi, phir se!","Murga bhi hasa 🐓😂"][(Math.random()*4)|0]+'</p>'+
    '<button class="btn gold big" id="sfRv"'+(coins()<cost?" disabled":"")+'>❤ Checkpoint se zinda (🪙 '+cost+')</button><div class="row"><button class="btn" id="sfFR">🔁 Shuru se</button><button class="btn gray" id="sfFM">🗺 Naksha</button></div></div>';
