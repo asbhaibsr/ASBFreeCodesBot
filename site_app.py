@@ -2545,6 +2545,24 @@ def create_app(ctx: dict) -> web.Application:
                                             "Content-Disposition": 'attachment; filename="ASB-Games.apk"',
                                             "Cache-Control": "public, max-age=3600"})
 
+    async def games_apk_beta(_request):   # v33.1: naya asli Android app (AdMob) — GitHub khud banata hai
+        f = static_dir / "ASB-Games-beta.apk"
+        if not f.exists():
+            return web.Response(status=404, text="Beta app abhi ban raha hai — thodi der baad try karo", content_type="text/plain", charset="utf-8")
+        return web.FileResponse(f, headers={"Content-Type": "application/vnd.android.package-archive",
+                                            "Content-Disposition": 'attachment; filename="ASB-Games-beta.apk"',
+                                            "Cache-Control": "no-cache"})
+
+    async def app_ads_txt(_request):     # v33.1: AdMob ke liye zaroori (Koyeb env ADMOB_PUB_ID = pub-XXXXXXXXXXXXXXXX)
+        pub = re.sub(r"[^a-z0-9\-]", "", os.getenv("ADMOB_PUB_ID", "").strip().lower())
+        if pub and not pub.startswith("pub-"):
+            pub = "pub-" + pub
+        body = f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n" if pub else ""
+        extra = os.getenv("APP_ADS_TXT_EXTRA", "").replace("\\n", "\n").strip()
+        if extra:
+            body += extra + "\n"
+        return web.Response(text=body, content_type="text/plain", charset="utf-8", headers={"Cache-Control": "public, max-age=3600"})
+
     app["adreq_limiter"] = RateLimiter(3)
 
     async def api_adreq(request):
@@ -4467,6 +4485,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/delete-account", legal_handler("delete-account"))
     app.router.add_get("/ASB-FreeCodes.apk", apk_file)
     app.router.add_get("/ASB-Games.apk", games_apk)
+    app.router.add_get("/ASB-Games-beta.apk", games_apk_beta)
+    app.router.add_get("/app-ads.txt", app_ads_txt)
     app.router.add_post("/api/adreq", api_adreq)
     app.router.add_get("/ads.txt", ads_txt)
     app.router.add_get("/api/games", api_games)

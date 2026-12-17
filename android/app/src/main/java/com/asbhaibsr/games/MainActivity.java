@@ -1,0 +1,281 @@
+package com.asbhaibsr.games;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
+
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * ASB Games — games (asbrewards.online/tn/games) WebView me chalte hain, ads Google AdMob ke native SDK se.
+ * Web ke andar window.ASBNative milta hai:
+ *   ASBNative.banner(true/false)      — neeche chhota banner (sirf menu me, khel ke beech nahi)
+ *   ASBNative.interstitial("tag")     — level khatam hone par (khud ka gap: 2 min)
+ *   ASBNative.rewarded("id")          — user ki marzi se ad; khatam hone par window.__asbAd(id, true/false)
+ *   ASBNative.info()                  — {"v":"...","ads":true}
+ * Back button: pehle web se poochte hain window.__asbBack() — true mila to web ne sambhal liya.
+ */
+public class MainActivity extends Activity {
+    private static final long INTER_GAP_MS = 120_000;      // do bade ads ke beech kam se kam 2 min
+    private static final long INTER_FIRST_MS = 90_000;     // app khulte hi koi bada ad nahi
+
+    private WebView web;
+    private FrameLayout root;
+    private AdView banner;
+    private InterstitialAd inter;
+    private RewardedAd rewarded;
+    private boolean bannerWanted = false, bannerLoaded = false;
+    private long lastInter = 0, startAt = 0;
+    private final AtomicBoolean adsStarted = new AtomicBoolean(false);
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private ConsentInformation consent;
+
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        startAt = System.currentTimeMillis();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        immersive();
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setTextZoom(100);
+        s.setSupportMultipleWindows(false);
+        s.setUserAgentString(s.getUserAgentString() + " ASBGamesApp/" + BuildConfig.VERSION_NAME);
+        web.setBackgroundColor(Color.parseColor("#120a2e"));
+        web.addJavascriptInterface(new Bridge(), "ASBNative");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String h = u.getHost();
+                if ("file".equals(u.getScheme()) || (h != null && (h.equals("asbrewards.online") || h.endsWith(".asbrewards.online")))) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;   // bahar ke link (Telegram, Play Store…) phone ke browser/app me
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) v.loadUrl("file:///android_asset/offline.html");
+            }
+        });
+
+        if (saved != null) web.restoreState(saved);
+        else web.loadUrl(BuildConfig.HOME_URL);
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
+        initConsentAndAds();
+    }
+
+    /* ---------------- back ---------------- */
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() { goBack(); }
+
+    private void goBack() {
+        web.evaluateJavascript("(function(){try{return !!(window.__asbBack&&window.__asbBack());}catch(e){return false;}})()", v -> {
+            if ("true".equals(v)) return;
+            if (web.canGoBack()) web.goBack();
+            else finish();
+        });
+    }
+
+    /* ---------------- poori screen ---------------- */
+    private void immersive() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+            root.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets cut = ins.getInsets(WindowInsets.Type.displayCutout());
+                v.setPadding(cut.left, cut.top, cut.right, cut.bottom);   // notch ke peeche button na chhupe
+                return ins;
+            });
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) immersive();
+    }
+
+    @Override protected void onPause() { web.onPause(); if (banner != null) banner.pause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (banner != null) banner.resume(); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+    @Override protected void onDestroy() { if (banner != null) banner.destroy(); web.destroy(); super.onDestroy(); }
+
+    /* ---------------- ads: pehle consent (Europe wagairah me zaroori), phir AdMob ---------------- */
+    private void initConsentAndAds() {
+        try {
+            consent = UserMessagingPlatform.getConsentInformation(this);
+            ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
+            consent.requestConsentInfoUpdate(this, params,
+                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, e -> { if (consent.canRequestAds()) startAds(); }),
+                    e -> startAds());
+            if (consent.canRequestAds()) startAds();
+        } catch (Exception e) {
+            startAds();
+        }
+    }
+
+    private void startAds() {
+        if (!adsStarted.compareAndSet(false, true)) return;
+        new Thread(() -> MobileAds.initialize(this, st -> ui.post(() -> {
+            loadInter();
+            loadRewarded();
+            setupBanner();
+        }))).start();
+    }
+
+    private AdRequest req() { return new AdRequest.Builder().build(); }
+
+    private void setupBanner() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int wDp = (int) (dm.widthPixels / dm.density);
+        banner = new AdView(this);
+        banner.setAdUnitId(BuildConfig.BANNER_ID);
+        banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, Math.min(wDp, 728)));
+        banner.setVisibility(View.GONE);
+        banner.setAdListener(new com.google.android.gms.ads.AdListener() {
+            @Override public void onAdLoaded() { bannerLoaded = true; applyBanner(); }
+            @Override public void onAdFailedToLoad(LoadAdError e) { bannerLoaded = false; applyBanner(); }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        root.addView(banner, lp);
+        banner.loadAd(req());
+    }
+
+    private void applyBanner() {
+        if (banner != null) banner.setVisibility(bannerWanted && bannerLoaded ? View.VISIBLE : View.GONE);
+    }
+
+    private void loadInter() {
+        InterstitialAd.load(this, BuildConfig.INTER_ID, req(), new InterstitialAdLoadCallback() {
+            @Override public void onAdLoaded(InterstitialAd ad) { inter = ad; }
+            @Override public void onAdFailedToLoad(LoadAdError e) { inter = null; ui.postDelayed(MainActivity.this::loadInter, 60_000); }
+        });
+    }
+
+    private void loadRewarded() {
+        RewardedAd.load(this, BuildConfig.REWARDED_ID, req(), new RewardedAdLoadCallback() {
+            @Override public void onAdLoaded(RewardedAd ad) { rewarded = ad; }
+            @Override public void onAdFailedToLoad(LoadAdError e) { rewarded = null; ui.postDelayed(MainActivity.this::loadRewarded, 45_000); }
+        });
+    }
+
+    private void js(String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
+
+    private void showInter() {
+        long now = System.currentTimeMillis();
+        if (inter == null || now - lastInter < INTER_GAP_MS || now - startAt < INTER_FIRST_MS) return;
+        InterstitialAd ad = inter;
+        inter = null;
+        lastInter = now;
+        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override public void onAdDismissedFullScreenContent() { loadInter(); immersive(); js("window.__asbAdClosed&&window.__asbAdClosed()"); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInter(); }
+        });
+        ad.show(this);
+    }
+
+    private void showRewarded(final String id) {
+        final String safeId = id == null ? "" : id.replaceAll("[^A-Za-z0-9_\\-]", "");
+        if (rewarded == null) {
+            js("window.__asbAd&&window.__asbAd('" + safeId + "',false)");
+            loadRewarded();
+            return;
+        }
+        RewardedAd ad = rewarded;
+        rewarded = null;
+        final boolean[] earned = {false};
+        ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override public void onAdDismissedFullScreenContent() {
+                loadRewarded(); immersive();
+                lastInter = System.currentTimeMillis();   // abhi abhi ad dekha — turant bada ad nahi
+                js("window.__asbAd&&window.__asbAd('" + safeId + "'," + earned[0] + ")");
+            }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) {
+                loadRewarded();
+                js("window.__asbAd&&window.__asbAd('" + safeId + "',false)");
+            }
+        });
+        ad.show(this, item -> earned[0] = true);
+    }
+
+    /* ---------------- web ke liye ---------------- */
+    private class Bridge {
+        @JavascriptInterface public String info() { return "{\"v\":\"" + BuildConfig.VERSION_NAME + "\",\"ads\":true}"; }
+        @JavascriptInterface public void banner(boolean on) { ui.post(() -> { bannerWanted = on; applyBanner(); }); }
+        @JavascriptInterface public void interstitial(String tag) { ui.post(MainActivity.this::showInter); }
+        @JavascriptInterface public void rewarded(String id) { ui.post(() -> showRewarded(id)); }
+        @JavascriptInterface public boolean rewardedReady() { return rewarded != null; }
+        @JavascriptInterface public void share(String text) {
+            ui.post(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "Share"));
+                } catch (Exception ignored) { }
+            });
+        }
+    }
+}

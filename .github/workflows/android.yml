@@ -1,0 +1,62 @@
+# ASB Games ka asli Android app (AdMob ads ke saath) — GitHub khud banata hai, laptop/Android Studio ki zaroorat nahi.
+# Chahiye (Settings -> Secrets and variables -> Actions):
+#   Variables: ADMOB_APP_ID, ADMOB_BANNER, ADMOB_INTER, ADMOB_REWARDED   (na ho to Google ki TEST ads)
+#   Secrets (Play Store ke liye): ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Key na ho to "beta" APK banta hai aur site par /ASB-Games-beta.apk par aa jaata hai (test ke liye).
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+concurrency:
+  group: android
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Upload key (agar secret diya hai)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; echo "SIGNED=1" >> "$GITHUB_ENV"; fi
+      - name: App banao (APK + Play Store ke liye AAB)
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+          ADMOB_BANNER: ${{ vars.ADMOB_BANNER }}
+          ADMOB_INTER: ${{ vars.ADMOB_INTER }}
+          ADMOB_REWARDED: ${{ vars.ADMOB_REWARDED }}
+        run: |
+          export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) VERSION_NAME="33.$GITHUB_RUN_NUMBER"
+          gradle --no-daemon --stacktrace assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asb-games-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+      - name: Beta APK site par daalo (sirf jab asli key nahi di)
+        if: env.SIGNED != '1'
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk static/ASB-Games-beta.apk
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add static/ASB-Games-beta.apk
+          git commit -m "ASB Games beta APK (run ${{ github.run_number }})" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done

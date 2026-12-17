@@ -1,0 +1,61 @@
+// ASB Games — asli Android app: games WebView me + Google AdMob ads (banner, interstitial, rewarded).
+// Saari IDs GitHub (Settings -> Secrets and variables -> Actions) se aati hain. Na ho to Google ki TEST ads chalti hain.
+plugins { id 'com.android.application' }
+
+def p = { String k, String d -> def v = project.findProperty(k) ?: System.getenv(k); return (v ? v.toString().trim() : d) }
+def ks = p('KEYSTORE_FILE', '')
+
+android {
+    namespace 'com.asbhaibsr.games'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.asbhaibsr.freecodes"
+        minSdk 24
+        targetSdk 36
+        versionCode p('VERSION_CODE', '1000').toInteger()
+        versionName p('VERSION_NAME', '33.1')
+        manifestPlaceholders = [admobAppId: p('ADMOB_APP_ID', 'ca-app-pub-3940256099942544~3347511713')]
+        buildConfigField "String", "HOME_URL", "\"${p('HOME_URL', 'https://asbrewards.online/tn/games?src=app')}\""
+        buildConfigField "String", "BANNER_ID", "\"${p('ADMOB_BANNER', 'ca-app-pub-3940256099942544/9214589741')}\""
+        buildConfigField "String", "INTER_ID", "\"${p('ADMOB_INTER', 'ca-app-pub-3940256099942544/1033173712')}\""
+        buildConfigField "String", "REWARDED_ID", "\"${p('ADMOB_REWARDED', 'ca-app-pub-3940256099942544/5224354917')}\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        upload {
+            if (ks) {
+                storeFile file(ks)
+                storePassword p('KEYSTORE_PASSWORD', '')
+                keyAlias p('KEY_ALIAS', '')
+                keyPassword p('KEY_PASSWORD', '')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) {
+                signingConfig signingConfigs.upload
+            } else {
+                // asli key nahi di -> beta (alag naam, purane app ke saath bhi install ho jaata hai)
+                signingConfig signingConfigs.debug
+                applicationIdSuffix '.beta'
+                versionNameSuffix '-beta'
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:24.+'
+    implementation 'com.google.android.ump:user-messaging-platform:3.+'
+}
