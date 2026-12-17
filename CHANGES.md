@@ -1,3 +1,16 @@
+## v32.0 — ⚔️ TRUST NOTHING 2.0: SAFAR (naya game mode)
+- Asad ki 3 batch ki 60 tasveerein (hero ke 5 sheet, 6 duniya ke tiles, 12 dushman, 4 mini-boss, 3 boss, 6 pets, 12 hathiyar, slash/effects, troll jaal, NPC, chehre, buttons) kaat ke /tn/b/ me lagayi.
+- TRUST NOTHING menu me naya bada button "⚔️ SAFAR 2.0 — NAYA!". Purana khel "😈 Troll levels (purana)" waise hi hai, kuch delete nahi.
+- 6 duniya (Gaon, Jungle, Qila, Khaan, Shehar, Badal) × 10 level = 60 level. Level 5 par mini-boss, 10 par bada boss. Zameen upar-neeche: dhalaan, seedhi, rassi, spring, khaai, toot-ne wale patthar, chalti patri, do manzil (neeche dushman, upar khazana).
+- Hero: daudna, kood, deewar se kood, seedhi/rassi chadhna, 🚀 jetpack (hawa me dobara jump dabaa ke rakho), 💨 dash, ⚔ talwar ke 3 vaar ka combo (teesra ghoomta hai), upar se girke dushman dabana.
+- 12 hathiyar (lakdi/loha/aag/baraf/bijli/sona + funny: mummy ki chappal, tawa TANNN, kela, cricket bat chhakka, chhata, chammach), 6 pets (kutta, tota, billi, ullu, drone, baby dragon) — dukaan me TRUST NOTHING ke sikkon se.
+- 12 dushman ki alag chaal (kankal dhaal se rokta hai, murga daudta hai, bandar kela phenkta hai, bhaunra gend ban ke ghoomta hai, khumb badbu chhodta hai…). 7 boss ki alag chaal + gusse wala dusra roop.
+- 😈 Troll jaal: girta piano, mukka, nakli jhanda (kaatta hai), bhaagta darwaza, kela, rubber murga, baarish ka badal, kaatne wali zameen, girta patthar, laser, nakli sikka, ulta sign. Nakli sandook (mimic).
+- Chaabi-darwaza, lever-laser gate, tooti deewar ke peeche 🤫 gupt khazana, checkpoint, power (🔥❄🌪❤🛡🧲), 3 star, inaam, "Dost ko dikhao" share.
+- Awaaz: har kaam ki apni awaaz (talwar, maar, tawa ka TANNN, chappal, spring, piano, sikka, sandook, darwaza, boss) + Hindi awaaz (shabash, combo…) + funny pack.
+- Phone seedha ho to bhi tircha (landscape) dikhta hai. Baayein haath joystick, daayein 4 button. Sab phone me save (server par kuch nahi).
+- tn-v37 (offline cache me Safar bhi). Phone par abhi test nahi hua.
+
 ## v31.1 — TRUST NOTHING: kaala look hataya
 - Asad: "Chhaya" (Limbo) aur "Suraj" wala kaala look hata diya — sab kuch kaala ho jaata tha, kuch dikhta nahi tha. Ab pehle jaisa rangeen. Menu ka "🎨 Look" button bhi hataya.
 - Combo ladai (hit-stop, "3 HIT COMBO!", combo par sikke + awaaz) aur toote block ke cube tukde rakhe.

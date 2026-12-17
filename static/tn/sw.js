@@ -1,5 +1,5 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v36";
+var C = "tn-v37";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -27,6 +27,7 @@ GAMES = GAMES.concat(["/tn/assets4.js"], ["/tn/a/traps.webp", "/tn/a/boss.webp",
 GAMES = GAMES.concat(["/tn/a/hero7.webp", "/tn/a/tn7.webp"], ["/brand/ui5_back.webp?v=1", "/brand/ui5_home.webp?v=1", "/brand/ui5_pause.webp?v=1", "/brand/ui5_play.webp?v=1", "/brand/ui5_retry.webp?v=1", "/brand/ui5_challenge.webp?v=1", "/brand/ui5_crown.webp?v=1", "/brand/ui5_medal.webp?v=1"]);   // v19
 GAMES = GAMES.concat(["boom","clear","coin","combo","door","error","fail","gem","ghost","gift","hint","hurt","hurt_2","key","levelup","notif","open","pick","place","pop","power","spin","success","tap","thud","thud_2","tick","whoosh","win"].map(function (n) { return "/sfx/" + n + ".mp3"; }),
   ["rx_heartbreak","rx_hearts","rx_rec","rx_retry","rx_share"].map(function (n) { return "/tn/a/" + n + ".webp"; }), ["/play/vo_app.mp3?v=1"]);   // v22: sab awaazein bhi phone me (bina net)
+GAMES = GAMES.concat(["/tn/safar.js"], ["hero","en","it","pet","meta"].map(function (n) { return "/tn/b/" + n + (n === "meta" ? ".json" : ".webp"); }), ["gaon","jungle","qila","khaan","shehar","badal"].map(function (n) { return "/tn/b/t_" + n + ".webp"; }), ["gaon","jungle","qila","khaan","shehar","badal"].map(function (n) { return "/tn/b/bg_" + n + ".webp"; }), ["tn_cover","tn_shop_bg","tn_master","mb_mango","mb_auto","mb_frog","mb_mummy","bs_chef","bs_guardian","bs_kite"].map(function (n) { return "/tn/b/" + n + ".webp"; }));   // v32: TRUST NOTHING 2.0 (Safar)
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) {
     return c.addAll(FILES).then(function () {

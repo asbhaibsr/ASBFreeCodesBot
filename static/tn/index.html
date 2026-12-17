@@ -121,7 +121,8 @@ button:active{transform:translateY(2px)}
   <div class="mtop"><h1>TRUST NOTHING</h1><p class="tag">Jo sundar dikhe, wahi dhokha hai! 😈 Jo bekaar dikhe, wahi sahi hai.</p></div>
   <div class="box mbot">
   <div class="stats"><span class="chip" id="mLv">Level 1</span><span class="chip">🪙 <b id="mCoin">0</b></span><span class="chip">🃏 <b id="mCard">0</b></span></div>
-  <button class="big" id="bPlay">▶ Khelo</button>
+  <button class="big" id="bSafar" style="background:linear-gradient(180deg,#ffd23f,#ff8a1a);color:#3b1200;box-shadow:0 5px 0 #b45309">⚔️ SAFAR 2.0 — NAYA! <small style="display:block;font-size:12px;font-weight:700">upar-neeche zameen · talwar · jetpack · pets · boss</small></button>
+  <button class="big" id="bPlay">😈 Troll levels (purana)</button>
   <div class="mgrid">
   <button id="bMap">🗺 Naksha</button>
   <button id="bHelp">❓ Kaise khelein</button>
@@ -2329,6 +2330,11 @@ function lkCubes(){ if(!LK.cubes.length||!G) return; var now=performance.now(), 
   for(var i=LK.cubes.length-1;i>=0;i--){ var q=LK.cubes[i]; q.t+=dt; q.vy+=22*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.r+=q.vx*dt; if(q.t>1.1){ LK.cubes.splice(i,1); continue; }
     var s=q.s*T, x=SX(q.x), y=SY(q.y); cx.save(); cx.globalAlpha=Math.max(0,1-q.t/1.1); cx.translate(x,y); cx.rotate(q.r); cx.fillStyle=q.c; cx.fillRect(-s/2,-s/2,s,s); cx.fillStyle="rgba(0,0,0,.25)"; cx.fillRect(-s/2,s/6,s,s/3); cx.restore(); } }
 
+/* v32: TRUST NOTHING 2.0 — SAFAR mode (alag file /tn/safar.js, zaroorat pe hi load) */
+window.TNX={sv:SV,save:save,unlock:audioUnlock,ac:function(){ return AC; },mg:function(){ return MG; },fx:fxPlay,vsay:vsay,toast:toast,musStart:musStart,musStop:musStop,back:function(){ menu(); }};
+function openSafar(){ audioUnlock(); if(window.SAFAR){ window.SAFAR.open(); return; } var b=$("bSafar"); if(b) b.disabled=true;
+  var s=document.createElement("script"); s.src="/tn/safar.js?v=32a"; s.onload=function(){ if(b) b.disabled=false; window.SAFAR&&window.SAFAR.open(); }; s.onerror=function(){ if(b) b.disabled=false; toast("Internet check karo 🙏"); }; document.head.appendChild(s); }
+(function(){ var b=$("bSafar"); if(b) b.onclick=openSafar; if(/[?&]safar=1/.test(location.search)) setTimeout(openSafar,300); })();
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
 if(!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+

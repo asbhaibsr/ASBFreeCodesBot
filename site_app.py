@@ -4133,6 +4133,14 @@ def create_app(ctx: dict) -> web.Application:
         return web.Response(body=(tn_dir / "a" / name).read_bytes(), content_type="image/webp",
                             headers={"Cache-Control": "public, max-age=2592000"})
 
+    async def tn_b(request):   # v32: TRUST NOTHING 2.0 (Safar) ki tasveerein
+        name = request.match_info.get("name", "")
+        m = re.fullmatch(r"[a-z0-9_\-]+\.(webp|json)", name)
+        if not m or not (tn_dir / "b" / name).is_file():
+            return web.Response(status=404)
+        return web.Response(body=(tn_dir / "b" / name).read_bytes(), content_type="image/webp" if m.group(1) == "webp" else "application/json",
+                            headers={"Cache-Control": "public, max-age=2592000"})
+
     async def tn_root(_request):
         raise web.HTTPFound("/tn/")
 
@@ -4485,6 +4493,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/tn/", tn_file)
     app.router.add_get("/tn/{name}", tn_file)
     app.router.add_get("/tn/a/{name}", tn_asset)
+    app.router.add_get("/tn/b/{name}", tn_b)
     app.router.add_post("/api/tn/score", api_tn_score)
     app.router.add_post("/api/game/lv", api_game_lv)
     app.router.add_post("/api/game/task", api_game_task)
