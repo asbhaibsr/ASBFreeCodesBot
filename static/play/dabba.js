@@ -51,6 +51,9 @@ function level(L){
     placed++;
   }
   var cells=[]; for(i=0;i<N*N;i++) if(board[i]) cells.push(i);
+  /* v33.1: level 3 se khaas dabbe — ❄ baraf/🔒 taala (2 baar line), 🪨 patthar (3 baar), 💣 bomb (aas-paas saaf), ⭐ sitara (+50), 🌈 satrangi (us rang ke sab saaf) */
+  var SPX=[["star",3],["ice",4],["bomb",6],["lock",8],["rainbow",10],["stone",12]].filter(function(z){ return L>=z[1]; }).map(function(z){ return z[0]; });
+  for(i=0;i<Math.min(5,Math.floor(L/3))&&SPX.length&&cells.length;i++){ var k2=(R()*cells.length)|0; board[cells[k2]].g="@"+SPX[(R()*SPX.length)|0]; cells.splice(k2,1); }
   for(i=0;i<gemsOn&&cells.length;i++){ var k=(R()*cells.length)|0; board[cells[k]].g=keys[i%keys.length]; cells.splice(k,1); }
   return {L:L,d:d,tg:tg,board:board};
 }
@@ -163,8 +166,12 @@ function sprite(ci,s,glow){
   c.fillStyle="rgba(255,255,255,.75)"; c.beginPath(); c.arc(m+s*0.24,m+s*0.22,s*0.05,0,6.2832); c.fill();
   G.spr[k]=cv; return cv;
 }
+var DJS={};
+function djs(n){ var i=DJS[n]; if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live) try{ draw(); }catch(e){} }; i.src="/brand/s32djs_"+n+".webp?v=1"; DJS[n]=i; } return i; }
 function block(c,x,y,s,ci,alpha,gem,glow){
-  if(alpha!=null) c.globalAlpha=alpha; c.drawImage(sprite(ci,s,glow),x,y,s,s);
+  if(alpha!=null) c.globalAlpha=alpha;
+  if(gem&&gem.charAt(0)==="@"){ var sp=djs(gem.slice(1)); if(sp.complete&&sp.naturalWidth){ c.drawImage(sp,x+s*0.02,y+s*0.02,s*0.96,s*0.96); c.globalAlpha=1; return; } }
+  c.drawImage(sprite(ci,s,glow),x,y,s,s);
   if(gem&&GIMG[gem]&&GIMG[gem].complete&&GIMG[gem].naturalWidth){ var q=s*0.72; c.drawImage(GIMG[gem],x+(s-q)/2,y+(s-q)/2+s*0.02,q,q); }
   else if(gem){ c.fillStyle="#fff"; c.font="800 "+Math.round(s*0.5)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("💎",x+s/2,y+s/2); }
   c.globalAlpha=1;
@@ -250,8 +257,14 @@ function clearLines(){
   var L=rows.length+cols.length;
   if(!L){ G.life++; if(G.life>=3){ G.combo=0; } return 0; }
   rows.forEach(function(rw){ for(var k=0;k<N;k++) ids[rw*N+k]=1; }); cols.forEach(function(cl){ for(var k=0;k<N;k++) ids[k*N+cl]=1; });
-  var colOf={}, got={};
-  Object.keys(ids).forEach(function(s_){ var id=+s_, b=G.board[id]; colOf[id]=b.c; if(b.g){ got[b.g]=(got[b.g]||0)+1; }
+  var colOf={}, got={}, keep={};
+  /* khaas dabbe: bomb aas-paas, satrangi us rang ke sab; baraf/taala/patthar ek line me poore nahi toot-te */
+  Object.keys(ids).forEach(function(s_){ var b0=G.board[+s_]; if(!b0||!b0.g||b0.g.charAt(0)!=="@") return; var sp=b0.g.slice(1), id0=+s_, r0=(id0/N)|0, c0=id0%N;
+    if(sp==="bomb"){ for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){ var rr2=r0+dr, cc2=c0+dc; if(rr2>=0&&rr2<N&&cc2>=0&&cc2<N&&G.board[rr2*N+cc2]) ids[rr2*N+cc2]=1; } A.sfx("boom"); }
+    else if(sp==="rainbow"){ for(var q=0;q<N*N;q++) if(G.board[q]&&G.board[q].c===b0.c) ids[q]=1; }
+    else if(sp==="star"){ G.score+=50; }
+    else if(sp==="ice"||sp==="lock"){ keep[id0]=null; } else if(sp==="stone"){ keep[id0]="@ice"; } });
+  Object.keys(ids).forEach(function(s_){ var id=+s_, b=G.board[id]; if(!b) return; colOf[id]=b.c; if(id in keep){ b.g=keep[id]; return; } if(b.g&&b.g.charAt(0)!=="@"){ got[b.g]=(got[b.g]||0)+1; }
     var xy=cellXY(id), col=COLS[b.c][1]; for(var z=0;z<5;z++) G.parts.push({x:xy[0]+G.cs/2,y:xy[1]+G.cs/2,vx:(Math.random()-0.5)*6,vy:-Math.random()*5-1,l:28+Math.random()*16,s:3+Math.random()*4,col:col});
     G.board[id]=null; });
   G.anims.push({t0:performance.now(),cells:Object.keys(ids).map(Number),c:colOf});

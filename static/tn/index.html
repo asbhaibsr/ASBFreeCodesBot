@@ -2329,13 +2329,19 @@ function lkCubes(){ if(!LK.cubes.length||!G) return; var now=performance.now(), 
   for(var i=LK.cubes.length-1;i>=0;i--){ var q=LK.cubes[i]; q.t+=dt; q.vy+=22*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.r+=q.vx*dt; if(q.t>1.1){ LK.cubes.splice(i,1); continue; }
     var s=q.s*T, x=SX(q.x), y=SY(q.y); cx.save(); cx.globalAlpha=Math.max(0,1-q.t/1.1); cx.translate(x,y); cx.rotate(q.r); cx.fillStyle=q.c; cx.fillRect(-s/2,-s/2,s,s); cx.fillStyle="rgba(0,0,0,.25)"; cx.fillRect(-s/2,s/6,s,s/3); cx.restore(); } }
 
+/* v33.1: purane 😈 troll level ke buttons bhi naye khel jaise (kood, talwar, dash, jaadu) */
+(function(){ var MT=null, MAP={bJ:"tnb_jump",bP:"tnb_sword",bK:"tnb_dash",bW:"tnb_magic"};
+  function apply(){ if(!MT||!MT.it||!MT.itsz) return; for(var id in MAP){ var e=$(id), r=MT.it[MAP[id]]; if(!e||!r) continue; var size=id==="bJ"?KB*1.12:KB, k=size/Math.max(r[2],r[3]);
+      e.style.backgroundImage="url(/tn/b/it.webp?v=32b)"; e.style.backgroundSize=(MT.itsz[0]*k)+"px "+(MT.itsz[1]*k)+"px"; e.style.backgroundPosition=(-r[0]*k+(size-r[2]*k)/2)+"px "+(-r[1]*k+(size-r[3]*k)/2)+"px"; e.style.width=size+"px"; e.style.height=size+"px"; } }
+  try{ fetch("/tn/b/meta.json?v=32b").then(function(r){ return r.json(); }).then(function(j){ MT=j; apply(); }).catch(function(){}); }catch(e){}
+  var _lb=layoutBtns; layoutBtns=function(){ var r=_lb.apply(this,arguments); apply(); return r; }; })();
 /* v32.2: TRUST NOTHING ek hi khel — khulte hi naya khel (/tn/safar.js). Purane troll level usi ke naksha me 😈 level ban ke aate hain. */
 var OLDRUN=null;
 window.TNX={sv:SV,save:save,unlock:audioUnlock,ac:function(){ return AC; },mg:function(){ return MG; },fx:fxPlay,vsay:vsay,toast:toast,musStart:musStart,musStop:musStop,
   back:function(){ menu(); },
   playOld:function(lv,cb){ OLDRUN={lv:lv,cb:cb,won:false}; play(lv); }};
 function openSafar(){ audioUnlock(); if(window.SAFAR){ window.SAFAR.open(); return; }
-  var s=document.createElement("script"); s.src="/tn/safar.js?v=33a"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
+  var s=document.createElement("script"); s.src="/tn/safar.js?v=33b"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
   s.onerror=function(){ $("sMenu").hidden=false; toast("Internet check karo 🙏"); }; document.head.appendChild(s); }
 (function(){
   var _m0=menu;

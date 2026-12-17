@@ -1,3 +1,15 @@
+## v33.1 — 💰 asli Android app (Google AdMob ads) + bachi hui saari tasveerein games me
+- 📱 Naya ASB Games Android app (android/ folder): games WebView me + Google AdMob ads (neeche banner sirf menu me, level jeet par kabhi-kabhi bada ad — 2 min gap, aur user ki marzi wala "ad dekho → inaam" ad). Europe wagairah ke liye consent popup (UMP). App me Monetag band, points/contest/login wale hisse chhupe (Play Store ke liye).
+- GitHub khud app banata hai (.github/workflows/android.yml) — APK + Play Store wala AAB. Key/AdMob ID na ho to Google ki TEST ads wala beta: asbrewards.online/ASB-Games-beta.apk. /app-ads.txt (Koyeb env ADMOB_PUB_ID).
+- TRUST NOTHING: jeet par 🎬 "2x sikke" (ad), har 2 level par bada ad; ⚔️ Dost ka Challenge (code TN-level-maut-time, jeet/haar); Levels screen par naksha tasveer; purane 😈 troll level ke buttons naye.
+- Teer Nikalo: 12 teer skin (aag, baraf, sona, satrangi…). Jam Chhudao: "Desi gaadiyan" skin (tempo, school bus, tractor, auto) + naye madad icon. Rang Bharo: 6 botal skin.
+- Phal Kaato: 6 desi phal (aam, jamun, litchi, chikoo, amrood, kela) kate tukdon ke saath + 4 nayi background (bazaar, beach, Diwali, dojo).
+- Dabba Jodo: level 3 se khaas dabbe — ⭐ sitara, ❄ baraf, 💣 bomb, 🔒 taala, 🌈 satrangi, 🪨 patthar.
+- Bhool Bhulaiya: maze me 6 power-up (❄ bhoot jam, 🛡 dhaal, 👟 tez, 🔦 mashaal, 🧴 spray, 🧲 chumbak) + har kuch level par alag darwaza/chaabi, andhere level me mombatti. Bhool Maze: deewar par eent/baraf/ret/lakdi ki banawat.
+- Chupke Chupke: level 3 se 6 gadget (🌫 dhuaan, 🥷 nakli ninja, ⚡ EMP, 🍌 kela, 🪝 rassi, 🟣 gayab chadar).
+- Sab games: jeet par aatishbaazi/taj/sandook ka jashn, nayi trophy; haar par toota dil / ghadi. Ek Line: har jeet par sticker + album. Mini App search me nayi 18 icon.
+- Version 33.1.0 (shell cache v72, tn-v41). Phone par abhi test nahi hua.
+
 ## v33.0 — TRUST NOTHING: sirf Level 1, 2, 3… (har level me kai map), bahut hard, beech me koi likhai nahi
 - Duniya/naksha hataya. Ab sirf Level 1, Level 2… (unlimited, phone khud banata hai, har level pichhle se hard).
 - Har level ke andar kai map: Level 1 me 2, phir 3, 4… (max 6). Map khatam → darwaza → andhera → agla map (dusri duniya ki tasveer). Saari tasveerein ghoom ghoom ke aati hain: 6 duniya ke tiles + background, 12 dushman, 7 boss, NPC, jaal.

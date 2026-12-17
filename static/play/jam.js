@@ -131,7 +131,8 @@ function play(L,opt){
     G.tk=setInterval(function(){ if(!G||!G.live||G.won||G.lost) return; var left=G.lim-Math.floor((Date.now()-G.t0)/1000); rtb.textContent="⏱ "+Math.max(0,left)+"s"; rtb.classList.toggle("low",left<=8); if(left<=0) rushOut(); },400); }
   var cv=document.createElement("canvas"); cv.className="jmcv"; wrap.appendChild(cv); G.cv=cv;
   var bar=el("div","jmbar"); G.bar=bar;
-  function ib(sheet,fr,label,fn,k){ var x=el("button","jmib"); x.type="button"; x.appendChild(ART?ART.el(sheet,fr,40):el("i",null,"•")); x.appendChild(el("small",null,label));
+  var JB={plus:"s32jbspace",b_hint:"s32jbhint",hammer:"s32jbcrane",b_play:"s32jbshuffle"};
+  function ib(sheet,fr,label,fn,k){ var x=el("button","jmib"); x.type="button"; if(JB[fr]){ var ji=new Image(); ji.src="/brand/"+JB[fr]+".webp?v=1"; ji.alt=""; ji.style.cssText="width:40px;height:40px;object-fit:contain"; x.appendChild(ji); } else x.appendChild(ART?ART.el(sheet,fr,40):el("i",null,"•")); x.appendChild(el("small",null,label));
     x.addEventListener("click",function(){ haptic(); fn(x); }); bar.appendChild(x); if(k&&INV) INV.tag(x,k,L,G); return x; }
   ib("ui","plus",L2("+1 Jagah","+1 Space"),function(){ addSlot(); },"extra");
   ib("ui","b_hint","Hint",function(){ hint(); },"hint");
@@ -169,7 +170,13 @@ var SKIN=["#f1c27d","#e0ac69","#c68642","#8d5524","#ffdbac"], HAIR=["#1b1b1b","#
 function person(cx,x,y,r,shirt,k){ cx.fillStyle=shirt; cx.beginPath(); cx.ellipse(x,y+r*0.35,r*1.05,r*0.72,0,0,7); cx.fill();
   cx.fillStyle=SKIN[k%SKIN.length]; cx.beginPath(); cx.arc(x,y-r*0.1,r*0.62,0,7); cx.fill();
   cx.fillStyle=HAIR[k%HAIR.length]; cx.beginPath(); cx.arc(x,y-r*0.28,r*0.58,Math.PI*0.95,Math.PI*2.05); cx.fill(); }
+/* v33.1: dukaan se "Desi gaadiyan" skin — peeli school bus/taxi, neela tempo, laal tractor, hara auto */
+var VHM={yellow:["school","taxi"],blue:["tempo","tempo"],red:["tractor","tractor"],green:["auto","auto"]}, VHI={};
+function vhImg(v){ try{ if(!(A.skin&&A.skin("jam")==="desi")) return null; var L=VHM[v.col]; if(!L) return null; var n="s32vh_"+L[v.kind==="car"?1:0], i=VHI[n];
+  if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live) G.dirty=1; }; i.src="/brand/"+n+".webp?v=1"; VHI[n]=i; } return i.complete&&i.naturalWidth?i:null; }catch(e){ return null; } }
 function veh(cx,v,x,y,len,rot,dark){
+  var vi=vhImg(v); if(vi){ var kk=v.kind, HH=len*(kk==="bus"?0.98:(kk==="van"?0.9:0.8)), WW=HH*vi.naturalWidth/vi.naturalHeight; cx.save(); cx.translate(x,y); cx.rotate(rot); cx.drawImage(vi,-WW/2,-HH/2,WW,HH);
+    if(dark){ cx.fillStyle="rgba(38,40,58,.82)"; rr(cx,-WW/2,-HH/2,WW,HH,WW*0.16); cx.fill(); } cx.restore(); return; }
   var k=v.kind, col=HEX[v.col]||"#888", W=len*(k==="car"?0.54:0.58), H=len*(k==="bus"?0.98:(k==="van"?0.9:0.8)), rad=W*(k==="car"?0.3:0.16);
   cx.save(); cx.translate(x,y); cx.rotate(rot);
   /* body */

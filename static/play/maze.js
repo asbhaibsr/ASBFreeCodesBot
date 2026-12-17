@@ -163,6 +163,10 @@ function drawStatic(){ var M=G.M, lt=LT(), wc=COLS[G.kind], s=G.s, bg=document.c
   x.lineCap="round"; x.lineJoin="round";
   path(off,off); x.strokeStyle=lt?"rgba(40,20,90,.25)":"rgba(0,0,0,.55)"; x.lineWidth=ww; x.stroke();
   path(0,0); x.strokeStyle=lt?"#3b2b7a":wc; x.lineWidth=ww; x.shadowColor=wc; x.shadowBlur=lt?0:Math.max(3,s*.3); x.stroke(); x.shadowBlur=0;
+  /* v33.1: har level alag deewar — eent, baraf, ret, lakdi, baraf-ret (asli tasveer ki banawat) */
+  var WT=["brick","ice","sand","wood","snow","bricke","sandw","icee"], wt=WT[((G.L|0)+["sq","circle","tri","hex"].indexOf(G.kind))%WT.length], wi=SPR("s32bt_"+wt);
+  if(wi.complete&&wi.naturalWidth){ try{ var wp=x.createPattern(wi,"repeat"), sc=Math.max(.12,ww*1.6/wi.naturalWidth); if(wp.setTransform) wp.setTransform(new DOMMatrix([sc,0,0,sc,0,0])); path(0,0); x.strokeStyle=wp; x.lineWidth=ww; x.globalAlpha=lt?.55:.85; x.stroke(); x.globalAlpha=1; }catch(e){} }
+  else if(!wi._w){ wi._w=1; wi.addEventListener("load",function(){ if(G&&G.live){ try{ drawStatic(); }catch(e){} } }); }
   path(-ww*.18,-ww*.18); x.strokeStyle="rgba(255,255,255,"+(lt?.35:.42)+")"; x.lineWidth=Math.max(1,ww*.3); x.stroke();
   G.bg=bg; }
 function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), M=G.M, lt=LT(), s=G.s, now=performance.now();

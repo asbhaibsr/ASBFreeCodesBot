@@ -668,7 +668,7 @@ function win(){ var h=G.h; if(G.state!=="play") return; G.state="win"; G.winT=0;
   for(var i=0;i<8;i++) fx("hx2_lvlup",h.x+(Math.random()-.5)*3,h.y,{s:1,d:.6+i*.08,add:1});
   var L=G.lv, st=G.deaths===0?3:G.deaths<=3?2:1, bonus=15+Math.min(60,L*2)+(G.L.boss?80+Math.min(200,L*4):0);
   addC(bonus); G.bonus=bonus; G.starsGot=st; G.first=!S.done[L];
-  S.done[L]=1; S.stars[L]=Math.max(S.stars[L]|0,st); S.lv=Math.max(S.lv|0,L+1); var tm=Math.round(G.time); if(!S.best[L]||tm<S.best[L]) S.best[L]=tm; sv();
+  if(!G.ch){ S.done[L]=1; S.stars[L]=Math.max(S.stars[L]|0,st); S.lv=Math.max(S.lv|0,L+1); var tm=Math.round(G.time); if(!S.best[L]||tm<S.best[L]) S.best[L]=tm; } sv();
   setTimeout(showWin,1300); }
 
 /* ---------- chitra (render) ---------- */
@@ -882,7 +882,13 @@ function itBg(e,n,size){ var r=A(n); if(!r||!M.itsz){ return; } var s=size/Math.
   e.style.backgroundPosition=(-r[0]*s+(size-r[2]*s)/2)+"px "+(-r[1]*s+(size-r[3]*s)/2)+"px"; e.style.width=size+"px"; e.style.height=size+"px"; }
 function ico(n,size){ var e=el("i","ico"); itBg(e,n,size||40); return e; }
 function toast(s){ var t=$("sfToast"); if(!t) return; t.textContent=s; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(function(){ t.classList.remove("on"); },2300); }
-function scr(id){ ["sfHome","sfMap","sfShop","sfPauseS","sfWin","sfFail","sfHelp"].forEach(function(s){ var e=$(s); if(e) e.hidden=s!==id; }); var playing=!id; $("sfCtl").style.display=playing?"":"none"; $("sfHud").style.display=playing||id==="sfPauseS"?"":"none"; }
+/* asli Android app (ASB Games) me Google AdMob: banner sirf menu me, khel ke beech nahi */
+var NAT=window.ASBNative||null, NCB={}, nseq=0;
+window.__asbAd=function(id,ok){ var f=NCB[id]; delete NCB[id]; if(f) try{ f(!!ok); }catch(e){} };
+function natReward(cb){ if(!NAT){ cb(false); return; } var id="t"+(++nseq)+"_"+Date.now(); NCB[id]=cb; try{ NAT.rewarded(id); }catch(e){ delete NCB[id]; cb(false); } }
+window.__asbBack=function(){ if(!root||root.hidden) return false; if(G&&G.state==="play"){ pause(); return true; } if(G&&G.state==="pause"){ resume(); return true; }
+  var h=$("sfHome"); if(h&&!h.hidden) return false; home(); return true; };
+function scr(id){ ["sfHome","sfMap","sfShop","sfPauseS","sfWin","sfFail","sfHelp"].forEach(function(s){ var e=$(s); if(e) e.hidden=s!==id; }); try{ NAT&&NAT.banner(!!id); }catch(e){} var playing=!id; $("sfCtl").style.display=playing?"":"none"; $("sfHud").style.display=playing||id==="sfPauseS"?"":"none"; }
 function build(){
   var st=el("style"); st.textContent=CSS; document.head.appendChild(st);
   root=el("div"); root.id="sf"; document.body.appendChild(root);
@@ -929,7 +935,7 @@ function layout(){ if(!root) return; var iw=innerWidth, ih=innerHeight, rot=ih>i
 function hudSync(){ if(!G||!root) return; var h=G.h, s="";
   for(var i=0;i<h.max;i++) s+=i<h.hp?"❤️":"🖤"; $("sfHearts").textContent=s;
   $("sfCoin").textContent=coins(); var dots=""; for(var j=0;j<G.maps;j++) dots+=j<G.m?"●":j===G.m?"◉":"○";
-  $("sfLv").textContent="Lv "+G.lv+" "+dots; $("sfDe").textContent=G.deaths;
+  $("sfLv").textContent=(G.ch?"🎯 ":"Lv ")+G.lv+" "+dots+(G.ch?" · 💀"+G.ch.d+" ⏱"+Math.floor(G.ch.t/60)+":"+("0"+G.ch.t%60).slice(-2):""); $("sfDe").textContent=G.deaths;
   $("sfKey").hidden=!G.key; var pw=h.pw; $("sfPw").hidden=!pw; if(pw) $("sfPw").textContent={fire:"🔥",ice:"❄",wind:"🌪"}[pw.t]+" x"+pw.n;
   $("sfPn").hidden=!pw; if(pw) $("sfPn").textContent=pw.n; $("sfP").style.opacity=pw?".95":".45"; }
 var lastFace="";
@@ -974,12 +980,21 @@ function home(){ G=null; scr("sfHome"); var s=$("sfHome"), L=curLv(), x=X(), snd
    '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b></span><span class="chip" style="flex:none">💀 <b>'+(S.deaths|0)+'</b></span></div>'+
    '<button class="btn gold big" id="sfGo">▶ Level '+L+' '+lvTag(L)+'</button>'+
    '<div class="row"><button class="btn" id="sfMapB">📋 Levels</button><button class="btn green" id="sfShopB">🛒 Dukaan</button><button class="btn" id="sfInv">👥 Dost</button></div>'+
-   '<div class="row"><button class="btn gray" id="sfHelpB">❓</button><button class="btn gray" id="sfSnd">'+(snd?"🔊":"🔇")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div></div>';
+   '<div class="row"><button class="btn gray" id="sfHelpB">❓</button><button class="btn gray" id="sfSnd">'+(snd?"🔊":"🔇")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div><button class="btn" id="sfChB" style="background:linear-gradient(180deg,#ff5a7a,#d61f4f);box-shadow:0 4px 0 #8a0f2e">⚔️ Dost ka Challenge</button></div>';
   $("sfGo").onclick=function(){ startLv(L); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
   $("sfInv").onclick=function(){ share("TRUST NOTHING 😈 Main Level "+L+" tak pahunch gaya aur "+(S.deaths|0)+" baar mara 😂 Tum kitni baar maroge?"); };
   $("sfSnd").onclick=function(){ var x2=X(); if(x2.sv){ x2.sv.snd=x2.sv.snd?0:1; try{ x2.save(); if(!x2.sv.snd) x2.musStop&&x2.musStop(); }catch(e){} } home(); };
-  $("sfMore").onclick=function(){ location.href="/tn/games"; }; }
-function map(){ scr("sfMap"); var s=$("sfMap"), top=Math.max(curLv()+4,20), h='<div class="box" style="max-width:780px"><h2>📋 Levels</h2><div class="lvs">';
+  $("sfMore").onclick=function(){ location.href="/tn/games"; }; $("sfChB").onclick=chScreen;
+  var q=/[?&]tnch=(TN-\d+-\d+-\d+)/i.exec(location.search)||[0,(function(){ try{ return localStorage.getItem("tn_ch")||""; }catch(e){ return ""; } })()]; if(q[1]&&!home.chShown){ home.chShown=1; try{ localStorage.removeItem("tn_ch"); }catch(e){} chScreen(q[1]); } }
+/* ⚔️ Dost ka challenge: code = TN-level-maut-second. Wahi level khelo, kam maut (ya barabar maut me kam time) = jeet */
+function chParse(c){ var m=/^TN-(\d{1,4})-(\d{1,4})-(\d{1,5})$/i.exec(String(c||"").trim()); return m?{L:+m[1],d:+m[2],t:+m[3],code:m[0].toUpperCase()}:null; }
+function chScreen(pre){ scr("sfHelp"); var s=$("sfHelp");
+  s.innerHTML='<div class="box"><h2>⚔️ Challenge</h2><input id="sfChIn" placeholder="TN-12-3-95" value="'+(typeof pre==="string"?pre:"")+'" style="font-size:22px;font-weight:800;text-align:center;padding:12px;border-radius:14px;border:2px solid #ffd23f;background:#1e1446;color:#fff;letter-spacing:1px" autocomplete="off"><div id="sfChInfo" class="sub"></div><button class="btn gold big" id="sfChGo">▶</button><button class="btn gray" id="sfChX">⬅</button></div>';
+  var inp=$("sfChIn"), info=$("sfChInfo"); function upd(){ var c=chParse(inp.value); info.textContent=c?("🎯 Level "+c.L+" · 💀 "+c.d+" · ⏱ "+Math.floor(c.t/60)+":"+("0"+c.t%60).slice(-2)):""; $("sfChGo").disabled=!c; } inp.oninput=upd; upd();
+  $("sfChGo").onclick=function(){ var c=chParse(inp.value); if(!c) return; newLevel(c.L); G.ch=c; scr(null); hudSync(); bossBar(); last=0; preload(); G.fade=1; G.fadeDir=-1; try{ X().musStart&&X().musStart(); }catch(e){} };
+  $("sfChX").onclick=home; }
+function map(){ scr("sfMap"); var s=$("sfMap"), top=Math.max(curLv()+4,20); s.style.background="linear-gradient(rgba(15,8,40,.55),rgba(15,8,40,.8)),url("+B+"tn_map.webp"+BV+") center/cover";
+  var h='<div class="box" style="max-width:780px"><h2>📋 Levels</h2><div class="lvs">';
   for(var L=1;L<=top;L++){ var ok2=L<=curLv(), d=S.done[L], ss=S.stars[L]|0, tg=lvTag(L);
     h+='<button class="lv'+(d?" done":"")+(tg==="😈"?" tr":"")+'" data-l="'+L+'"'+(ok2?"":" disabled")+'>'+L+(tg?" "+tg:"")+'<small>'+(d?"★".repeat(ss):ok2?"▶":"🔒")+'</small></button>'; }
   h+='</div><button class="btn gray" id="sfMapX">⬅</button></div>'; s.innerHTML=h;
@@ -1013,15 +1028,22 @@ function pause(){ if(!G||G.state!=="play") return; G.state="pause"; IN.L=IN.R=IN
 function resume(){ if(!G) return; G.state="play"; scr(null); last=0; }
 function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot, L=G.lv, sec=Math.round(G.time);
   var stars=""; for(var i=0;i<3;i++) stars+='<i class="'+(i<st?"":"off")+'" style="animation-delay:'+(.25+i*.25)+'s">⭐</i>';
-  s.innerHTML='<div class="box"><h2>✅ Level '+L+'</h2><div class="stars">'+stars+'</div>'+
+  var myCode="TN-"+L+"-"+G.deaths+"-"+sec, chRes="";
+  if(G.ch){ var won=G.deaths<G.ch.d||(G.deaths===G.ch.d&&sec<G.ch.t); chRes='<h2 style="color:'+(won?"#7dff9a":"#ff8a8a")+'">'+(won?"🏆 Challenge jeet gaye!":"😢 Challenge haar gaye")+'</h2>'; }
+  s.innerHTML='<div class="box">'+chRes+'<h2>✅ Level '+L+'</h2><div class="stars">'+stars+'</div>'+
    '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">💀 <b>'+G.deaths+'</b></span><span class="chip" style="flex:none">⏱ <b>'+Math.floor(sec/60)+':'+("0"+sec%60).slice(-2)+'</b></span><span class="chip" style="flex:none">🪙 <b>+'+(G.coinsLv+G.bonus)+'</b></span><span class="chip" style="flex:none">⚔ <b>'+G.kills+'</b></span></div>'+
    '<button class="btn gold big" id="sfNx">▶ Level '+(L+1)+' '+lvTag(L+1)+'</button>'+
+   '<button class="btn" id="sfWC" style="background:linear-gradient(180deg,#ff5a7a,#d61f4f);box-shadow:0 4px 0 #8a0f2e">⚔️ Dost ko challenge: '+myCode+'</button>'+
    '<div class="row"><button class="btn" id="sfWR">🔁</button><button class="btn" id="sfWS">📤</button><button class="btn green" id="sfWSh">🛒</button><button class="btn gray" id="sfWM">🏠</button></div></div>';
-  $("sfNx").onclick=function(){ startLv(L+1); }; $("sfWR").onclick=function(){ startLv(L); }; $("sfWM").onclick=home; $("sfWSh").onclick=function(){ shop("wp"); };
+  $("sfNx").onclick=function(){ startLv(L+1); };
+  $("sfWC").onclick=function(){ share("⚔️ TRUST NOTHING challenge! Maine Level "+L+" sirf "+G.deaths+" maut aur "+Math.floor(sec/60)+":"+("0"+sec%60).slice(-2)+" me kiya 😎 Tum harao: ASB Games → TRUST NOTHING → ⚔️ Challenge → code "+myCode); }; $("sfWR").onclick=function(){ startLv(L); }; $("sfWM").onclick=home; $("sfWSh").onclick=function(){ shop("wp"); };
   $("sfWS").onclick=function(){ share("TRUST NOTHING 😈 Level "+L+" — "+G.deaths+" baar mara, "+"⭐".repeat(st)+" 😂 Tum isse kam me karke dikhao!"); };
+  if(NAT){ var b2=el("button","btn green big","🎬 2x 🪙 +"+(G.coinsLv+G.bonus)); b2.id="sfW2"; $("sfNx").parentNode.insertBefore(b2,$("sfNx").nextSibling);
+    b2.onclick=function(){ b2.disabled=true; natReward(function(ok){ if(ok&&G&&!G.dbl){ G.dbl=1; addC(G.coinsLv+G.bonus); SND.chest(); b2.textContent="✅ +"+(G.coinsLv+G.bonus); } else { b2.disabled=false; toast("⏳"); } }); };
+    S.wins2=(S.wins2|0)+1; sv(); if(S.wins2%2===0) setTimeout(function(){ try{ NAT.interstitial("tn"); }catch(e){} },1600); }
   setTimeout(function(){ SND.coin(); },300); }
 function showFail(){ }
-function share(txt){ var url=location.origin+"/tn/games"; try{ if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; } }catch(e){}
+function share(txt){ var url=location.origin+"/tn/games"; try{ if(NAT&&NAT.share){ NAT.share(txt+" "+url); return; } }catch(e){} try{ if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; } }catch(e){}
   try{ window.open("https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(txt),"_blank"); }catch(e){} }
 function startLv(L){ if(L>curLv()){ toast("🔒"); return; }
   newLevel(L); scr(null); hudSync(); bossBar(); last=0; preload(); G.fade=1; G.fadeDir=-1; try{ X().musStart&&X().musStart(); }catch(e){} say(["shuru"]);
