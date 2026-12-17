@@ -247,7 +247,8 @@ function loadMap(m){
   G.cp={x:L.start.x,y:L.start.y}; G.state="play"; G.failShown=0;
   var pw=G.h&&G.h.pw;
   G.h={x:L.start.x,y:L.start.y,vx:0,vy:0,w:.6,h:1.35,face:1,gr:false,pgr:false,coy:0,jb:0,climb:"",jet:1+(S.fuelUp|0)*.35,jetMax:1+(S.fuelUp|0)*.35,jetOn:0,jumpHeld:0,
-     dashT:0,dashCD:0,airDash:1,atkT:0,atkCD:0,combo:0,lastAtk:-9,hitSet:{},inv:.8,hp:hpMax,max:hpMax,kbT:0,slip:0,dead:0,deadT:0,wall:0,on:null,landT:0,pw:pw||null,shield:0,magnet:0,slow:0,anim:"idle",at:0,face2:"",faceT:0};
+     dashT:0,dashCD:0,airDash:1,atkT:0,atkCD:0,combo:0,lastAtk:-9,hitSet:{},inv:.8,hp:hpMax,max:hpMax,kbT:0,slip:0,dead:0,deadT:0,wall:0,on:null,landT:0,pw:pw||null,shield:(S.ab&&S.ab.sh)?1:0,magnet:0,slow:0,anim:"idle",at:0,face2:"",faceT:0};
+  G.h.shT=0;   /* v33.4 shakti: kavach dobara banta hai (Kavach level 2+) */
   L.ents.forEach(function(o,ix){ var e=null, uid=m+"_"+ix;
     if(o.k==="coin"){ if(G.got[uid]) return; e={k:"coin",x:o.x,y:o.y,bob:Math.random()*6}; if(!G.seen[uid]){ G.seen[uid]=1; G.coinsTot++; } }
     else if(o.k==="en"){ var d=ED[o.t]; e={k:"en",t:o.t,x:o.x,y:o.y,y0:o.y,x0:o.x,w:d.w,h:d.h,hp:d.hp*sc,max:d.hp*sc,face:-1,vx:0,vy:0,st:"idle",tm:1+Math.random(),fly:!!d.fly,dead:0,hitT:0,frz:0,stun:0,burn:0,gr:false}; }
@@ -335,7 +336,8 @@ function heroStep(dt){
     if(h.climb) return;
   }
   /* chalna */
-  var W=WP[S.wp]||WP.wood, maxv=7.3*(h.slow>0?.6:1);
+  var AB=S.ab||{}, W=WP[S.wp]||WP.wood, maxv=7.3*(1+.07*(AB.spd|0))*(h.slow>0?.6:1);
+  if((AB.sh|0)>=2&&!h.shield){ h.shT=(h.shT||0)+dt; if(h.shT>=(AB.sh>=3?16:28)){ h.shT=0; h.shield=1; SND.lvlup&&SND.lvlup(); } }
   if(h.dashT>0){ h.dashT-=dt; h.vx=h.face*17; h.vy=0; if(Math.random()<.5) fx("hx2_dust",h.x-h.face*.6,h.y-.4,{s:.35,s1:.1,d:.3,a:.6}); }
   else if(h.kbT>0){ h.vx-=h.vx*3*dt; }
   else { var acc=h.pgr?70:40;
@@ -343,7 +345,7 @@ function heroStep(dt){
     else { var fr=h.pgr?55:9; h.vx-=Math.sign(h.vx)*Math.min(Math.abs(h.vx),fr*dt); } }
   if(h.slip>0) h.vx=h.slipDir*9;
   /* kood / jetpack / deewar */
-  if(h.jb>0&&(h.pgr||h.coy>0)&&h.dashT<=0){ h.vy=-14.2; h.jb=0; h.coy=0; h.jumpHeld=1; h.jetOn=0; SND.jump(); fx("hx2_dust",h.x,h.y,{s:.6,s1:.2,d:.3,a:.7}); }
+  if(h.jb>0&&(h.pgr||h.coy>0)&&h.dashT<=0){ h.vy=-14.2*(1+.04*((S.ab&&S.ab.jmp)|0)); h.jb=0; h.coy=0; h.jumpHeld=1; h.jetOn=0; SND.jump(); fx("hx2_dust",h.x,h.y,{s:.6,s1:.2,d:.3,a:.7}); }
   else if(h.jb>0&&h.wall&&!h.pgr){ h.vy=-13; h.vx=-h.wall*8.5; h.face=-h.wall; h.kbT=.14; h.jb=0; h.jumpHeld=1; SND.jump(); fx("hx2_dust",h.x+h.wall*.3,h.y-.6,{s:.5,d:.3}); }
   else if(IN.Jp&&!h.pgr&&h.coy<=0&&h.jet>.05){ h.jetOn=1; h.jb=0; if(!h.jetSaid){ h.jetSaid=1; ptxt("🚀 Jetpack!",h.x,h.y-2,"#8ff"); } }
   if(!IN.J){ h.jetOn=0; if(h.jumpHeld&&h.vy<-5) h.vy=-5; h.jumpHeld=0; }
@@ -372,7 +374,7 @@ function heroStep(dt){
   } else { if(h.pgr&&h.vy>=0) h.coy=.1;
     h.wall=0; if(mx&&h.vy>-2){ var wx=fl(h.x+mx*(h.w/2+.08)); if(solidCh(cell(wx,fl(h.y-.4)))&&solidCh(cell(wx,fl(h.y-1.1)))) h.wall=mx; } }
   /* dash */
-  if(IN.Dp&&h.dashCD<=0&&(h.pgr||h.airDash)){ h.dashT=.17; h.dashCD=.55; if(!h.pgr) h.airDash=0; h.inv=Math.max(h.inv,.2); SND.dash(); h.jetOn=0; h.hitSet={}; }
+  if(IN.Dp&&h.dashCD<=0&&(h.pgr||h.airDash)){ h.dashT=.17; h.dashCD=.55*(1-.15*((S.ab&&S.ab.dash)|0)); if(!h.pgr) h.airDash=0; h.inv=Math.max(h.inv,.2); SND.dash(); h.jetOn=0; h.hitSet={}; }
   /* vaar */
   if(IN.Ap&&h.atkCD<=0){ var now=G.t; h.combo=(now-h.lastAtk<.55&&h.combo<3)?h.combo+1:1; if(!h.pgr&&!h.gr) h.combo=h.combo===1?1:3;
     h.lastAtk=now; h.atkT=h.combo===3?.3:.19; h.atkCD=h.combo===3?.34:.14; h.hitSet={}; SND.swing(h.combo);
@@ -391,7 +393,7 @@ function heroStep(dt){
 }
 function swordHits(){ var h=G.h, W=WP[S.wp]||WP.wood, spin=h.combo===3;
   var x0=spin?h.x-1.9:(h.face>0?h.x-.1:h.x-1.8), x1=spin?h.x+1.9:(h.face>0?h.x+1.8:h.x+.1), y0=h.y-1.9, y1=h.y+.1;
-  var dmgv=W.dmg*(spin?1.6:1);
+  var dmgv=W.dmg*(spin?1.6:1)*(1+.15*((S.ab&&S.ab.pow)|0));
   G.ents.forEach(function(e){ if(h.hitSet[e.id]) return;
     if((e.k==="en"||e.k==="boss")&&!e.dead&&boxHit(e,x0,y0,x1,y1)){ h.hitSet[e.id]=1; hitEnemy(e,dmgv,e.x>h.x?1:-1,W); }
     else if(e.k==="chest"&&!e.open&&Math.abs(e.x-h.x)<2&&Math.abs(e.y-h.y)<1.5){ h.hitSet[e.id]=1; openChest(e); }
@@ -606,7 +608,7 @@ function itemStep(e,dt){ var h=G.h, dx=h.x-e.x, dy=(h.y-.7)-e.y, dd=Math.hypot(d
   if(e.fall){ e.vy+=GRAV*.8*dt; e.x+=(e.vx||0)*dt; var py=e.y; e.y+=e.vy*dt; var r=fl(e.y), c=cell(fl(e.x),r);
     if(e.vy>0&&(solidCh(c)||c==="=")&&py<=r+.05){ e.y=r-.02; e.vy=-e.vy*.35; e.vx=(e.vx||0)*.6; if(Math.abs(e.vy)<1.5){ e.fall=0; e.vy=0; e.y=r-.45; } }
     if(e.y>G.L.H+2) e.gone=1; }
-  if(e.k==="coin"){ var mag=h.magnet>0?4.2:1;
+  if(e.k==="coin"){ var mag=h.magnet>0?4.2:1+.7*((S.ab&&S.ab.mag)|0);
     if(!h.dead&&dd<mag&&(!e.drop||e.age>.35)){ e.x+=dx*Math.min(1,dt*10); e.y+=dy*Math.min(1,dt*10); }
     e.age=(e.age||0)+dt;
     if(!h.dead&&dd<.75&&(!e.drop||e.age>.3)){ e.gone=1; if(e.uid) G.got[e.uid]=1; addC(1); G.coinsLv++; SND.coin(); fx("hx2_coins",e.x,e.y,{s:.35,s1:.1,d:.25,vy:-2}); hudSync(); }
@@ -914,7 +916,7 @@ var KEYS={ArrowLeft:"L",KeyA:"L",ArrowRight:"R",KeyD:"R",ArrowUp:"U",KeyW:"U",Ar
 function keyD(e){ if(!root||root.hidden||!G) return; if(e.code==="Escape"||e.code==="KeyP"){ if(G.state==="play") pause(); return; } var k=KEYS[e.code]; if(!k) return; e.preventDefault(); if(e.repeat) return; if(k==="L"||k==="R"||k==="U"||k==="D") IN[k]=1; else press(k,1); }
 function keyU(e){ var k=KEYS[e.code]; if(!k) return; if(k==="L"||k==="R"||k==="U"||k==="D") IN[k]=0; else press(k,0); }
 function loc(e){ return V.rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY}; }
-function joyDown(e){ if(!G||G.state!=="play"||$("sfCtl").style.display==="none") return; if(e.target.closest&&(e.target.closest(".cb")||e.target.closest(".ib")||e.target.closest(".scr"))) return; var p=loc(e); if(p.x>V.W*.5||p.y<V.H*.18) return;
+function joyDown(e){ if(!G||G.state!=="play"||$("sfCtl").style.display==="none") return; if(e.target.closest&&(e.target.closest(".cb")||e.target.closest(".ib")||e.target.closest(".scr"))) return; var p=loc(e); if((S.lefty?p.x<V.W*.5:p.x>V.W*.5)||p.y<V.H*.18) return;
   JOY.id=e.pointerId; JOY.bx=p.x; JOY.by=p.y; JOY.dx=JOY.dy=0; posJoy(); ac(); }
 function joyMove(e){ if(e.pointerId!==JOY.id) return; var p=loc(e), R=V.kb*.62; JOY.dx=clamp(p.x-JOY.bx,-R,R); JOY.dy=clamp(p.y-JOY.by,-R,R);
   if(Math.hypot(p.x-JOY.bx,p.y-JOY.by)>R*1.5){ JOY.bx=p.x-JOY.dx; JOY.by=p.y-JOY.dy; } posJoy(); }
@@ -925,9 +927,9 @@ function posJoy(reset){ var j=$("sfJoy"), s=V.kb*1.55; if(reset||JOY.id==null){ 
 function layout(){ if(!root) return; var iw=innerWidth, ih=innerHeight, rot=ih>iw*1.05; V.rot=rot; var W=rot?ih:iw, H=rot?iw:ih;
   root.style.width=W+"px"; root.style.height=H+"px"; root.style.transform=rot?"translateX("+iw+"px) rotate(90deg)":"none";
   V.W=W; V.H=H; V.dpr=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(W*V.dpr); cv.height=Math.round(H*V.dpr); cv.style.width=W+"px"; cv.style.height=H+"px";
-  V.T=clamp(Math.min(H/10.2,W/15),26,84); V.kb=Math.round(clamp(Math.min(W,H)*.17,54,92));
+  V.T=clamp(Math.min(H/10.2,W/15),26,84); V.kb=Math.round(clamp(Math.min(W,H)*.17,54,92)*([.82,1,1.2][S.bsz==null?1:S.bsz]||1));
   var kb=V.kb, pos={sfJ:[10,10,kb*1.12],sfA:[kb*1.25,8,kb*1.02],sfD:[kb*.15,kb*1.2,kb*.82],sfP:[kb*1.25,kb*1.15,kb*.8]};
-  if(M) for(var id in pos){ var b=$(id), p=pos[id]; b.style.right=(p[0]+10)+"px"; b.style.bottom=(p[1]+10)+"px"; itBg(b,{sfJ:"tnb_jump",sfA:"tnb_sword",sfD:"tnb_dash",sfP:"tnb_magic"}[id],p[2]); }
+  if(M) for(var id in pos){ var b=$(id), p=pos[id]; if(S.lefty){ b.style.right=""; b.style.left=(p[0]+10)+"px"; } else { b.style.left=""; b.style.right=(p[0]+10)+"px"; } b.style.bottom=(p[1]+10)+"px"; itBg(b,{sfJ:"tnb_jump",sfA:"tnb_sword",sfD:"tnb_dash",sfP:"tnb_magic"}[id],p[2]); }
   if(M){ itBg($("sfPauseB"),"tnb_pause",40); itBg($("sfFace"),"fc_smug",38); }
   posJoy(true); if(G) camSnap(); }
 
@@ -1004,7 +1006,7 @@ function startOldMap(){ var x=X(); if(!G||G.state!=="old") return; if(!x.playOld
   root.hidden=true; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; var num=Math.max(1,(G.lv+2)/4|0);
   x.playOld(num,function(won){ root.hidden=false; layout(); if(!G) { home(); return; } if(won){ G.state="play"; G.fade=1; nextMap(); } else home(); }); }
 function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear-gradient(rgba(15,8,40,.7),rgba(15,8,40,.85)),url("+B+"tn_shop_bg.webp"+BV+") center/cover";
-  var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs"><button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Taakat</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
+  var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs"><button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Shakti</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
   s.innerHTML=h; var L=$("sfShL");
   if(NAT){ var ad=el("button","btn green","🎬 Ad dekho → +60 🪙"); ad.style.cssText="width:100%;margin:6px 0 2px"; var dd=new Date().toDateString(); if(S.adD!==dd){ S.adD=dd; S.adN=0; }
     if((S.adN|0)>=25){ ad.disabled=true; ad.textContent="🎬 Aaj ke ad khatam — kal phir"; }
@@ -1019,7 +1021,17 @@ function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear
       item(ic,p.nm,(p.fly?"Udta hai · ":"")+"dushman pe hamla "+p.dmg+(p.shoot?" (door se)":"")+" · sikke uthata hai",eq?"✅ Saath hai":own?"Saath lo":"🪙 "+p.p,own?"green":"gold",!eq&&(own||coins()>=p.p),function(){ if(!own){ if(coins()<p.p) return; addC(-p.p); S.pets[k]=1; SND.chest(); toast("Naya dost: "+p.nm); } S.pet=k; sv(); shop("pet"); },eq); }); }
   else { var hpP=[400,900,1600][S.hpUp|0], fuP=[300,700,1300][S.fuelUp|0];
     item(ico("w_heart",44)||ico("sp_potion",44),"❤ Extra dil ("+(3+(S.hpUp|0))+"/6)","Har level me ek dil zyada",hpP?"🪙 "+hpP:"MAX","gold",!!hpP&&coins()>=hpP,function(){ addC(-hpP); S.hpUp=(S.hpUp|0)+1; sv(); SND.lvlup(); shop("up"); });
-    item(ico("tnb_jet",44),"🚀 Jetpack petrol ("+(S.fuelUp|0)+"/3)","Hawa me zyada der udo",fuP?"🪙 "+fuP:"MAX","gold",!!fuP&&coins()>=fuP,function(){ addC(-fuP); S.fuelUp=(S.fuelUp|0)+1; sv(); SND.lvlup(); shop("up"); }); }
+    item(ico("tnb_jet",44),"🚀 Jetpack petrol ("+(S.fuelUp|0)+"/3)","Hawa me zyada der udo",fuP?"🪙 "+fuP:"MAX","gold",!!fuP&&coins()>=fuP,function(){ addC(-fuP); S.fuelUp=(S.fuelUp|0)+1; sv(); SND.lvlup(); shop("up"); });
+    /* v33.4 (Asad): shakti — har shakti ka level badhao, khel me asar dikhe */
+    S.ab=S.ab||{};
+    [["spd","⚡","Tezi","Har level +7% tez daudo",5,[250,500,900,1400,2000]],
+     ["jmp","🦘","Uchhal","Har level +4% ooncha kood",4,[300,650,1100,1700]],
+     ["sh","🛡","Kavach","L1: har map ek vaar se bachao · L2: kavach 28 sec me wapas · L3: 16 sec me",3,[500,1200,2200]],
+     ["mag","🧲","Chumbak","Door ke sikke khud kheencho",3,[350,800,1400]],
+     ["dash","💨","Dash","Dash jaldi-jaldi (har level 15% kam intezaar)",3,[300,700,1200]],
+     ["pow","💥","Zor","Talwar / hamla har level +15% zyada chot",4,[400,850,1500,2300]]].forEach(function(a){
+      var lv=S.ab[a[0]]|0, mx=a[4], pr=lv<mx?a[5][lv]:0, bar="▰".repeat(lv)+"▱".repeat(mx-lv), ic=el("div","",a[1]); ic.style.cssText="width:44px;height:44px;display:grid;place-items:center;font-size:30px;flex:none";
+      item(ic,a[1]+" "+a[2]+" <b style='color:#ffd23f'>"+bar+"</b>",a[3]+" · Level "+lv+"/"+mx,pr?"🪙 "+pr:"MAX ✅",pr?"gold":"green",!!pr&&coins()>=pr,function(){ if(!pr||coins()<pr) return; addC(-pr); S.ab[a[0]]=lv+1; sv(); SND.lvlup(); toast(a[1]+" "+a[2]+" Level "+(lv+1)+"!"); shop("up"); }); }); }
   s.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ shop(b.dataset.t); }; }); $("sfShX").onclick=home; }
 function help(back){ scr("sfHelp"); var s=$("sfHelp");
   s.innerHTML='<div class="box" style="max-width:640px"><h2>❓ Kaise khelein</h2><img src="'+B+'tn_master.webp'+BV+'" alt="" style="width:100%;border-radius:14px;max-height:34vh;object-fit:cover">'+
@@ -1027,7 +1039,12 @@ function help(back){ scr("sfHelp"); var s=$("sfHelp");
   '<button class="btn gold" id="sfHX">👍 Samajh gaya</button></div>';
   $("sfHX").onclick=function(){ S.seenHelp=1; sv(); back(); }; }
 function pause(){ if(!G||G.state!=="play") return; G.state="pause"; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; scr("sfPauseS"); var s=$("sfPauseS");
-  s.innerHTML='<div class="box"><h2>⏸ Level '+G.lv+' · '+(G.m+1)+'/'+G.maps+'</h2><button class="btn gold big" id="sfRes">▶</button><div class="row"><button class="btn" id="sfRe">🔁</button><button class="btn" id="sfPH">❓</button><button class="btn gray" id="sfPX">🏠</button></div></div>';
+  s.innerHTML='<div class="box"><h2>⏸ Level '+G.lv+' · '+(G.m+1)+'/'+G.maps+'</h2><button class="btn gold big" id="sfRes">▶</button><div class="row"><button class="btn" id="sfRe">🔁</button><button class="btn" id="sfPH">❓</button><button class="btn gray" id="sfPX">🏠</button></div>'+
+    '<p class="sub" style="margin:10px 0 4px">🎮 Buttons</p><div class="row"><button class="btn'+((S.bsz|0)===0&&S.bsz!=null?" green":"")+'" data-bz="0">Chhote</button><button class="btn'+(S.bsz==null||S.bsz===1?" green":"")+'" data-bz="1">Normal</button><button class="btn'+(S.bsz===2?" green":"")+'" data-bz="2">Bade</button></div>'+
+    '<div class="row"><button class="btn'+(S.lefty?" green":"")+'" id="sfLefty">'+(S.lefty?"✋ Buttons baayein":"🤚 Buttons daayein")+' — badlo</button></div></div>';
+  s.querySelectorAll("[data-bz]").forEach(function(b){ b.onclick=function(){ S.bsz=+b.dataset.bz; sv(); layout(); pause2(); }; });
+  $("sfLefty").onclick=function(){ S.lefty=!S.lefty; sv(); layout(); pause2(); };
+  function pause2(){ G.state="play"; pause(); }
   $("sfRes").onclick=resume; $("sfRe").onclick=function(){ startLv(G.lv); }; $("sfPX").onclick=home; $("sfPH").onclick=function(){ help(function(){ scr("sfPauseS"); }); }; }
 function resume(){ if(!G) return; G.state="play"; scr(null); last=0; }
 function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot, L=G.lv, sec=Math.round(G.time);

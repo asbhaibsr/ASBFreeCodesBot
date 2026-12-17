@@ -279,6 +279,20 @@ public class MainActivity extends Activity {
                 if (getRequestedOrientation() != o) setRequestedOrientation(o);
             });
         }
+        /* 🔔 notification: ijazat poochho (Android 13+), chalu hai ya nahi, aur X ghante baad yaad dilao */
+        @JavascriptInterface public boolean notifyOk() {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            return nm != null && nm.areNotificationsEnabled();
+        }
+        @JavascriptInterface public void notifyAsk() {
+            ui.post(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+            });
+        }
+        @JavascriptInterface public void remind(int hours, String title, String text) {
+            Remind.schedule(MainActivity.this, Math.max(1, Math.min(72, hours)), title, text);
+        }
         /* games ki list par back = app band (pichhle page par nahi jaata) */
         @JavascriptInterface public void exit() { ui.post(MainActivity.this::finish); }
         @JavascriptInterface public void share(String text) {

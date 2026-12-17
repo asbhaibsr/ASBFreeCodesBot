@@ -32,6 +32,9 @@ jobs:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; echo "SIGNED=1" >> "$GITHUB_ENV"; fi
+      - name: App ka logo (android/icon.png se saare size)
+        run: |
+          if [ -f android/icon.png ]; then python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow; python3 android/tools/icons.py; fi
       - name: Play Store build me asli AdMob IDs zaroori
         if: env.SIGNED == '1'
         env:

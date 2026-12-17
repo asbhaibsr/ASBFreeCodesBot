@@ -633,7 +633,7 @@ nav.tabs button i{height:28px;display:grid;place-items:center}
 </head>
 <body>
 <div id="boot"><img src="/brand/logo.webp?v=21" alt="ASB Rewards"><div class="ring"></div><small>Aapka reward wallet khul raha hai…</small></div>
-<script>(function(){var b=document.getElementById("boot");if(/^\/tn\/games/.test(location.pathname)||/ASBGamesApp\//.test(navigator.userAgent)){if(b)b.innerHTML='<img src="/tn/icon-512.png" alt="ASB Games" style="width:128px;height:128px;border-radius:28px;box-shadow:0 12px 40px rgba(124,77,255,.45)"><div class="ring"></div>';return;}var i=new Image();i.onload=function(){if(b){b.classList.add("splash");var l=b.querySelector("img");if(l)l.style.display="none";}};i.src="/brand/splash.webp?v=21";})();</script>
+<script>(function(){var b=document.getElementById("boot");if(/^\/tn\/games/.test(location.pathname)||/ASBGamesApp\//.test(navigator.userAgent)){if(b){var st=document.createElement("style");st.textContent="#boot.gb34{background:radial-gradient(120% 80% at 50% 30%,#3b1d8f 0%,#170a3d 55%,#07041a 100%);overflow:hidden;gap:14px}#boot.gb34 .gbr{position:absolute;width:150vmax;height:150vmax;left:50%;top:38%;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,rgba(255,200,61,.10) 0 10deg,transparent 10deg 20deg);animation:gbspin 14s linear infinite}#boot.gb34 .gbs{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 80% 20%,#ffd23f,transparent),radial-gradient(1.5px 1.5px at 60% 70%,#9ef,transparent),radial-gradient(2px 2px at 30% 80%,#f6f,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent);animation:gbtw 2.4s ease-in-out infinite alternate}#boot.gb34 img{position:relative;width:min(40vw,150px)!important;border-radius:30px;box-shadow:0 0 0 4px rgba(255,210,63,.55),0 18px 60px rgba(124,77,255,.75),0 0 90px rgba(255,200,61,.35);animation:gbpop 1.4s cubic-bezier(.3,1.6,.5,1) both,gbfl 2.6s ease-in-out 1.4s infinite}#boot.gb34 .gbt{position:relative;font:900 clamp(30px,9vw,46px)/1 system-ui,sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#fff6c9,#ffc83d 55%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #6b2bd6) drop-shadow(0 8px 18px rgba(0,0,0,.6));animation:gbin .7s .25s both}#boot.gb34 .gbsub{position:relative;color:#d9ccff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.18em;animation:gbin .7s .45s both}#boot.gb34 .gbbar{position:relative;width:min(64vw,260px);height:12px;border-radius:99px;background:rgba(255,255,255,.12);box-shadow:inset 0 2px 4px rgba(0,0,0,.5);overflow:hidden;margin-top:10px}#boot.gb34 .gbbar i{position:absolute;inset:0;width:0;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f,#ff5ea8);animation:gbload 2.2s cubic-bezier(.2,.8,.3,1) forwards}#boot.gb34 .gbe{position:absolute;font-size:34px;animation:gbfl 3s ease-in-out infinite}@keyframes gbspin{to{transform:rotate(360deg)}}@keyframes gbtw{from{opacity:.4}to{opacity:1}}@keyframes gbpop{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}@keyframes gbfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}@keyframes gbin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes gbload{0%{width:0}60%{width:78%}100%{width:96%}}@media (prefers-reduced-motion:reduce){#boot.gb34 *{animation:none!important}#boot.gb34 .gbbar i{width:80%}}";document.head.appendChild(st);b.className="gb34";b.innerHTML='<div class="gbr"></div><div class="gbs"></div><span class="gbe" style="left:12%;top:18%">🎮</span><span class="gbe" style="right:12%;top:24%;animation-delay:.6s">⭐</span><span class="gbe" style="left:16%;bottom:22%;animation-delay:1.1s">🏆</span><span class="gbe" style="right:14%;bottom:18%;animation-delay:.3s">💎</span><img src="/tn/icon-512.png" alt=""><div class="gbt">ASB Games</div><div class="gbsub">13 GAMES · UNLIMITED LEVELS</div><div class="gbbar"><i></i></div>';}return;}var i=new Image();i.onload=function(){if(b){b.classList.add("splash");var l=b.querySelector("img");if(l)l.style.display="none";}};i.src="/brand/splash.webp?v=21";})();</script>
 
 <div id="auth" hidden>
   <div class="au-top">
@@ -11227,7 +11227,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11301,7 +11301,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11390,12 +11390,13 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         tx.appendChild(el("b",null,nm(k)+" "+L2("khatam!","is empty!")));
         tx.appendChild(el("small",null,L2("Madad free nahi hai — level jeet kar milti hai.","Helps aren't free — you earn them by winning levels."))); hd.appendChild(tx); sh.appendChild(hd);
         var p=el("div","inv17p"); p.appendChild(el("span",null,L2("Aapke sikke: ","Your coins: "))); p.appendChild(COIN.el()); sh.appendChild(p);
+        if(window.ASBNative&&ASBG.pro&&ASBG.pro.canAd&&ASBG.pro.canAd()){ var ab0=B("🎬 "+L2("Ad dekho → 1 "+nm(k)+" abhi","Watch an ad → 1 "+nm(k)+" now"),"gold",function(){ close(); ASBG.pro.adHelp(k,function(){ try{ fn(); }catch(e){} }); }); ab0.style.cssText+="width:100%;margin-top:10px;font-size:1.05rem"; sh.appendChild(ab0); }
         var cost=KINDS[k].cost|0, cb=B("🪙 "+cost+" "+L2("sikke de kar 1 lo","coins for 1"),COIN.get()>=cost?"gold":"",function(){ if(!COIN.spend(cost)){ COIN.poor(cost); return; } close(); try{ notify("success"); }catch(e){} try{ fn(); }catch(e){} INV.paint(); });
         cb.style.cssText+="width:100%;margin-top:10px"; if(COIN.get()<cost) cb.style.opacity=".55"; sh.appendChild(cb);
         var cb5=B("🪙 "+(cost*4)+" "+L2("me 5 thaile me daalo","for 5 in your bag"),"",function(){ if(!COIN.spend(cost*4)){ COIN.poor(cost*4); return; } INV.add(k,5); try{ notify("success"); }catch(e){} close(); });
         cb5.style.cssText+="width:100%;margin-top:8px"; if(COIN.get()<cost*4) cb5.style.opacity=".55"; sh.appendChild(cb5);
         sh.appendChild(INV.table());
-        if(ASBG.pro&&ASBG.pro.canAd&&ASBG.pro.canAd()){ var ab=B("📺 "+L2("Ad dekh kar 1 lo","Watch an ad for 1"),"vio",function(){ close(); ASBG.pro.adHelp(k,function(){ try{ fn(); }catch(e){} }); }); ab.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(ab); }
+        if(!window.ASBNative&&ASBG.pro&&ASBG.pro.canAd&&ASBG.pro.canAd()){ var ab=B("📺 "+L2("Ad dekh kar 1 lo","Watch an ad for 1"),"vio",function(){ close(); ASBG.pro.adHelp(k,function(){ try{ fn(); }catch(e){} }); }); ab.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(ab); }
         var c=B("👍 "+L2("Theek hai, khud try karta hoon","OK, I'll try myself"),"",close); c.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(c);
       });
     },
@@ -11644,7 +11645,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11747,7 +11748,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11765,7 +11766,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
 })();
 
 
@@ -11815,7 +11816,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
     else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
   }
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v25 · Asad round 11: unke UI sheet ke bache icon har game ke buttons par + Dukaan ke naye text ka English ===== */
@@ -11831,7 +11832,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
   try{ new MutationObserver(function(){ if(!q) q=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   var st=document.createElement("style"); st.textContent=".cpvp{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#facc15;text-align:center}.u5i{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}"; document.head.appendChild(st);
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v28 · Asad round 13: Teer patle teer + Black-White mode + ➖➕ zoom, awaaz kaam ke hisaab se, har game me pehli baar guide ===== */
@@ -11894,7 +11895,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* --- English --- */
   try{ ASBG.en({"level juda":"level counted","aur, phir":"more, then","points ke liye Verify zaroori":"Verify needed for points","Aaj ke level ki ginti poori — kal phir judenge":"Today's level count is full — counts again tomorrow",
     "Login karo — tabhi level ginenge aur points milenge":"Log in — only then levels count and you get points","post dekhne ka inaam":"reward for viewing the post","sec dekho":"sec view","Aaj ki post dekhne ki inaam ki had poori — kal phir":"Today's post-view reward limit reached — again tomorrow"}); }catch(e){}
-  try{ GV="33.3.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ================= v29: 💎 AAJ KA KHAZANA — roz 3 kaam (ad + post + game level) = 1 khazana. Ginti server karta hai. ================= */
@@ -12412,6 +12413,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     try{ navigator.clipboard.writeText(tx+" "+link); toast("📋 "+t("ID copy ho gayi")); }catch(e){} }
   ASBG.invite=invite;
   try{ var X=ASBG.gxb, _af=X&&X.after; if(X) X.after=function(){ try{ _af&&_af.apply(this,arguments); }catch(e){}
+      try{ document.querySelectorAll("body>.shdrag,body>.shfly").forEach(function(n){ n.remove(); }); }catch(e){}
       try{ var pl=document.querySelector(".gxhome .gxplt"); if(pl&&!pl.querySelector(".gxid33")){ var r=el("div","gxid33"); r.appendChild(el("small",null,"🆔 "+t("Aapki ID")));
           var c=el("code",null,myId()); r.appendChild(c); var b=el("button",null,"📨 "+t("Dost ko bulao")); b.type="button"; b.addEventListener("click",function(e){ e.stopPropagation(); invite(); }); r.appendChild(b); pl.appendChild(r); }
         var sc=document.querySelector(".gxhome .gxsc"), ft=sc&&sc.querySelector(".gxfoot");
@@ -12421,6 +12423,8 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       }catch(e){} }; }catch(e){}
   /* 📺 madad (hint…) khatam ho aur sikke na hon → ad dekh kar lo */
   try{ if(ASBG.pro){ ASBG.pro.canAd=function(){ return navigator.onLine!==false; }; } }catch(e){}
+  /* v33.4 (Asad): madad (hint, wapas, extra, power) par level ka taala nahi — sikke se lo ya ad dekh kar */
+  try{ var KD=ASBG.inv&&ASBG.inv.kinds; if(KD) for(var kk in KD) KD[kk].need=1; }catch(e){}
   /* 🪙 sikke kam → ad dekho, +50 sikke (usi game me) */
   function adCount(){ var d=new Date().toDateString(), o={}; try{ o=JSON.parse(localStorage.getItem("asb_adc")||"{}")||{}; }catch(e){} if(o.d!==d) o={d:d,n:0}; return o; }
   try{ var C=ASBG.coin; if(C){ C.poor=function(need){ var have=C.get();
@@ -12434,6 +12438,31 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         sh.appendChild(el("p","mut small",t("Level jeet kar bhi sikke milte hain.")));
         var c=B(t("Theek hai"),"",close); c.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(c); });
       try{ SFX.play("error"); }catch(e){} }; } }catch(e){}
+})();
+
+
+/* ================= v33.4: har game me 🛒 dukaan dikhe (sikkon wali pill dabao) — app + website dono ================= */
+(function(){
+  try{ ASBG.en&&ASBG.en({"Game poora!":"Game complete!","1000 level paar — aap is game ke ustaad ho. Aage bhi level kabhi khatam nahi honge, har level aur mushkil.":"1000 levels done — you're a master of this game. Levels never end, and each one gets harder.",
+    "Roz ek yaad bhejein?":"Get a daily reminder?","Naya challenge aur aapki streak — din me sirf 1 baar.":"New challenge and your streak — just once a day.","Haan, bhejo":"Yes, remind me","Abhi nahi":"Not now","Aage khelo":"Keep playing"}); }catch(e){}
+  /* 🏆 1000 level = game poora (par level unlimited chalte rahenge) + 🔔 notification ki ijazat (sirf app me, jeet ke baad) */
+  var N=window.ASBNative, wins34=0;
+  try{ var _wd=gmWinDeco; gmWinDeco=function(over){ var r=_wd.apply(this,arguments);
+    try{ var tx=(over&&over.textContent)||"", m=tx.match(/Level\s*(\d+)/i), L=m?+m[1]:0, g=(ASBG.gkey&&ASBG.gkey())||"";
+      if(over&&over.classList&&over.classList.contains("gmwin")){ wins34++;
+        if(L>=1000&&g){ var k="asb_done1k_"+g; if(!localStorage.getItem(k)){ localStorage.setItem(k,"1"); setTimeout(function(){ sheet(function(sh,close){ sh.appendChild(el("h3",null,"🏆 "+t("Game poora!"))); sh.appendChild(el("p","mut",t("1000 level paar — aap is game ke ustaad ho. Aage bhi level kabhi khatam nahi honge, har level aur mushkil."))); var b=B("▶ "+t("Aage khelo"),"gold",close); b.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(b); try{ confetti(); SFX.play("win"); }catch(e){} }); },1400); } }
+        if(N&&N.notifyAsk&&N.notifyOk&&wins34===2&&!N.notifyOk()){ var o={}; try{ o=JSON.parse(localStorage.getItem("asb_ntf")||"{}")||{}; }catch(e){}
+          if((o.n|0)<3&&Date.now()-(o.t|0)>6*864e5){ o.n=(o.n|0)+1; o.t=Date.now(); try{ localStorage.setItem("asb_ntf",JSON.stringify(o)); }catch(e){}
+            setTimeout(function(){ sheet(function(sh,close){ sh.appendChild(el("h3",null,"🔔 "+t("Roz ek yaad bhejein?"))); sh.appendChild(el("p","mut",t("Naya challenge aur aapki streak — din me sirf 1 baar.")));
+              var y=B("✅ "+t("Haan, bhejo"),"gold",function(){ close(); try{ N.notifyAsk(); }catch(e){} }); y.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(y);
+              var n=B(t("Abhi nahi"),"",close); n.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(n); }); },2600); } } }
+    }catch(e){} return r; }; }catch(e){}
+  /* 🔔 har baar app khulne par agli yaad ~20 ghante baad (pichhli wali hat jaati hai) */
+  try{ if(N&&N.remind){ var MS=[["🔥 Aaj ka challenge","Aaj ke 3 level jeeto aur streak bachao!"],["😈 TRUST NOTHING","Agla level tumhe phansaane ko taiyaar hai… himmat hai?"],["🧠 2 minute ka break","Ek chhota puzzle — dimaag taaza!"],["🥷 Chupke Chupke","Pahredaar tumhara intezaar kar rahe hain…"],["🎁 Naye level","Har level pehle se mushkil — aaj kitne paar karoge?"]],
+      d=Math.floor(Date.now()/864e5), mm=MS[d%MS.length]; N.remind(20,mm[0],mm[1]); } }catch(e){}
+  try{ var st=document.createElement("style"); st.textContent=".rmw:not(.gxhome) .coin28{cursor:pointer;position:relative;padding-right:30px!important}.rmw:not(.gxhome) .coin28::after{content:'🛒';position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:15px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.25)}"; document.head.appendChild(st); }catch(e){}
+  document.addEventListener("click",function(e){ var c=e.target&&e.target.closest&&e.target.closest(".coin28"); if(!c) return; var w=c.closest(".rmw"); if(!w||w.classList.contains("gxhome")||c.closest(".sheet")) return;
+    var g=""; try{ g=ASBG.gkey&&ASBG.gkey(); }catch(x){} if(!g) return; e.stopPropagation(); try{ haptic(); }catch(x){} try{ ASBG.shop(g); }catch(x){} },true);
 })();
 
 

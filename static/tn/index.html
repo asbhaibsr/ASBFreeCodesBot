@@ -2343,7 +2343,7 @@ window.TNX={sv:SV,save:save,unlock:audioUnlock,ac:function(){ return AC; },mg:fu
   back:function(){ menu(); },
   playOld:function(lv,cb){ OLDRUN={lv:lv,cb:cb,won:false}; play(lv); }};
 function openSafar(){ audioUnlock(); if(window.SAFAR){ window.SAFAR.open(); return; }
-  var s=document.createElement("script"); s.src="/tn/safar.js?v=33d"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
+  var s=document.createElement("script"); s.src="/tn/safar.js?v=33e"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
   s.onerror=function(){ $("sMenu").hidden=false; toast("Internet check karo 🙏"); }; document.head.appendChild(s); }
 (function(){
   var _m0=menu;

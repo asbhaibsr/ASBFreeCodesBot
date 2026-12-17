@@ -1,3 +1,16 @@
+## v33.4 — 🧹 Atki tasveerein, board fit, ad se madad, dukaan, shaktiyan, notification, naya loading
+- 🖼 Games list par atki tasveerein (bag, robot, pizza) hatai — Dukaan Jodo me kheenchte waqt ki "parchhaai" kabhi-kabhi screen par reh jaati thi; ab har haal me saaf.
+- 🔷 Rang Shapes: board ab neeche ke buttons (Wapas/Dobara/Hint) ke upar nahi chadhta (jagah badle to khud fit).
+- 💡 App me hint/wapas/extra/power par level ka taala nahi; khatam ho to sabse upar "🎬 Ad dekho → 1 abhi".
+- 🛒 Har game me sikkon wali pill par 🛒 — dabao to usi game ki dukaan (madad, background, skin).
+- ♾ Sab games unlimited; 1000 level par "🏆 Game poora!" (ek baar), aage bhi level chalte rahenge.
+- 💪 TRUST NOTHING Dukaan → Shakti: Tezi, Uchhal, Kavach (dobara banta), Chumbak, Dash, Zor — har shakti ke level. ⏸ me 🎮 Buttons: chhote/normal/bade + baayein/daayein.
+- 🥷 Chupke: naye dushman Dhaavak (L5) + Nishanebaaz (L9), 4 naye ninja (Toofan, Bhoot Ninja, Raja Ninja, Kaal); dushman kab aate hain wali list sahi.
+- 🎬 Naya loading screen (ghoomti roshni, chamakta logo, progress patti).
+- 🔔 App: roz ki yaad (phone par hi, server nahi) — 2 jeet ke baad ijazat poochta hai; har baar khulne par agli yaad ~20 ghante baad.
+- 🖌 App ka logo: android/icon.png badlo → GitHub khud saare size bana deta hai.
+- GV 33.4.0, shell v74, tn-v44.
+
 ## v33.3 — 📱 Android app ki dikkatein theek + ads + 3 games sudhre (App version 1.0)
 - 🏆 Jeet ka popup ab screen ke beech me poora (v33.1b ki CSS galti se kat kar right me chala jaata tha — sab games me).
 - 🔙 Phone ka back button: pehle menu / popup / game band, games ki list par app band. Har popup (sheet) me upar ✕.

@@ -37,7 +37,12 @@ var CH=[
   {n:"Bijli",e:"Sabse tez, par 80 jaan",sp:"nin2",fil:"hue-rotate(40deg) saturate(2.2) brightness(1.15)",cost:1800,spd:1.4,hp:80,kr:1,react:.05,gm:1},
   {n:"Pehalwan",e:"240 jaan, dheema",sp:"nin4",fil:"sepia(.6) saturate(1.8) hue-rotate(-30deg)",cost:2500,spd:.85,hp:240,kr:1.2,react:0,gm:1},
   {n:"Barfani",e:"Pahredaar bahut der se dekhte",sp:"nin5",fil:"hue-rotate(170deg) saturate(1.6) brightness(1.2)",cost:3500,spd:1.05,hp:110,kr:1.05,react:.3,gm:1.1},
-  {n:"Agni",e:"Lambi talwar + 150 jaan",sp:"nin7",fil:"hue-rotate(-40deg) saturate(2.6)",cost:5000,spd:1.1,hp:150,kr:1.4,react:.12,gm:1.2}];
+  {n:"Agni",e:"Lambi talwar + 150 jaan",sp:"nin7",fil:"hue-rotate(-40deg) saturate(2.6)",cost:5000,spd:1.1,hp:150,kr:1.4,react:.12,gm:1.2},
+  /* v33.4: naye hero */
+  {n:"Toofan",e:"Sabse tez + lambi talwar, 90 jaan",sp:"nin2",fil:"hue-rotate(260deg) saturate(2.4) brightness(1.1)",cost:7000,spd:1.5,hp:90,kr:1.3,react:.1,gm:1.2},
+  {n:"Bhoot Ninja",e:"Pahredaar sabse der se dekhte",sp:"nin5",fil:"grayscale(1) brightness(1.6) opacity(.8)",cost:9000,spd:1.15,hp:100,kr:1.1,react:.42,gm:1.3},
+  {n:"Raja Ninja",e:"2x heere + 180 jaan",sp:"nin1",fil:"sepia(1) saturate(4) hue-rotate(-25deg) brightness(1.15)",cost:12000,spd:1.15,hp:180,kr:1.25,react:.15,gm:2},
+  {n:"Kaal",e:"Sab kuch: tez, 220 jaan, lambi talwar",sp:"nin7",fil:"invert(1) hue-rotate(180deg) saturate(2)",cost:20000,spd:1.3,hp:220,kr:1.5,react:.25,gm:1.6}];
 
 /* ---------- duniya ke rang (har 5 level par badlo) ---------- */
 var TH=[
@@ -99,8 +104,10 @@ function gen(L){ var C=cfg(L), RS=7, w=C.rc*RS+1, h=C.rr*RS+1, tr, M;
   while(gs.length<nG&&tries++<3000&&free.length){ var cc=free[r2(free.length)]; if(!farFrom(cc)) continue;
     var gx=cc%w+.5, gy=(cc/w|0)+.5, rr=R2(), ty="rot";
     if(rr<.45) ty="pat"; else if(C.dog&&rr<.58) ty="dog"; else if(C.heavy&&rr<.7) ty="heavy"; else if(C.swat&&rr<.8) ty="swat"; else if(C.brute&&rr<.86) ty="brute";
+    /* v33.4: naye dushman — 🏃 Dhaavak (L5, bahut tez peechha) · 🎯 Nishanebaaz (L9, door tak dekhta, ek jagah ghoomta, bhaari goli) */
+    if(L>=5&&ty==="pat"&&R2()<.28) ty="run"; else if(L>=9&&ty==="rot"&&R2()<.45) ty="snp";
     var g2={x:gx,y:gy,ty:ty,a:r2(4)*Math.PI/2,route:null};
-    if(ty==="pat"||ty==="dog"||ty==="brute"){ var pts=[[gx,gy]]; for(var p=0;p<2+r2(2);p++){ var c4=free[r2(free.length)], px=c4%w+.5, py=(c4/w|0)+.5; if(Math.abs(px-gx)+Math.abs(py-gy)<9) pts.push([px,py]); } if(pts.length<2) g2.ty=ty==="dog"?"dog":"rot"; else g2.route=pts; }
+    if(ty==="pat"||ty==="dog"||ty==="brute"||ty==="run"){ var pts=[[gx,gy]]; for(var p=0;p<2+r2(2);p++){ var c4=free[r2(free.length)], px=c4%w+.5, py=(c4/w|0)+.5; if(Math.abs(px-gx)+Math.abs(py-gy)<9) pts.push([px,py]); } if(pts.length<2) g2.ty=ty==="dog"?"dog":"rot"; else g2.route=pts; }
     gs.push(g2); }
   if(C.boss){ var bc=free[0], bd=-1; free.forEach(function(c5){ if(M.D[c5]>bd){ bd=M.D[c5]; bc=c5; } }); gs.push({x:bc%w+.5,y:(bc/w|0)+.5,ty:"boss",a:Math.PI/2}); }
   /* camera */
@@ -148,7 +155,7 @@ function menu(){
   sc.appendChild(B("▶ "+t("Level")+" "+st.lv+" "+t("khelo"),"gold djplay gmbig",function(){ play(st.lv); }));
   if(st.lv>2){ var row=el("div","cclvs"); [Math.max(1,st.lv-2),Math.max(1,st.lv-1)].forEach(function(l,i,a){ if(i&&l===a[0]) return; row.appendChild(B("↺ L"+l,"",function(){ play(l); })); }); sc.appendChild(row); }
   sc.appendChild(el("p","rmhow",t("Kahin bhi tap karo — ninja wahan daudega. Pahredaar ki torch ki roshni me aaye to wo goli chalayega. Roshni ke bahar se pahredaar tak pahunch jao = chaku se khatam. Sab khatam = jeet!")));
-  var hw=el("div","pkhow"); [["police","Torch wala",1],["gf","Ghoomne wala",1],["dog","Kutta: paas aao to soongh leta (L4)",4],["gunman","Bhaari goli: dabba tod deti (L6)",6],["swat","Dhaal: sirf peeche se (L8)",8],["lz","Laser darwaza (L10)",10],["alarm","Camera: alarm bajata (L12)",12],["bomb","Bomb rakho (L15)",15],["brute","Pehelwan (L18)",18],["agent","Boss: 3 vaar (L10, 20…)",10]].forEach(function(x){
+  var hw=el("div","pkhow"); [["police","Torch wala",1],["gf","Ghoomne wala",1],["dog","Kutta: paas aao to soongh leta (L3)",3],["gunman","Bhaari goli: dabba tod deti (L4)",4],["police3","Dhaavak: bahut tez peechha (L5)",5],["swat","Dhaal: sirf peeche se (L6)",6],["lz","Laser darwaza (L7)",7],["alarm","Camera: alarm bajata (L8)",8],["beret","Nishanebaaz: bahut door tak dekhta (L9)",9],["bomb","Bomb rakho (L10)",10],["brute","Pehelwan (L12)",12],["agent","Boss: 3 vaar (L10, 20…)",10]].forEach(function(x){
     var lk=st.lv<x[2], d=el("div",lk?"lk":null); d.appendChild(dspr(x[0],40)); d.appendChild(el("small",null,lk?"🔒 L"+x[2]:t(x[1]))); hw.appendChild(d); }); sc.appendChild(hw);
   /* ninja dukaan */
   sc.appendChild(el("h4","cch",t("Apna ninja chuno")+" · 💎 "+gems()));
@@ -167,10 +174,10 @@ function menu(){
 function play(L){
   var b=body(); if(!b){ A.screen("ccw"); b=body(); } stop(); b.textContent="";
   var st=load(); L=L||st.lv; var M=gen(L), C=M.C, ch=CH[chs().sel]||CH[0];
-  function mkG(g){ var tp=g.ty, wp=tp==="heavy"?"heavy":(tp==="swat"||tp==="pat"&&g.x%2<1)?"rifle":tp==="boss"?"boss":"pistol";
-    var sk=tp==="dog"?(g.x%2<1?"dog":"dog2"):tp==="heavy"?"gunman":tp==="swat"?"swat":tp==="brute"?"brute":tp==="boss"?"agent":tp==="rot"?(g.y%2<1?"gf":"beret"):(["police","police2","p_w1","swat2"][Math.floor(g.x*3+g.y)%4]);
+  function mkG(g){ var tp=g.ty, wp=tp==="heavy"||tp==="snp"?"heavy":(tp==="swat"||tp==="pat"&&g.x%2<1)?"rifle":tp==="boss"?"boss":"pistol";
+    var sk=tp==="dog"?(g.x%2<1?"dog":"dog2"):tp==="heavy"?"gunman":tp==="swat"?"swat":tp==="brute"?"brute":tp==="boss"?"agent":tp==="snp"?"beret":tp==="run"?"police3":tp==="rot"?(g.y%2<1?"gf":"beret"):(["police","police2","p_w1","swat2"][Math.floor(g.x*3+g.y)%4]);
     return {x:g.x,y:g.y,a:g.a,a0:g.a,hx:g.x,hy:g.y,ty:tp,sk:sk,wp:WP[wp],route:g.route,ri:0,st:"idle",wait:.5+Math.random(),path:null,pt:0,seeT:0,fireT:.3,bn:0,
-      hp:tp==="boss"?3:1,dead:0,dt:0,mk:"",mkT:0,lx:0,ly:0,look:0,lt:0,inv:0,spd:tp==="dog"?C.pspd*1.5:C.pspd,R:tp==="dog"?C.R*.75:tp==="boss"?C.R+1:C.R,fov:tp==="dog"?C.fov*.8:C.fov,ani:Math.random()*9}; }
+      hp:tp==="boss"?3:1,dead:0,dt:0,mk:"",mkT:0,lx:0,ly:0,look:0,lt:0,inv:0,spd:tp==="dog"?C.pspd*1.5:tp==="run"?C.pspd*1.45:C.pspd,R:tp==="dog"?C.R*.75:tp==="boss"?C.R+1:tp==="snp"?C.R*1.7:C.R,fov:tp==="dog"?C.fov*.8:tp==="snp"?.5:C.fov,ani:Math.random()*9}; }
   G={L:L,M:M,C:C,ch:ch,gs:M.gs.map(mkG),cams:M.cams.map(function(c){ return {x:c.x,y:c.y,a:c.a,ph:c.ph,seeT:0,cd:0}; }),items:M.items.map(function(i){ return {k:i.k,x:i.x,y:i.y,got:0,g:i.g}; }),
     P:{x:M.sx,y:M.sy,hp:ch.hp,max:ch.hp,path:null,face:1,run:0,ani:0,atk:0,hurt:0,dead:0},bul:[],fx:[],txt:[],gem:[],bombs:[],spl:[],nb:0,gemN:0,kills:0,combo:0,lastK:-9,t:0,slow:0,
     live:true,raf:0,last:performance.now(),pause:false,care:false,done:false,shake:0,flash:0,msg:"",msgT:0,tap:null,dmgT:0,alarm:0};

@@ -18,7 +18,7 @@ function back(){ stop(); A.hub(); }
 function inv(k,fn){ return (A.inv&&G)?A.inv.use(k,G.L,fn,G):(fn()!==false); }
 function good(n,cls){ if(A.art&&A.art.has("dkg4",n)){ var s4=A.art.box("dkg4",n,cls); s4.setAttribute("aria-label",n); return s4; }
   if(A.art&&A.art.has("shelf",n)){ var sp=A.art.box("shelf",n,cls); sp.setAttribute("aria-label",n); return sp; } var im=new Image(); im.src=src(n); im.className=cls; im.alt=n; return im; }
-function stop(){ if(G){ G.live=false; if(G.tm) clearTimeout(G.tm); } }
+function stop(){ DR=null; ghostsOff(); if(G){ G.live=false; if(G.tm) clearTimeout(G.tm); } }
 function clone(sh){ return sh.map(function(s){ return {L:s.L.map(function(r){ return r.slice(); }),lock:s.lock,ice:s.ice|0,box:!!s.box}; }); }
 
 /* ---------- level: L se shelf, parat (layers), saaman ke prakar */
@@ -181,13 +181,16 @@ var DR=null;
 function down(e,si,c){
   if(!G||G.won) return; var s=G.sh[si], v=s.L[0]&&s.L[0][c];
   if(!v||s.lock||s.ice){ tap(si,c); return; }
-  DR={si:si,c:c,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,gh:null};
+  ghostsOff(); DR={si:si,c:c,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,gh:null};
 }
+/* v33.4: kheenchte waqt ki parchhaai (ghost) kabhi screen par atki na rahe — games list par bhi dikh rahi thi */
+function ghostsOff(){ try{ document.querySelectorAll("body>.shdrag,body>.shfly").forEach(function(n){ n.remove(); }); }catch(_){} }
+A.shelfGhostsOff=ghostsOff;
 function dmove(e){ if(!DR||e.pointerId!==DR.id||!G) return;
   if(!DR.on){ if(Math.abs(e.clientX-DR.x)+Math.abs(e.clientY-DR.y)<10) return; DR.on=true; var it=G.sh[DR.si].L[0][DR.c]; if(!it){ DR=null; return; }
     G.sel=[DR.si,DR.c]; render(); DR.gh=good(it,"shdrag"); document.body.appendChild(DR.gh); A.sfx("pick"); }
   if(DR.gh){ DR.gh.style.left=e.clientX+"px"; DR.gh.style.top=e.clientY+"px"; } }
-function dup(e){ if(!DR||e.pointerId!==DR.id) return; var d=DR; DR=null; if(d.gh) d.gh.remove();
+function dup(e){ if(!DR){ ghostsOff(); return; } if(e.pointerId!==DR.id) return; var d=DR; DR=null; if(d.gh) d.gh.remove(); ghostsOff();
   if(!d.on){ tap(d.si,d.c); return; }
   var tg=document.elementFromPoint?document.elementFromPoint(e.clientX,e.clientY):null, cell=tg&&tg.closest?tg.closest(".shc"):null, sh=tg&&tg.closest?tg.closest(".shs"):null;
   if(!cell&&sh&&G){ var si2=Array.prototype.indexOf.call(G.grid.children,sh); if(si2>=0&&G.sh[si2]&&!G.sh[si2].lock){ var fi=G.sh[si2].L[0].indexOf(null); if(fi>=0) cell={getAttribute:function(k){ return k==="data-s"?si2:fi; }}; } }
@@ -195,7 +198,8 @@ function dup(e){ if(!DR||e.pointerId!==DR.id) return; var d=DR; DR=null; if(d.gh
   var ts=+cell.getAttribute("data-s"), tc=+cell.getAttribute("data-c"), row=G.sh[ts]&&G.sh[ts].L[0];
   if(row&&row[tc]&&!G.sh[ts].ice&&!G.sh[ts].lock){ var fi2=row.indexOf(null); if(fi2>=0) tc=fi2; }   /* bhari jagah par chhoda — usi shelf ki khaali jagah */
   G.sel=[d.si,d.c]; tap(ts,tc); }
-window.addEventListener("pointermove",dmove,{passive:true}); window.addEventListener("pointerup",dup); window.addEventListener("pointercancel",function(){ if(DR&&DR.gh) DR.gh.remove(); DR=null; if(G){ G.sel=null; render(); } });
+window.addEventListener("pointermove",dmove,{passive:true}); window.addEventListener("pointerup",dup); window.addEventListener("pointercancel",function(){ if(DR&&DR.gh) DR.gh.remove(); DR=null; ghostsOff(); if(G){ G.sel=null; render(); } });
+document.addEventListener("visibilitychange",function(){ if(document.hidden){ DR=null; ghostsOff(); } });
 function tap(si,c){
   if(!G||G.won) return; var s=G.sh[si]; if(s.lock) { A.toast("🔒 "+t("Ye shelf")+" "+s.lock+" "+t("aur jod ke baad khulegi")); return; }
   if(s.ice){ A.sfx("error"); A.toast("🧊 "+t("Barf jami hai — kahin aur")+" "+s.ice+" "+t("jod banao, pighal jayegi")); G.sel=null; render(); return; }
