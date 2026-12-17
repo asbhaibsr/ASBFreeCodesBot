@@ -4532,6 +4532,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/games/privacy", legal_handler("games-privacy"))
     app.router.add_get("/games/support", legal_handler("games-support"))
     app.router.add_get("/tools/b64", legal_handler("b64-tool"))
+    async def games_app_link(_request):
+        # "Dost ko bulao" link: Play Store par aate hi Koyeb env PLAY_STORE_URL daalo, tab tak website wala games page
+        u = os.getenv("PLAY_STORE_URL", "").strip()
+        raise web.HTTPFound(u if re.match(r"^https://play\.google\.com/", u) else "/tn/games")
+    app.router.add_get("/games/app", games_app_link)
     app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/{name:icon-[a-z0-9\\-]+\\.png}", icon_png)
     app.router.add_get("/.well-known/assetlinks.json", assetlinks)

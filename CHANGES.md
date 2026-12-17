@@ -1,3 +1,15 @@
+## v33.3 — 📱 Android app ki dikkatein theek + ads + 3 games sudhre (App version 1.0)
+- 🏆 Jeet ka popup ab screen ke beech me poora (v33.1b ki CSS galti se kat kar right me chala jaata tha — sab games me).
+- 🔙 Phone ka back button: pehle menu / popup / game band, games ki list par app band. Har popup (sheet) me upar ✕.
+- 📜 TRUST NOTHING: Dukaan / Levels / sab screen ab upar-niche scroll hote hain; app me TN aadi (landscape) screen me khulta hai (ghumi hui screen nahi). Dukaan me "🎬 Ad → +60 sikke" (din me 25).
+- 🚫 App me: redeem-code dibbe wali tasveer + "Aapka reward wallet khul raha hai" hataya (ASB Games icon), login popup / login toast hataye, server (/api) par kuch nahi jaata. "Koi zabardasti ad nahi" line hatai.
+- 🆔 Apni ID (ASB-XXXXXX) phone par hi banti hai + "📨 Dost ko bulao" (link /games/app → Koyeb env PLAY_STORE_URL, tab tak website). "💡 Naya game chahiye? Batao" (email).
+- 📺 Ads: har jeet par bada ad (app 1.5 min gap rakhta hai, shuru ke 45 sec nahi). Sikke kam → "🎬 Ad dekho → +50 sikke" (din me 30). Madad (hint…) khatam → "📺 Ad dekh kar 1 lo".
+- 🌀 Bhool Maze: kahin bhi swipe = ladka usi taraf agle mod / chauraahe tak daudta hai (pehle sirf line ke sire se kheench sakte the).
+- 🏃 Bhool Bhulaiya: "jahan chhuo wahan khud chala jaata tha" hataya — ab ungli ghaseeto / swipe. Har level naya roop: qila eent, baraf, registan, kaal-kothri, gaon, crystal gufa (hamesha hara nahi).
+- 🥷 Chupke: khatarnak — zyada pahredaar, door tak dekhte, turant pakadte, tez daudte, goli zyada lagti, naye dushman jaldi; maar par tagdi awaaz + screen hilna + slow-motion.
+- Android: version 1.0 (android/version.txt), ASBNative.orient() / exit(). GV 33.3.0, shell v73, tn-v43.
+
 ## v33.2 — 🏪 Play Store ki taiyaari + chhote sudhaar
 - 📱 App (native) me games hub ka "Log in and win rewards" card, Google/Telegram login button aur Weekly Contest bhi chhupa (menu me bhi) — AdMob paise ke badle ad dekhwane ki ijazat nahi deta.
 - 🔒 Games privacy policy (/games/privacy) ab sach batati hai: Android app me Google AdMob ads, advertising ID, consent, opt-out. Website/bot par "koi ad nahi / no ads" ki jagah "bilkul free / totally free" (app me ads aate hain, isliye purani line galat ho jaati).

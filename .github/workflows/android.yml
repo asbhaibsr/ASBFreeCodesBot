@@ -54,7 +54,7 @@ jobs:
           ADMOB_INTER: ${{ vars.ADMOB_INTER }}
           ADMOB_REWARDED: ${{ vars.ADMOB_REWARDED }}
         run: |
-          export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) VERSION_NAME="33.$GITHUB_RUN_NUMBER"
+          export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) VERSION_NAME="$(tr -dc '0-9.' < android/version.txt)"; [ -n "$VERSION_NAME" ] || VERSION_NAME=1.0; echo "Version $VERSION_NAME (code $VERSION_CODE)"
           gradle --no-daemon --stacktrace assembleRelease bundleRelease
       - uses: actions/upload-artifact@v4
         with:

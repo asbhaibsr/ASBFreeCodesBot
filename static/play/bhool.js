@@ -6,6 +6,7 @@
 "use strict";
 var A=window.ASBG; if(!A||A.games.bhool) return;
 var el=A.el, t=A.t, B=A.B, KEY="asb_bb";
+if(A.en) A.en({"Ungli ghaseeto — ladka usi taraf chalega. Tez swipe = seedha agle mod tak daudega. Khazane 🧰 tak pahuncho! 👻 Bhoot ko chhua to ek ❤️ gaya. 🔑 Chaabi lekar hi 🚪 darwaza khulega.":"Drag your finger — the boy walks that way. Quick swipe = he runs to the next turn. Reach the chest 🧰! 👻 Touch a ghost and lose a ❤️. 🔑 Only the key opens the 🚪 door.","Ungli ghaseeto ya swipe karo — wo usi taraf daudega":"Drag or swipe — he runs that way"});
 var D=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]];   /* dr, dc, ye taraf khula, ulti taraf */
 /* v32: har bhoot alag — chashme wala, baraf, kaddu, neend wala, slime, safed */
 var GH32=["cool","pump","slime","ice","sleep","white"].map(function(n){ var im=new Image(); im.src="/brand/s32gh"+n+".webp?v=1"; return im; });
@@ -105,7 +106,7 @@ function menu(){
   var nt=el("div","rmnote"+(A.online()?" on":"")); nt.appendChild(A.img("/brand/gm_offline.webp?v=1","","📴")); var nw=el("div");
   nw.appendChild(el("b",null,t("Offline bhi chalne wala game"))); nw.appendChild(el("small",null,A.online()?t("📶 Bina net ke bhi chalta hai."):t("📴 Abhi offline ho — maze se khelo 🙂")));
   nt.appendChild(nw); sc.appendChild(nt);
-  sc.appendChild(el("p","rmhow",t("ASB wale ladke se ungli rakh kar raasta khincho — wo usi raaste par daudega. Khazane 🧰 tak pahuncho! 👻 Bhoot ko chhua to ek ❤️ gaya. 🔑 Chaabi lekar hi 🚪 darwaza khulega. Daudte hue screen chhuo to wo ruk jayega.")));
+  sc.appendChild(el("p","rmhow",t("Ungli ghaseeto — ladka usi taraf chalega. Tez swipe = seedha agle mod tak daudega. Khazane 🧰 tak pahuncho! 👻 Bhoot ko chhua to ek ❤️ gaya. 🔑 Chaabi lekar hi 🚪 darwaza khulega.")));
   var hw=el("div","bbhow");
   [["bb_man","🏃",t("Aap")],["bb_ghost","👻",t("Bhoot — bacho!")],["bb_key","🔑",t("Chaabi")],["bb_door","🚪",t("Darwaza")],["bb_chest","🧰",t("Khazana")]].forEach(function(x){ var d=el("div"); d.appendChild(A.img("/brand/"+x[0]+".webp?v=1","",x[1])); d.appendChild(el("small",null,x[2])); hw.appendChild(d); });
   sc.appendChild(hw);
@@ -135,7 +136,7 @@ function play(dy){ if(dy!==undefined) DYC=(dy&&typeof dy==="object")?dy:null;
   if(M.timed){ var tb=el("span","tntime"); tb.appendChild(A.img("/brand/rm_timer.webp?v=1","","⏱")); G.tl=el("b",null,""); tb.appendChild(G.tl); if(M.tight) tb.appendChild(el("small",null,t("tez!"))); top.appendChild(tb); }
   b.appendChild(top); A.hearts(G);
   var wrap=el("div","rmcw bbcw"), cv=document.createElement("canvas"); cv.className="bbcv"; wrap.appendChild(cv); b.appendChild(wrap);
-  if(A.hand) A.hand(wrap,t("Stickman se ungli khincho — rasta banao, wo chalega"),"bb",true);
+  if(A.hand) A.hand(wrap,t("Ungli ghaseeto ya swipe karo — wo usi taraf daudega"),"bb",true);
   var bt=el("div","rmbtns b3");
   var hb=B("",'gold',function(){ hint(); }); hb.textContent=""; hb.appendChild(A.img("/brand/rm_hint.webp?v=1","","💡")); hb.appendChild(el("span",null,t("Raasta"))); bt.appendChild(hb); if(A.inv) A.inv.tag(hb,"hint",L,G);
   if(M.ghosts.length){ var sb=B("🐢 "+t("Bhoot dheere"),"vio",function(){ if(G.done) return; (A.help||function(g,k,c,f){ f(); })(G,"slow",1,function(){ G.slowT=20; A.toast("🐢 "+t("20 second tak bhoot dheere!")); }); }); bt.appendChild(sb); if(A.inv) A.inv.tag(sb,"power",L,G); }
@@ -172,24 +173,36 @@ function prerender(){
   stroke(LT?"rgba(255,255,255,.85)":"rgba(225,245,255,.75)",Math.max(1,ww*0.22),-ww*0.08,-ww*0.12);
   G.bg=cv; G.bgT=A.theme();
 }
-/* v18: asli maze — ghaas/ret/patthar ka farsh, jhaadi (hedge) ki deewarein */
-function floorName(){ var M=G.M; if(M.fog) return "stone"; return ["sand","stone","grass"][Math.floor((G.L||1)/5)%3]; }
+/* v33.3 (Asad): "har baar hara (green) hi aata hai" — ab har level naya roop: qila (eent), baraf, registan, kaal-kothri (lakdi), gaon, crystal gufa */
+var BBTH=[{w:"brick",fl:"stone",tint:"rgba(70,25,10,.10)",dark:"#3a140c",mid:"#9c4630"},
+  {w:"ice",fl:"snow",tint:"rgba(120,190,255,.10)",dark:"#163f66",mid:"#69c3f2"},
+  {w:"sandw",fl:"sand",tint:"rgba(120,80,20,.05)",dark:"#5a3a12",mid:"#d4a457"},
+  {w:"wood",fl:"stone",tint:"rgba(12,6,34,.34)",dark:"#2b1708",mid:"#7a4a22"},
+  {w:"bricke",fl:"sand",tint:"rgba(255,170,80,.08)",dark:"#3a140c",mid:"#b4523a"},
+  {w:"icee",fl:"stone",tint:"rgba(70,130,255,.22)",dark:"#10335a",mid:"#4aa8e0"}];
+function bbTheme(){ return BBTH[(Math.max(1,G.L|0)-1)%BBTH.length]; }
+function floorName(){ return bbTheme().fl; }
+function texReady(n){ var im=dkImg(n); if(im.complete&&im.naturalWidth) return im; if(!im._bb){ im._bb=1; im.addEventListener("load",function(){ if(G&&G.live) G.bg=null; }); } return null; }
 function prerender4(){
   var M=G.M, cs=G.cs, cv=document.createElement("canvas"); cv.width=G.cv.width; cv.height=G.cv.height; var c=cv.getContext("2d"); c.scale(G.dpr,G.dpr);
-  var art=A.art, fn=floorName(); c.fillStyle=fn==="sand"?"#c9a35c":fn==="stone"?"#5b5f6e":"#4f9a32"; c.fillRect(0,0,G.w,G.h);
-  for(var r=0;r<M.R;r++) for(var k=0;k<M.C;k++){ art.draw(c,"bh4",fn,2+k*cs-0.5,2+r*cs-0.5,cs+1,cs+1); if((r+k)%2||fn==="grass"){ c.fillStyle=fn==="grass"?"rgba(20,40,10,.32)":"rgba(0,0,0,.06)"; c.fillRect(2+k*cs,2+r*cs,cs,cs); } }
+  var art=A.art, th=bbTheme(), fn=th.fl, snow=fn==="snow"?texReady("snow"):null;
+  c.fillStyle=fn==="sand"?"#c9a35c":fn==="snow"?"#e4f1fb":"#5b5f6e"; c.fillRect(0,0,G.w,G.h);
+  for(var r=0;r<M.R;r++) for(var k=0;k<M.C;k++){ var fx=2+k*cs-0.5, fy=2+r*cs-0.5;
+    if(fn==="snow"){ if(snow) c.drawImage(snow,fx,fy,cs+1,cs+1); } else art.draw(c,"bh4",fn,fx,fy,cs+1,cs+1);
+    if((r+k)%2){ c.fillStyle="rgba(0,0,0,.06)"; c.fillRect(2+k*cs,2+r*cs,cs,cs); } }
+  c.fillStyle=th.tint; c.fillRect(0,0,G.w,G.h);
   var segs=[];
   for(r=0;r<M.R;r++) for(k=0;k<M.C;k++){ var i=r*M.C+k, x=2+k*cs, y=2+r*cs;
     if(!(M.open[i]&2)) segs.push([x+cs,y,x+cs,y+cs]); if(!(M.open[i]&4)) segs.push([x,y+cs,x+cs,y+cs]);
     if(r===0) segs.push([x,y,x+cs,y]); if(k===0) segs.push([x,y,x,y+cs]); }
-  var ww=Math.max(5,cs*0.42), pc=document.createElement("canvas"), ps=Math.max(8,Math.round(cs*0.8)); pc.width=pc.height=ps; art.draw(pc.getContext("2d"),"bh4","hedge",0,0,ps,ps);
-  var pat=null; try{ pat=c.createPattern(pc,"repeat"); }catch(e){}
+  var ww=Math.max(5,cs*0.42), tex=texReady(th.w), pat=null;
+  if(tex){ try{ pat=c.createPattern(tex,"repeat"); var sc=Math.max(.08,ww*1.25/tex.naturalWidth); if(pat.setTransform) pat.setTransform(new DOMMatrix([sc,0,0,sc,0,0])); }catch(e){ pat=null; } }
   function stroke(col,w,dx,dy){ c.strokeStyle=col; c.lineWidth=w; c.lineCap="round"; c.beginPath(); segs.forEach(function(s){ c.moveTo(s[0]+dx,s[1]+dy); c.lineTo(s[2]+dx,s[3]+dy); }); c.stroke(); }
-  stroke("rgba(0,0,0,.38)",ww*1.08,cs*0.06,cs*0.13);
-  stroke("#0d3a08",ww*1.12,0,0);
-  stroke("#2f8a1e",ww,0,0);
-  if(pat) stroke(pat,ww*0.86,0,0);
-  stroke("rgba(255,255,255,.18)",Math.max(1,ww*0.18),-ww*0.12,-ww*0.16);
+  stroke("rgba(0,0,0,.4)",ww*1.08,cs*0.06,cs*0.13);
+  stroke(th.dark,ww*1.14,0,0);
+  stroke(th.mid,ww,0,0);
+  if(pat) stroke(pat,ww*0.9,0,0);
+  stroke("rgba(255,255,255,.2)",Math.max(1,ww*0.18),-ww*0.12,-ww*0.16);
   G.bg=cv; G.bgT=A.theme(); G.bgArt=1;
 }
 function img(n,x,y,s,flip,alpha){ var im=IMG[n]; if(!ok(im)) return false; var c=G.cx; c.save(); if(alpha!=null) c.globalAlpha=alpha; c.translate(x,y); if(flip) c.scale(-1,1); c.drawImage(im,-s/2,-s/2,s,s); c.restore(); return true; }
@@ -326,15 +339,38 @@ function extend(to){
   if(p.length-1>22) return;
   for(var i=1;i<p.length;i++){ var v=p[i], j=G.path.indexOf(v); if(v===G.pos){ G.path.length=0; continue; } if(j>=0){ G.path.length=j+1; continue; } G.path.push(v); }
 }
-function bind(cv){
+/* v33.3 (Asad): "jahan chhuo wahan line ban ke banda chala jaata hai — bahut aasaan". Ab: ungli ghaseeto = banda usi taraf ek-ek khaana chalta hai,
+   tez swipe = seedha gali ke agle mod / chauraahe tak daudta hai. Deewar ke paar ya door tak khud raasta nahi dhoondta. */
+function endCell(){ return G.path.length?G.path[G.path.length-1]:G.pos; }
+function opens(v){ var n=0; for(var k=0;k<4;k++) if(can(v,k)) n++; return n; }
+function stepDir(k){ var M=G.M, last=endCell(), r=(last/M.C)|0, c=last%M.C;
+  if(!can(last,k)) return -1; var nr=r+D[k][0], nc=c+D[k][1]; if(nr<0||nc<0||nr>=M.R||nc>=M.C) return -1; var v=nr*M.C+nc;
+  if(!enter(v)) return -1;
+  if(!G.walk||!G.walk.live){ G.path=[]; G.walk={p:G.path,k:0,live:1}; }
+  var j=G.path.indexOf(v); if(v===G.pos){ G.path.length=0; } else if(j>=0){ G.path.length=j+1; } else G.path.push(v);
+  return k; }
+function run(k){ var M=G.M, n=0, back=(k+2)%4, cur=k;
+  while(n<60){ if(stepDir(cur)<0) break; n++; var v=endCell();
+    if(v===M.goal||v===M.key||v===M.door) break;
+    if(G.pu&&G.pu[v]) break;
+    /* gali me mod ho to mud jao, chauraaha (2+ raaste) aaye to ruk jao */
+    var from=(cur+2)%4, outs=[]; for(var q=0;q<4;q++) if(q!==from&&can(v,q)) outs.push(q);
+    if(outs.length!==1) break; cur=outs[0]; }
+  return n; }
+function bind(cv){ var sx=0,sy=0,st=0,ax=0,ay=0,moved=0,down=false;
   cv.addEventListener("pointerdown",function(e){
     if(!G||G.done) return; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){}
-    var v=cellAt(e); if(v<0) return;
-    if(!G.walk||!G.walk.live){ G.path=[]; G.walk={p:G.path,k:0,live:1}; }
-    G.drawing=true; G.saidDoor=false; extend(v); A.sfx("pick");
-  });
-  cv.addEventListener("pointermove",function(e){ if(!G||!G.drawing||G.done) return; e.preventDefault(); var v=cellAt(e); if(v>=0) extend(v); });
-  function up(){ if(!G||!G.drawing) return; G.drawing=false; if(G.path.length&&!G.done) A.sfx("whoosh"); }
+    down=true; sx=ax=e.clientX; sy=ay=e.clientY; st=performance.now(); moved=0; G.drawing=true; G.saidDoor=false; });
+  cv.addEventListener("pointermove",function(e){ if(!down||!G||G.done) return; e.preventDefault();
+    var dx=e.clientX-ax, dy=e.clientY-ay, th=Math.max(14,G.cs*.62);
+    if(Math.abs(dx)<th&&Math.abs(dy)<th) return;
+    var k=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);
+    if(stepDir(k)>=0){ moved++; if(moved===1) A.sfx("pick"); } else if(!G.bump||performance.now()-G.bump>350){ G.bump=performance.now(); A.haptic&&A.haptic("light"); }
+    ax=e.clientX; ay=e.clientY; });
+  function up(e){ if(!down) return; down=false; if(!G) return; G.drawing=false;
+    var dx=(e&&e.clientX!=null?e.clientX:ax)-sx, dy=(e&&e.clientY!=null?e.clientY:ay)-sy, dt=performance.now()-st;
+    if(moved<=1&&dt<380&&Math.hypot(dx,dy)>=18){ if(moved===1){ G.path.pop(); } var k=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0); if(run(k)>0) A.sfx("whoosh"); else if(A.haptic) A.haptic("light"); }
+    else if(G.path.length&&!G.done) A.sfx("whoosh"); }
   cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
 }
 function stop(){ if(!G) return; G.live=false; cancelAnimationFrame(G.raf); if(A.G&&A.G.stop===stop) A.G=null; }

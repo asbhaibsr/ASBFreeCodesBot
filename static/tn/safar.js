@@ -857,7 +857,7 @@ var CSS='#sf{position:fixed;left:0;top:0;z-index:60;overflow:hidden;background:#
 '#sf .cb{position:absolute;border:0;padding:0;background-color:transparent;background-repeat:no-repeat;opacity:.92;touch-action:none;pointer-events:auto;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));z-index:4}#sf .cb.on{transform:scale(.86);opacity:1;filter:drop-shadow(0 0 10px #ffe066)}'+
 '#sf .cb small{position:absolute;right:-2px;top:-4px;background:#ff3b6b;border-radius:10px;padding:0 6px;font-size:12px;font-weight:900;color:#fff}'+
 '#sfJoy{position:absolute;border-radius:50%;background:rgba(255,255,255,.13);border:3px solid rgba(255,255,255,.35);z-index:4;pointer-events:none}#sfJoy i{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9ad 70%);box-shadow:0 3px 8px rgba(0,0,0,.4)}#sfJoy b{position:absolute;left:50%;transform:translateX(-50%);top:-22px;white-space:nowrap;text-align:center;font-size:12px;opacity:.85;text-shadow:0 1px 2px #000}'+
-'#sf .scr{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 14px;overflow:auto;background:rgba(15,8,40,.84);touch-action:pan-y}'+
+'#sf .scr{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:10px 14px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(15,8,40,.84);touch-action:pan-x pan-y}#sf .scr>:first-child{margin-top:auto}#sf .scr>:last-child{margin-bottom:auto}'+
 '#sf .box{width:100%;max-width:560px;display:flex;flex-direction:column;gap:9px;align-items:stretch;text-align:center}'+
 '#sf h1{margin:0;font-size:clamp(26px,6vh,46px);font-weight:900;letter-spacing:1px;color:#ffd23f;text-shadow:0 3px 0 #c2410c,0 6px 12px rgba(0,0,0,.6)}#sf h2{margin:0;font-size:24px;color:#ffd23f;text-shadow:0 2px 0 #7c2d12}'+
 '#sf .sub{margin:0;font-size:14px;opacity:.95;text-shadow:0 1px 2px #000}'+
@@ -1006,6 +1006,10 @@ function startOldMap(){ var x=X(); if(!G||G.state!=="old") return; if(!x.playOld
 function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear-gradient(rgba(15,8,40,.7),rgba(15,8,40,.85)),url("+B+"tn_shop_bg.webp"+BV+") center/cover";
   var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs"><button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Taakat</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
   s.innerHTML=h; var L=$("sfShL");
+  if(NAT){ var ad=el("button","btn green","🎬 Ad dekho → +60 🪙"); ad.style.cssText="width:100%;margin:6px 0 2px"; var dd=new Date().toDateString(); if(S.adD!==dd){ S.adD=dd; S.adN=0; }
+    if((S.adN|0)>=25){ ad.disabled=true; ad.textContent="🎬 Aaj ke ad khatam — kal phir"; }
+    ad.onclick=function(){ ad.disabled=true; natReward(function(ok){ if(ok){ S.adN=(S.adN|0)+1; addC(60); sv(); SND.chest(); toast("+60 🪙"); } else toast("⏳ Ad abhi taiyaar nahi — thodi der baad"); shop(tab); }); };
+    L.parentNode.insertBefore(ad,L); }
   function item(icon,nm,sub,btnTxt,cls,on,fn,eq){ var r=el("div","item"+(eq?" eq":"")); r.appendChild(icon); var n=el("div","nm",nm+(sub?"<small>"+sub+"</small>":"")); r.appendChild(n); var b=el("button","btn "+(cls||""),btnTxt); b.disabled=!on; b.onclick=fn; r.appendChild(b); L.appendChild(r); }
   if(tab==="wp") Object.keys(WP).forEach(function(k){ var w=WP[k], own=S.own[k], eq=S.wp===k;
     item(ico(w.ic,44),w.nm,"Vaar "+w.dmg+(w.burn?" · aag":"")+(w.freeze?" · jamaye":"")+(w.chain?" · bijli":"")+(w.stun?" · chakkar":"")+(w.launch?" · chhakka":"")+(w.glide?" · dheere girna":"")+(w.slip?" · phislaye":""),
@@ -1040,7 +1044,7 @@ function showWin(){ if(!G) return; scr("sfWin"); var s=$("sfWin"), st=G.starsGot
   $("sfWS").onclick=function(){ share("TRUST NOTHING 😈 Level "+L+" — "+G.deaths+" baar mara, "+"⭐".repeat(st)+" 😂 Tum isse kam me karke dikhao!"); };
   if(NAT){ var b2=el("button","btn green big","🎬 2x 🪙 +"+(G.coinsLv+G.bonus)); b2.id="sfW2"; $("sfNx").parentNode.insertBefore(b2,$("sfNx").nextSibling);
     b2.onclick=function(){ b2.disabled=true; natReward(function(ok){ if(ok&&G&&!G.dbl){ G.dbl=1; addC(G.coinsLv+G.bonus); SND.chest(); b2.textContent="✅ +"+(G.coinsLv+G.bonus); } else { b2.disabled=false; toast("⏳"); } }); };
-    S.wins2=(S.wins2|0)+1; sv(); if(S.wins2%2===0) setTimeout(function(){ try{ NAT.interstitial("tn"); }catch(e){} },1600); }
+    S.wins2=(S.wins2|0)+1; sv(); setTimeout(function(){ try{ NAT.interstitial("tn"); }catch(e){} },1600); }
   setTimeout(function(){ SND.coin(); },300); }
 function showFail(){ }
 function share(txt){ var url=location.origin+"/tn/games"; try{ if(NAT&&NAT.share){ NAT.share(txt+" "+url); return; } }catch(e){} try{ if(navigator.share){ navigator.share({text:txt,url:url}).catch(function(){}); return; } }catch(e){}

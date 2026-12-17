@@ -4,6 +4,7 @@
 (function(){
 "use strict";
 var A=window.ASBG; if(!A||A.games.maze) return;
+if(A&&A.en) A.en({"Kahin bhi swipe karo — ladka usi taraf agle mod tak daudega. Ya line ke sire se ungli kheencho. 🚩 tak pahuncho! Deewar ke aar-paar nahi ja sakte.":"Swipe anywhere — the boy runs that way to the next turn. Or drag from the end of the line. Reach the 🚩! You can't pass through walls."});
 var el=A.el, t=A.t, B=A.B, KEY="asb_mz", G=null, SQ3=Math.sqrt(3);
 var KINDS=[["sq","⬛","Classic","Seedhi deewarein — sabse purana maze"],["circle","⭕","Gol","Chakkar wala maze — beech tak pahuncho"],["tri","🔺","Tikona","Tikon ke andar tikon"],["hex","⬢","Chhatta","Madhumakkhi ke chhatte jaisa"]];
 var COLS={sq:"#ff4d4d",circle:"#ffc83d",tri:"#3dd6ff",hex:"#b56bff"};
@@ -70,7 +71,7 @@ function menu(){
   b.appendChild(A.head(t("Bhool Maze"),back,null,["mz_icon","🌀"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var st=load();
   var hero=el("div","mzhero"); hero.appendChild(el("b",null,"🌀 "+t("Naye Maze")));
-  hero.appendChild(el("small",null,t("Hare 🟢 bindu se ungli rakho aur raasta kheencho — 🚩 tak pahuncho. Deewar ke aar-paar nahi ja sakte. Galat raste se ungli wapas le jao.")));
+  hero.appendChild(el("small",null,t("Kahin bhi swipe karo — ladka usi taraf agle mod tak daudega. Ya line ke sire se ungli kheencho. 🚩 tak pahuncho! Deewar ke aar-paar nahi ja sakte.")));
   sc.appendChild(hero);
   /* v24: 🔥 Aaj ka Maze — sabke liye ek hi maze, roz naya */
   var PR=A.pro, dy=PR&&PR.daily?PR.daily(KEY):null;
@@ -127,15 +128,27 @@ function cellAt(px,py){ var x=(px-G.ox)/G.s, y=(py-G.oy)/G.s, M=G.M, last=G.path
   for(var k=0;k<M.cells.length;k++) if(inPoly(x,y,M.cells[k].poly)) return k; return -1; }
 function bind(cv){ var down=false;
   function pos(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*(G.W/r.width),(e.clientY-r.top)*(G.H/r.height)]; }
-  cv.addEventListener("pointerdown",function(e){ if(!G||G.done) return; var p=pos(e), c=cellAt(p[0],p[1]); if(c<0) return; var k=G.path.indexOf(c);
+  cv.addEventListener("pointerdown",function(e){ if(!G||G.done) return; var p=pos(e), c=cellAt(p[0],p[1]); if(c<0){ sw={x:e.clientX,y:e.clientY,t:performance.now()}; if(G.zoom===1){ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} } return; } var k=G.path.indexOf(c);
     /* v20: sirf line ke sire (ya uske theek bagal) se kheench sakte ho — purani line chhoo jane par banda wahan kood kar nahi jata */
     var last=G.path[G.path.length-1], near=k===G.path.length-1||k===G.path.length-2||(k<0&&G.M.adj[last].indexOf(c)>=0&&isOpen(G.M,last,c));
     if(near){ down=true; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} A.sfx("pick"); if(k<0) step(c); else if(k===G.path.length-2) step(c); draw(); }
-    else if(k>=0&&G.zoom===1) A.toast("🟢 "+t("Line ke aakhri sire se kheencho. Peeche jana ho to line par ulta kheencho"));
-    else if(G.zoom===1) A.toast("🟢 "+t("Raasta wahin se kheencho jahan line khatam hui hai")); });
+    /* v33.3 (Asad): "ladka chhoone se aage nahi badhta" — ab screen par kahin bhi swipe = ladka usi taraf agle mod/chauraahe tak daudta hai */
+    else { sw={x:e.clientX,y:e.clientY,t:performance.now()}; if(G.zoom===1){ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} } } });
   cv.addEventListener("pointermove",function(e){ if(!down||!G||G.done) return; e.preventDefault(); var p=pos(e), c=cellAt(p[0],p[1]); if(c<0) return; step(c); });
-  function up(){ down=false; } cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+  function up(e){ down=false; if(!sw||!G||G.done){ sw=null; return; } var dx=e.clientX-sw.x, dy=e.clientY-sw.y, dt=performance.now()-sw.t; sw=null;
+    if(Math.hypot(dx,dy)<16||dt>900) return; autoRun(dx,dy); }
+  var sw=null; cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",function(){ down=false; sw=null; });
 }
+/* swipe ki disha me sabse seedha khula padosi chuno, phir gali khatam / chauraaha / sikka aane tak chalte raho (animation ke saath) */
+function autoRun(dx,dy){ var M=G.M, path=G.path, last=path[path.length-1], c0=M.cells[last].c, best=-1, bv=.45, L=Math.hypot(dx,dy);
+  M.adj[last].forEach(function(n){ if(!isOpen(M,last,n)) return; var cn=M.cells[n].c, vx=cn[0]-c0[0], vy=cn[1]-c0[1], l=Math.hypot(vx,vy)||1, d=(vx*dx+vy*dy)/(l*L); if(d>bv){ bv=d; best=n; } });
+  if(best<0){ A.haptic&&A.haptic("light"); return; }
+  if(G.run) clearTimeout(G.run); var prev=last, cur=best, n=0, g=G;
+  (function go(){ if(G!==g||G.done) return; step(cur); n++; if(n===1) A.sfx("whoosh");
+    var pl=G.path, now=pl[pl.length-1]; if(now!==cur) return;            /* deewar / ulta */
+    if(cur===M.end||M.coins.indexOf(cur)>=0) return;
+    var outs=M.adj[cur].filter(function(x){ return x!==prev&&isOpen(M,cur,x); });
+    if(outs.length!==1||n>80) return; prev=cur; cur=outs[0]; G.run=setTimeout(go,38); })(); }
 function step(c){ var M=G.M, path=G.path, last=path[path.length-1]; if(c===last) return;
   var k=path.indexOf(c); if(k>=0){ if(k===path.length-2&&isOpen(M,last,c)){ path.pop(); A.sfx("pick"); draw(); } return; }
   if(M.adj[last].indexOf(c)>=0){ if(isOpen(M,last,c)){ path.push(c); G.mt=Date.now(); if(path.length%4===0) A.sfx("tick"); coin(c); draw(); if(c===M.end) win(); } else { if(!G.bumpT||Date.now()-G.bumpT>500){ G.bumpT=Date.now(); A.haptic&&A.haptic("light"); if(A.fx){ var hp=scrP(M.cells[last].c); A.fx.ring(hp[0],hp[1],{r:22,w:4,color:"rgba(255,70,90,.9)",life:300}); } } } return; }

@@ -49,10 +49,11 @@ var TH=[
   {k:"haveli",n:"🕌 Haveli",fl:["#e3cba8","#d2b08a","#b98a5c"],fk:["tile","con","wood"],top:"#b05140",side:"#713025",line:"#3a140d",pane:"rgba(255,255,255,.09)",pil:"#7c5a44",dec:["pil","plant","stat","brl2"],crate:"crate",amb:"rgba(40,10,0,.22)"}];
 
 /* ---------- level ---------- */
-function cfg(L){ var ng=Math.min(40,5+Math.floor(L*.7)), rc=Math.min(6,3+Math.floor(L/8)), rr=Math.min(8,Math.max(3,Math.ceil((ng/1.4+1)/rc)));
-  return { ng:ng, rc:rc, rr:rr, R:Math.min(5.6,3.7+L*.045), fov:Math.min(1.45,1.15+L*.008), react:Math.max(.12,.34-L*.008), pspd:Math.min(2,1.35+L*.02), cspd:Math.min(3.3,2.5+L*.025),
-    dmg:1+Math.min(1,L*.02), dog:L>=4, heavy:L>=6, swat:L>=8, laser:L>=10?Math.min(4,1+Math.floor((L-10)/5)):0, cam:L>=12?Math.min(3,1+Math.floor((L-12)/8)):0,
-    bomb:L>=15?Math.min(3,1+Math.floor((L-15)/10)):0, brute:L>=18, boss:L%10===0, med:L>=6?1:0, chest:1 }; }
+/* v33.3 (Asad): "khatarnak banao" — zyada pahredaar, door tak dekhte, turant pakadte, tez daudte, goli zyada lagti; naye dushman jaldi aate hain */
+function cfg(L){ var ng=Math.min(46,6+Math.floor(L*.85)), rc=Math.min(6,3+Math.floor(L/7)), rr=Math.min(8,Math.max(3,Math.ceil((ng/1.4+1)/rc)));
+  return { ng:ng, rc:rc, rr:rr, R:Math.min(6.4,4.3+L*.06), fov:Math.min(1.65,1.28+L*.01), react:Math.max(.06,.2-L*.007), pspd:Math.min(2.6,1.75+L*.03), cspd:Math.min(3.65,3.05+L*.03),
+    dmg:1.45+Math.min(1.3,L*.035), dog:L>=3, heavy:L>=4, swat:L>=6, laser:L>=7?Math.min(5,1+Math.floor((L-7)/4)):0, cam:L>=8?Math.min(4,1+Math.floor((L-8)/6)):0,
+    bomb:L>=10?Math.min(3,1+Math.floor((L-10)/8)):0, brute:L>=12, boss:L%10===0, med:L>=8?1:0, chest:1 }; }
 var WP={ pistol:{rate:.5,dmg:17,burst:1,spr:.06,pierce:0,spd:11}, rifle:{rate:.9,dmg:10,burst:3,spr:.1,pierce:0,spd:13}, heavy:{rate:1.1,dmg:26,burst:1,spr:.04,pierce:1,spd:9}, boss:{rate:.8,dmg:10,burst:4,spr:.18,pierce:0,spd:12} };
 function hrng(L,s){ return A.rng(A.hash("cc26:"+L+":"+s)); }
 function gen(L){ var C=cfg(L), RS=7, w=C.rc*RS+1, h=C.rr*RS+1, tr, M;
@@ -303,7 +304,9 @@ function stab(g){ var P=G.P; P.atk=.28; P.face=g.x>P.x?1:-1; G.shake=Math.max(G.
   if(g.ty==="boss"&&g.hp>1){ g.hp--; g.inv=1; A.sfx&&A.sfx("thud"); pop(g.x,g.y-1.3,"👊 "+g.hp+" "+t("aur"),"#ffd166"); var a=Math.atan2(g.y-P.y,g.x-P.x); var nx=g.x+Math.cos(a)*.9, ny=g.y+Math.sin(a)*.9; if(walk(G.M,g.x,g.y,nx,ny)){ g.x=nx; g.y=ny; } g.a=a+Math.PI; alertG(g,P.x,P.y,"see"); g.fireT=.5; return; }
   kill(g,"knife"); }
 function kill(g,how){ g.dead=1; g.dt=0; g.path=null; G.kills++; G.spl.push({x:g.x,y:g.y,s:Math.random()*6}); var gap=G.t-G.lastK; G.combo=gap<1.2?G.combo+1:1; G.lastK=G.t;
-  A.sfx&&A.sfx(how==="bomb"?"boom":"whoosh"); setTimeout(function(){ A.sfx&&A.sfx("thud"); },90); if(Math.random()<.3) A.fun&&A.fun({p:1,short:1,gap:5000});
+  /* v33.3: tagdi maar — chhapaak + dhamaka awaaz, screen hile, pal bhar slow-motion */
+  A.sfx&&A.sfx(how==="bomb"?"boom":"whoosh"); setTimeout(function(){ A.sfx&&A.sfx("thud"); },40); setTimeout(function(){ A.sfx&&A.sfx("hurt"); },120); if(how!=="bomb") setTimeout(function(){ A.sfx&&A.sfx("boom"); },60);
+  G.shake=Math.max(G.shake||0,.24); G.slow=Math.max(G.slow||0,.09); G.flash=Math.max(G.flash||0,.06); A.haptic&&A.haptic("heavy"); G.spl.push({x:g.x+.25,y:g.y+.1,s:Math.random()*6},{x:g.x-.2,y:g.y-.15,s:Math.random()*6}); if(Math.random()<.3) A.fun&&A.fun({p:1,short:1,gap:5000});
   var n=Math.max(1,Math.round((2+Math.floor(G.L/8))*(g.ty==="boss"?5:1)*G.ch.gm)); if(G.combo>1){ n+=G.combo*3; var nm=["","","DOUBLE!","TRIPLE!","QUADRA!","PENTA!"][Math.min(5,G.combo)]||"MEGA!"; pop(g.x,g.y-1.6,"⚡ "+nm,"#ff4fd8",1.2); A.sfx&&A.sfx("combo"); G.shake=.25; }
   burst(g.x,g.y,n); var left=G.gs.filter(function(x){ return !x.dead; }).length;
   if(left) say(["🔪 "+t("Chup chaap!"),"🔪 "+t("Ek gaya!"),"🔪 "+t("Shhh..."),"🔪 "+t("Bina awaaz ke!")][G.kills%4]+" · "+left+" "+t("baaki"));

@@ -3,6 +3,7 @@ package com.asbhaibsr.games;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -49,11 +50,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   ASBNative.interstitial("tag")     — level khatam hone par (khud ka gap: 2 min)
  *   ASBNative.rewarded("id")          — user ki marzi se ad; khatam hone par window.__asbAd(id, true/false)
  *   ASBNative.info()                  — {"v":"...","ads":true}
+ *   ASBNative.orient("landscape"|"portrait"|"")  — screen ghumana
+ *   ASBNative.exit()                  — app band
  * Back button: pehle web se poochte hain window.__asbBack() — true mila to web ne sambhal liya.
  */
 public class MainActivity extends Activity {
-    private static final long INTER_GAP_MS = 120_000;      // do bade ads ke beech kam se kam 2 min
-    private static final long INTER_FIRST_MS = 90_000;     // app khulte hi koi bada ad nahi
+    private static final long INTER_GAP_MS = 90_000;       // do bade ads ke beech kam se kam 1.5 min (Google ki salah: bahut jaldi-jaldi nahi)
+    private static final long INTER_FIRST_MS = 45_000;     // app khulte hi koi bada ad nahi
 
     private WebView web;
     private FrameLayout root;
@@ -267,6 +270,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void interstitial(String tag) { ui.post(MainActivity.this::showInter); }
         @JavascriptInterface public void rewarded(String id) { ui.post(() -> showRewarded(id)); }
         @JavascriptInterface public boolean rewardedReady() { return rewarded != null; }
+        /* TRUST NOTHING = aadi (landscape) screen, baaki games = khadi (portrait) */
+        @JavascriptInterface public void orient(String m) {
+            ui.post(() -> {
+                int o = "landscape".equals(m) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                      : "portrait".equals(m) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                      : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                if (getRequestedOrientation() != o) setRequestedOrientation(o);
+            });
+        }
+        /* games ki list par back = app band (pichhle page par nahi jaata) */
+        @JavascriptInterface public void exit() { ui.post(MainActivity.this::finish); }
         @JavascriptInterface public void share(String text) {
             ui.post(() -> {
                 try {

@@ -14,7 +14,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode p('VERSION_CODE', '1000').toInteger()
-        versionName p('VERSION_NAME', '33.1')
+        versionName p('VERSION_NAME', '1.0')
         manifestPlaceholders = [admobAppId: p('ADMOB_APP_ID', 'ca-app-pub-3940256099942544~3347511713')]
         buildConfigField "String", "HOME_URL", "\"${p('HOME_URL', 'https://asbrewards.online/tn/games?src=app')}\""
         buildConfigField "String", "BANNER_ID", "\"${p('ADMOB_BANNER', 'ca-app-pub-3940256099942544/9214589741')}\""
