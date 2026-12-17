@@ -1,7 +1,7 @@
 # AdMob IDs — ye password nahi hain (har app ke andar hi hoti hain), isliye yahan rakhna theek hai.
 # Sirf Play Store wale build me use hoti hain. Beta APK me hamesha Google ke TEST ads chalte hain.
 # App ID: AdMob -> Apps -> ASB Games -> App settings -> "App ID" (isme ~ hota hai)
-ADMOB_APP_ID=
+ADMOB_APP_ID=ca-app-pub-4087557969310644~6548280091
 ADMOB_INTER=ca-app-pub-4087557969310644/3427292733
 ADMOB_REWARDED=ca-app-pub-4087557969310644/2389543234
 ADMOB_APPOPEN=ca-app-pub-4087557969310644/4692272949
