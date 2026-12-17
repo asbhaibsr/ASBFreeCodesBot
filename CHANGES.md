@@ -1,3 +1,13 @@
+## v32.1 — 🎨 games me nayi tasveerein: skin, background, bhoot, mascot
+- 🎨 Dukaan me naya "Skin" hissa: Dabba Jodo ke block (Jelly, Candy, Lakdi, Heera, Neon), Rang Milao ke bindu (Kaanch, Candy, Heera, Neon), Rang Shapes ke heere. Asli wala hamesha free.
+- 🖼 Har game me 4-4 nayi background (dukaan se): Rang Bharo (jaadu, lab, rasoi, beach), Dukaan Jodo (mithai, Diwali, khilone, stationery), Bhool Bhulaiya (jungle, candy, space, samundar raasta), Bhool Maze (bagicha, candy, lava, neon), Dabba (lakdi, candy, baraf, space), Rang Shapes, Ek Line (neon shehar, bokeh…).
+- 👻 Bhool Bhulaiya: har bhoot alag — chashme wala, kaddu, slime, baraf, neend wala, safed.
+- 🛒 Dukaan Jodo: 7 naye desi saaman (barfi, rasgulla, peda, panipuri, vada pav, lattu, ball).
+- 🪙 Game ke upar sikke ka chip ab asli sikka tasveer. Jeet par 3 star ki nayi chamakti tasveer.
+- 🙂 Khaali jagah ("abhi koi nahi…") par chhota dost (mascot) — sochta, dhoondhta, ishaara karta.
+- 👥 Dost bulao page par bada invite banner.
+- Version 32.1.0 (shell cache v71, tn-v38). Phone par abhi test nahi hua.
+
 ## v32.0 — ⚔️ TRUST NOTHING 2.0: SAFAR (naya game mode)
 - Asad ki 3 batch ki 60 tasveerein (hero ke 5 sheet, 6 duniya ke tiles, 12 dushman, 4 mini-boss, 3 boss, 6 pets, 12 hathiyar, slash/effects, troll jaal, NPC, chehre, buttons) kaat ke /tn/b/ me lagayi.
 - TRUST NOTHING menu me naya bada button "⚔️ SAFAR 2.0 — NAYA!". Purana khel "😈 Troll levels (purana)" waise hi hai, kuch delete nahi.

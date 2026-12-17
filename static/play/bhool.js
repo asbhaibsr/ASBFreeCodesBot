@@ -7,6 +7,10 @@
 var A=window.ASBG; if(!A||A.games.bhool) return;
 var el=A.el, t=A.t, B=A.B, KEY="asb_bb";
 var D=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]];   /* dr, dc, ye taraf khula, ulti taraf */
+/* v32: har bhoot alag — chashme wala, baraf, kaddu, neend wala, slime, safed */
+var GH32=["cool","pump","slime","ice","sleep","white"].map(function(n){ var im=new Image(); im.src="/brand/s32gh"+n+".webp?v=1"; return im; });
+function gh32(c,ix,x,y,sz,fl){ var im=GH32[ix%GH32.length]; if(!im||!im.complete||!im.naturalWidth) return false; var w=sz, h=sz*im.naturalHeight/im.naturalWidth, bob=Math.sin(performance.now()/260+ix)*sz*.05;
+  c.save(); c.translate(x,y+bob); if(fl) c.scale(-1,1); c.globalAlpha=.96; c.drawImage(im,-w/2,-h/2,w,h); c.restore(); return true; }
 var IMG={}; ["bb_man","bb_man_win","bb_man_fear","bb_ghost","bb_chest","bb_key","bb_door"].forEach(function(n){ var im=new Image(); im.src="/brand/"+n+".webp?v=1"; IMG[n]=im; });
 function ok(im){ return im&&im.complete&&im.naturalWidth>0; }
 function load(){ return A.store(KEY); }
@@ -191,7 +195,7 @@ function draw(){
   if(G.trail&&A.art) G.trail.forEach(function(v,i){ var a2=(i+1)/G.trail.length*0.45; c.globalAlpha=a2; A.art.at(c,"bh4","foot",cx(v%M.C),cx((v/M.C)|0),cs*0.55); c.globalAlpha=1; });
   /* bhoot */
   G.ghosts.forEach(function(g,ix){ var p=gpos(g), x=cx(p[0]), y=cx(p[1])+Math.sin(now/220+ix)*cs*0.08;
-    if(!(A.art&&A.art.at(c,"bh4",ix%2?"ghost2":"ghost",x,y,cs*1.3,0,g.dir<0))&&!img("bb_ghost",x,y,cs*1.25,g.dir<0,0.95)){ c.font=Math.round(cs*0.9)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("👻",x,y); } });
+    if(!gh32(c,ix,x,y,cs*1.3,g.dir<0)&&!(A.art&&A.art.at(c,"bh4",ix%2?"ghost2":"ghost",x,y,cs*1.3,0,g.dir<0))&&!img("bb_ghost",x,y,cs*1.25,g.dir<0,0.95)){ c.font=Math.round(cs*0.9)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("👻",x,y); } });
   /* stickman */
   var sx=cx(G.px), sy=cx(G.py), bob=G.walk?Math.abs(Math.sin(now/70))*cs*0.12:0, n=G.fear>now?"bb_man_fear":(G.won?"bb_man_win":"bb_man");
   c.save(); c.globalAlpha=0.3; c.fillStyle="#000"; c.beginPath(); c.ellipse(sx,sy+cs*0.5,cs*0.36,cs*0.12,0,0,6.2832); c.fill(); c.restore();

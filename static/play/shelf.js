@@ -5,7 +5,7 @@
 "use strict";
 var A=window.ASBG; if(!A||A.games.shelf) return;
 var el=A.el, t=A.t, B=A.B, KEY="asb_sh", G=null;
-var GOODS=["mango","banana","apple","chai","samosa","ladoo","jalebi","gulab","milk","biscuit","cola","chips","icecream","lolly","cupcake","donut","melon","carrot","cheese",
+var GOODS=["x_barfi","x_rasgulla","x_peda","x_panipuri","x_vadapav","x_lattu","x_ball","mango","banana","apple","chai","samosa","ladoo","jalebi","gulab","milk","biscuit","cola","chips","icecream","lolly","cupcake","donut","melon","carrot","cheese",
   "car","kite","diya","teddy","pencil","book","crayon","clock","phones","glasses","shoe","cap","umbrella","giftbox","football","rocket","crown","magnet"];
 /* v18: naya 3D saaman (dkg4) — pehle ye aate hain, phir purane */
 var NEW4=["robot","duck","shampoo","train","soap","pickle","soda","popcorn","choco","bottle","honey","paste","bag","phones","watch","pizza","burger","top","bread","eggs"];

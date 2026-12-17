@@ -146,9 +146,13 @@ function size(){
 function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 var BN=["b6","b5","b3","b0","b2","b1","b4","b7"], GN=["g6","g5","g3","g0","g2","g1","g4","g7"];
 function art(){ return A.art&&A.art.ready("db4"); }
+/* v32: dukaan se block skin (jelly, candy, lakdi, heera, neon) */
+var DJL=["p","b","g","r","y","o","c","k"], SKC={};
+function sk32(sk,ci){ var n="s32dj_"+sk+"_"+DJL[ci], i=SKC[n]; if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live){ G.spr={}; try{ draw(); }catch(e){} } }; i.src="/brand/"+n+".webp?v=1"; SKC[n]=i; } return i; }
 function sprite(ci,s,glow){
-  var k=ci+":"+Math.round(s*10)+(glow?"g":""); if(G.spr[k]) return G.spr[k];
+  var sk=(A.skin&&A.skin("dabba"))||"", k=ci+":"+Math.round(s*10)+(glow?"g":"")+sk; if(G.spr[k]) return G.spr[k];
   var d=G.dpr, cv=document.createElement("canvas"), S=Math.ceil(s*d); cv.width=S; cv.height=S; var c=cv.getContext("2d"); c.scale(d,d);
+  if(sk&&DJL[ci]){ var si=sk32(sk,ci); if(si.complete&&si.naturalWidth){ var q=glow?s*1.04:s*.97; c.drawImage(si,(s-q)/2,(s-q)/2,q,q); if(glow){ c.globalCompositeOperation="lighter"; c.globalAlpha=.3; c.drawImage(si,(s-q)/2,(s-q)/2,q,q); } G.spr[k]=cv; return cv; } }
   if(art()){ var f=A.art.fr("db4",glow?GN[ci]:BN[ci]), q=glow?s*1.06:s*0.98; if(f){ var k2=Math.min(q/f[2],q/f[3]); c.drawImage(A.art.img("db4"),f[0]+3,f[1]+3,f[2]-6,f[3]-6,(s-f[2]*k2)/2,(s-f[3]*k2)/2,f[2]*k2,f[3]*k2); G.spr[k]=cv; return cv; } }
   var col=COLS[ci], m=s*0.05, w=s-2*m, r=s*0.16;
   var g=c.createLinearGradient(0,m,0,s-m); g.addColorStop(0,col[0]); g.addColorStop(0.55,col[1]); g.addColorStop(1,col[2]);

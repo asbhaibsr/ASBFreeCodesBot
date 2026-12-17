@@ -202,6 +202,12 @@ function step(c){ var ci=G.cur; if(ci<0) return; var p=G.paths[ci], last=p[p.len
   if(G.dots[c]===ci&&c===p[0]) return;
   for(var cj=0;cj<G.nc;cj++){ if(cj===ci) continue; var q=G.paths[cj], m=q.indexOf(c); if(m>=0) G.paths[cj]=q.slice(0,m); }
   p.push(c); if(G.dots[c]===ci){ A.sfx("place"); A.haptic&&A.haptic("medium"); } }
+/* v32: dukaan se "Heere" skin — rang ke hisaab se sahi heera */
+var HXH=[["r",0],["o",23],["y",48],["l",84],["g",115],["t",174],["c",192],["b",218],["p",277],["k",324]], HXI={};
+function hx32(col){ var n=parseInt(String(col).slice(1),16); if(isNaN(n)) return null; var r=(n>>16&255)/255, g=(n>>8&255)/255, b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn, h=0, k;
+  if(mx-mn<.12) k=mx>.6?"w":"stone"; else if(mx<.62&&r>=g&&g>=b) k="br";
+  else { if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h=(h*60+360)%360; var best=1e9; HXH.forEach(function(e){ var dd=Math.min(Math.abs(e[1]-h),360-Math.abs(e[1]-h)); if(dd<best){ best=dd; k=e[0]; } }); }
+  var im=HXI[k]; if(!im){ im=new Image(); im.onload=function(){ try{ if(G&&G.live) draw(); }catch(e){} }; im.src="/brand/s32hx"+k+".webp?v=1"; HXI[k]=im; } return im; }
 function hexPath(x,cx,cy,s){ x.beginPath(); for(var i=0;i<6;i++){ var a=Math.PI/3*i; x.lineTo(cx+s*Math.cos(a),cy+s*Math.sin(a)); } x.closePath(); }
 function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), s=G.u||G.s, o=owner(), lt=LT(), C=cols(); x.setTransform(G.dpr,0,0,G.dpr,0,0); x.clearRect(0,0,G.W,G.H);
   var FC=lt?["#ffffff","#ece7fb","#dcd3f6"]:["#2a2160","#1b1545","#120e30"];
@@ -213,7 +219,10 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), s=G.u||G.s, 
   G.paths.forEach(function(p,ci){ if(p.length<2) return; x.strokeStyle=C[ci]; x.lineWidth=s*.56; x.shadowColor=C[ci]; x.shadowBlur=lt?s*.08:s*.32;
     x.beginPath(); p.forEach(function(v,k){ var q=G.pt[v]; if(k) x.lineTo(q[0],q[1]); else x.moveTo(q[0],q[1]); }); x.stroke(); });
   x.shadowBlur=0;
-  G.dots.forEach(function(ci,i){ if(ci<0) return; var q=G.pt[i], dn=complete(ci); x.fillStyle=C[ci]; x.shadowColor=C[ci]; x.shadowBlur=lt?(dn?s*.15:0):(dn?s*.5:s*.18);
+  var sk=(A.skin&&A.skin("hex"))||"";
+  G.dots.forEach(function(ci,i){ if(ci<0) return; var q=G.pt[i], dn=complete(ci);
+    if(sk){ var hi=hx32(C[ci]); if(hi&&hi.complete&&hi.naturalWidth){ if(dn){ x.fillStyle=C[ci]; x.globalAlpha=.35; x.beginPath(); x.arc(q[0],q[1],s*.95,0,7); x.fill(); x.globalAlpha=1; } var z=s*(dn?1.5:1.38); x.drawImage(hi,q[0]-z/2,q[1]-z/2,z,z); return; } }
+    x.fillStyle=C[ci]; x.shadowColor=C[ci]; x.shadowBlur=lt?(dn?s*.15:0):(dn?s*.5:s*.18);
     x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.fill(); x.shadowBlur=0;
     x.fillStyle="rgba(255,255,255,.38)"; x.beginPath(); x.arc(q[0]-s*.18,q[1]-s*.2,s*.18,0,Math.PI*2); x.fill();
     if(lt&&C[ci]==="#f1f1f1"){ x.lineWidth=1; x.strokeStyle="#888"; x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.stroke(); } });
