@@ -4,6 +4,10 @@ plugins { id 'com.android.application' }
 
 def p = { String k, String d -> def v = project.findProperty(k) ?: System.getenv(k); return (v ? v.toString().trim() : d) }
 def ks = p('KEYSTORE_FILE', '')
+// Play Store wala (asli key se sign) build = sirf asli AdMob IDs (na di ho to wo ad band). Beta / test build = hamesha Google ke TEST ads
+// (beta ka package .beta hai — usme asli ads chalana AdMob ke niyam ke khilaaf hota).
+def adFile = new Properties(); def af = rootProject.file('admob.txt'); if (af.exists()) af.withInputStream { adFile.load(it) }
+def ad = { String k, String d -> if (!ks) return d; def v = System.getenv(k) ?: adFile.getProperty(k); return (v ? v.toString().trim() : '') }
 
 android {
     namespace 'com.asbhaibsr.games'
@@ -15,11 +19,12 @@ android {
         targetSdk 36
         versionCode p('VERSION_CODE', '1000').toInteger()
         versionName p('VERSION_NAME', '1.0')
-        manifestPlaceholders = [admobAppId: p('ADMOB_APP_ID', 'ca-app-pub-3940256099942544~3347511713')]
+        manifestPlaceholders = [admobAppId: ad('ADMOB_APP_ID', 'ca-app-pub-3940256099942544~3347511713')]
         buildConfigField "String", "HOME_URL", "\"${p('HOME_URL', 'https://asbrewards.online/tn/games?src=app')}\""
-        buildConfigField "String", "BANNER_ID", "\"${p('ADMOB_BANNER', 'ca-app-pub-3940256099942544/9214589741')}\""
-        buildConfigField "String", "INTER_ID", "\"${p('ADMOB_INTER', 'ca-app-pub-3940256099942544/1033173712')}\""
-        buildConfigField "String", "REWARDED_ID", "\"${p('ADMOB_REWARDED', 'ca-app-pub-3940256099942544/5224354917')}\""
+        buildConfigField "String", "BANNER_ID", "\"${ad('ADMOB_BANNER', 'ca-app-pub-3940256099942544/9214589741')}\""
+        buildConfigField "String", "INTER_ID", "\"${ad('ADMOB_INTER', 'ca-app-pub-3940256099942544/1033173712')}\""
+        buildConfigField "String", "REWARDED_ID", "\"${ad('ADMOB_REWARDED', 'ca-app-pub-3940256099942544/5224354917')}\""
+        buildConfigField "String", "APPOPEN_ID", "\"${ad('ADMOB_APPOPEN', 'ca-app-pub-3940256099942544/9257395921')}\""
     }
 
     buildFeatures { buildConfig true }

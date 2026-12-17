@@ -55,8 +55,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Back button: pehle web se poochte hain window.__asbBack() — true mila to web ne sambhal liya.
  */
 public class MainActivity extends Activity {
-    private static final long INTER_GAP_MS = 90_000;       // do bade ads ke beech kam se kam 1.5 min (Google ki salah: bahut jaldi-jaldi nahi)
-    private static final long INTER_FIRST_MS = 45_000;     // app khulte hi koi bada ad nahi
+    private static final long INTER_GAP_MS = 120_000;      // do bade ads ke beech kam se kam 2 min (Google ki salah — user pareshan na ho)
+    private static final long INTER_FIRST_MS = 120_000;    // app khulne ke pehle 2 min koi bada ad nahi
 
     private WebView web;
     private FrameLayout root;
@@ -182,10 +182,37 @@ public class MainActivity extends Activity {
     private void startAds() {
         if (!adsStarted.compareAndSet(false, true)) return;
         new Thread(() -> MobileAds.initialize(this, st -> ui.post(() -> {
-            loadInter();
-            loadRewarded();
-            setupBanner();
+            if (!BuildConfig.INTER_ID.isEmpty()) loadInter();
+            if (!BuildConfig.REWARDED_ID.isEmpty()) loadRewarded();
+            if (!BuildConfig.BANNER_ID.isEmpty()) setupBanner();
+            maybeAppOpen();
         }))).start();
+    }
+
+    /* App khulte waqt ka ad — narmi se: pehli 2 baar app khulne par kabhi nahi, 4 ghante me sirf 1 baar,
+       aur sirf tab jab 4 second ke andar taiyaar ho (warna user ka intezaar nahi karwate). */
+    private static final long APPOPEN_GAP_MS = 4 * 3600_000L;
+    private void maybeAppOpen() {
+        if (BuildConfig.APPOPEN_ID.isEmpty()) return;
+        android.content.SharedPreferences sp = getSharedPreferences("ads", MODE_PRIVATE);
+        int opens = sp.getInt("opens", 0) + 1;
+        sp.edit().putInt("opens", opens).apply();
+        long now = System.currentTimeMillis();
+        if (opens < 3 || now - sp.getLong("appOpenAt", 0) < APPOPEN_GAP_MS) return;
+        final long t0 = now;
+        com.google.android.gms.ads.appopen.AppOpenAd.load(this, BuildConfig.APPOPEN_ID, req(),
+            new com.google.android.gms.ads.appopen.AppOpenAd.AppOpenAdLoadCallback() {
+                @Override public void onAdLoaded(com.google.android.gms.ads.appopen.AppOpenAd ad) {
+                    if (isFinishing() || System.currentTimeMillis() - t0 > 4000) return;
+                    sp.edit().putLong("appOpenAt", System.currentTimeMillis()).apply();
+                    lastInter = System.currentTimeMillis();   // turant baad bada ad nahi
+                    ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                        @Override public void onAdDismissedFullScreenContent() { immersive(); }
+                    });
+                    ad.show(MainActivity.this);
+                }
+                @Override public void onAdFailedToLoad(LoadAdError e) { }
+            });
     }
 
     private AdRequest req() { return new AdRequest.Builder().build(); }

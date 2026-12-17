@@ -1,3 +1,11 @@
+## v33.5 — 📺 Asad ke asli AdMob ad units + ads narmi se
+- android/admob.txt me Asad ke ad units: Interstitial, Rewarded, App open (ye public hote hain). App ID aur banner unit abhi baaki.
+- Asli ads sirf Play Store wale (asli key se sign) build me; beta APK me hamesha Google ke TEST ads (beta ka package alag hai).
+- Ads narmi se: bada ad 2 min me max 1, app khulne ke pehle 2 min koi bada ad nahi; App-open ad sirf 3rd baar khulne ke baad, 4 ghante me 1 baar, aur sirf jab 4 sec me taiyaar ho.
+- Banner / app-open unit khaali ho to wo ad band (test ad nahi).
+- /app-ads.txt me publisher pub-4087557969310644 default (Koyeb env ki zaroorat nahi).
+- CI: logo se bane icons beta APK push ko nahi rokte.
+
 ## v33.4 — 🧹 Atki tasveerein, board fit, ad se madad, dukaan, shaktiyan, notification, naya loading
 - 🖼 Games list par atki tasveerein (bag, robot, pizza) hatai — Dukaan Jodo me kheenchte waqt ki "parchhaai" kabhi-kabhi screen par reh jaati thi; ab har haal me saaf.
 - 🔷 Rang Shapes: board ab neeche ke buttons (Wapas/Dobara/Hint) ke upar nahi chadhta (jagah badle to khud fit).

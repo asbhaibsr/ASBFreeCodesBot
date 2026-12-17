@@ -1,6 +1,6 @@
 # ASB Games ka asli Android app (AdMob ads ke saath) — GitHub khud banata hai, laptop/Android Studio ki zaroorat nahi.
 # Chahiye (Settings -> Secrets and variables -> Actions):
-#   Variables: ADMOB_APP_ID, ADMOB_BANNER, ADMOB_INTER, ADMOB_REWARDED   (na ho to Google ki TEST ads)
+#   Variables: ADMOB_APP_ID, ADMOB_INTER, ADMOB_REWARDED (zaroori) + ADMOB_BANNER, ADMOB_APPOPEN (marzi)   — sirf Play Store build me; beta me hamesha TEST ads
 #   Secrets (Play Store ke liye): ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Key na ho to "beta" APK banta hai aur site par /ASB-Games-beta.apk par aa jaata hai (test ke liye).
 name: Android app
@@ -39,12 +39,13 @@ jobs:
         if: env.SIGNED == '1'
         env:
           A1: ${{ vars.ADMOB_APP_ID }}
-          A2: ${{ vars.ADMOB_BANNER }}
           A3: ${{ vars.ADMOB_INTER }}
           A4: ${{ vars.ADMOB_REWARDED }}
         run: |
-          for v in "$A1" "$A2" "$A3" "$A4"; do
-            case "$v" in ""|ca-app-pub-3940256099942544*) echo "::error::Play Store wale app me TEST ads nahi chal sakte. GitHub -> Settings -> Secrets and variables -> Actions -> Variables me ADMOB_APP_ID, ADMOB_BANNER, ADMOB_INTER, ADMOB_REWARDED (apne AdMob wale) daalo, phir dobara Run workflow."; exit 1;; esac
+          f(){ grep -E "^$1=" android/admob.txt 2>/dev/null | head -1 | cut -d= -f2- | tr -d ' \r'; }
+          A1=${A1:-$(f ADMOB_APP_ID)}; A3=${A3:-$(f ADMOB_INTER)}; A4=${A4:-$(f ADMOB_REWARDED)}
+          for v in "$A1" "$A3" "$A4"; do
+            case "$v" in ""|ca-app-pub-3940256099942544*) echo "::error::Play Store wale app me TEST ads nahi chal sakte. android/admob.txt (ya GitHub Variables) me ADMOB_APP_ID, ADMOB_INTER, ADMOB_REWARDED (apne AdMob wale; banner aur ADMOB_APPOPEN chahein to) daalo, phir dobara Run workflow."; exit 1;; esac
           done
       - name: App banao (APK + Play Store ke liye AAB)
         working-directory: android
@@ -56,6 +57,7 @@ jobs:
           ADMOB_BANNER: ${{ vars.ADMOB_BANNER }}
           ADMOB_INTER: ${{ vars.ADMOB_INTER }}
           ADMOB_REWARDED: ${{ vars.ADMOB_REWARDED }}
+          ADMOB_APPOPEN: ${{ vars.ADMOB_APPOPEN }}
         run: |
           export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) VERSION_NAME="$(tr -dc '0-9.' < android/version.txt)"; [ -n "$VERSION_NAME" ] || VERSION_NAME=1.0; echo "Version $VERSION_NAME (code $VERSION_CODE)"
           gradle --no-daemon --stacktrace assembleRelease bundleRelease

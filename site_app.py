@@ -2554,7 +2554,7 @@ def create_app(ctx: dict) -> web.Application:
                                             "Cache-Control": "no-cache"})
 
     async def app_ads_txt(_request):     # v33.1: AdMob ke liye zaroori (Koyeb env ADMOB_PUB_ID = pub-XXXXXXXXXXXXXXXX)
-        raw = os.getenv("ADMOB_PUB_ID", "").strip().lower()      # "pub-123…", "123…" ya poora "ca-app-pub-123…~456" — sab chalega
+        raw = (os.getenv("ADMOB_PUB_ID", "") or "pub-4087557969310644").strip().lower()   # Asad ka AdMob publisher ID (public hota hai)      # "pub-123…", "123…" ya poora "ca-app-pub-123…~456" — sab chalega
         m = re.search(r"pub-(\d{6,})", raw) or re.match(r"(\d{6,})", raw)
         pub = ("pub-" + m.group(1)) if m else ""
         body = f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n" if pub else ""
