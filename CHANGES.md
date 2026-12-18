@@ -1,3 +1,11 @@
+## v34.3 — ✅ Drop pehle jaisa (asli code, jo pehle claim kare) + sirf 3 kaam ki shart
+- Drop me ab bhi asli Google Play redeem code, aur jo sabse pehle claim kare usi ko. Bas claim se pehle us din ke 3 kaam (`/goal need 3`, 0 = shart band).
+- Kaam ginte hain: 🎁 Daily Bonus · 📺 Ad dekho · 👀 Post dekho · 🎡 Bonus Wheel · 🎟 Giveaway entry · 🎮 Game task. 👥 1 dost bulao (join + verify) = saare kaam ek saath pure.
+- Apne-aap aane wale points (creator views, weekly contest) kaam nahi ginte.
+- Mini App: Home par patti "Aaj raat 8 baje FREE code drop — kaam 1/3", dabao to checklist: har kaam ka seedha button. Drops page par "📝 Kaam pure karo". Claim par kaam baaki ho to toast ki jagah wahi checklist.
+- Drop se 30 min pehle: app par push + jinhone 🔔 lagaya aur kaam baaki hain unko DM. Channel teaser me bhi 3 kaam wali line.
+- 3 kaam ki shart ab sabke goal se alag: `/goal off` karo to drop roz khulega par 3 kaam phir bhi zaroori. Admin Panel me kaam ➖/➕.
+
 ## v34.2 — ⏰ Raat 8 baje ke drop ke hisaab se
 - 🎯 Goal ka "din" ab raat 8 baje se agle din raat 8 baje tak gina jaata hai (8 baje ke baad kiya kaam kal ke drop me judta hai, bekaar nahi jaata). Mini App: "Aaj raat 8 baje ka ₹10 drop" / 8 ke baad "Kal raat 8 baje".
 - 🎁 Sunday Bada Drop default raat 8 baje — Sunday ka normal drop pehle chalta/rukta hai, uske turant baad bada drop (15 min baad). Pehle ki tarah 7 baje nahi.

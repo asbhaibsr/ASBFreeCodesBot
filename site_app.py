@@ -629,7 +629,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     goal_pub = {"on": bool(g_cfg.get("on", True)), "target": _int(g_cfg.get("target"), int(os.getenv("GOAL_TARGET", "200"))),
                 "n": _int((g_doc or {}).get("n"), 0), "rs": _int(g_cfg.get("rs"), int(os.getenv("GOAL_DROP_RS", "10"))),
                 "pot_rs": sum(_int(d.get("rs"), 0) for d in (held or [])),
-                "need": _int(g_cfg.get("claim_need"), int(os.getenv("GOAL_CLAIM_NEED", "2"))),
+                "need": _int(g_cfg.get("claim_need"), int(os.getenv("GOAL_CLAIM_NEED", "3"))),
                 "sunday_hour": _int(g_cfg.get("sunday_hour"), int(os.getenv("SUNDAY_DROP_HOUR", "20"))), "hour": g_hour}
 
     def _gw():
@@ -3756,6 +3756,12 @@ def create_app(ctx: dict) -> web.Application:
             return _adr("limit" if n >= AD_DAILY else "wait", n=n, max=AD_DAILY,
                         wait=max(0, int(AD_GAP - (now - float(doc.get("last") or 0)))))
         await users.update_one({"_id": uid}, {"$inc": {"spins": AD_SPINS}})
+        gb = (ctx.get("hooks") or {}).get("goal_bump")      # v34: ad dekhna = 1 kaam (drop claim ke liye)
+        if gb:
+            try:
+                await asyncio.wait_for(gb(uid), 3)
+            except Exception:
+                pass
         _invalidate(uid)
         doc = await ar.find_one({"_id": key}) or {}
         u = await users.find_one({"_id": uid}, {"spins": 1}) or {}

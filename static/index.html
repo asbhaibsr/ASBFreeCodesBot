@@ -2322,19 +2322,21 @@ function wallList(wall,limit){
 (function(){ var E={"🎯 Aaj ka Goal":"🎯 Today's Goal","PURA ✅":"DONE ✅",
 "Sab milkar":"Together finish","kaam pure karo →":"tasks →","ka ₹":"₹","Kal raat":"Tomorrow","Aaj raat":"Tonight","baje":"PM","Shabaash!":"Well done!","ka drop khulega.":"drop will open.","Sunday raat":"Sunday","drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.":"drop opens. If not, it is added to the Sunday Big Drop.",
 "Aapke aaj ke kaam:":"Your tasks today:","drop claim kar sakte ho":"you can claim the drop","claim ke liye zaroori":"needed to claim",
-"Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel":"Tasks = Daily Bonus, Task, Video, Entry, Game level, Bonus Wheel","Sunday Bada Drop":"Sunday Big Drop","Sunday":"Sunday"};
+"Kaam = Daily Bonus, Ad, Post, Wheel, Entry, Game task":"Tasks = Daily Bonus, ad, posts, Wheel, entry, game task","1 dost bulao = saare kaam pure":"Invite 1 friend = all tasks done","✅ Drop claim ke liye":"✅ To claim the drop","Sunday Bada Drop":"Sunday Big Drop","Sunday":"Sunday"};
   for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
 function dayGoal34(b,d){
-  var g=d.goal; if(!g||!g.on) return;
-  var c=card("goal34"), pct=Math.min(100,Math.round(100*(g.n||0)/Math.max(1,g.target))), done=(g.n||0)>=g.target;
+  var g=d.goal; if(!g||(!g.on&&!(g.need>0))) return;
+  var c=card("goal34"); if(!g.on){ c.appendChild(el("h3",null,t("✅ Drop claim ke liye"))); }
+  if(g.on){ var pct=Math.min(100,Math.round(100*(g.n||0)/Math.max(1,g.target))), done=(g.n||0)>=g.target;
   var top=el("div","flex sp"); top.appendChild(el("h3",null,t("🎯 Aaj ka Goal"))); top.appendChild(el("span","pill "+(done?"ok":"warn"),done?t("PURA ✅"):(g.n||0)+" / "+g.target)); c.appendChild(top);
   var bar=el("div","g34bar"); var fill=el("i"); fill.style.width=pct+"%"; bar.appendChild(fill); c.appendChild(bar);
   var hr=(g.hour==null?20:g.hour), ih=new Date(Date.now()+19800000).getUTCHours(), kal=ih>=hr, h12=(hr%12)||12;
   var when=(kal?t("Kal raat"):t("Aaj raat"))+" "+h12+" "+t("baje");
-  c.appendChild(el("p",null,done?t("Shabaash!")+" "+when+" "+t("ka drop khulega."):t("Sab milkar")+" "+g.target+" "+t("kaam pure karo →")+" "+when+" "+t("ka ₹")+g.rs+" "+t("drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.")));
+  c.appendChild(el("p",null,done?t("Shabaash!")+" "+when+" "+t("ka drop khulega."):t("Sab milkar")+" "+g.target+" "+t("kaam pure karo →")+" "+when+" "+t("ka ₹")+g.rs+" "+t("drop khulega. Nahi to wo Sunday Bada Drop me jud jayega."))); }
   var me=d.me||{}, tw=me.today_work|0, need=g.need|0;
-  if(need>0){ var mm=el("p","g34me",(tw>=need?"✅ ":"⏳ ")+t("Aapke aaj ke kaam:")+" "+Math.min(tw,need)+" / "+need+(tw>=need?" — "+t("drop claim kar sakte ho"):" — "+t("claim ke liye zaroori"))); c.appendChild(mm); }
-  c.appendChild(el("p","small mut",t("Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel")));
+  if(need>0){ var mm=el("p","g34me",(tw>=need?"✅ ":"⏳ ")+t("Aapke aaj ke kaam:")+" "+Math.min(tw,need)+" / "+need+(tw>=need?" — "+t("drop claim kar sakte ho"):" — "+t("claim ke liye zaroori"))); c.appendChild(mm);
+    if(tw<need){ var wb=B(t("📝 Kaam pure karo")+" ("+(need-tw)+" "+t("baaki")+")","gold",function(){ workSheet34(need,tw); }); wb.style.margin="4px 0 8px"; c.appendChild(wb); } }
+  c.appendChild(el("p","small mut",t("Kaam = Daily Bonus, Ad, Post, Wheel, Entry, Game task"))); c.appendChild(el("p","small mut",t("1 dost bulao = saare kaam pure")));
   if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": ₹"+g.pot_rs)); sp.appendChild(el("span",null,t("Sunday raat")+" "+(((g.sunday_hour|0)%12)||12)+" "+t("baje"))); c.appendChild(sp); }
   b.appendChild(c);
 }
@@ -2630,7 +2632,7 @@ function showDropGuide(){
     sh.appendChild(el("div",null,"⚡")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("❓ Drop kaise lein?")));
     var ol=el("div","steps"); ol.style.textAlign="left";
-    [cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo",cfg.drop_app_only?"3️⃣ Drop live hote hi app me 🎁 CLAIM NOW dabao":"3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"].forEach(function(x){ol.appendChild(el("p",null,t(x)));});
+    [cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo",((S.data&&S.data.goal&&S.data.goal.need)?"✅ Drop se pehle aaj ke "+S.data.goal.need+" kaam pure karo (Daily Bonus, Ad, Post dekho…)":""),cfg.drop_app_only?"3️⃣ Drop live hote hi app me 🎁 CLAIM NOW dabao":"3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"].filter(Boolean).forEach(function(x){ol.appendChild(el("p",null,t(x)));});
     sh.appendChild(ol); sh.appendChild(el("p","mut",t("Pehle wale ko code milta hai. Timed Draw me 10 sec me JOIN karo — random selection.")));
     var v=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(v){v.style.marginTop="10px"; sh.appendChild(v);}
     var row=el("div","mt"); row.appendChild(B(t("Close"),"",close)); sh.appendChild(row);
@@ -2764,6 +2766,7 @@ function claimDrop(no,btn,lucky){
     if(r.spins>0&&(r.status==="ok"||r.status==="queued")) setTimeout(function(){toast("🎡 +"+r.spins+" spin!");},2200);
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
+    else if(r.status==="need_work"){ notify("warning"); try{ workSheet34(r.need|0,r.have|0); }catch(e){ toast(t(m.need_work)); } }
     else { toast(t(m[r.status]||"Kuch gadbad hui, dobara try karein")); notify("error"); }
     load();
   }).catch(function(){toast(t("Network error"));btn.disabled=false;});
@@ -12501,6 +12504,59 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var sq=0; function scan(){ sq=0; try{ document.querySelectorAll(".rmcw").forEach(function(w){ if(!seen.has(w)) ro.observe(w); }); }catch(e){} }
   try{ new MutationObserver(function(){ if(!sq) sq=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
+
+
+/* v34.3 — 🔒 Drop claim se pehle aaj ke 3 kaam: saaf checklist + Home par patti (user ko kahin atakna na pade) */
+function workSheet34(need,have){
+  var d=S.data||{}, me=d.me||{}, gw=d.giveaway||{};
+  sheet(function(sh,close){
+    sh.classList.add("wk34");
+    sh.appendChild(el("h3",null,t("🔒 Drop claim se pehle")+" "+need+" "+t("kaam")));
+    var bar=el("div","g34bar"); var f=el("i"); f.style.width=Math.min(100,Math.round(100*have/Math.max(1,need)))+"%"; bar.appendChild(f); sh.appendChild(bar);
+    sh.appendChild(el("p","mut",t("Ho gaye:")+" "+Math.min(have,need)+" / "+need+" · "+t("har kaam = +1. Kaam hote hi CLAIM khul jayega — code fir bhi jo pehle claim kare usko.")));
+    function row(ic,title,sub,fn,done){
+      var r=el("button","wkrow"+(done?" done":"")); r.type="button";
+      r.appendChild(el("span","wki",done?"✅":ic)); var tx=el("span","wkt"); tx.appendChild(el("b",null,t(title))); tx.appendChild(el("small",null,t(sub))); r.appendChild(tx);
+      r.appendChild(el("span","wka",done?"":"›"));
+      if(!done) r.addEventListener("click",function(){ close(); setTimeout(function(){ try{ fn(); }catch(e){ toast(t("Kuch gadbad hui, dobara try karein")); } },60); });
+      sh.appendChild(r);
+    }
+    row("🎁","Daily Bonus lo","+1 kaam · 1 tap",function(){ openDailySheet(S.data||d); },!!me.claimed_today);
+    row("📺","Ek ad dekho","ad poora = +1 kaam (+bonus)",function(){ watchAd(null,function(){ load(); }); });
+    row("👀","Post dekho","har post = +1 kaam (+points)",function(){ cpFeed(); });
+    if((me.spins|0)>0) row("🎡","Bonus Wheel ghumao",t("har baar = +1 kaam ·")+" "+(me.spins|0)+" "+t("baar ghuma sakte ho"),function(){ openWheel(); });
+    if(gw.open) row("🎟","Giveaway entry karo","+1 kaam",function(){ go("giveaway"); });
+    row("🎮","Game ka aaj ka task","task poora = +1 kaam",function(){ ogHub(); });
+    row("👥","1 dost bulao","dost join + verify = saare kaam pure",function(){ go("refer"); });
+    var c=B(t("Close"),"",close); c.style.marginTop="10px"; sh.appendChild(c);
+  });
+}
+function homeStrip34(d){
+  var g=d&&d.goal, me=(d&&d.me)||{}, b=$("#t-home"); if(!b||!g||!(g.need>0)) return;
+  var old=b.querySelector(".hs34"); if(old) old.remove();
+  var tw=Math.min(me.today_work|0,g.need|0), done=tw>=g.need, hr=(g.hour==null?20:g.hour), ih=new Date(Date.now()+19800000).getUTCHours();
+  var s=el("button","hs34"+(done?" ok":"")); s.type="button";
+  s.appendChild(el("span","hsi",done?"✅":"⚡"));
+  var tx=el("span","hst"); tx.appendChild(el("b",null,(ih>=hr?t("Kal raat"):t("Aaj raat"))+" "+((hr%12)||12)+" "+t("baje FREE code drop")));
+  tx.appendChild(el("small",null,done?t("Aapke kaam pure — drop par CLAIM kar sakte ho"):t("Claim ke liye kaam:")+" "+tw+" / "+g.need+" — "+t("abhi pure karo")));
+  s.appendChild(tx); s.appendChild(el("span","wka","›"));
+  s.addEventListener("click",function(){ if(done) go("drops"); else workSheet34(g.need|0,tw); });
+  var first=b.querySelector(".card"); if(first) b.insertBefore(s,first); else b.appendChild(s);
+}
+var _rh34=renderHome; renderHome=function(d){ var r=_rh34.apply(this,arguments); try{ homeStrip34(d); }catch(e){} return r; };
+(function(){ try{ var st=document.createElement("style"); st.textContent=
+".wk34 .g34bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}.wk34 .g34bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f)}"+
+".wkrow,.hs34{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:14px;padding:11px 12px;margin:6px 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}"+
+".wkrow.done{opacity:.6;cursor:default}.wki,.hsi{font-size:1.5rem;flex:none;width:32px;text-align:center}.wkt,.hst{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wkt small,.hst small{opacity:.8;font-size:.78rem}.wka{font-size:1.4rem;opacity:.6}"+
+".hs34{margin:0 0 12px;background:linear-gradient(135deg,rgba(255,200,61,.20),rgba(124,77,255,.20));border-color:rgba(255,200,61,.45)}.hs34.ok{background:linear-gradient(135deg,rgba(34,197,94,.20),rgba(124,77,255,.16));border-color:rgba(34,197,94,.45)}";
+  document.head.appendChild(st); }catch(e){} })();
+(function(){ var E={"📝 Kaam pure karo":"📝 Do the tasks","baaki":"left","🔒 Drop claim se pehle":"🔒 Before claiming the drop:","kaam":"tasks","Ho gaye:":"Done:",
+"har kaam = +1. Kaam hote hi CLAIM khul jayega — code fir bhi jo pehle claim kare usko.":"each task = +1. CLAIM unlocks when done — the code still goes to whoever claims first.",
+"Daily Bonus lo":"Get Daily Bonus","Ek ad dekho":"Watch an ad","ad poora = +1 kaam (+bonus)":"full ad = +1 task (+bonus)","+1 kaam · 1 tap":"+1 task · 1 tap","Post dekho":"Watch posts","har post = +1 kaam (+points)":"each post = +1 task (+points)",
+"Bonus Wheel ghumao":"Turn the Bonus Wheel","har baar = +1 kaam ·":"each turn = +1 task ·","baar ghuma sakte ho":"turns left","Giveaway entry karo":"Enter the giveaway","+1 kaam":"+1 task","Game ka aaj ka task":"Today's game task","task poora = +1 kaam":"task done = +1 task",
+"1 dost bulao":"Invite 1 friend","dost join + verify = saare kaam pure":"friend joins + verifies = all tasks done","baje FREE code drop":"PM FREE code drop",
+"Aapke kaam pure — drop par CLAIM kar sakte ho":"Tasks done — you can CLAIM the drop","Claim ke liye kaam:":"Tasks to claim:","abhi pure karo":"do them now"};
+  for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
 
 
 boot();

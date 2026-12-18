@@ -2117,7 +2117,7 @@ async def wallet_apply(
         if delta_p > 0 and res["before_p"] < MIN_WITHDRAW_PAISE <= res["balance_p"]:
             spawn(notify_min_reached(uid, res["balance_p"]))
         if delta_p > 0 and typ in GOAL_TYPES:
-            spawn(goal_bump(uid))
+            await goal_bump(uid)          # await: Mini App turant sahi "kaam x/3" dikhaye
     return res
 
 
@@ -2213,6 +2213,7 @@ async def credit_referral(uid: int) -> None:
         },
         upsert=True,
     )
+    spawn(_ref_goal(ref))          # v34: 1 dost bulao = aaj ke saare kaam pure
     if REF_MATURE_DAYS <= 0:       # intezaar nahi — turant pakka
         spawn(settle_referral(uid))
     # ek saath bahut refers = fraud flag + admin alert
@@ -3483,7 +3484,7 @@ async def record_entry(uid: int, name: str, username: Optional[str], gw: dict) -
         f"🕒 Time: {fmt_ist(now)}"
     )
     await users.update_one({"_id": uid}, {"$inc": {"entry_n": 1}})
-    spawn(goal_bump(uid))                  # v34: entry = aaj ka 1 kaam
+    await goal_bump(uid)                   # v34: entry = aaj ka 1 kaam
     spawn(maybe_credit_referral(uid))      # dost ki entry gini gayi — refer qualify ho sakta hai
     site_invalidate(uid)
     return {"tickets": tickets, "total": total, "gw_spins": gw_spins, "got_spin": got_spin}
@@ -3648,7 +3649,7 @@ async def daily_core(uid: int) -> dict:
             logger.exception("checkin pts")
             ci_pts = 0
     if ci_pts <= 0:
-        spawn(goal_bump(uid))       # v34: Daily Bonus = aaj ka 1 kaam
+        await goal_bump(uid)        # v34: Daily Bonus = aaj ka 1 kaam
     card = await grant_card(uid, "streak", cycle, streak)
     if card:
         spawn(notify_card_earned(uid, card))
@@ -6489,6 +6490,8 @@ async def cb_adx(cb: CallbackQuery):
             await config.update_one({"_id": "goal_cfg"}, {"$set": {"on": not (await goal_cfg(fresh=True))["on"]}}, upsert=True)
         elif sub.startswith("t") and sub[1:].lstrip("-").isdigit():
             await config.update_one({"_id": "goal_cfg"}, {"$set": {"target": max(10, min(100000, (await goal_cfg(fresh=True))["target"] + int(sub[1:])))}}, upsert=True)
+        elif sub.startswith("n") and sub[1:].lstrip("-").isdigit():
+            await config.update_one({"_id": "goal_cfg"}, {"$set": {"claim_need": max(0, min(20, (await goal_cfg(fresh=True))["claim_need"] + int(sub[1:])))}}, upsert=True)
         elif sub == "rel":
             note = f"\n\n▶️ Sunday drop: <b>{await sunday_release_once(force=True)}</b>"
         await goal_cfg(fresh=True)
@@ -8884,6 +8887,7 @@ def render_teaser(drop: dict) -> str:
         f"⚡ <b>FREE CODE DROP</b> — {esc(drop['label'])}\n\n"
         f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST  ·  👥 {drop['total']} codes\n"
         + (f"⏱ Timed Draw: {LUCKY_WINDOW} sec me JOIN karo, random winners\n" if lucky else "")
+        + need_line()
         + "\n📲 Claim <b>Telegram Mini App</b> me 👇"
     )
 
@@ -8966,9 +8970,9 @@ async def active_drop() -> Optional[dict]:
 #  • Drop claim sirf wahi kar sakta hai jisne aaj kam se kam GOAL_CLAIM_NEED kaam kiye
 # ======================================================================
 GOAL_TYPES = {"checkin", "ad", "video", "quest", "offer", "game_task", "game_lv", "gamer", "tn_challenge", "squad",
-              "creator", "post_view", "contest", "level", "spin", "card"}
+              "post_view", "level", "spin", "card"}      # sirf user ke apne kaam (creator/contest jaise apne-aap wale nahi)
 GOAL_DEF = {"on": True, "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
-            "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "20")), "drop_hour": int(os.getenv("GOAL_DROP_HOUR", "20")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "2")),
+            "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "20")), "drop_hour": int(os.getenv("GOAL_DROP_HOUR", "20")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "3")),
             "thanks_pts": int(os.getenv("GW_THANKS_PTS", "10")), "budget_pct": 40}
 
 
@@ -9026,6 +9030,46 @@ async def goal_bump(uid: Optional[int] = None, n: int = 1) -> None:
                                    + ("" if d else f"💡 {cfg['drop_hour']}:00 baje ka ₹{cfg['rs']} drop abhi set nahi — Admin Panel → ⚡ Free Code Drop se code daalo.")))
     except Exception:
         logger.exception("goal_bump")
+
+
+async def _ref_goal(ref: int) -> None:
+    try:
+        cfg = await goal_cfg()
+        await goal_bump(ref, n=max(1, int(cfg["claim_need"])))
+    except Exception:
+        logger.exception("ref goal")
+
+
+def need_line() -> str:
+    """Teaser me: claim ke liye kitne kaam (cache se, sync)."""
+    c = _GOAL_CACHE["v"] or GOAL_DEF
+    n = int(c.get("claim_need") or 0)
+    return f"\n✅ Claim ke liye aaj ke <b>{n} kaam</b> pehle pure karo (Daily Bonus, Post dekho, Wheel…) — Mini App me dekho" if n else ""
+
+
+async def pre_drop_nudge(no: int, mins: int = 30) -> None:
+    """Drop se ~30 min pehle: app par push + jinhone 🔔 lagaya aur kaam baaki hain unko DM."""
+    try:
+        cfg = await goal_cfg()
+        need = int(cfg["claim_need"])
+        if need <= 0:
+            return
+        app_push(f"⏰ Drop {mins} minute me!", f"Claim ke liye aaj ke {need} kaam pure karo — Daily Bonus, Post dekho, Wheel", "/?tab=drops")
+        d = await drops.find_one({"_id": no}, {"reminders": 1}) or {}
+        ids = list(d.get("reminders") or [])[:20000]
+        if not ids:
+            return
+        today = today_ist()
+        lack = [u["_id"] async for u in users.find({"_id": {"$in": ids}}, {"dact": 1})
+                if not ((u.get("dact") or {}).get("d") == today and int((u.get("dact") or {}).get("n") or 0) >= need)]
+        if lack:
+            mk = kb([btn("📱 Kaam pure karo", url=app_drop_url()) if DROP_APP_ONLY else btn("📱 Kaam pure karo", web_app=WEBSITE_URL)])
+            await run_broadcast(lack, lambda uid: bot.send_message(
+                uid, f"⏰ <b>Drop #{no} {mins} minute me!</b>\n\nClaim ke liye aaj ke <b>{need} kaam</b> abhi pure karo:\n"
+                     "🎁 Daily Bonus · 👀 Post dekho · 🎡 Wheel · 🎮 Game task\n👥 Ya 1 dost bulao = saare kaam pure",
+                reply_markup=mk), allow_silent=True)
+    except Exception:
+        logger.exception("pre drop nudge")
 
 
 async def user_today_work(uid: int) -> int:
@@ -9299,10 +9343,15 @@ async def _run_drop(no: int) -> None:
     # ---- phase 1: wait (koi DB polling nahi; admin cancel event se)
     if drop["status"] == "scheduled":
         reminded = bool(drop.get("reminded"))
+        nudged = bool(drop.get("nudged"))
         while True:
             remaining = (drop["go_live_at"] - now_utc()).total_seconds()
             if remaining <= 0:
                 break
+            if 300 < remaining <= 1800 and not nudged and drop.get("kind") != "sunday":
+                nudged = True
+                await drops.update_one({"_id": no}, {"$set": {"nudged": True}})
+                spawn(pre_drop_nudge(no, max(5, int(remaining // 60))))
             if remaining <= 60 and not reminded:
                 reminded = True
                 await drops.update_one({"_id": no}, {"$set": {"reminded": True}})
@@ -9497,7 +9546,7 @@ async def claim_drop_core(uid: int, no: int) -> dict:
     if u.get("banned"):
         return {"status": "banned"}
     gcfg = await goal_cfg()      # v34: pehle aaj ke kaam (user ne fayda pahunchaya) — tabhi code
-    need = int(gcfg["claim_need"]) if gcfg["on"] else 0
+    need = int(gcfg["claim_need"])      # goal band ho tab bhi: claim se pehle aaj ke kaam (0 = shart band)
     if need > 0:
         da = u.get("dact") or {}
         have = int(da.get("n") or 0) if da.get("d") == today_ist() else 0
@@ -9845,6 +9894,8 @@ async def spin_core(uid: int) -> dict:
                 cap_left = max(0, SPIN_CFG["cap_p"] - await spin_day_paid())
             prize = spin_loop_pick(n - len(SPIN_WELCOME_SEQ), live_streak(u0), int(u0.get("ref_count") or 0), cap_left)
         label = spin_label(prize)
+        if prize <= 0:
+            await goal_bump(uid)           # v34: khaali spin bhi ek kaam
         if prize > 0:
             res = await wallet_apply(
                 uid, prize, "spin", ref=f"{uid}:{n}", note=label, earned_delta=prize, extra_inc={"spin_won_p": prize}
@@ -14171,8 +14222,9 @@ async def cmd_goal(m: Message, command: CommandObject):
 
 
 def goal_admin_kb(g: dict):
-    return kb([btn("⏸ Goal band karo" if g["on"] else "▶️ Goal chalu karo", "adx:goal:tg")],
+    return kb([btn("⏸ Sabka goal band (drop roz khule)" if g["on"] else "▶️ Sabka goal chalu", "adx:goal:tg")],
               [btn("➖ 50", "adx:goal:t-50"), btn(f"🎯 {g['target']}", "adx:goal"), btn("➕ 50", "adx:goal:t50")],
+              [btn("➖ 1", "adx:goal:n-1"), btn(f"📝 Kaam {g['claim_need']}", "adx:goal"), btn("➕ 1", "adx:goal:n1")],
               [btn("🎁 Sunday drop abhi chalao", "adx:goal:rel")],
               [btn("⬅️ Admin Panel", "adm:home")])
 
@@ -14181,7 +14233,8 @@ async def goal_admin_text(note: str = "") -> str:
     g, bi = await goal_state(), await budget_info()
     return (
         "🎯 <b>Aaj ka Goal + 🎁 Sunday Bada Drop</b>\n\n"
-        f"Status: <b>{'ON ✅' if g['on'] else 'OFF ❌'}</b>\n"
+        f"Sabka goal (drop rokna): <b>{'ON ✅' if g['on'] else 'OFF ❌ — drop roz khulega'}</b>\n"
+        f"Claim se pehle har user ke kaam: <b>{g['claim_need']}</b> (<code>/goal need 0</code> = shart band)\n"
         f"Roz ka drop: <b>{g['hour']}:00</b> (goal {g['hour']}:00 se agle din {g['hour']}:00 tak gina jaata hai)\n"
         f"Abhi tak: <b>{g['n']} / {g['target']}</b> kaam\n"
         f"Drop value: ₹{g['rs']} · Claim ke liye aaj ke <b>{g['claim_need']}</b> kaam zaroori\n"
@@ -14266,6 +14319,7 @@ async def main() -> None:
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["admin_api"] = APP_ADMIN_API
     site_ctx["hooks"]["credit"] = site_credit
+    site_ctx["hooks"]["goal_bump"] = goal_bump
     site_ctx["hooks"]["offer_postback"] = offer_postback
     site_ctx["hooks"]["postback_key"] = postback_key
     site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core,
