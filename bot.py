@@ -1073,6 +1073,12 @@ def prize_label(code) -> str:
     return f"{pts(pp)} (₹{pp / 100:g}) — wallet me" if pp else f"Code: {code}"
 
 
+def win_prize_kb():
+    return kb([btn("💰 1,000 pts (₹10)", "adm:win_p:1000"), btn("💰 2,000 pts (₹20)", "adm:win_p:2000")],
+              [btn("💰 5,000 pts (₹50)", "adm:win_p:5000"), btn("💰 500 pts (₹5)", "adm:win_p:500")],
+              [btn("❌ Cancel", "adm:home")])
+
+
 def winner_pts_text(p: int) -> str:
     return (
         "🏆 <b>Mubarak ho, aap WINNER ho!</b>\n\n"
@@ -2009,7 +2015,7 @@ LEDGER_LABEL = {
     "ad": "Sponsor Ad",
     "gamer": "Gamer badge",
     "chgoal": "Channel goal bonus",
-    "gw_win": "Giveaway jeeta",
+    "gw_win": "Giveaway jeeta", "drop_win": "Drop jeeta",
     "gw_thanks": "Giveaway tasalli inaam",
 }
 _TXN = {"ok": True}
@@ -3944,11 +3950,22 @@ async def cb_admin(cb: CallbackQuery):
             "🎲 <b>Random Pick</b>\n\n"
             f"👤 {esc(u.get('name'))}  (<code>{pick['_id']}</code>)\n"
             f"🎟 Tickets: <b>{pick.get('tickets', 1)}</b>\n\n"
-            "Step 2/2 — Ab <b>Redeem Code</b> bhejein jo winner ko DM me jayega.\n"
-            "💡 <b>Paisa bachao:</b> code ki jagah <code>₹20</code> likho = winner ko <b>2,000 pts</b> wallet me "
-            "(asli paisa tabhi jaayega jab wo ₹50 tak pahunch kar withdraw kare).",
-            admin_cancel_kb(),
+            "Step 2/2 — <b>Inaam chuno</b> 👇 (code ki zaroorat nahi — points seedha winner ke wallet me).\n"
+            "Asli redeem code dena ho to wo bhi bhej sakte ho.",
+            win_prize_kb(),
         )
+
+    elif action.startswith("win_p:"):         # v35: ek tap me points inaam (code nahi)
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] != "admin_win_code":
+            await safe_edit(cb, "⌛ Session expire ho gaya. Dobara Select Winner try karein.", admin_back_kb())
+            return
+        p_ = int(action.split(":")[1])
+        d_ = st["data"]
+        lst = list(d_.get("list", [])) + [{"id": int(d_["winner_id"]), "code": f"P{p_}", "random": bool(d_.get("random"))}]
+        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst})
+        text, markup = await win_confirm_card(lst)
+        await safe_edit(cb, text, markup)
 
     elif action == "win_more":
         st = await get_state(ADMIN_ID)
@@ -4327,7 +4344,9 @@ async def cb_admin(cb: CallbackQuery):
         await safe_edit(
             cb,
             "⚡ <b>New Code Drop</b>\n\n"
-            "Step 1/4 — <b>Redeem codes</b> bhejein, <b>har line me ek code</b>.\n"
+            "Step 1/4 — <b>Code ki zaroorat nahi:</b> points drop ke liye likho <code>5x200</code> "
+            "(= 5 winners, har ek ko 200 pts seedha wallet me).\n\n"
+            "Ya asli <b>redeem codes</b> bhejein, <b>har line me ek code</b>.\n"
             f"Jitni lines, utne logon ko code milega (max {DROP_MAX_CODES}).\n\n{RISKY_HINT}",
             admin_cancel_kb(),
         )
@@ -5087,10 +5106,9 @@ async def handle_admin_state(m: Message, st: dict) -> None:
         await set_state(ADMIN_ID, "admin_win_code", {"winner_id": wid, "list": lst})
         await m.answer(
             f"👤 Winner: <b>{esc(u.get('name'))}</b> (<code>{wid}</code>)\n\n"
-            "Step 2/2 — Ab <b>Redeem Code</b> bhejein jo winner ko DM me jayega.\n"
-            "💡 <b>Paisa bachao:</b> code ki jagah <code>₹20</code> likho = winner ko <b>2,000 pts</b> wallet me "
-            "(asli paisa tabhi jaayega jab wo ₹50 tak pahunch kar withdraw kare).",
-            reply_markup=admin_cancel_kb(),
+            "Step 2/2 — <b>Inaam chuno</b> 👇 (code ki zaroorat nahi — points seedha winner ke wallet me).\n"
+            "Asli redeem code dena ho to wo bhi bhej sakte ho.",
+            reply_markup=win_prize_kb(),
         )
 
     # ---- Select Winner: step 2 (redeem code) -> confirm card
@@ -5132,7 +5150,10 @@ async def handle_admin_state(m: Message, st: dict) -> None:
     # ---- Free Code Drop: step 1 (codes)
     elif name == "admin_drop_codes":
         codes, seen = [], set()
-        for line in (m.text or "").splitlines():
+        mp = _PTS_DROP_RE.match(m.text or "")
+        if mp and 1 <= int(mp.group(1)) <= DROP_MAX_CODES and 1 <= int(mp.group(2)) <= 100000:
+            codes = pts_codes(int(mp.group(1)), int(mp.group(2)))      # 💰 points drop — code nahi
+        for line in ([] if codes else (m.text or "").splitlines()):
             c = line.strip()
             if c and c not in seen:
                 seen.add(c)
@@ -5148,8 +5169,9 @@ async def handle_admin_state(m: Message, st: dict) -> None:
             return
         await set_state(ADMIN_ID, "admin_drop_time", {"codes": codes}, ttl_min=30)
         await m.answer(
-            f"✅ <b>{len(codes)}</b> code(s) mil gaye.\n\n"
-            "Step 2/4 — Drop <b>kab live</b> hoga? Button dabayein ya type karein:\n"
+            (f"✅ Points drop: <b>{len(codes)}</b> winners × <b>{pts(code_pts(codes[0]))}</b> (seedha wallet me).\n\n" if code_pts(codes[0])
+             else f"✅ <b>{len(codes)}</b> code(s) mil gaye.\n\n")
+            + "Step 2/4 — Drop <b>kab live</b> hoga? Button dabayein ya type karein:\n"
             "<code>10m</code> · <code>2h</code> · <code>9:30 PM</code> · <code>21:30</code>",
             reply_markup=kb(
                 [btn("1 min", "adm:drop_t:1"), btn("5 min", "adm:drop_t:5")],
@@ -5957,7 +5979,7 @@ async def post_giveaway():
     n = await bot_numbers()
     when = f" · ⏰ {esc(fmt_when(gw['winner_at']))}" if gw.get("winner_at") else ""
     text = (
-        "🎁 <b>Giveaway LIVE</b> — Google Play Redeem Code\n"
+        "🎁 <b>Giveaway LIVE</b> — winner ko points seedha wallet me\n"
         + (f"✅ <b>{n['entries']}</b> entry ho chuki{when}\n" if n["entries"] else f"✅ Abhi 0 entry — sabse pehle aap!{when}\n")
         + "👉 Bot kholo → Verify → chhupa code bhejo\n"
         f"<i>Free entry · stock rehne tak · rules: {WEBSITE_URL}/rules</i>"
@@ -6028,24 +6050,26 @@ async def post_drop():
         return None
     if d.get("status") == "live":
         text = (
-            f"⚡ <b>DROP #{d['_id']} LIVE</b> — {esc(d.get('label', 'Google Play Redeem Code'))}\n"
-            f"🔥 {n['drop_left']} / {n['drop_total']} bache\n"
+            f"⚡ <b>DROP #{d['_id']} LIVE</b> — {esc(d.get('label', 'Free Drop'))}\n"
+            + (f"💰 {drop_prize_text(d)}\n" if d.get("pts_total") else "")
+            + f"🔥 {n['drop_left']} / {n['drop_total']} bache\n"
             "👉 Mini App → Drops → <b>CLAIM NOW</b> (jaldi!)"
         )
     else:
         when = esc(fmt_when(d.get("go_live_at"))) if d.get("go_live_at") else "jaldi"
         text = (
-            f"⚡ <b>Naya Drop</b> — {esc(d.get('label', 'Google Play Redeem Code'))}\n"
-            f"⏰ {when} · {n['drop_total']} codes\n"
-            "👉 Bot me 🔔 Remind Me dabao, live hote hi Mini App me CLAIM"
+            f"⚡ <b>Naya Drop</b> — {esc(d.get('label', 'Free Drop'))}\n"
+            + (f"⏰ {when} · 💰 {drop_prize_text(d)}\n" if d.get("pts_total") else f"⏰ {when} · {n['drop_total']} codes\n")
+            + "👉 Bot me 🔔 Remind Me dabao, live hote hi Mini App me CLAIM"
         )
     return text, kb([btn("⚡ Mini App me drop", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])
 
 
 async def post_drop_info():
     text = (
-        "⚡ <b>Free code drop kaise milta hai?</b>\n"
-        "Drop live hote hi Mini App → Drops → <b>CLAIM NOW</b>. Pehle aao, pehle pao.\n"
+        "⚡ <b>Free drop kaise milta hai?</b>\n"
+        "Roz raat 8 baje drop. Pehle aaj ke 3 kaam (Daily Bonus, Ad, Post dekho…), phir live hote hi Mini App → Drops → <b>CLAIM NOW</b>. "
+        "Jo pehle claim kare usko points seedha wallet me.\n"
         "🔔 Bot ke notification ON rakho — sabse pehle pata chalega"
     )
     return text, kb([btn("📱 Mini App kholo", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])
@@ -6099,7 +6123,7 @@ async def post_about():
     n = await bot_numbers()
     text = (
         f"🎁 <b>{BOT_NAME}</b> · {n['users']} log\n"
-        "✅ Google Play codes (stock tak) · 🎡 Wheel · 📋 Tasks · 🎮 Games\n"
+        "✅ Roz raat 8 baje Points Drop · 🎡 Wheel · 📋 Tasks · 🎮 Games\n"
         "<i>100% free · OTP / password kabhi nahi · har payment ka proof yahin</i>"
     )
     return text, _post_rows(("bot",))
@@ -6484,6 +6508,19 @@ async def cb_adx(cb: CallbackQuery):
     await cb.answer()
     parts = cb.data.split(":")
     act = parts[1]
+    if act == "auto":           # v35: roz ka points drop (code nahi)
+        sub = parts[2] if len(parts) > 2 else ""
+        c = await autodrop_cfg()
+        note = ""
+        if sub == "tg":
+            await config.update_one({"_id": "autodrop"}, {"$set": {"on": not c["on"]}}, upsert=True)
+        elif sub.startswith("p") and sub[1:].count("x") == 1:
+            sl, pp = sub[1:].split("x")
+            await config.update_one({"_id": "autodrop"}, {"$set": {"slots": int(sl), "pts": int(pp)}}, upsert=True)
+        elif sub == "now":
+            note = f"\n\n▶️ Abhi drop: <b>{await autodrop_once(force=True)}</b>"
+        await safe_edit(cb, await autodrop_text(note), autodrop_kb(await autodrop_cfg()))
+        return
     if act == "goal":           # v34: Aaj ka Goal + Sunday Bada Drop — button se
         note, sub = "", (parts[2] if len(parts) > 2 else "")
         if sub == "tg":
@@ -8883,6 +8920,15 @@ def wall_lines(wall: list, limit: int = 30, links: bool = False) -> str:
 
 def render_teaser(drop: dict) -> str:
     lucky = drop.get("mode") == "lucky"
+    if drop.get("pts_total"):
+        return (
+            f"💰 <b>FREE POINTS DROP</b> — {esc(drop['label'])}\n\n"
+            f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST\n"
+            f"🏆 {drop_prize_text(drop)}\n"
+            + (f"⏱ Timed Draw: {LUCKY_WINDOW} sec me JOIN karo, random winners\n" if lucky else "⚡ Jo pehle CLAIM kare wahi jeete\n")
+            + need_line()
+            + "\n📲 Claim <b>Mini App</b> me 👇"
+        )
     return (
         f"⚡ <b>FREE CODE DROP</b> — {esc(drop['label'])}\n\n"
         f"🕘 Live: <b>{fmt_drop_time(drop['go_live_at'])}</b> IST  ·  👥 {drop['total']} codes\n"
@@ -8901,7 +8947,7 @@ def render_live(drop: dict) -> str:
         )
     return (
         f"🔥 <b>DROP LIVE!</b> — {esc(drop['label'])}\n\n"
-        f"📦 {drop['total']} codes · jo pehle claim kare 👇"
+        + (f"💰 {drop_prize_text(drop)} · jo pehle claim kare 👇" if drop.get("pts_total") else f"📦 {drop['total']} codes · jo pehle claim kare 👇")
         + "\n📲 Claim <b>Mini App</b> me"
     )
 
@@ -8915,12 +8961,13 @@ def render_done(drop: dict, wall: list, reason: str) -> str:
     }.get(reason, "🛑 <b>DROP KHATAM</b> 🛑")
     extra = ""
     if reason == "sold_out" and wall:
-        extra = f"\n⚡ Saare codes sirf <b>{sec_text(wall[-1].get('ms', 0))}</b> me claim ho gaye!"
+        extra = f"\n⚡ Saare {'inaam' if drop.get('pts_total') else 'codes'} sirf <b>{sec_text(wall[-1].get('ms', 0))}</b> me claim ho gaye!"
     body = wall_lines(wall, links=True) if wall else "Kisi ne claim nahi kiya 😔"
     return (
         f"{title}\n\n"
         f"🎁 <b>{esc(drop['label'])}</b>\n"
-        f"📦 {'Winners' if lucky else 'Claimed'}: <b>{drop.get('claimed_count', 0)}/{drop['total']}</b>{extra}\n\n"
+        + (f"💰 {drop_prize_text(drop)}\n" if drop.get("pts_total") else "")
+        + f"📦 {'Winners' if lucky else 'Claimed'}: <b>{drop.get('claimed_count', 0)}/{drop['total']}</b>{extra}\n\n"
         f"🏁 <b>{'Timed Draw Winners' if lucky else 'Claim Wall'}</b>\n{body}\n\n"
         "🔔 Agla drop miss mat karna — channel notification ON rakho!"
     )
@@ -8971,7 +9018,7 @@ async def active_drop() -> Optional[dict]:
 # ======================================================================
 GOAL_TYPES = {"checkin", "ad", "video", "quest", "offer", "game_task", "game_lv", "gamer", "tn_challenge", "squad",
               "post_view", "level", "spin", "card"}      # sirf user ke apne kaam (creator/contest jaise apne-aap wale nahi)
-GOAL_DEF = {"on": True, "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
+GOAL_DEF = {"on": os.getenv("GOAL_ON", "0").strip().lower() in ("1", "on", "yes", "true"),   # v35: drop roz khule (sirf 3 kaam ki shart) "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
             "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "20")), "drop_hour": int(os.getenv("GOAL_DROP_HOUR", "20")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "3")),
             "thanks_pts": int(os.getenv("GW_THANKS_PTS", "10")), "budget_pct": 40}
 
@@ -9083,7 +9130,9 @@ async def week_spent_p() -> int:
     t0 = week_start_ist()
     paid = await sum_field(withdrawals, {"paid_at": {"$gte": t0}, "status": {"$in": ["paid", "confirmed"]}}, "amount_p")
     dr = 0
-    async for d in drops.find({"live_at": {"$gte": t0}}, {"rs": 1, "pot_rs": 1, "kind": 1}):
+    async for d in drops.find({"live_at": {"$gte": t0}}, {"rs": 1, "pot_rs": 1, "kind": 1, "pts_total": 1}):
+        if d.get("pts_total"):       # points drop: asli paisa withdraw ke waqt (upar 'paid' me) ginta hai
+            continue
         dr += int(d.get("pot_rs") or d.get("rs") or GOAL_DEF["rs"]) * 100
     return int(paid) + dr
 
@@ -9121,7 +9170,9 @@ async def _gw_thanks(ids: list, p: int, gref: str) -> None:
 async def goal_state() -> dict:
     cfg = await goal_cfg()
     pot = await sunday_pot()
-    return {"on": bool(cfg["on"]), "target": cfg["target"], "n": await goal_n(), "rs": cfg["rs"], "pot_rs": pot["rs"],
+    ad = await autodrop_cfg()
+    return {"on": bool(cfg["on"]), "target": cfg["target"], "n": await goal_n(),
+            "rs": round(ad["slots"] * ad["pts"] / 100) if ad["on"] else cfg["rs"], "pot_rs": pot["rs"],
             "pot_codes": pot["codes"], "claim_need": cfg["claim_need"], "sunday_hour": cfg["sunday_hour"], "hour": cfg["drop_hour"]}
 
 
@@ -9136,7 +9187,8 @@ async def goal_hold(no: int, drop: dict) -> bool:
     if n >= cfg["target"] and not bi["over"]:
         return False
     why = "budget" if (n >= cfg["target"] and bi["over"]) else "goal"
-    await drops.update_one({"_id": no}, {"$set": {"status": "held", "held_at": now_utc(), "rs": int(cfg["rs"]), "held_why": why}})
+    await drops.update_one({"_id": no}, {"$set": {"status": "held", "held_at": now_utc(),
+                                                  "rs": max(1, round(drop_value_p(drop) / 100)), "held_why": why}})
     mem_patch(status="held")
     if drop.get("teaser_msg_id"):
         await unpin_post(drop["teaser_msg_id"])
@@ -9173,7 +9225,9 @@ async def sunday_release_once(force: bool = False) -> str:
     if not codes:
         await drops.update_many({"_id": {"$in": ids}}, {"$set": {"status": "merged", "merged_at": now_utc()}})
         return "nocodes"
-    no = await create_drop(codes, now_utc() + timedelta(minutes=15), f"🎁 Sunday Bada Drop — {len(codes)} codes (₹{pot_rs})")
+    is_pts = all(code_pts(c) for c in codes)
+    no = await create_drop(codes, now_utc() + timedelta(minutes=15),
+                           f"🎁 Sunday Bada Drop — {len(codes)} {'winners' if is_pts else 'codes'} (₹{pot_rs})")
     if not no:
         return "failed"
     await drops.update_one({"_id": no}, {"$set": {"kind": "sunday", "pot_rs": pot_rs}})
@@ -9182,6 +9236,62 @@ async def sunday_release_once(force: bool = False) -> str:
     await config.update_one({"_id": f"sunday:{wk}"}, {"$set": {"at": now_utc(), "drop": no}}, upsert=True)
     await notify_admin(f"🎁 <b>Sunday Bada Drop #{no}</b> 15 minute me khulega — {len(codes)} codes (₹{pot_rs}).")
     return f"drop:{no}"
+
+
+AUTODROP_DEF = {"on": os.getenv("AUTODROP", "1").strip().lower() not in ("0", "off", "no", "false"),
+                "slots": int(os.getenv("AUTODROP_SLOTS", "5")), "pts": int(os.getenv("AUTODROP_PTS", "200")),
+                "lead_min": 120, "mode": "fast"}
+
+
+async def autodrop_cfg() -> dict:
+    doc = await config.find_one({"_id": "autodrop"}) or {}
+    c = {k: doc.get(k, v) for k, v in AUTODROP_DEF.items()}
+    c["hour"] = int(doc.get("hour", (await goal_cfg())["drop_hour"]))
+    return c
+
+
+async def autodrop_once(force: bool = False) -> str:
+    """Roz raat 8 baje (drop_hour) ka POINTS drop khud lagao — admin ko code nahi banana. 2 ghante pehle teaser."""
+    c = await autodrop_cfg()
+    if not c["on"] and not force:
+        return "off"
+    now = datetime.now(IST)
+    at = now.replace(hour=int(c["hour"]) % 24, minute=0, second=0, microsecond=0)
+    if force and now >= at - timedelta(minutes=2):
+        at = now + timedelta(minutes=10)
+    elif now >= at - timedelta(minutes=2):
+        return "late"
+    if not force and (at - now).total_seconds() > int(c["lead_min"]) * 60:
+        return "early"
+    day = at.date().isoformat()
+    if await active_drop():           # admin ne khud drop lagaya hai — aaj auto nahi
+        if not force:
+            await config.update_one({"_id": f"autodrop:{day}"}, {"$setOnInsert": {"at": now_utc(), "skip": "busy"}}, upsert=True)
+        return "busy"
+    if not force:
+        try:
+            await config.insert_one({"_id": f"autodrop:{day}", "at": now_utc()})
+        except DuplicateKeyError:
+            return "done"
+    no = await create_drop(pts_codes(c["slots"], c["pts"]), at.astimezone(timezone.utc),
+                           "Roz ka Points Drop", mode=c.get("mode") or "fast")
+    if not no:
+        await notify_admin("❌ Roz ka auto drop nahi lag paya — channel post fail. Bot channel me admin hai?")
+        return "failed"
+    await config.update_one({"_id": f"autodrop:{day}"}, {"$set": {"drop": no}}, upsert=True)
+    await notify_admin(f"💰 Roz ka Points Drop #{no} laga diya — {fmt_ist(at.astimezone(timezone.utc))}, "
+                       f"{int(c['slots'])} winners × {pts(int(c['pts']))}. Koi code nahi chahiye ✅")
+    return f"drop:{no}"
+
+
+async def autodrop_loop() -> None:
+    await asyncio.sleep(60)
+    while True:
+        try:
+            await autodrop_once()
+        except Exception:
+            logger.exception("autodrop")
+        await asyncio.sleep(120)
 
 
 async def sunday_watch_loop() -> None:
@@ -9223,6 +9333,48 @@ async def post_sunday():
 
 AUTOPOST_TOPICS += [post_goal, post_sunday]      # v34 (yahan, kyunki ye upar ki list ke baad bane hain)
 # ---------------------------------------------------------------- create / run / finish
+# ---------------------------------------------------------------- 💰 v35: POINTS DROP — redeem code nahi, inaam seedha wallet me
+_PTS_CODE = re.compile(r"^PTS(\d{1,7})#[0-9a-f]+$")
+
+
+def code_pts(code) -> int:
+    """'PTS200#ab12cd' jaisa nakli code = 200 points ka inaam (asli redeem code nahi)."""
+    m = _PTS_CODE.match(str(code or ""))
+    return int(m.group(1)) if m else 0
+
+
+def pts_codes(slots: int, p: int) -> list:
+    return [f"PTS{int(p)}#{secrets.token_hex(5)}" for _ in range(max(0, int(slots)))]
+
+
+_PTS_DROP_RE = re.compile(r"^\s*(\d{1,4})\s*[x×*]\s*(\d{1,6})\s*(?:p|pts|points?)?\s*$", re.I)
+
+
+def drop_value_p(d: dict) -> int:
+    """Drop ki kul keemat (paise = points): points drop ka asli total, warna config ka ₹."""
+    if d.get("pts_total"):
+        return int(d["pts_total"])
+    return int(d.get("rs") or GOAL_DEF["rs"]) * 100
+
+
+def drop_prize_text(d: dict) -> str:
+    if d.get("pts_total"):
+        per = int(d.get("pts") or 0)
+        return (f"{d.get('total', 0)} winners × {pts(per)} ({rs(per)})" if per else f"kul {pts(int(d['pts_total']))}") + " — seedha wallet me"
+    return f"{d.get('total', 0)} redeem codes"
+
+
+async def drop_award(uid: int, no: int, code: str) -> int:
+    """Points drop jeeta: points wallet me (ek drop me ek user ko ek hi baar — ref se pakka)."""
+    p = code_pts(code)
+    if p > 0:
+        try:
+            await wallet_apply(uid, p, "drop_win", ref=f"dw:{no}:{uid}", note=f"⚡ Drop #{no} jeeta", earned_delta=p)
+        except Exception:
+            logger.exception("drop award")
+    return p
+
+
 async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str = "fast", spins: int = 0) -> Optional[int]:
     ctr = await config.find_one_and_update(
         {"_id": "drop_counter"}, {"$inc": {"n": 1}}, upsert=True, return_document=ReturnDocument.AFTER
@@ -9233,6 +9385,9 @@ async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str =
         "go_live_at": go_live_at, "created_at": now_utc(), "reminders": [], "reminded": False,
         "teaser_msg_id": None, "live_msg_id": None, "spins": int(spins),
     }
+    pv = [code_pts(c) for c in codes]
+    if pv and all(pv):          # 💰 points drop (koi asli code nahi)
+        drop.update(pts_total=sum(pv), pts=(pv[0] if len(set(pv)) == 1 else 0), kind_pts=True)
     await drops.insert_one(drop)
     for c in codes:
         await drop_codes.insert_one({"drop": no, "code": c, "claimed_by": None})
@@ -9360,7 +9515,8 @@ async def _run_drop(no: int) -> None:
                     dm_subscribers(
                         no,
                         f"⏰ <b>Drop #{no} sirf 1 minute me live hoga!</b>\n\n"
-                        "📲 Abhi Google Play Store ka <b>Redeem screen</b> kholkar ready ho jao!",
+                        + ("📲 App kholkar Drops par ready raho — jo pehle CLAIM kare usko points seedha wallet me!" if drop.get("pts_total")
+                           else "📲 Abhi Google Play Store ka <b>Redeem screen</b> kholkar ready ho jao!"),
                         kb([btn("📱 App kholo", url=app_drop_url()) if DROP_APP_ONLY else btn("📱 App kholo", web_app=WEBSITE_URL)],
                            [btn("📢 Channel Post", url=tl)]),
                     )
@@ -9428,6 +9584,7 @@ async def resolve_lucky(no: int) -> None:
             break
         won += 1
         await drop_claims.update_one({"_id": c["_id"]}, {"$set": {"rank": rank, "code": code_doc["code"]}})
+        await drop_award(c["uid"], no, code_doc["code"])
         spawn(after_claim(c["uid"], c.get("name"), no, rank, c.get("ms", 0), code_doc["code"], lucky=True))
         site_invalidate(c["uid"])
     await drop_claims.update_many({"drop": no, "lucky": True, "rank": None}, {"$set": {"lost": True}})
@@ -9568,7 +9725,9 @@ async def claim_drop_core(uid: int, no: int) -> dict:
         prev = await drop_claims.find_one({"_id": claim_id}) or {}
         if prev.get("lucky") and prev.get("rank") is None:
             return {"status": "queued", "dup": True}
-        return {"status": "duplicate", "rank": prev.get("rank"), "ms": prev.get("ms", 0), "code": prev.get("code")}
+        pp0 = code_pts(prev.get("code"))
+        return {"status": "duplicate", "rank": prev.get("rank"), "ms": prev.get("ms", 0),
+                "code": None if pp0 else prev.get("code"), "pts": pp0}
 
     if dsp > 0:  # admin ne drop par spin set ki hai (participant ko)
         spawn(grant_spins(uid, dsp, f"drop:{no}:{uid}", "drop"))
@@ -9591,17 +9750,32 @@ async def claim_drop_core(uid: int, no: int) -> dict:
     d = await drops.find_one_and_update({"_id": no}, {"$inc": {"claimed_count": 1}}, return_document=ReturnDocument.AFTER)
     rank = int(d["claimed_count"])
     code = code_doc["code"]
-    await drop_claims.update_one({"_id": claim_id}, {"$set": {"rank": rank, "code": code}})
+    pp = code_pts(code)
+    await drop_claims.update_one({"_id": claim_id}, {"$set": {"rank": rank, "code": code, **({"pts": pp} if pp else {})}})
+    if pp:
+        await drop_award(uid, no, code)
     if ls and ls["no"] == no:
         ls["claimed"] = max(ls["claimed"], rank)
         ls["users"].add(uid)
         live_state["v"] += 1
     site_invalidate(uid)
     spawn(after_claim(uid, u.get("name"), no, rank, ms, code))
-    return {"status": "ok", "rank": rank, "ms": ms, "code": code, "spins": dsp}
+    return {"status": "ok", "rank": rank, "ms": ms, "code": None if pp else code, "pts": pp, "spins": dsp}
 
 
 async def after_claim(uid: int, name: Optional[str], no: int, rank: int, ms: int, code: str, lucky: bool = False) -> None:
+    pp = code_pts(code)
+    if pp:
+        await deliver(uid, lambda cid: bot.send_message(
+            cid,
+            f"🎉 <b>Drop #{no} — {'Timed Draw me aapka naam aaya' if lucky else 'aap jeet gaye'}!</b>\n\n"
+            f"🏅 Rank: <b>#{rank}</b>   ⚡ {sec_text(ms)}\n\n"
+            f"💰 <b>+{pts(pp)}</b> ({rs(pp)}) aapke wallet me aa gaye.\n"
+            "Wallet ₹50 hote hi Withdraw kar sakte ho 👇",
+            reply_markup=kb([btn("📱 Wallet dekho", web_app=WEBSITE_URL)])))
+        await safe_log(f"⚡ <b>Drop #{no} Winner</b>\n\n{mention(uid, name)}  (<code>{uid}</code>)\n"
+                       f"🏅 Rank #{rank}  ⚡ {sec_text(ms)}\n💰 +{pts(pp)} wallet me")
+        return
     await deliver(
         uid,
         lambda cid: bot.send_message(
@@ -9700,8 +9874,9 @@ async def render_drop_menu(cb: CallbackQuery) -> None:
         else:
             info = f"🔴 <b>LIVE</b> — claimed <b>{d.get('claimed_count', 0)}/{d['total']}</b>"
             action_btn = btn("🛑 End Now", f"adm:drop_cancel:{d['_id']}")
-        text = f"⚡ <b>Free Code Drop #{d['_id']}</b> ({mode})\n\n🎁 {esc(d['label'])}\n📦 Codes: {d['total']}\n{info}"
-        rows = [[action_btn], [btn("⬅️ Admin Panel", "adm:home")]]
+        text = (f"⚡ <b>Drop #{d['_id']}</b> ({mode})\n\n🎁 {esc(d['label'])}\n"
+                + (f"💰 {drop_prize_text(d)}\n" if d.get("pts_total") else f"📦 Codes: {d['total']}\n") + info)
+        rows = [[action_btn], [btn("💰 Roz ka Auto Drop", "adx:auto")], [btn("⬅️ Admin Panel", "adm:home")]]
     else:
         text = (
             "⚡ <b>Free Code Drop</b>\n\nAbhi koi active drop nahi hai.\n\n"
@@ -9709,7 +9884,11 @@ async def render_drop_menu(cb: CallbackQuery) -> None:
             "Bot channel par teaser post karega (pin hoga), time par <b>LIVE post</b> aayega. "
             "Countdown aur claim wall <b>Mini App</b> me chalte hain (channel post edit nahi hoti)."
         )
-        rows = [[btn("➕ New Drop", "adm:drop_new")], [btn("⬅️ Admin Panel", "adm:home")]]
+        c = await autodrop_cfg()
+        text += (f"\n\n💰 <b>Roz ka Auto Drop:</b> {'ON ✅' if c['on'] else 'OFF'} — roz {c['hour']}:00 baje, "
+                 f"{c['slots']} winners × {pts(c['pts'])}, seedha wallet me (code nahi chahiye).")
+        rows = [[btn("💰 Roz ka Auto Drop", "adx:auto")], [btn("➕ New Drop (code ya points)", "adm:drop_new")],
+                [btn("⬅️ Admin Panel", "adm:home")]]
     await safe_edit(cb, text, kb(*rows))
 
 
@@ -9749,14 +9928,15 @@ async def drop_confirm_card(data: dict, label: str) -> tuple:
         "⚡ <b>Confirm Drop</b>\n\n"
         f"🎁 Label: <b>{esc(label)}</b>\n"
         f"🎮 Mode: <b>{'⏱ Timed Draw' if mode == 'lucky' else '⚡ Fast'}</b>\n"
-        f"📦 Codes (= winners): <b>{len(data['codes'])}</b>\n"
-        f"🕘 Live time: <b>{fmt_ist(go_live_at)}</b>\n"
+        + (f"💰 Points drop: <b>{len(data['codes'])} winners × {pts(code_pts(data['codes'][0]))}</b> (code nahi)\n"
+           if code_pts(data["codes"][0]) else f"📦 Codes (= winners): <b>{len(data['codes'])}</b>\n")
+        + f"🕘 Live time: <b>{fmt_ist(go_live_at)}</b>\n"
         f"⏳ Live hone me: <b>{fmt_countdown((go_live_at - now_utc()).total_seconds())}</b>\n"
         f"🎡 Spin (har participant ko): <b>{int(data.get('spins') or 0)}</b>\n\n"
         "Confirm karte hi:\n"
         "1️⃣ Channel par <b>teaser post</b> (pin) — notification jayega\n"
         "2️⃣ Time par <b>LIVE post</b> + button aayega\n"
-        "3️⃣ Winner ko code (popup + DM)\n"
+        "3️⃣ Winner ko inaam (popup + DM)\n"
         "4️⃣ End par ek <b>final post</b> (claim wall). Beech me koi post edit nahi hogi."
     )
     return text, kb(
@@ -14194,6 +14374,44 @@ async def cmd_hisaab(m: Message, command: CommandObject):
     await m.answer("\n".join(lines)[:4000])
 
 
+def autodrop_kb(c: dict):
+    pre = [(5, 200), (10, 100), (3, 500), (1, 1000)]
+    return kb([btn("⏸ Auto drop band karo" if c["on"] else "▶️ Auto drop chalu karo", "adx:auto:tg")],
+              [btn(("✅ " if (c["slots"], c["pts"]) == x else "") + f"{x[0]}×{x[1]}", f"adx:auto:p{x[0]}x{x[1]}") for x in pre[:2]],
+              [btn(("✅ " if (c["slots"], c["pts"]) == x else "") + f"{x[0]}×{x[1]}", f"adx:auto:p{x[0]}x{x[1]}") for x in pre[2:]],
+              [btn("⚡ Abhi ek drop lagao (10 min me)", "adx:auto:now")],
+              [btn("⬅️ Drop menu", "adm:drop"), btn("⬅️ Admin Panel", "adm:home")])
+
+
+async def autodrop_text(note: str = "") -> str:
+    c = await autodrop_cfg()
+    return ("💰 <b>Roz ka Auto Drop (POINTS)</b>\n\n"
+            f"Status: <b>{'ON ✅' if c['on'] else 'OFF ❌'}</b>\n"
+            f"Time: roz <b>{c['hour']}:00</b> (teaser {int(c['lead_min']) // 60} ghante pehle)\n"
+            f"Inaam: <b>{c['slots']} winners × {pts(c['pts'])}</b> = kul {rs(c['slots'] * c['pts'])} — seedha wallet me\n\n"
+            "✅ Koi redeem code nahi banana. Jo pehle CLAIM kare (aaj ke kaam karke) usko points.\n"
+            "Sabka goal pura na ho to drop Sunday Bada Drop me judta hai.\n\n"
+            "Badlo: <code>/autodrop 5 200</code> · <code>/autodrop off</code> · <code>/autodrop hour 20</code>" + note)
+
+
+@router.message(Command("autodrop"))
+async def cmd_autodrop(m: Message, command: CommandObject):
+    """💰 Roz ka points drop: /autodrop · /autodrop 5 200 · /autodrop on|off · /autodrop hour 20 · /autodrop now"""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").split()
+    note = ""
+    if len(a) == 2 and a[0].isdigit() and a[1].isdigit() and 1 <= int(a[0]) <= DROP_MAX_CODES and 1 <= int(a[1]) <= 100000:
+        await config.update_one({"_id": "autodrop"}, {"$set": {"slots": int(a[0]), "pts": int(a[1])}}, upsert=True)
+    elif len(a) == 1 and a[0].lower() in ("on", "off"):
+        await config.update_one({"_id": "autodrop"}, {"$set": {"on": a[0].lower() == "on"}}, upsert=True)
+    elif len(a) == 2 and a[0].lower() == "hour" and a[1].isdigit() and int(a[1]) <= 23:
+        await config.update_one({"_id": "autodrop"}, {"$set": {"hour": int(a[1])}}, upsert=True)
+    elif len(a) == 1 and a[0].lower() == "now":
+        note = f"\n\n▶️ Abhi drop: <b>{await autodrop_once(force=True)}</b>"
+    await m.answer(await autodrop_text(note), reply_markup=autodrop_kb(await autodrop_cfg()))
+
+
 @router.message(Command("goal"))
 async def cmd_goal(m: Message, command: CommandObject):
     """🎯 Aaj ka goal + Sunday Bada Drop: /goal  ·  /goal 250 (target)  ·  /goal off|on  ·  /goal need 2  ·  /goal rs 10
@@ -14380,6 +14598,7 @@ async def main() -> None:
     spawn(weekly_lb_loop())
     spawn(referral_watch_loop())
     spawn(sunday_watch_loop())          # v34: Sunday Bada Drop
+    spawn(autodrop_loop())              # v35: roz ka points drop (code nahi)
     spawn(inactive_loop())
     spawn(retention_loop())
     spawn(chgoal_loop())

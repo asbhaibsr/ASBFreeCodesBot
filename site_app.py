@@ -432,6 +432,15 @@ def drop_window(ctx: dict, live_at):
     return iso(live_at + timedelta(seconds=_int(ctx["public"].get("lucky_window"), 10)))
 
 
+_PTS_CODE = re.compile(r"^PTS(\d{1,7})#[0-9a-f]+$")
+
+
+def code_pts(code) -> int:
+    """v35: points drop ka nakli code (bot.py jaisa) — asli redeem code nahi."""
+    m = _PTS_CODE.match(str(code or ""))
+    return int(m.group(1)) if m else 0
+
+
 async def drop_shared(db: dict, ctx: dict, d: dict, wall_limit: int) -> dict:
     cur = db["drop_claims"].find({"drop": d["_id"], "rank": {"$ne": None}}).sort("rank", 1).limit(wall_limit)
     wall = [
@@ -444,6 +453,7 @@ async def drop_shared(db: dict, ctx: dict, d: dict, wall_limit: int) -> dict:
     return {
         "no": d["_id"],
         "label": d.get("label", "Redeem Code"),
+        "pts": _int(d.get("pts"), 0), "pts_total": _int(d.get("pts_total"), 0),
         "status": d.get("status"),
         "mode": d.get("mode", "fast"),
         "total": d.get("total", 0),
@@ -616,9 +626,13 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     def _gkey(h):      # bot.py goal_key jaisa: raat ke drop (8 baje) se agle drop tak = ek din
         return (datetime.now(timezone(timedelta(hours=5, minutes=30))) + timedelta(hours=24 - int(h) % 24)).date().isoformat()
     g_hour = int(os.getenv("GOAL_DROP_HOUR", "20"))
-    g_doc, g_cfg, held = await _gather_safe("goal", config.find_one({"_id": f"goal:{_gkey(g_hour)}"}),
-                                            config.find_one({"_id": "goal_cfg"}),
-                                            lst(drops.find({"status": "held"}, {"rs": 1})), defaults=[None, None, []])
+    g_doc, g_cfg, held, a_cfg = await _gather_safe("goal", config.find_one({"_id": f"goal:{_gkey(g_hour)}"}),
+                                                   config.find_one({"_id": "goal_cfg"}),
+                                                   lst(drops.find({"status": "held"}, {"rs": 1})),
+                                                   config.find_one({"_id": "autodrop"}), defaults=[None, None, [], None])
+    a_cfg = a_cfg or {}
+    a_on = bool(a_cfg.get("on", os.getenv("AUTODROP", "1").strip().lower() not in ("0", "off", "no", "false")))
+    a_val = _int(a_cfg.get("slots"), int(os.getenv("AUTODROP_SLOTS", "5"))) * _int(a_cfg.get("pts"), int(os.getenv("AUTODROP_PTS", "200")))
     g_cfg = g_cfg or {}
     if _int(g_cfg.get("drop_hour"), g_hour) != g_hour:
         g_hour = _int(g_cfg.get("drop_hour"), g_hour)
@@ -626,8 +640,11 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             g_doc = await config.find_one({"_id": f"goal:{_gkey(g_hour)}"})
         except Exception:
             g_doc = None
-    goal_pub = {"on": bool(g_cfg.get("on", True)), "target": _int(g_cfg.get("target"), int(os.getenv("GOAL_TARGET", "200"))),
-                "n": _int((g_doc or {}).get("n"), 0), "rs": _int(g_cfg.get("rs"), int(os.getenv("GOAL_DROP_RS", "10"))),
+    goal_pub = {"on": bool(g_cfg.get("on", os.getenv("GOAL_ON", "0").strip().lower() in ("1", "on", "yes", "true"))), "target": _int(g_cfg.get("target"), int(os.getenv("GOAL_TARGET", "200"))),
+                "n": _int((g_doc or {}).get("n"), 0),
+                "rs": round(a_val / 100) if a_on else _int(g_cfg.get("rs"), int(os.getenv("GOAL_DROP_RS", "10"))),
+                "auto": {"on": a_on, "slots": _int(a_cfg.get("slots"), int(os.getenv("AUTODROP_SLOTS", "5"))),
+                         "pts": _int(a_cfg.get("pts"), int(os.getenv("AUTODROP_PTS", "200")))} ,
                 "pot_rs": sum(_int(d.get("rs"), 0) for d in (held or [])),
                 "need": _int(g_cfg.get("claim_need"), int(os.getenv("GOAL_CLAIM_NEED", "3"))),
                 "sunday_hour": _int(g_cfg.get("sunday_hour"), int(os.getenv("SUNDAY_DROP_HOUR", "20"))), "hour": g_hour}
@@ -1052,7 +1069,8 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         defaults=[None, [], None, [], [], [], [], (0, 0), [], None, 0, None],
     )
     my_claims = _rows("my_claims", claim_rows, lambda c: {
-        "drop": c.get("drop"), "code": c.get("code"), "rank": c.get("rank"), "ms": c.get("ms", 0), "at": iso(c.get("at"))})
+        "drop": c.get("drop"), "code": None if code_pts(c.get("code")) else c.get("code"), "pts": code_pts(c.get("code")),
+        "rank": c.get("rank"), "ms": c.get("ms", 0), "at": iso(c.get("at"))})
     my_drop = None
     if my_drop_doc:
         c = my_drop_doc

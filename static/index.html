@@ -786,7 +786,7 @@ var EN = {
 "🎁 Daily Bonus":"🎁 Daily Bonus","Agli entry reward:":"Next entry reward:","din par":"days","din baaki":"days left","🏆 Aapne sabhi streak milestones paar kar liye!":"🏆 You crossed all streak milestones!",
 "✅ Aaj ka bonus le liya":"✅ Today's bonus claimed","🎁 Daily Bonus Claim":"🎁 Claim Daily Bonus","Users":"Users","Winners":"Winners","Referrals":"Referrals",
 "🎟 Live Entries":"🎟 Live Entries","total":"total","🔍 Naam search karein":"🔍 Search name","Koi match nahi mila":"No match","Abhi koi entry nahi — pehle aap bano! 🚀":"No entries yet — be the first! 🚀",
-"⚡ Free Code Drops":"⚡ Free Code Drops","Abhi koi drop nahi":"No drop right now",
+"⚡ Free Code Drops":"⚡ Free Code Drops","⚡ Free Drops":"⚡ Free Drops","Drop LIVE hote hi CLAIM NOW dabao — sabse tez waale ko inaam (points seedha wallet me). Pehle aaj ke kaam pure rakho.":"Tap CLAIM NOW the moment the drop is LIVE — the fastest win points straight to the wallet. Finish today's tasks first.","Drop sirf ASB Rewards app me claim hota hai — yahan sirf countdown. App me 'Telegram se continue' karo, wahi account.":"Drops are claimed only in the ASB Rewards app — here is only the countdown. In the app tap 'Continue with Telegram', same account.","Abhi koi drop nahi":"No drop right now",
 "Admin kabhi bhi Google Play redeem code drop karta hai (stock rehne tak). Channel ke notification ON rakhein 🔔 — drop se pehle teaser aata hai, tab Google Play Store ka Redeem screen kholkar ready baith jao!":"The admin drops Google Play redeem codes anytime (while stock lasts). Keep channel notifications ON 🔔 — a teaser comes first, then open the Google Play Store Redeem screen and get ready!",
 "Live hoga:":"Goes live:","📲 Ready ho jao!":"📲 Get ready!","Abhi Google Play Store kholo → Menu → Payments → Redeem code screen par ruko. Drop live hote hi CLAIM dabao — sabse pehle wale ko code milega.":"Open Google Play Store → Menu → Payments → stay on the Redeem code screen. Tap CLAIM the moment it's live — the fastest gets the code.",
 "✅ Reminder ON hai":"✅ Reminder is ON","🔔 Mujhe yaad dilao (DM)":"🔔 Remind me (DM)","🔥 DROP LIVE":"🔥 DROP LIVE","⏱ TIMED DRAW LIVE":"⏱ TIMED DRAW LIVE",
@@ -851,7 +851,7 @@ var EN2={"Entry":"Entry","Kamai":"Earn","▶️ Entry kaise karein? Video dekho"
 "👥 Dost bulao, kamao":"👥 Invite & earn","Har pakke dost par":"For every confirmed friend","dost itne din channel me rahe tab pakka":"friend must stay in the channel this many days",
 "👥 Mere Dost":"👥 My Friends","Abhi koi dost nahi juda. Link ya code share karo 👆":"No friends yet. Share your link or code 👆",
 "✅ pakka":"✅ confirmed","⏳ pending":"⏳ pending","⏳ check me":"⏳ under review","🛡 verify baaki":"🛡 verify pending","📢 join baaki":"📢 join pending","❌ cancel":"❌ cancelled","🚫 band":"🚫 blocked",
-"din baaki":"days left","❓ Drop kaise lein?":"❓ How to get a drop code?","▶️ Video":"▶️ Video",
+"din baaki":"days left","❓ Drop kaise lein?":"❓ How do drops work?","▶️ Video":"▶️ Video",
 "1️⃣ Channel ke notification ON rakho 🔔":"1️⃣ Keep channel notifications ON 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo":"2️⃣ Google Play → Menu → Payments → open Redeem code",
 "3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao":"3️⃣ Tap 🎁 CLAIM NOW the moment the drop is live","4️⃣ Code copy karke Redeem me daalo":"4️⃣ Copy the code and redeem it",
 "Pehle wale ko code milta hai. Timed Draw me 10 sec me JOIN karo — random selection.":"The fastest get the codes. In a Timed Draw, JOIN within 10 sec (random selection).",
@@ -2344,20 +2344,23 @@ function dayGoal34(b,d){
 function renderDrops(d){
   var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me;
   
-  b.appendChild(art("d_ninja")); var h=el("div","h2"); h.appendChild(el("span",null,t("⚡ Free Code Drops"))); b.appendChild(h);
+  b.appendChild(art("d_ninja")); var h=el("div","h2"); h.appendChild(el("span",null,t("⚡ Free Drops"))); b.appendChild(h);
   var gr=el("div"); gr.style.marginBottom="12px"; var g1=B(t("❓ Drop kaise lein?"),"",showDropGuide); g1.style.marginBottom="8px"; gr.appendChild(g1);
   var dv=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(dv) gr.appendChild(dv); b.appendChild(gr);
   try{ dayGoal34(b,d); }catch(e){}
 
   if(!cur){
-    var c=card(); c.appendChild(el("h3",null,t("Abhi koi drop nahi"))); c.appendChild(el("p",null,t("Admin kabhi bhi Google Play redeem code drop karta hai (stock rehne tak). Channel ke notification ON rakhein 🔔 — drop se pehle teaser aata hai, tab Google Play Store ka Redeem screen kholkar ready baith jao!")));
+    var c=card(); c.appendChild(el("h3",null,t("Abhi koi drop nahi")));
+    var au=d.goal&&d.goal.auto;
+    if(au&&au.on){ c.appendChild(el("p",null,t("Roz raat")+" "+(((d.goal.hour==null?20:d.goal.hour)%12)||12)+" "+t("baje POINTS drop:")+" "+au.slots+" "+t("winners ×")+" "+au.pts+" pts — "+t("seedha wallet me. Teaser 2 ghante pehle aata hai. Pehle aaj ke kaam pure rakho!"))); }
+    else { c.appendChild(el("p",null,t("Admin kabhi bhi Google Play redeem code drop karta hai (stock rehne tak). Channel ke notification ON rakhein 🔔 — drop se pehle teaser aata hai, tab Google Play Store ka Redeem screen kholkar ready baith jao!"))); }
     b.appendChild(c);
   } else if(cur.status==="scheduled"){
     var c1=card("hero"); var tt=el("div","flex sp"); tt.appendChild(el("h3",null,"Drop #"+cur.no+(cur.mode==="lucky"?" ⏱":""))); tt.appendChild(el("span","pill warn",t("SCHEDULED"))); c1.appendChild(tt);
-    c1.appendChild(el("p",null,"🎁 "+cur.label+" · "+cur.total+" codes"));
+    c1.appendChild(el("p",null,cur.pts_total?("💰 "+cur.label+" · "+cur.total+" "+t("winners")+(cur.pts?" × "+cur.pts+" pts":"")+" — "+t("seedha wallet me")):("🎁 "+cur.label+" · "+cur.total+" codes")));
     c1.appendChild(cdBoxes(cur.go_live_at)); var lt=el("p",null,t("Live hoga:")+" "+istTime(cur.go_live_at)+" (IST)"); lt.style.textAlign="center"; c1.appendChild(lt);
     b.appendChild(c1);
-    var tip=card("notice"); tip.appendChild(el("h3",null,t("📲 Ready ho jao!"))); tip.appendChild(el("p",null,t("Abhi Google Play Store kholo → Menu → Payments → Redeem code screen par ruko. Drop live hote hi CLAIM dabao — sabse pehle wale ko code milega.")));
+    var tip=card("notice"); if(cur.pts_total){ tip.appendChild(el("h3",null,t("⚡ Ready ho jao!"))); tip.appendChild(el("p",null,t("Drop live hote hi CLAIM dabao — jo pehle dabaye usko points seedha wallet me. Koi code copy nahi karna."))); } else { tip.appendChild(el("h3",null,t("📲 Ready ho jao!"))); tip.appendChild(el("p",null,t("Abhi Google Play Store kholo → Menu → Payments → Redeem code screen par ruko. Drop live hote hi CLAIM dabao — sabse pehle wale ko code milega."))); }
     b.appendChild(tip);
     var rb=B(cur.reminded?t("✅ Reminder ON hai"):t("🔔 Mujhe yaad dilao (DM)"),"vio",function(btn){btn.disabled=true;api("/api/remind",{drop:cur.no}).then(function(r){toast(r.status==="ok"?t("🔔 Reminder set! Drop se pehle DM aayega"):r.status==="already"?t("Reminder pehle se ON hai"):r.status==="unregistered"?t("Mini App dobara kholo"):"…");load();});});
     if(cur.reminded) rb.disabled=true; rb.style.marginBottom="14px"; b.appendChild(rb);
@@ -2366,18 +2369,19 @@ function renderDrops(d){
     var mine=(me.my_claims||[]).filter(function(x){return x.drop===cur.no;})[0];
     var md=me.my_drop&&me.my_drop.drop===cur.no?me.my_drop:null;
     var c2=card("hero"); var t2=el("div","flex sp"); t2.appendChild(el("h3",null,(lucky?t("⏱ TIMED DRAW LIVE"):t("🔥 DROP LIVE"))+" #"+cur.no)); t2.appendChild(el("span","pill live",t("LIVE"))); c2.appendChild(t2);
-    c2.appendChild(el("p",null,"🎁 "+cur.label));
+    c2.appendChild(el("p",null,cur.pts_total?("💰 "+cur.label+" · "+cur.total+" "+t("winners")+(cur.pts?" × "+cur.pts+" pts":"")):("🎁 "+cur.label)));
     var pr=el("div","mt flex sp"); pr.appendChild(el("span","mut",lucky?"👥":t("Claimed")));
     var cnt=el("b",null,lucky?String(cur.queued):(cur.claimed+" / "+cur.total)); cnt.id=lucky?"dpQueued":"dpCount"; pr.appendChild(cnt); c2.appendChild(pr);
     if(!lucky){var bar=el("div","bar mt"); var bi=el("i"); bi.id="dpBar"; bi.style.width=Math.min(100,Math.round(cur.claimed/Math.max(1,cur.total)*100))+"%"; bar.appendChild(bi); c2.appendChild(bar);}
     var act=el("div","mt");
     var windowOpen=lucky&&!cur.lucky_closed&&cur.window_ends&&new Date(cur.window_ends).getTime()>now();
     if(mine){ act.appendChild(el("p",null,t("✅ Aapne claim kar liya! Rank #")+mine.rank+" · "+sec(mine.ms)));
-      var cd=el("div","code"); cd.appendChild(el("code",null,mine.code||"")); cd.appendChild(B("📋","sm",function(){copy(mine.code,t("✅ Code copy ho gaya"));})); act.appendChild(cd);
+      if(mine.pts){ var pw=el("p","g34me","💰 +"+mine.pts+" pts "+t("wallet me aa gaye")); act.appendChild(pw); }
+      else { var cd=el("div","code"); cd.appendChild(el("code",null,mine.code||"")); cd.appendChild(B("📋","sm",function(){copy(mine.code,t("✅ Code copy ho gaya"));})); act.appendChild(cd); }
     } else if(lucky&&md&&md.queued){ act.appendChild(el("p",null,windowOpen?t("✅ Entry mil gayi — result aane wala hai"):t("⏳ Winners chune ja rahe hain…")));
       if(windowOpen){var wp=el("p","mut"); wp.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws=el("b"); ws.setAttribute("data-cdw",cur.window_ends); wp.appendChild(ws); act.appendChild(wp);}
     } else if(lucky&&!windowOpen){ act.appendChild(el("p",null,t("⏳ Winners chune ja rahe hain…")));
-    } else if(!lucky&&cur.claimed>=cur.total){ act.appendChild(el("p",null,t("😔 Saare codes claim ho chuke hain.")));
+    } else if(!lucky&&cur.claimed>=cur.total){ act.appendChild(el("p",null,cur.pts_total?t("😔 Saare inaam claim ho chuke — kal raat phir!"):t("😔 Saare codes claim ho chuke hain.")));
     } else if(!me.verified){ act.appendChild(B(t("🛡 Pehle Verify karein"),"gold",verifySheet));
     } else { var cb=el("button","claim"+(lucky?" lucky":""),lucky?t("⏱ JOIN TIMED DRAW"):t("🎁 CLAIM NOW")); cb.addEventListener("click",function(){claimDrop(cur.no,cb,lucky);}); act.appendChild(cb);
       if(lucky){var wp2=el("p","mut mt"); wp2.style.textAlign="center"; wp2.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws2=el("b"); ws2.setAttribute("data-cdw",cur.window_ends); wp2.appendChild(ws2); act.appendChild(wp2);} }
@@ -2389,7 +2393,7 @@ function renderDrops(d){
     var hh=el("div","h2"); hh.appendChild(el("span",null,t("📜 Pichhle Drops"))); b.appendChild(hh);
     d.drops.history.forEach(function(h2){
       var c3=card(); var tt3=el("div","flex sp"); tt3.appendChild(el("h3",null,"Drop #"+h2.no+(h2.mode==="lucky"?" ⏱":"")+" · "+h2.label)); tt3.appendChild(el("span","pill ok",h2.claimed+"/"+h2.total)); c3.appendChild(tt3);
-      c3.appendChild(el("p",null,(h2.ended_at?ago(h2.ended_at)+" · ":"")+(h2.end_reason==="sold_out"?t("Sab codes claim ho gaye"):t("Drop khatam"))));
+      c3.appendChild(el("p",null,(h2.ended_at?ago(h2.ended_at)+" · ":"")+(h2.end_reason==="sold_out"?(h2.pts_total?t("Sab inaam claim ho gaye"):t("Sab codes claim ho gaye")):t("Drop khatam"))));
       var wl=wallList(h2.wall,h2.mode==="lucky"?10:3); wl.style.marginTop="10px"; c3.appendChild(wl); b.appendChild(c3);
     });
   }
@@ -2632,7 +2636,8 @@ function showDropGuide(){
     sh.appendChild(el("div",null,"⚡")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("❓ Drop kaise lein?")));
     var ol=el("div","steps"); ol.style.textAlign="left";
-    [cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo",((S.data&&S.data.goal&&S.data.goal.need)?"✅ Drop se pehle aaj ke "+S.data.goal.need+" kaam pure karo (Daily Bonus, Ad, Post dekho…)":""),cfg.drop_app_only?"3️⃣ Drop live hote hi app me 🎁 CLAIM NOW dabao":"3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"].filter(Boolean).forEach(function(x){ol.appendChild(el("p",null,t(x)));});
+    (S.data&&S.data.goal&&S.data.goal.auto&&S.data.goal.auto.on?[cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","✅ Drop se pehle aaj ke "+((S.data.goal.need|0)||3)+" kaam pure karo (Daily Bonus, Ad, Post dekho…)","3️⃣ Raat "+(((S.data.goal.hour==null?20:S.data.goal.hour)%12)||12)+" baje drop LIVE hote hi CLAIM dabao","4️⃣ Jeete to points seedha wallet me — ₹50 hote hi Withdraw"]:
+    [cfg.drop_app_only?"1️⃣ ASB Rewards app install karo aur notification ON rakho 🔔":"1️⃣ Channel ke notification ON rakho 🔔","2️⃣ Google Play → Menu → Payments → Redeem code screen kholo",((S.data&&S.data.goal&&S.data.goal.need)?"✅ Drop se pehle aaj ke "+S.data.goal.need+" kaam pure karo (Daily Bonus, Ad, Post dekho…)":""),cfg.drop_app_only?"3️⃣ Drop live hote hi app me 🎁 CLAIM NOW dabao":"3️⃣ Drop live hote hi 🎁 CLAIM NOW dabao","4️⃣ Code copy karke Redeem me daalo"]).filter(Boolean).forEach(function(x){ol.appendChild(el("p",null,t(x)));});
     sh.appendChild(ol); sh.appendChild(el("p","mut",t("Pehle wale ko code milta hai. Timed Draw me 10 sec me JOIN karo — random selection.")));
     var v=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(v){v.style.marginTop="10px"; sh.appendChild(v);}
     var row=el("div","mt"); row.appendChild(B(t("Close"),"",close)); sh.appendChild(row);
@@ -2762,9 +2767,9 @@ function showCode(r){
 function claimDrop(no,btn,lucky){
   btn.disabled=true; haptic("heavy");
   api("/api/claim",{drop:no}).then(function(r){
-    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare codes claim ho chuke",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein",need_work:"⏳ Pehle aaj ke "+(r.need||2)+" kaam karo (Daily Bonus, Task, Video, Entry…) — abhi "+(r.have|0)+" hue"};
+    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare inaam claim ho chuke — agli baar jaldi!",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein",need_work:"⏳ Pehle aaj ke "+(r.need||2)+" kaam karo (Daily Bonus, Task, Video, Entry…) — abhi "+(r.have|0)+" hue"};
     if(r.spins>0&&(r.status==="ok"||r.status==="queued")) setTimeout(function(){toast("🎡 +"+r.spins+" spin!");},2200);
-    if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
+    if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} else if(r.pts&&r.status==="ok"){ showPts35(r); } notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
     else if(r.status==="need_work"){ notify("warning"); try{ workSheet34(r.need|0,r.have|0); }catch(e){ toast(t(m.need_work)); } }
     else { toast(t(m[r.status]||"Kuch gadbad hui, dobara try karein")); notify("error"); }
@@ -3183,8 +3188,8 @@ function renderMe(d){
   var mc=card(); var mh=el("div","flex"); mh.appendChild(ico("d_code",40)); mh.appendChild(el("h3",null,t("Mere Redeem Codes"))); mc.appendChild(mh);
   mc.appendChild(el("p","mut small",t("Giveaway ya drop ka code yahin hamesha save rahega. Copy karke Play Store → Redeem me daalo.")));
   (me.win_codes||[]).forEach(function(w){ var it=el("div","mycode"); var x=el("div"); x.style.flex="1"; x.appendChild(el("small","mut","🏆 "+t("Giveaway winner")+" · "+ago(w.at))); x.appendChild(el("code",null,w.code)).style.display="block"; it.appendChild(x); it.appendChild(B("📋","sm",function(){copy(w.code,t("✅ Code copy ho gaya"));})); mc.appendChild(it); });
-  if(!(me.my_claims||[]).length&&!(me.win_codes||[]).length) mc.appendChild(el("p",null,t("Abhi koi code nahi. Drop LIVE hote hi CLAIM dabao ya giveaway me entry karo ⚡")));
-  (me.my_claims||[]).forEach(function(c){var it=el("div","code"); var w=el("div"); w.style.flex="1"; w.appendChild(el("small","mut","Drop #"+c.drop+" · #"+c.rank+" · "+ago(c.at))); w.appendChild(el("code",null,c.code||"")).style.display="block"; it.appendChild(w); it.appendChild(B("📋","sm",function(){copy(c.code,t("✅ Code copy ho gaya"));})); mc.appendChild(it);});
+  if(!(me.my_claims||[]).filter(function(c){ return !!c.code; }).length&&!(me.win_codes||[]).length) mc.appendChild(el("p",null,t("Abhi koi code nahi. Drop LIVE hote hi CLAIM dabao ya giveaway me entry karo ⚡")));
+  (me.my_claims||[]).filter(function(c){ return !!c.code; }).forEach(function(c){var it=el("div","code"); var w=el("div"); w.style.flex="1"; w.appendChild(el("small","mut","Drop #"+c.drop+" · #"+c.rank+" · "+ago(c.at))); w.appendChild(el("code",null,c.code||"")).style.display="block"; it.appendChild(w); it.appendChild(B("📋","sm",function(){copy(c.code,t("✅ Code copy ho gaya"));})); mc.appendChild(it);});
   b.appendChild(mc);
   if(SESSION){ var lo=B(t("🚪 Logout"),"",askLogout); lo.style.marginBottom="14px"; b.appendChild(lo); }
 }
@@ -3563,7 +3568,7 @@ function boostBar(d){
   var p=el("p",null,t("Tasks ke points aur 4-kaam bonus ")+bo.mult+"x "); if(bo.until){ p.appendChild(document.createTextNode("· ")); p.appendChild(cdInline(bo.until)); } w.appendChild(p); f.appendChild(w); c.appendChild(f);
   var bt=B(t("📋 Tasks karo"),"gold",function(){go("tasks");}); bt.style.marginTop="10px"; c.appendChild(bt); return c;
 }
-var HINTS={home:"Roz aao: 1 free spin, ad = +1 spin, tasks = points. 100 pts = ₹1.",drops:(cfg.drop_app_only&&window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?"Drop ka code sirf ASB Rewards app me milta hai — yahan sirf countdown. App me 'Telegram se continue' karo, wahi account.":"Drop LIVE hote hi CLAIM NOW dabao — sabse tez waale ko code milta hai, aur code Profile me save rehta hai.",rewards:"Aapke points yahan hain. 5,000 pts (₹50) + pakke dost hone par withdraw.",top:"Asli winners aur top users — kisi ka bhi naam dabakar profile dekho.",me:"Aapki profile, badge, redeem codes aur logout."};
+var HINTS={home:"Roz aao: 1 free spin, ad = +1 spin, tasks = points. 100 pts = ₹1.",drops:(cfg.drop_app_only&&window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?"Drop sirf ASB Rewards app me claim hota hai — yahan sirf countdown. App me 'Telegram se continue' karo, wahi account.":"Drop LIVE hote hi CLAIM NOW dabao — sabse tez waale ko inaam (points seedha wallet me). Pehle aaj ke kaam pure rakho.",rewards:"Aapke points yahan hain. 5,000 pts (₹50) + pakke dost hone par withdraw.",top:"Asli winners aur top users — kisi ka bhi naam dabakar profile dekho.",me:"Aapki profile, badge, redeem codes aur logout."};
 function addHint(x){
   var tabEl=$("#t-"+x); if(!tabEl||!HINTS[x]||tabEl.querySelector(".hintbar")) return;
   var h=el("div","hintbar"); h.appendChild(ico("l_i",18)); h.appendChild(document.createTextNode(" "+t(HINTS[x]))); var ref=tabEl.firstChild; if(ref&&ref.classList&&ref.classList.contains("adtop")) ref=ref.nextSibling; tabEl.insertBefore(h,ref);
@@ -11252,7 +11257,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11261,6 +11266,11 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     ["Badge aur points sirf ek chhota sa bonus","Beech-beech me break lo 🙂 Game ka maza tab hai jab aankhen fresh hon.","Take short breaks 🙂 Games are more fun with fresh eyes."],
     ["Aapke points safe hain","Net chalu hote hi app apne aap khul jayega 🙂","The app opens by itself once the net is back 🙂"],
     ["Sirf is phone ka level / jeet mit jayega","Sirf is phone ka level / jeet mit jayega.","Only this phone's levels and wins will be cleared."]];
+  if(window.__ASBAPP){   /* v35: Play Store app me secret words nahi (inaam se juda feature) — saaf text */
+    RW[0][1]=RW[1][1]="Har level pichhle se mushkil — dekhte hain kitna aage jaate ho!"; RW[0][2]=RW[1][2]="Every level is harder than the last — how far can you go?";
+    rmWordsSheet=function(){};
+    try{ var st0=document.createElement("style"); st0.textContent=".nat33 .rmwbtn,.nat33 .rmword,.nat33 .gmib[aria-label=Words],.nat33 .gxib[aria-label=Words]{display:none!important}"; document.head.appendChild(st0); }catch(e){}
+  }
   var _t=t; t=function(s){ if(typeof s==="string"&&s.length>20){ for(var i=0;i<RW.length;i++){ if(s.indexOf(RW[i][0])===0) return S.lang==="en"?RW[i][2]:RW[i][1]; } } return _t(s); };
   ASBG.t=t;
   /* v19: login (Google / Telegram), points aur Weekly Contest app me wapas — Asad: abhi app Play Store ke liye nahi */
@@ -11326,7 +11336,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11670,7 +11680,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11773,7 +11783,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11791,7 +11801,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 
@@ -11841,7 +11851,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
     else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
   }
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v25 · Asad round 11: unke UI sheet ke bache icon har game ke buttons par + Dukaan ke naye text ka English ===== */
@@ -11857,7 +11867,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
   try{ new MutationObserver(function(){ if(!q) q=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   var st=document.createElement("style"); st.textContent=".cpvp{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#facc15;text-align:center}.u5i{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}"; document.head.appendChild(st);
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v28 · Asad round 13: Teer patle teer + Black-White mode + ➖➕ zoom, awaaz kaam ke hisaab se, har game me pehli baar guide ===== */
@@ -11920,7 +11930,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* --- English --- */
   try{ ASBG.en({"level juda":"level counted","aur, phir":"more, then","points ke liye Verify zaroori":"Verify needed for points","Aaj ke level ki ginti poori — kal phir judenge":"Today's level count is full — counts again tomorrow",
     "Login karo — tabhi level ginenge aur points milenge":"Log in — only then levels count and you get points","post dekhne ka inaam":"reward for viewing the post","sec dekho":"sec view","Aaj ki post dekhne ki inaam ki had poori — kal phir":"Today's post-view reward limit reached — again tomorrow"}); }catch(e){}
-  try{ GV="33.4.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ================= v29: 💎 AAJ KA KHAZANA — roz 3 kaam (ad + post + game level) = 1 khazana. Ginti server karta hai. ================= */
@@ -12531,13 +12541,23 @@ function workSheet34(need,have){
     var c=B(t("Close"),"",close); c.style.marginTop="10px"; sh.appendChild(c);
   });
 }
+function showPts35(r){
+  sheet(function(sh,close){
+    var _i=ico("l_claim",110); _i.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(_i);
+    sh.appendChild(el("h3",null,t("🎉 Aap jeet gaye! Rank #")+r.rank)); sh.appendChild(el("p","mut","⚡ "+sec(r.ms)));
+    var big=el("div","pts35","+"+r.pts+" pts"); sh.appendChild(big);
+    sh.appendChild(el("p","mut",t("Points aapke wallet me aa gaye. ₹50 hote hi Withdraw kar sakte ho.")));
+    var rw=el("div","row2 mt"); rw.appendChild(B(t("💰 Wallet dekho"),"gold",function(){ close(); go("home"); })); rw.appendChild(B(t("Close"),"",close)); sh.appendChild(rw);
+  });
+  try{ confetti(); }catch(e){}
+}
 function homeStrip34(d){
   var g=d&&d.goal, me=(d&&d.me)||{}, b=$("#t-home"); if(!b||!g||!(g.need>0)) return;
   var old=b.querySelector(".hs34"); if(old) old.remove();
   var tw=Math.min(me.today_work|0,g.need|0), done=tw>=g.need, hr=(g.hour==null?20:g.hour), ih=new Date(Date.now()+19800000).getUTCHours();
   var s=el("button","hs34"+(done?" ok":"")); s.type="button";
   s.appendChild(el("span","hsi",done?"✅":"⚡"));
-  var tx=el("span","hst"); tx.appendChild(el("b",null,(ih>=hr?t("Kal raat"):t("Aaj raat"))+" "+((hr%12)||12)+" "+t("baje FREE code drop")));
+  var tx=el("span","hst"); tx.appendChild(el("b",null,(ih>=hr?t("Kal raat"):t("Aaj raat"))+" "+((hr%12)||12)+" "+t("baje FREE drop")));
   tx.appendChild(el("small",null,done?t("Aapke kaam pure — drop par CLAIM kar sakte ho"):t("Claim ke liye kaam:")+" "+tw+" / "+g.need+" — "+t("abhi pure karo")));
   s.appendChild(tx); s.appendChild(el("span","wka","›"));
   s.addEventListener("click",function(){ if(done) go("drops"); else workSheet34(g.need|0,tw); });
@@ -12548,14 +12568,20 @@ var _rh34=renderHome; renderHome=function(d){ var r=_rh34.apply(this,arguments);
 ".wk34 .g34bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}.wk34 .g34bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f)}"+
 ".wkrow,.hs34{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:14px;padding:11px 12px;margin:6px 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}"+
 ".wkrow.done{opacity:.6;cursor:default}.wki,.hsi{font-size:1.5rem;flex:none;width:32px;text-align:center}.wkt,.hst{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wkt small,.hst small{opacity:.8;font-size:.78rem}.wka{font-size:1.4rem;opacity:.6}"+
+".pts35{font:800 2.4rem/1.1 inherit;text-align:center;margin:10px 0;color:#ffd23f;text-shadow:0 4px 18px rgba(255,200,61,.45)}"+
 ".hs34{margin:0 0 12px;background:linear-gradient(135deg,rgba(255,200,61,.20),rgba(124,77,255,.20));border-color:rgba(255,200,61,.45)}.hs34.ok{background:linear-gradient(135deg,rgba(34,197,94,.20),rgba(124,77,255,.16));border-color:rgba(34,197,94,.45)}";
   document.head.appendChild(st); }catch(e){} })();
 (function(){ var E={"📝 Kaam pure karo":"📝 Do the tasks","baaki":"left","🔒 Drop claim se pehle":"🔒 Before claiming the drop:","kaam":"tasks","Ho gaye:":"Done:",
 "har kaam = +1. Kaam hote hi CLAIM khul jayega — code fir bhi jo pehle claim kare usko.":"each task = +1. CLAIM unlocks when done — the code still goes to whoever claims first.",
 "Daily Bonus lo":"Get Daily Bonus","Ek ad dekho":"Watch an ad","ad poora = +1 kaam (+bonus)":"full ad = +1 task (+bonus)","+1 kaam · 1 tap":"+1 task · 1 tap","Post dekho":"Watch posts","har post = +1 kaam (+points)":"each post = +1 task (+points)",
 "Bonus Wheel ghumao":"Turn the Bonus Wheel","har baar = +1 kaam ·":"each turn = +1 task ·","baar ghuma sakte ho":"turns left","Giveaway entry karo":"Enter the giveaway","+1 kaam":"+1 task","Game ka aaj ka task":"Today's game task","task poora = +1 kaam":"task done = +1 task",
-"1 dost bulao":"Invite 1 friend","dost join + verify = saare kaam pure":"friend joins + verifies = all tasks done","baje FREE code drop":"PM FREE code drop",
-"Aapke kaam pure — drop par CLAIM kar sakte ho":"Tasks done — you can CLAIM the drop","Claim ke liye kaam:":"Tasks to claim:","abhi pure karo":"do them now"};
+"1 dost bulao":"Invite 1 friend","dost join + verify = saare kaam pure":"friend joins + verifies = all tasks done","baje FREE drop":"PM FREE drop",
+"Aapke kaam pure — drop par CLAIM kar sakte ho":"Tasks done — you can CLAIM the drop",
+"Roz raat":"Every night","baje POINTS drop:":"PM POINTS drop:","winners ×":"winners ×","seedha wallet me. Teaser 2 ghante pehle aata hai. Pehle aaj ke kaam pure rakho!":"straight to your wallet. Teaser comes 2 hours before. Finish today's tasks first!",
+"winners":"winners","seedha wallet me":"straight to wallet","⚡ Ready ho jao!":"⚡ Get ready!","Drop live hote hi CLAIM dabao — jo pehle dabaye usko points seedha wallet me. Koi code copy nahi karna.":"Tap CLAIM as soon as the drop is live — first taps get points straight to the wallet. No code to copy.",
+"wallet me aa gaye":"added to wallet","😔 Saare inaam claim ho chuke — kal raat phir!":"😔 All prizes claimed — again tomorrow night!","Sab inaam claim ho gaye":"All prizes claimed",
+"🎉 Aap jeet gaye! Rank #":"🎉 You won! Rank #","Points aapke wallet me aa gaye. ₹50 hote hi Withdraw kar sakte ho.":"Points added to your wallet. Withdraw once you reach ₹50.","💰 Wallet dekho":"💰 See wallet",
+"😔 Saare inaam claim ho chuke — agli baar jaldi!":"😔 All prizes claimed — be faster next time!","Claim ke liye kaam:":"Tasks to claim:","abhi pure karo":"do them now"};
   for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
 
 

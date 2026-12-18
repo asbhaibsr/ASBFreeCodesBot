@@ -1,3 +1,11 @@
+## v35 — 💰 Koi redeem code nahi: drop + giveaway ka inaam seedha POINTS me
+- 💰 Roz ka Auto Points Drop: har din raat 8 baje bot khud drop lagata hai (teaser 6 baje). Default 5 winners × 200 pts (₹2 har ek) — jo pehle CLAIM kare (aaj ke 3 kaam karke) usko points seedha wallet me. Admin Panel → ⚡ Free Code Drop → 💰 Roz ka Auto Drop (chalu/band, 5×200 · 10×100 · 3×500 · 1×1000, abhi ek drop). Command: `/autodrop`, `/autodrop 10 100`, `/autodrop off`, `/autodrop hour 20`, `/autodrop now`.
+- Hath se drop: New Drop me codes ki jagah `5x200` likho = points drop. Asli code bhejne ka option bhi hai.
+- 🏆 Giveaway winner: Step 2 me ek tap — 💰 500 / 1,000 / 2,000 / 5,000 pts. Code ki zaroorat nahi.
+- Mini App: points drop par "5 winners × 200 pts — seedha wallet me", jeetne par "+200 pts" popup (code copy nahi), Mere Codes me points wale nahi dikhte. Channel teaser / live / final post aur promo posts me points ki baat.
+- Sabka goal (drop rokna) ab default BAND — drop roz khulta hai, sirf 3 kaam ki shart. Chahiye to Admin Panel se chalu.
+- 🎮 ASB Games (Play Store app): secret Words hata diye (inaam se juda feature — Play policy safe). Mini App me Words pehle jaise. GV 35.0.0.
+
 ## v34.3 — ✅ Drop pehle jaisa (asli code, jo pehle claim kare) + sirf 3 kaam ki shart
 - Drop me ab bhi asli Google Play redeem code, aur jo sabse pehle claim kare usi ko. Bas claim se pehle us din ke 3 kaam (`/goal need 3`, 0 = shart band).
 - Kaam ginte hain: 🎁 Daily Bonus · 📺 Ad dekho · 👀 Post dekho · 🎡 Bonus Wheel · 🎟 Giveaway entry · 🎮 Game task. 👥 1 dost bulao (join + verify) = saare kaam ek saath pure.

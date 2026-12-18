@@ -173,7 +173,7 @@ function home(){
   mb.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   mb.addEventListener("click",function(){ hap(); menu(); }); hd.appendChild(mb);
   var lg=el("div","gxlogo"); lg.appendChild(img("/brand/ic2_app.webp?v=1")); var lt=el("div"); lt.appendChild(el("b",null,"ASB Games")); lt.appendChild(el("small",null,L("Bina net ke bhi khelo","Play even offline"))); lg.appendChild(lt); hd.appendChild(lg);
-  var wb=btn("gxib","🏅"); wb.setAttribute("aria-label","Words"); wb.addEventListener("click",function(){ hap(); X.words&&X.words(); }); hd.appendChild(wb);
+  if(!window.__ASBAPP){ var wb=btn("gxib","🏅"); wb.setAttribute("aria-label","Words"); wb.addEventListener("click",function(){ hap(); X.words&&X.words(); }); hd.appendChild(wb); }   /* v35: Play app me Words nahi */
   var sb=btn("gxib",X.sfxOn&&X.sfxOn()?"🔊":"🔇"); sb.setAttribute("aria-label","Sound"); sb.addEventListener("click",function(){ var v=!X.sfxOn(); X.sfxSet(v); sb.textContent=v?"🔊":"🔇"; hap(); }); hd.appendChild(sb);
   w.appendChild(hd);
   var sc=el("div","rmscroll gxsc"); w.appendChild(sc);
@@ -304,7 +304,7 @@ function menu(){ var o=document.querySelector(".gxm"); if(o) o.remove();
   p.appendChild(tog("☀️",L("Light theme","Light theme"),X.theme&&X.theme()==="light",function(v){ X.setTheme&&X.setTheme(v?"light":"dark"); }));
   p.appendChild(tog("🎬",L("TRUST NOTHING fail clip","TRUST NOTHING fail clip"),(function(){ var s=tnSave(); return s.rec==null?true:!!s.rec; })(),function(v){ var s=tnSave(); s.rec=v?1:0; lsSet("tn3",s); }));
   p.appendChild(el("p","gxms",L("Games","Games")));
-  p.appendChild(item("🏅",L("Mere words","My words"),function(){ close(); X.words&&X.words(); }));
+  if(!window.__ASBAPP) p.appendChild(item("🏅",L("Mere words","My words"),function(){ close(); X.words&&X.words(); }));
   p.appendChild(item("💾",L("Save my game progress","Save my game progress"),function(){ close(); A.backup&&A.backup.sheet(); }));
   p.appendChild(item("🎒",L("Madad ka thaila","Your helps"),function(){ close(); var b=document.querySelector(".gxbagb"); if(b) b.click(); }));
   p.appendChild(item("♻️",L("Game reset karo","Reset a game"),function(){ close(); resetSheet(); }));
