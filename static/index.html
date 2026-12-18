@@ -2319,8 +2319,8 @@ function wallList(wall,limit){
   return w;
 }
 /* v34: 🎯 Aaj ka Goal + 🎁 Sunday Bada Drop — sab milkar kaam karo tabhi aaj ka drop khulta hai */
-(function(){ var E={"🎯 Aaj ka Goal":"🎯 Today's Goal","PURA ✅":"DONE ✅","Shabaash! Aaj ka drop apne time par khulega.":"Well done! Today's drop opens on time.",
-"Sab milkar":"Together finish","kaam pure karo → aaj ka ₹":"tasks → today's ₹","drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.":"drop opens. If not, it is added to the Sunday Big Drop.",
+(function(){ var E={"🎯 Aaj ka Goal":"🎯 Today's Goal","PURA ✅":"DONE ✅",
+"Sab milkar":"Together finish","kaam pure karo →":"tasks →","ka ₹":"₹","Kal raat":"Tomorrow","Aaj raat":"Tonight","baje":"PM","Shabaash!":"Well done!","ka drop khulega.":"drop will open.","Sunday raat":"Sunday","drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.":"drop opens. If not, it is added to the Sunday Big Drop.",
 "Aapke aaj ke kaam:":"Your tasks today:","drop claim kar sakte ho":"you can claim the drop","claim ke liye zaroori":"needed to claim",
 "Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel":"Tasks = Daily Bonus, Task, Video, Entry, Game level, Bonus Wheel","Sunday Bada Drop":"Sunday Big Drop","Sunday":"Sunday"};
   for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
@@ -2329,11 +2329,13 @@ function dayGoal34(b,d){
   var c=card("goal34"), pct=Math.min(100,Math.round(100*(g.n||0)/Math.max(1,g.target))), done=(g.n||0)>=g.target;
   var top=el("div","flex sp"); top.appendChild(el("h3",null,t("🎯 Aaj ka Goal"))); top.appendChild(el("span","pill "+(done?"ok":"warn"),done?t("PURA ✅"):(g.n||0)+" / "+g.target)); c.appendChild(top);
   var bar=el("div","g34bar"); var fill=el("i"); fill.style.width=pct+"%"; bar.appendChild(fill); c.appendChild(bar);
-  c.appendChild(el("p",null,done?t("Shabaash! Aaj ka drop apne time par khulega."):t("Sab milkar")+" "+g.target+" "+t("kaam pure karo → aaj ka ₹")+g.rs+" "+t("drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.")));
+  var hr=(g.hour==null?20:g.hour), ih=new Date(Date.now()+19800000).getUTCHours(), kal=ih>=hr, h12=(hr%12)||12;
+  var when=(kal?t("Kal raat"):t("Aaj raat"))+" "+h12+" "+t("baje");
+  c.appendChild(el("p",null,done?t("Shabaash!")+" "+when+" "+t("ka drop khulega."):t("Sab milkar")+" "+g.target+" "+t("kaam pure karo →")+" "+when+" "+t("ka ₹")+g.rs+" "+t("drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.")));
   var me=d.me||{}, tw=me.today_work|0, need=g.need|0;
   if(need>0){ var mm=el("p","g34me",(tw>=need?"✅ ":"⏳ ")+t("Aapke aaj ke kaam:")+" "+Math.min(tw,need)+" / "+need+(tw>=need?" — "+t("drop claim kar sakte ho"):" — "+t("claim ke liye zaroori"))); c.appendChild(mm); }
   c.appendChild(el("p","small mut",t("Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel")));
-  if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": ₹"+g.pot_rs)); sp.appendChild(el("span",null,t("Sunday")+" "+g.sunday_hour+":00")); c.appendChild(sp); }
+  if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": ₹"+g.pot_rs)); sp.appendChild(el("span",null,t("Sunday raat")+" "+(((g.sunday_hour|0)%12)||12)+" "+t("baje"))); c.appendChild(sp); }
   b.appendChild(c);
 }
 (function(){ try{ var st=document.createElement("style"); st.textContent=".goal34 .g34bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 8px}.goal34 .g34bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f)}.goal34 .g34me{font-weight:700}.goal34 .g34pot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(255,200,61,.18),rgba(124,77,255,.18));border:1px solid rgba(255,200,61,.35)}"; document.head.appendChild(st); }catch(e){} })();

@@ -613,15 +613,24 @@ async def build_shared(db: dict, ctx: dict) -> dict:
     )
     scfg = (ctx.get("hooks") or {}).get("spin_cfg") or {}
     # v34: 🎯 aaj ka goal + 🎁 Sunday pot (bot.py ke goal_cfg jaisa hi default)
-    g_doc, g_cfg, held = await _gather_safe("goal", config.find_one({"_id": f"goal:{ist_today_str()}"}),
+    def _gkey(h):      # bot.py goal_key jaisa: raat ke drop (8 baje) se agle drop tak = ek din
+        return (datetime.now(timezone(timedelta(hours=5, minutes=30))) + timedelta(hours=24 - int(h) % 24)).date().isoformat()
+    g_hour = int(os.getenv("GOAL_DROP_HOUR", "20"))
+    g_doc, g_cfg, held = await _gather_safe("goal", config.find_one({"_id": f"goal:{_gkey(g_hour)}"}),
                                             config.find_one({"_id": "goal_cfg"}),
                                             lst(drops.find({"status": "held"}, {"rs": 1})), defaults=[None, None, []])
     g_cfg = g_cfg or {}
+    if _int(g_cfg.get("drop_hour"), g_hour) != g_hour:
+        g_hour = _int(g_cfg.get("drop_hour"), g_hour)
+        try:
+            g_doc = await config.find_one({"_id": f"goal:{_gkey(g_hour)}"})
+        except Exception:
+            g_doc = None
     goal_pub = {"on": bool(g_cfg.get("on", True)), "target": _int(g_cfg.get("target"), int(os.getenv("GOAL_TARGET", "200"))),
                 "n": _int((g_doc or {}).get("n"), 0), "rs": _int(g_cfg.get("rs"), int(os.getenv("GOAL_DROP_RS", "10"))),
                 "pot_rs": sum(_int(d.get("rs"), 0) for d in (held or [])),
                 "need": _int(g_cfg.get("claim_need"), int(os.getenv("GOAL_CLAIM_NEED", "2"))),
-                "sunday_hour": _int(g_cfg.get("sunday_hour"), int(os.getenv("SUNDAY_DROP_HOUR", "19")))}
+                "sunday_hour": _int(g_cfg.get("sunday_hour"), int(os.getenv("SUNDAY_DROP_HOUR", "20"))), "hour": g_hour}
 
     def _gw():
         gl = gw_links(gw)

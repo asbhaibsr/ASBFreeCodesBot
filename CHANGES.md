@@ -1,3 +1,9 @@
+## v34.2 — ⏰ Raat 8 baje ke drop ke hisaab se
+- 🎯 Goal ka "din" ab raat 8 baje se agle din raat 8 baje tak gina jaata hai (8 baje ke baad kiya kaam kal ke drop me judta hai, bekaar nahi jaata). Mini App: "Aaj raat 8 baje ka ₹10 drop" / 8 ke baad "Kal raat 8 baje".
+- 🎁 Sunday Bada Drop default raat 8 baje — Sunday ka normal drop pehle chalta/rukta hai, uske turant baad bada drop (15 min baad). Pehle ki tarah 7 baje nahi.
+- Admin: `/goal hour 20` (drop ka time badla to), `/goal sunday 20`.
+- v34.1: naye autopost topics ki wajah se bot start nahi ho raha tha (Koyeb deploy fail) — theek; purana version chalta raha tha.
+
 ## v34 — 💰 Inaam ka naya system: pehle user kaam kare, tabhi inaam (Asad ka kharcha kam)
 - 🏆 Giveaway winner ko code ki jagah POINTS: winner select karte waqt code wale khaane me `₹20` likho = 2,000 pts seedha wallet me (ya `P2000` / `2000 pts`). Asli code likhoge to pehle jaisa code hi jayega.
 - 🎟 Giveaway ke baaki entry walon ko tasalli inaam: har ek ko 10 pts (`/goal thanks 10`, 0 = band).

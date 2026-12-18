@@ -8968,7 +8968,7 @@ async def active_drop() -> Optional[dict]:
 GOAL_TYPES = {"checkin", "ad", "video", "quest", "offer", "game_task", "game_lv", "gamer", "tn_challenge", "squad",
               "creator", "post_view", "contest", "level", "spin", "card"}
 GOAL_DEF = {"on": True, "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
-            "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "19")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "2")),
+            "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "20")), "drop_hour": int(os.getenv("GOAL_DROP_HOUR", "20")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "2")),
             "thanks_pts": int(os.getenv("GW_THANKS_PTS", "10")), "budget_pct": 40}
 
 
@@ -8985,16 +8985,31 @@ async def goal_cfg(fresh: bool = False) -> dict:
     return dict(v)
 
 
+def _h12(h) -> str:
+    h = int(h) % 24
+    return f"{h % 12 or 12}"
+
+
+def goal_key(at: Optional[datetime] = None, hour: int = 20, near: bool = False) -> str:
+    """Goal ka 'din' = raat ke drop (default 8 baje) se agle din ke drop tak. Key = us drop ki tareekh.
+    near=True: drop ke time ke sabse paas wala drop (drop thoda late khule to bhi wahi din)."""
+    t = (at or now_utc()).astimezone(IST)
+    h = int(hour) % 24
+    return ((t - timedelta(hours=h) + timedelta(hours=12)) if near else (t + timedelta(hours=24 - h))).date().isoformat()
+
+
 async def goal_n(day: Optional[str] = None) -> int:
-    d = await config.find_one({"_id": f"goal:{day or today_ist()}"}) or {}
+    d = await config.find_one({"_id": f"goal:{day or goal_key(hour=(await goal_cfg())['drop_hour'])}"}) or {}
     return int(d.get("n") or 0)
 
 
 async def goal_bump(uid: Optional[int] = None, n: int = 1) -> None:
     """Ek kaam hua — community goal +1, user ka aaj ka kaam +1. Goal pehli baar pura hone par admin + channel ko khabar."""
     try:
-        today = today_ist()
-        doc = await config.find_one_and_update({"_id": f"goal:{today}"}, {"$inc": {"n": n}}, upsert=True,
+        today = today_ist()                                   # user ke apne kaam = calendar din (claim ke liye)
+        cfg = await goal_cfg()
+        gk = goal_key(hour=cfg["drop_hour"])                   # sabka goal = raat 8 se raat 8
+        doc = await config.find_one_and_update({"_id": f"goal:{gk}"}, {"$inc": {"n": n}}, upsert=True,
                                                return_document=ReturnDocument.AFTER)
         if uid:
             r = await users.update_one({"_id": uid, "dact.d": today}, {"$inc": {"dact.n": n}})
@@ -9002,14 +9017,13 @@ async def goal_bump(uid: Optional[int] = None, n: int = 1) -> None:
                 r = await users.update_one({"_id": uid, "dact.d": {"$ne": today}}, {"$set": {"dact": {"d": today, "n": n}}})
                 if not r.modified_count:      # dusri request ne abhi-abhi aaj ka set kiya
                     await users.update_one({"_id": uid, "dact.d": today}, {"$inc": {"dact.n": n}})
-        cfg = await goal_cfg()
         if cfg["on"] and int(doc.get("n") or 0) >= cfg["target"] and not doc.get("hit"):
-            r = await config.update_one({"_id": f"goal:{today}", "hit": {"$ne": True}}, {"$set": {"hit": True, "hit_at": now_utc()}})
+            r = await config.update_one({"_id": f"goal:{gk}", "hit": {"$ne": True}}, {"$set": {"hit": True, "hit_at": now_utc()}})
             if r.modified_count:
                 d = await active_drop()
                 when = f" — Drop #{d['_id']} {esc(fmt_when(d.get('go_live_at')))} par khulega" if d and d.get("status") == "scheduled" else ""
-                spawn(notify_admin(f"🎯 <b>Aaj ka goal pura!</b> {cfg['target']} kaam ho gaye{when}.\n"
-                                   + ("" if d else f"💡 Aaj ka ₹{cfg['rs']} drop abhi set nahi — Admin Panel → ⚡ Free Code Drop se code daalo.")))
+                spawn(notify_admin(f"🎯 <b>Goal pura!</b> {cfg['target']} kaam ho gaye{when}.\n"
+                                   + ("" if d else f"💡 {cfg['drop_hour']}:00 baje ka ₹{cfg['rs']} drop abhi set nahi — Admin Panel → ⚡ Free Code Drop se code daalo.")))
     except Exception:
         logger.exception("goal_bump")
 
@@ -9064,7 +9078,7 @@ async def goal_state() -> dict:
     cfg = await goal_cfg()
     pot = await sunday_pot()
     return {"on": bool(cfg["on"]), "target": cfg["target"], "n": await goal_n(), "rs": cfg["rs"], "pot_rs": pot["rs"],
-            "pot_codes": pot["codes"], "claim_need": cfg["claim_need"], "sunday_hour": cfg["sunday_hour"]}
+            "pot_codes": pot["codes"], "claim_need": cfg["claim_need"], "sunday_hour": cfg["sunday_hour"], "hour": cfg["drop_hour"]}
 
 
 async def goal_hold(no: int, drop: dict) -> bool:
@@ -9074,7 +9088,7 @@ async def goal_hold(no: int, drop: dict) -> bool:
     cfg = await goal_cfg()
     if not cfg["on"]:
         return False
-    n, bi = await goal_n(), await budget_info()
+    n, bi = await goal_n(goal_key(hour=cfg["drop_hour"], near=True)), await budget_info()
     if n >= cfg["target"] and not bi["over"]:
         return False
     why = "budget" if (n >= cfg["target"] and bi["over"]) else "goal"
@@ -9085,9 +9099,9 @@ async def goal_hold(no: int, drop: dict) -> bool:
     pot = await sunday_pot()
     text = (_head("🎯", "Aaj ka Goal pura nahi hua", f"{n} / {cfg['target']} kaam")
             + f"⚡ Aaj ka drop ab <b>🎁 Sunday Bada Drop</b> me jud gaya\n"
-            f"💰 Sunday pot: <b>₹{pot['rs']}</b> ({pot['codes']} codes) · Sunday {cfg['sunday_hour']}:00 baje\n\n"
+            f"💰 Sunday pot: <b>₹{pot['rs']}</b> ({pot['codes']} codes) · Sunday raat {_h12(cfg['sunday_hour'])} baje\n\n"
             "👉 Kal sab milkar goal pura karo — Daily Bonus, Tasks, Entry, Games") if why == "goal" else (
-            _head("🎁", "Aaj ka drop Sunday ko", "") + f"💰 Sunday pot: <b>₹{pot['rs']}</b> ({pot['codes']} codes) · Sunday {cfg['sunday_hour']}:00 baje")
+            _head("🎁", "Aaj ka drop Sunday ko", "") + f"💰 Sunday pot: <b>₹{pot['rs']}</b> ({pot['codes']} codes) · Sunday raat {_h12(cfg['sunday_hour'])} baje")
     spawn(_send_post(TASK_CHANNEL_ID, "post_goal" if why == "goal" else "post_sunday", text,
                      kb([btn("📱 Mini App kholo", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])))
     await notify_admin(f"⏸ Drop #{no} <b>ruk gaya</b> — " + (f"goal {n}/{cfg['target']} pura nahi hua" if why == "goal" else
@@ -9104,12 +9118,11 @@ async def sunday_release_once(force: bool = False) -> str:
     wk = week_key()
     if not force and await config.find_one({"_id": f"sunday:{wk}"}):
         return "done"
+    if await active_drop():          # Sunday ka 8 baje wala drop pehle chal/ruk jaye, uske baad bada drop
+        return "busy"
     held = [d async for d in drops.find({"status": "held"}).sort("_id", 1)]
     if not held:
-        await config.update_one({"_id": f"sunday:{wk}"}, {"$set": {"at": now_utc(), "empty": True}}, upsert=True)
         return "empty"
-    if await active_drop():
-        return "busy"
     ids = [d["_id"] for d in held]
     codes = [c["code"] async for c in drop_codes.find({"drop": {"$in": ids}, "claimed_by": None})]
     pot_rs = sum(int(d.get("rs") or 0) for d in held)
@@ -9142,7 +9155,8 @@ async def post_goal():
     if not g["on"]:
         return None
     bar = "▰" * min(10, int(10 * g["n"] / max(1, g["target"]))) + "▱" * max(0, 10 - int(10 * g["n"] / max(1, g["target"])))
-    text = (_head("🎯", "Aaj ka Goal", "Sab milkar pura karo → aaj ka drop khulega")
+    late = datetime.now(IST).hour >= int(g["hour"])
+    text = (_head("🎯", "Aaj ka Goal", f"Sab milkar pura karo → {'kal' if late else 'aaj'} raat {_h12(g['hour'])} baje ka drop khulega")
             + f"{bar}  <b>{g['n']} / {g['target']}</b> kaam\n"
             f"⚡ Inaam: ₹{g['rs']} Google Play code (drop)\n"
             + (f"🎁 Sunday pot abhi: <b>₹{g['pot_rs']}</b>\n" if g["pot_rs"] else "")
@@ -9154,7 +9168,7 @@ async def post_sunday():
     g = await goal_state()
     if not g["pot_rs"]:
         return None
-    text = (_head("🎁", "Sunday Bada Drop", f"Sunday {g['sunday_hour']}:00 baje")
+    text = (_head("🎁", "Sunday Bada Drop", f"Sunday raat {_h12(g['sunday_hour'])} baje ke drop ke baad")
             + f"💰 Pot abhi: <b>₹{g['pot_rs']}</b> ({g['pot_codes']} codes)\n"
             "Jis din goal pura nahi hota, us din ka drop yahan jud jaata hai.\n\n"
             f"👉 Claim ke liye us din kam se kam {g['claim_need']} kaam zaroori")
@@ -14132,7 +14146,7 @@ async def cmd_hisaab(m: Message, command: CommandObject):
 @router.message(Command("goal"))
 async def cmd_goal(m: Message, command: CommandObject):
     """🎯 Aaj ka goal + Sunday Bada Drop: /goal  ·  /goal 250 (target)  ·  /goal off|on  ·  /goal need 2  ·  /goal rs 10
-    ·  /goal thanks 10  ·  /goal sunday 19  ·  /goal release (Sunday drop abhi)"""
+    ·  /goal thanks 10  ·  /goal sunday 20  ·  /goal hour 20  ·  /goal release (Sunday drop abhi)"""
     if not is_admin(m.from_user.id):
         return
     a = (command.args or "").split()
@@ -14142,10 +14156,10 @@ async def cmd_goal(m: Message, command: CommandObject):
         upd["target"] = int(a[0])
     elif len(a) == 1 and a[0].lower() in ("on", "off"):
         upd["on"] = a[0].lower() == "on"
-    elif len(a) == 2 and a[1].isdigit() and a[0].lower() in ("need", "rs", "thanks", "sunday", "pct"):
-        k = {"need": "claim_need", "rs": "rs", "thanks": "thanks_pts", "sunday": "sunday_hour", "pct": "budget_pct"}[a[0].lower()]
+    elif len(a) == 2 and a[1].isdigit() and a[0].lower() in ("need", "rs", "thanks", "sunday", "pct", "hour"):
+        k = {"need": "claim_need", "rs": "rs", "thanks": "thanks_pts", "sunday": "sunday_hour", "pct": "budget_pct", "hour": "drop_hour"}[a[0].lower()]
         v = int(a[1])
-        lim = {"claim_need": 20, "rs": 1000, "thanks_pts": 1000, "sunday_hour": 23, "budget_pct": 100}[k]
+        lim = {"claim_need": 20, "rs": 1000, "thanks_pts": 1000, "sunday_hour": 23, "budget_pct": 100, "drop_hour": 23}[k]
         if v <= lim:
             upd[k] = v
     elif len(a) == 1 and a[0].lower() == "release":
@@ -14168,14 +14182,15 @@ async def goal_admin_text(note: str = "") -> str:
     return (
         "🎯 <b>Aaj ka Goal + 🎁 Sunday Bada Drop</b>\n\n"
         f"Status: <b>{'ON ✅' if g['on'] else 'OFF ❌'}</b>\n"
-        f"Aaj: <b>{g['n']} / {g['target']}</b> kaam\n"
+        f"Roz ka drop: <b>{g['hour']}:00</b> (goal {g['hour']}:00 se agle din {g['hour']}:00 tak gina jaata hai)\n"
+        f"Abhi tak: <b>{g['n']} / {g['target']}</b> kaam\n"
         f"Drop value: ₹{g['rs']} · Claim ke liye aaj ke <b>{g['claim_need']}</b> kaam zaroori\n"
         f"Sunday pot: <b>₹{g['pot_rs']}</b> ({g['pot_codes']} codes) · Sunday {g['sunday_hour']}:00\n"
         f"Giveaway tasalli inaam: {pts((await goal_cfg())['thanks_pts'])} har entry\n\n"
         f"💰 Budget (is hafte): " + (f"kamai ₹{bi['earn_rs']} → {bi['pct']}% = <b>{rs(bi['cap_p'])}</b> · kharch {rs(bi['spent_p'])}"
                                     + (" ⚠️ <b>khatam — drop Sunday ko</b>" if bi["over"] else "") if bi["earn_rs"] else "set nahi (/budget 500)")
         + "\n\n<b>Badlo:</b> <code>/goal 250</code> · <code>/goal off</code> · <code>/goal need 2</code> · <code>/goal rs 10</code>\n"
-        "<code>/goal thanks 10</code> · <code>/goal sunday 19</code> · <code>/goal release</code>" + note
+        "<code>/goal thanks 10</code> · <code>/goal hour 20</code> · <code>/goal sunday 20</code> · <code>/goal release</code>" + note
     )
 
 
