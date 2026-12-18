@@ -6196,7 +6196,7 @@ async def inline_query_h(q: InlineQuery):
 # Har 12 ghante me ek alag topic — saare topics ghoomte rehte hain (khaali wale apne aap skip)
 AUTOPOST_TOPICS = [
     post_giveaway, post_games, post_howto, post_leaderboard, post_drop, post_earn_ways, post_trust, post_streak, post_winners,
-    post_refer, post_drop_info, post_chance, post_earners, post_about, post_goal, post_sunday,
+    post_refer, post_drop_info, post_chance, post_earners, post_about,
 ]
 
 
@@ -9161,6 +9161,9 @@ async def post_sunday():
     return text, kb([btn("📱 Mini App kholo", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])
 
 
+
+
+AUTOPOST_TOPICS += [post_goal, post_sunday]      # v34 (yahan, kyunki ye upar ki list ke baad bane hain)
 # ---------------------------------------------------------------- create / run / finish
 async def create_drop(codes: list, go_live_at: datetime, label: str, mode: str = "fast", spins: int = 0) -> Optional[int]:
     ctr = await config.find_one_and_update(
