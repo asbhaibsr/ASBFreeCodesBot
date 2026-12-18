@@ -1,3 +1,14 @@
+## v34 — 💰 Inaam ka naya system: pehle user kaam kare, tabhi inaam (Asad ka kharcha kam)
+- 🏆 Giveaway winner ko code ki jagah POINTS: winner select karte waqt code wale khaane me `₹20` likho = 2,000 pts seedha wallet me (ya `P2000` / `2000 pts`). Asli code likhoge to pehle jaisa code hi jayega.
+- 🎟 Giveaway ke baaki entry walon ko tasalli inaam: har ek ko 10 pts (`/goal thanks 10`, 0 = band).
+- 🎯 Aaj ka Goal: sab users milkar roz X kaam karein (Daily Bonus, Task, Video, Entry, Games level, Wheel…). Goal pura → aaj ka ₹10 drop apne time par khulta hai. Goal adhoora → drop rukta hai aur 🎁 Sunday Bada Drop me jud jaata hai (codes bekaar nahi jaate, naya code kharidna nahi padta).
+- 🎁 Sunday Bada Drop: Sunday shaam (default 7 baje) saare ruke codes ek bade drop me — channel par khud post.
+- 🔒 Drop claim tabhi jab user ne us din kam se kam 2 kaam kiye hon (`/goal need 2`). Mini App me "Aaj ka Goal" card: progress, aapke kaam, Sunday pot.
+- 💰 Budget: har hafte `/budget 500` (is hafte ki kamai ₹) → inaam ka budget 40%. Budget khatam → is hafte ke drops Sunday ko.
+- ⚙️ Admin Panel me "🎯 Aaj ka Goal + Sunday Drop" button (chalu/band, target ±50, Sunday drop abhi). Command: `/goal`, `/goal 250`, `/goal off`, `/goal rs 10`, `/goal sunday 19`, `/goal release`.
+- 🖼 Channel posts ki nayi tasveerein (chx_*): khaali aadhe hisse me bada title + line — ab aadhi khaali nahi lagti. Purani tasveerein rakhi hain.
+- Channel autopost me 2 naye post: Aaj ka Goal (progress) aur Sunday pot.
+
 ## v33.6 — 🔍 Poori jaanch (app mode, sab 12 games + hub)
 - Har game kholo → level shuru → dukaan → back: sab 12 games me koi error nahi, koi cheez screen ke bahar nahi, back se seedha games list.
 - 📐 Game board ab hamesha bachi jagah me fit hota hai (upar ki patti / tasveerein baad me load hon to bhi) — Bhool Maze neeche khisak kar chhota dikhta tha, Color Match upar chipka tha; ab beech me aur bada.

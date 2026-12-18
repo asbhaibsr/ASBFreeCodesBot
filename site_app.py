@@ -612,6 +612,16 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         defaults=[None, 0, 0, 0, [], [], [], [], [], [], None, [], [], [], []],
     )
     scfg = (ctx.get("hooks") or {}).get("spin_cfg") or {}
+    # v34: 🎯 aaj ka goal + 🎁 Sunday pot (bot.py ke goal_cfg jaisa hi default)
+    g_doc, g_cfg, held = await _gather_safe("goal", config.find_one({"_id": f"goal:{ist_today_str()}"}),
+                                            config.find_one({"_id": "goal_cfg"}),
+                                            lst(drops.find({"status": "held"}, {"rs": 1})), defaults=[None, None, []])
+    g_cfg = g_cfg or {}
+    goal_pub = {"on": bool(g_cfg.get("on", True)), "target": _int(g_cfg.get("target"), int(os.getenv("GOAL_TARGET", "200"))),
+                "n": _int((g_doc or {}).get("n"), 0), "rs": _int(g_cfg.get("rs"), int(os.getenv("GOAL_DROP_RS", "10"))),
+                "pot_rs": sum(_int(d.get("rs"), 0) for d in (held or [])),
+                "need": _int(g_cfg.get("claim_need"), int(os.getenv("GOAL_CLAIM_NEED", "2"))),
+                "sunday_hour": _int(g_cfg.get("sunday_hour"), int(os.getenv("SUNDAY_DROP_HOUR", "19")))}
 
     def _gw():
         gl = gw_links(gw)
@@ -630,6 +640,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         "giveaway": _safe("giveaway", _gw, {"active": bool(gw and not gw.get("closing")), "closing": False, "video_url": "",
                                             "video_label": "", "links": [], "winner_text": "", "note": "", "entries": n_entries}),
         "totals": {"users": n_users, "winners": n_winners},
+        "goal": goal_pub,
         "entries_total": n_entries,
         "entries": _rows("entries", ent_rows, lambda e: {
             "uid": e["_id"], "name": disp_name(e.get("name")), "uname": e.get("username"),
@@ -822,6 +833,7 @@ def personalize(sh: dict, uid: int) -> dict:
     cur = sh["drops"]["current"]
     return {
         "giveaway": sh["giveaway"],
+        "goal": sh.get("goal") or {"on": False},
         "totals": sh["totals"],
         "sponsors": sh["sponsors"],
         "entries_total": sh["entries_total"],
@@ -1061,6 +1073,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "name": u.get("name") or tg_user.get("first_name", ""),
         "verified": bool(u.get("verified")),
         "banned": bool(u.get("banned")),
+        "today_work": _int((u.get("dact") or {}).get("n"), 0) if (u.get("dact") or {}).get("d") == ist_today_str() else 0,
         "entered": entry is not None,
         "tickets": _int(entry.get("tickets"), 1) if entry else _int(u.get("bonus_tickets"), 0),
         "refs": refs,

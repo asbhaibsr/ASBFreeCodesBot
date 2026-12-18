@@ -2318,12 +2318,32 @@ function wallList(wall,limit){
   });
   return w;
 }
+/* v34: 🎯 Aaj ka Goal + 🎁 Sunday Bada Drop — sab milkar kaam karo tabhi aaj ka drop khulta hai */
+(function(){ var E={"🎯 Aaj ka Goal":"🎯 Today's Goal","PURA ✅":"DONE ✅","Shabaash! Aaj ka drop apne time par khulega.":"Well done! Today's drop opens on time.",
+"Sab milkar":"Together finish","kaam pure karo → aaj ka ₹":"tasks → today's ₹","drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.":"drop opens. If not, it is added to the Sunday Big Drop.",
+"Aapke aaj ke kaam:":"Your tasks today:","drop claim kar sakte ho":"you can claim the drop","claim ke liye zaroori":"needed to claim",
+"Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel":"Tasks = Daily Bonus, Task, Video, Entry, Game level, Bonus Wheel","Sunday Bada Drop":"Sunday Big Drop","Sunday":"Sunday"};
+  for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
+function dayGoal34(b,d){
+  var g=d.goal; if(!g||!g.on) return;
+  var c=card("goal34"), pct=Math.min(100,Math.round(100*(g.n||0)/Math.max(1,g.target))), done=(g.n||0)>=g.target;
+  var top=el("div","flex sp"); top.appendChild(el("h3",null,t("🎯 Aaj ka Goal"))); top.appendChild(el("span","pill "+(done?"ok":"warn"),done?t("PURA ✅"):(g.n||0)+" / "+g.target)); c.appendChild(top);
+  var bar=el("div","g34bar"); var fill=el("i"); fill.style.width=pct+"%"; bar.appendChild(fill); c.appendChild(bar);
+  c.appendChild(el("p",null,done?t("Shabaash! Aaj ka drop apne time par khulega."):t("Sab milkar")+" "+g.target+" "+t("kaam pure karo → aaj ka ₹")+g.rs+" "+t("drop khulega. Nahi to wo Sunday Bada Drop me jud jayega.")));
+  var me=d.me||{}, tw=me.today_work|0, need=g.need|0;
+  if(need>0){ var mm=el("p","g34me",(tw>=need?"✅ ":"⏳ ")+t("Aapke aaj ke kaam:")+" "+Math.min(tw,need)+" / "+need+(tw>=need?" — "+t("drop claim kar sakte ho"):" — "+t("claim ke liye zaroori"))); c.appendChild(mm); }
+  c.appendChild(el("p","small mut",t("Kaam = Daily Bonus, Task, Video, Entry, Games level, Bonus Wheel")));
+  if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": ₹"+g.pot_rs)); sp.appendChild(el("span",null,t("Sunday")+" "+g.sunday_hour+":00")); c.appendChild(sp); }
+  b.appendChild(c);
+}
+(function(){ try{ var st=document.createElement("style"); st.textContent=".goal34 .g34bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 8px}.goal34 .g34bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f)}.goal34 .g34me{font-weight:700}.goal34 .g34pot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(255,200,61,.18),rgba(124,77,255,.18));border:1px solid rgba(255,200,61,.35)}"; document.head.appendChild(st); }catch(e){} })();
 function renderDrops(d){
   var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me;
   
   b.appendChild(art("d_ninja")); var h=el("div","h2"); h.appendChild(el("span",null,t("⚡ Free Code Drops"))); b.appendChild(h);
   var gr=el("div"); gr.style.marginBottom="12px"; var g1=B(t("❓ Drop kaise lein?"),"",showDropGuide); g1.style.marginBottom="8px"; gr.appendChild(g1);
   var dv=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(dv) gr.appendChild(dv); b.appendChild(gr);
+  try{ dayGoal34(b,d); }catch(e){}
 
   if(!cur){
     var c=card(); c.appendChild(el("h3",null,t("Abhi koi drop nahi"))); c.appendChild(el("p",null,t("Admin kabhi bhi Google Play redeem code drop karta hai (stock rehne tak). Channel ke notification ON rakhein 🔔 — drop se pehle teaser aata hai, tab Google Play Store ka Redeem screen kholkar ready baith jao!")));
@@ -2738,7 +2758,7 @@ function showCode(r){
 function claimDrop(no,btn,lucky){
   btn.disabled=true; haptic("heavy");
   api("/api/claim",{drop:no}).then(function(r){
-    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare codes claim ho chuke",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein"};
+    var m={not_live:"⏳ Drop abhi live nahi hua",ended:"❌ Drop khatam ho chuka hai",sold_out:"😔 Saare codes claim ho chuke",late:"⏳ Timed Draw ka time khatam ho chuka hai",unverified:"🛡 Pehle Verify karein",banned:"🚫 Account restricted hai",not_found:"Kuch gadbad hui, dobara try karein",need_work:"⏳ Pehle aaj ke "+(r.need||2)+" kaam karo (Daily Bonus, Task, Video, Entry…) — abhi "+(r.have|0)+" hue"};
     if(r.spins>0&&(r.status==="ok"||r.status==="queued")) setTimeout(function(){toast("🎡 +"+r.spins+" spin!");},2200);
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
