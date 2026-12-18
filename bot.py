@@ -1073,10 +1073,41 @@ def prize_label(code) -> str:
     return f"{pts(pp)} (₹{pp / 100:g}) — wallet me" if pp else f"Code: {code}"
 
 
-def win_prize_kb():
-    return kb([btn("💰 1,000 pts (₹10)", "adm:win_p:1000"), btn("💰 2,000 pts (₹20)", "adm:win_p:2000")],
-              [btn("💰 5,000 pts (₹50)", "adm:win_p:5000"), btn("💰 500 pts (₹5)", "adm:win_p:500")],
+def win_prize_kb(reroll: Optional[str] = None):
+    rows = [[btn("💰 1,000 pts (₹10)", "adm:win_p:1000"), btn("💰 2,000 pts (₹20)", "adm:win_p:2000")],
+            [btn("💰 5,000 pts (₹50)", "adm:win_p:5000"), btn("💰 500 pts (₹5)", "adm:win_p:500")]]
+    if reroll:
+        rows.append([btn("🔄 Dusra random", reroll)])
+    rows.append([btn("❌ Cancel", "adm:home")])
+    return kb(*rows)
+
+
+def win_count_kb():
+    nums = [x for x in (1, 2, 3, 5, 10) if x <= MAX_WINNERS]
+    return kb([btn(f"🎲 {x} winner" if x == 1 else f"🎲 {x}", f"adm:win_n:{x}") for x in nums[:3]],
+              [btn(f"🎲 {x}", f"adm:win_n:{x}") for x in nums[3:]] or [btn("🎲 Random", "adm:win_n:1")],
               [btn("❌ Cancel", "adm:home")])
+
+
+async def pick_random_winners(k: int, exclude: set) -> list:
+    out, ex = [], set(exclude)
+    for _ in range(k):
+        p_ = await pick_random_winner(ex)
+        if not p_:
+            break
+        out.append(p_); ex.add(p_["_id"])
+    return out
+
+
+async def multi_pick_text(picked: list, k: int) -> str:
+    rows = []
+    for i, p_ in enumerate(picked, 1):
+        u = await users.find_one({"_id": p_["_id"]}) or {}
+        rows.append(f"{i}. {esc(u.get('name'))}  (<code>{p_['_id']}</code>) · 🎟 {p_.get('tickets', 1)}")
+    more = "" if len(picked) == k else f"\n⚠️ Sirf {len(picked)} entry mili."
+    return ("🎲 <b>Random Winners</b>\n\n" + "\n".join(rows) + more + "\n\n"
+            "Sab dobara chahiye? <b>🔄 Dusra random</b>. Kisi ek ko badalna ho to agle step me 🔄 #1 / #2 milega.\n"
+            "Step 2/2 — <b>Har winner ka inaam chuno</b> 👇 (points seedha wallet me).")
 
 
 def winner_pts_text(p: int) -> str:
@@ -2845,18 +2876,18 @@ OWNER_COMMANDS = [
     ("khazana", "👑 Aaj ka Khazana set karo"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
 ]
-BOT_DESCRIPTION = (
-    "🎁 ASB Rewards — roz free points aur FREE entry giveaways!\n\n"
-    "🎁 Daily Bonus  •  🎡 Bonus Wheel\n"
-    "🎬 Video banao, points pao\n"
-    "👥 Squad Chest — dosto ke saath roz chest\n"
-    "🎟 Giveaway — Google Play Redeem Codes (stock rehne tak)\n"
-    "🏆 Har winner aur payment ka proof channel par\n\n"
-    "✅ 100% FREE — hum kabhi OTP, password ya paise nahi maangte.\n"
-    "100 points = ₹1 · 18+ · Google, Meta ya Telegram iske sponsor nahi.\n\n"
+BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
+    "🎁 ASB Rewards — roz FREE points kamao!\n\n"
+    "⚡ Roz raat 8 baje Points Drop — jo pehle CLAIM kare\n"
+    "🎁 Daily Bonus · 🎡 Bonus Wheel · 🎮 Games\n"
+    "🎟 Giveaway — winner ko points seedha wallet me\n"
+    "👥 Dost bulao, saath me kamao\n"
+    "💸 Points se UPI / Google Play redeem\n\n"
+    "✅ 100% FREE — OTP, password ya paise kabhi nahi maangte.\n"
+    "100 points = ₹1 · har winner ka proof channel par · 18+ · Google, Meta ya Telegram sponsor nahi.\n\n"
     + (f"👇 START dabao — {SPIN_WELCOME_SPINS} FREE spins ka welcome gift!" if SPIN_WELCOME_SPINS > 0 else "👇 START dabao aur shuru karo!")
 )
-BOT_SHORT_DESCRIPTION = "🎁 Roz free points: Daily Bonus, Bonus Wheel, Video Program, Squad Chest aur FREE entry giveaways. 100% FREE ✅"
+BOT_SHORT_DESCRIPTION = "⚡ Roz raat 8 baje FREE Points Drop · 🎁 Daily Bonus · 🎮 Games · 💸 UPI / Google Play redeem. 100% FREE ✅"
 BOT_DESCRIPTION = de_spin(BOT_DESCRIPTION)      # v15: "spin" ki jagah "Bonus"
 
 
@@ -3929,31 +3960,67 @@ async def cb_admin(cb: CallbackQuery):
         n = await entries.count_documents({})
         await safe_edit(
             cb,
-            win_pick_prompt(n, 0),
-            kb(
-                [btn("🎲 Random Pick", "adm:win_rand")],
-                [btn("❌ Cancel", "adm:home")],
-            ),
+            "🏆 <b>Select Winner</b>\n\n"
+            f"Current entries: <b>{n}</b>\n\n"
+            "<b>Kitne winner chahiye?</b> 👇 (sab ek saath random — tickets ke hisaab se)\n"
+            "Ya kisi ka <b>Telegram ID</b> bhejo (khud chunna ho to).",
+            win_count_kb(),
         )
+
+    elif action.startswith("win_n:"):         # v35: ek saath N random winners
+        k_ = max(1, min(MAX_WINNERS, int(action.split(":")[1])))
+        st0 = await get_state(ADMIN_ID)
+        prev = set((st0["data"].get("multi") or []) if st0 and st0["name"] == "admin_win_code" else [])
+        picked = await pick_random_winners(k_, prev)          # 🔄 dobara: pichhle wale na aayein
+        if len(picked) < k_ and prev:
+            picked = await pick_random_winners(k_, set())
+        if not picked:
+            await safe_edit(cb, "⚠️ Koi entry nahi mili jisme se random pick ho sake.", admin_back_kb())
+            return
+        await set_state(ADMIN_ID, "admin_win_code", {"multi": [p_["_id"] for p_ in picked], "random": True, "list": [], "skip": []})
+        await safe_edit(cb, await multi_pick_text(picked, k_), win_prize_kb(reroll="adm:win_n:%d" % k_))
 
     elif action == "win_rand":
         st = await get_state(ADMIN_ID)
-        lst = list(st["data"].get("list", [])) if st and st["name"] == "admin_win_id" else []
-        pick = await pick_random_winner({x["id"] for x in lst})
+        d0 = st["data"] if st and st["name"] in ("admin_win_id", "admin_win_code") else {}
+        lst = list(d0.get("list", []))
+        skip = list(d0.get("skip", []))
+        if st and st["name"] == "admin_win_code" and d0.get("winner_id"):
+            skip.append(int(d0["winner_id"]))          # 🔄 dusra random: pichhla wala dobara na aaye
+        pick = await pick_random_winner({x["id"] for x in lst} | set(skip))
         if not pick:
-            await safe_edit(cb, "⚠️ Koi entry nahi mili jisme se random pick ho sake.", admin_back_kb())
+            await safe_edit(cb, "⚠️ Aur koi entry nahi bachi jisme se random pick ho sake.", admin_back_kb())
             return
         u = await users.find_one({"_id": pick["_id"]}) or {}
-        await set_state(ADMIN_ID, "admin_win_code", {"winner_id": pick["_id"], "random": True, "list": lst})
+        await set_state(ADMIN_ID, "admin_win_code", {"winner_id": pick["_id"], "random": True, "list": lst, "skip": skip})
         await safe_edit(
             cb,
             "🎲 <b>Random Pick</b>\n\n"
             f"👤 {esc(u.get('name'))}  (<code>{pick['_id']}</code>)\n"
             f"🎟 Tickets: <b>{pick.get('tickets', 1)}</b>\n\n"
-            "Step 2/2 — <b>Inaam chuno</b> 👇 (code ki zaroorat nahi — points seedha winner ke wallet me).\n"
-            "Asli redeem code dena ho to wo bhi bhej sakte ho.",
-            win_prize_kb(),
+            "Pasand nahi? <b>🔄 Dusra random</b> dabao.\n"
+            "Step 2/2 — <b>Inaam chuno</b> 👇 (points seedha winner ke wallet me).",
+            win_prize_kb(reroll="adm:win_rand"),
         )
+
+    elif action.startswith("win_rr:"):        # v35: confirm card par kisi ek winner ko turant badlo
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] != "admin_win_confirm":
+            await safe_edit(cb, "⌛ Session expire ho gaya. Dobara Select Winner try karein.", admin_back_kb())
+            return
+        lst = list(st["data"]["list"]); skip = list(st["data"].get("skip", []))
+        j_ = int(action.split(":")[1])
+        if not 0 <= j_ < len(lst):
+            return
+        skip.append(int(lst[j_]["id"]))
+        pick = await pick_random_winner({x["id"] for x in lst} | set(skip))
+        if not pick:
+            await cb.message.answer("⚠️ Aur koi entry nahi bachi — isi winner ko rakho.")
+            return
+        lst[j_] = {**lst[j_], "id": int(pick["_id"]), "random": True}
+        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst, "skip": skip})
+        text, markup = await win_confirm_card(lst)
+        await safe_edit(cb, text, markup)
 
     elif action.startswith("win_p:"):         # v35: ek tap me points inaam (code nahi)
         st = await get_state(ADMIN_ID)
@@ -3962,8 +4029,9 @@ async def cb_admin(cb: CallbackQuery):
             return
         p_ = int(action.split(":")[1])
         d_ = st["data"]
-        lst = list(d_.get("list", [])) + [{"id": int(d_["winner_id"]), "code": f"P{p_}", "random": bool(d_.get("random"))}]
-        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst})
+        ids_ = [int(x) for x in d_["multi"]] if d_.get("multi") else [int(d_["winner_id"])]
+        lst = list(d_.get("list", [])) + [{"id": x, "code": f"P{p_}", "random": bool(d_.get("random"))} for x in ids_]
+        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst, "skip": list(d_.get("skip", []))})
         text, markup = await win_confirm_card(lst)
         await safe_edit(cb, text, markup)
 
@@ -3976,7 +4044,7 @@ async def cb_admin(cb: CallbackQuery):
         if len(lst) >= MAX_WINNERS:
             await safe_edit(cb, f"⚠️ Ek giveaway me max {MAX_WINNERS} winners ho sakte hain.", admin_back_kb())
             return
-        await set_state(ADMIN_ID, "admin_win_id", {"list": lst})
+        await set_state(ADMIN_ID, "admin_win_id", {"list": lst, "skip": list(st["data"].get("skip", []))})
         n = await entries.count_documents({})
         await safe_edit(
             cb,
@@ -4808,6 +4876,9 @@ async def win_confirm_card(lst: list) -> tuple:
         "<b>Ye action undo nahi hota.</b>"
     )
     brows = [[btn("✅ Confirm & Declare", "adm:win_go")]]
+    rr = [btn(f"🔄 #{i} badlo", f"adm:win_rr:{i - 1}") for i in range(1, len(lst) + 1)]
+    for c0 in range(0, len(rr), 3):
+        brows.append(rr[c0:c0 + 3])
     if len(lst) < MAX_WINNERS:
         brows.append([btn("➕ Ek aur winner", "adm:win_more")])
     brows.append([btn("❌ Cancel", "adm:home")])
@@ -5117,10 +5188,16 @@ async def handle_admin_state(m: Message, st: dict) -> None:
             await m.answer("⚠️ Redeem code text me bhejein.")
             return
         code = m.text.strip()
-        lst = list(data.get("list", [])) + [
-            {"id": int(data["winner_id"]), "code": code, "random": bool(data.get("random"))}
-        ]
-        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst})
+        if data.get("multi"):
+            if not prize_points(code):
+                await m.answer("⚠️ Kai winner ek saath hain — neeche ke 💰 button se inaam chuno (ya <code>₹20</code> likho).",
+                               reply_markup=win_prize_kb())
+                return
+            ids_ = [int(x) for x in data["multi"]]
+        else:
+            ids_ = [int(data["winner_id"])]
+        lst = list(data.get("list", [])) + [{"id": x, "code": code, "random": bool(data.get("random"))} for x in ids_]
+        await set_state(ADMIN_ID, "admin_win_confirm", {"list": lst, "skip": list(data.get("skip", []))})
         text, markup = await win_confirm_card(lst)
         await m.answer(text, reply_markup=markup)
 

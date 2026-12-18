@@ -1,3 +1,10 @@
+## v35.1 — 🏆 Winner chunna asaan + bot ka naya description
+- Select Winner: shuru me hi "Kitne winner?" — 🎲 1 / 2 / 3 / 5, sab ek saath random (tickets ke hisaab se). Ab baar baar "ek aur winner" nahi.
+- 🔄 Dusra random: random winner pasand nahi to turant naya — cancel nahi karna padta (pichhla wala dobara nahi aata).
+- Confirm card par 🔄 #1 / #2 / #3 badlo — sirf us ek winner ko turant badlo.
+- Kai winner ek saath ho to inaam ek tap me sabko (💰 500 / 1,000 / 2,000 / 5,000 pts).
+- Bot ka description aur about naya: roz raat 8 baje Points Drop, Daily Bonus, Games, UPI / Google Play redeem, 100% FREE.
+
 ## v35 — 💰 Koi redeem code nahi: drop + giveaway ka inaam seedha POINTS me
 - 💰 Roz ka Auto Points Drop: har din raat 8 baje bot khud drop lagata hai (teaser 6 baje). Default 5 winners × 200 pts (₹2 har ek) — jo pehle CLAIM kare (aaj ke 3 kaam karke) usko points seedha wallet me. Admin Panel → ⚡ Free Code Drop → 💰 Roz ka Auto Drop (chalu/band, 5×200 · 10×100 · 3×500 · 1×1000, abhi ek drop). Command: `/autodrop`, `/autodrop 10 100`, `/autodrop off`, `/autodrop hour 20`, `/autodrop now`.
 - Hath se drop: New Drop me codes ki jagah `5x200` likho = points drop. Asli code bhejne ka option bhi hai.
