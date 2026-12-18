@@ -4956,7 +4956,7 @@ postJson=function(path,body){
 
 /* ---- Google (GIS) — sirf app/Chrome me; Telegram ke andar Google login chalta hi nahi */
 var GG={cb:null,ready:null};
-function gOn(){ return !!cfg.google_client_id && !inTG; }
+function gOn(){ return !!cfg.google_client_id && !inTG && !window.__ASBAPP; }   /* v33.6: Android app me Google login ka script hi nahi (login nahi hai) */
 function gLoad(){
   if(GG.ready) return GG.ready;
   GG.ready=new Promise(function(res){
@@ -12463,6 +12463,21 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   try{ var st=document.createElement("style"); st.textContent=".rmw:not(.gxhome) .coin28{cursor:pointer;position:relative;padding-right:30px!important}.rmw:not(.gxhome) .coin28::after{content:'🛒';position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:15px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.25)}"; document.head.appendChild(st); }catch(e){}
   document.addEventListener("click",function(e){ var c=e.target&&e.target.closest&&e.target.closest(".coin28"); if(!c) return; var w=c.closest(".rmw"); if(!w||w.classList.contains("gxhome")||c.closest(".sheet")) return;
     var g=""; try{ g=ASBG.gkey&&ASBG.gkey(); }catch(x){} if(!g) return; e.stopPropagation(); try{ haptic(); }catch(x){} try{ ASBG.shop(g); }catch(x){} },true);
+})();
+
+
+/* ================= v33.6: game board hamesha jagah me fit — upar ki patti / fonts / tasveerein baad me load hon to bhi (Bhool Maze neeche khisak raha tha) ================= */
+(function(){
+  if(!window.ResizeObserver) return;
+  var seen=new WeakMap(), rq=0;
+  var ro=new ResizeObserver(function(es){ var hit=false; es.forEach(function(e){ var w=e.target, r=e.contentRect, o=seen.get(w);
+      if(!o){ seen.set(w,{w:r.width,h:r.height,n:0,t:Date.now()}); return; }
+      if(Math.abs(o.w-r.width)<3&&Math.abs(o.h-r.height)<3) return;
+      if(Date.now()-o.t>3000){ o.n=0; o.t=Date.now(); } if(++o.n>6) return;
+      o.w=r.width; o.h=r.height; hit=true; });
+    if(hit&&!rq) rq=requestAnimationFrame(function(){ rq=0; try{ window.dispatchEvent(new Event("resize")); }catch(e){} }); });
+  var sq=0; function scan(){ sq=0; try{ document.querySelectorAll(".rmcw").forEach(function(w){ if(!seen.has(w)) ro.observe(w); }); }catch(e){} }
+  try{ new MutationObserver(function(){ if(!sq) sq=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
 
 

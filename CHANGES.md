@@ -1,3 +1,8 @@
+## v33.6 — 🔍 Poori jaanch (app mode, sab 12 games + hub)
+- Har game kholo → level shuru → dukaan → back: sab 12 games me koi error nahi, koi cheez screen ke bahar nahi, back se seedha games list.
+- 📐 Game board ab hamesha bachi jagah me fit hota hai (upar ki patti / tasveerein baad me load hon to bhi) — Bhool Maze neeche khisak kar chhota dikhta tha, Color Match upar chipka tha; ab beech me aur bada.
+- 🚫 Android app me Google login ka script load hi nahi hota (login nahi hai; bekaar network call band).
+
 ## v33.5 — 📺 Asad ke asli AdMob ad units + ads narmi se
 - android/admob.txt me Asad ke ad units: Interstitial, Rewarded, App open (ye public hote hain). App ID aur banner unit abhi baaki.
 - Asli ads sirf Play Store wale (asli key se sign) build me; beta APK me hamesha Google ke TEST ads (beta ka package alag hai).
