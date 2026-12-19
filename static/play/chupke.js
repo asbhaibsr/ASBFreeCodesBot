@@ -312,7 +312,7 @@ function stab(g){ var P=G.P; P.atk=.28; P.face=g.x>P.x?1:-1; G.shake=Math.max(G.
   kill(g,"knife"); }
 function kill(g,how){ g.dead=1; g.dt=0; g.path=null; G.kills++; G.spl.push({x:g.x,y:g.y,s:Math.random()*6}); var gap=G.t-G.lastK; G.combo=gap<1.2?G.combo+1:1; G.lastK=G.t;
   /* v33.3: tagdi maar — chhapaak + dhamaka awaaz, screen hile, pal bhar slow-motion */
-  A.sfx&&A.sfx(how==="bomb"?"boom":"whoosh"); setTimeout(function(){ A.sfx&&A.sfx("thud"); },40); setTimeout(function(){ A.sfx&&A.sfx("hurt"); },120); if(how!=="bomb") setTimeout(function(){ A.sfx&&A.sfx("boom"); },60);
+  A.sfx&&A.sfx(how==="bomb"?"boom":"slash"); setTimeout(function(){ A.sfx&&A.sfx("thud"); },40); setTimeout(function(){ A.sfx&&A.sfx("hurt"); },120); if(how!=="bomb") setTimeout(function(){ A.sfx&&A.sfx("kill"); },60);
   G.shake=Math.max(G.shake||0,.24); G.slow=Math.max(G.slow||0,.09); G.flash=Math.max(G.flash||0,.06); A.haptic&&A.haptic("heavy"); G.spl.push({x:g.x+.25,y:g.y+.1,s:Math.random()*6},{x:g.x-.2,y:g.y-.15,s:Math.random()*6}); if(Math.random()<.3) A.fun&&A.fun({p:1,short:1,gap:5000});
   var n=Math.max(1,Math.round((2+Math.floor(G.L/8))*(g.ty==="boss"?5:1)*G.ch.gm)); if(G.combo>1){ n+=G.combo*3; var nm=["","","DOUBLE!","TRIPLE!","QUADRA!","PENTA!"][Math.min(5,G.combo)]||"MEGA!"; pop(g.x,g.y-1.6,"⚡ "+nm,"#ff4fd8",1.2); A.sfx&&A.sfx("combo"); G.shake=.25; }
   burst(g.x,g.y,n); var left=G.gs.filter(function(x){ return !x.dead; }).length;
