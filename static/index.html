@@ -12234,14 +12234,14 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var GN={rm:["Rang Milao","Color Match","rm_icon","🎨"],tn:["Teer Nikalo","Arrow Escape","tn_icon","🏹"],bhool:["Bhool Bhulaiya","Bhool Bhulaiya","bb_icon","🏃"],
     dabba:["Dabba Jodo","Dabba Jodo","dj_icon","🧱"],hex:["Rang Shapes","Rang Shapes","rs_banner","🔷"],maze:["Bhool Maze","Bhool Maze","mz_banner","🌀"],line:["Ek Line","One Line","ln_banner","✏️"],
     water:["Rang Bharo","Rang Bharo","wb_icon","🧪"],shelf:["Dukaan Jodo","Dukaan Jodo","sh_icon","🛒"],jam:["Jam Chhudao","Jam Chhudao","jm_icon","🚗"],phal:["Phal Kaato","Fruit Slice","pk_ic2","🍉"]};
-  var BGS={water:["bgx_water4","bgx_water","bgx_rang","bgx_teer4b","s32bg_wbbg_magic","s32bg_wbbg_lab","s32bg_wbbg_kitchen","s32bg_wbbg_beach"],
+  var BGS={water:["wb_bg2","bgx_water4","bgx_water","bgx_rang","bgx_teer4b","s32bg_wbbg_magic","s32bg_wbbg_lab","s32bg_wbbg_kitchen","s32bg_wbbg_beach"],
     shelf:["bgx_shelf4","bgx_shelf","bgx_jam2","bgx_teer4c","s32bg_shbg_sweet","s32bg_shbg_diwali","s32bg_shbg_toy","s32bg_shbg_stationery"],
     bhool:["bgx_bhool4","bgx_bhool","bgx_teer4a","bgx_rang","s32bg_path_jungle","s32bg_path_candy","s32bg_path_space","s32bg_path_ocean"],
     maze:["bgx_bhool4","bgx_teer4d","bgx_bhool","bgx_water","s32bg_mzt_garden","s32bg_mzt_candy","s32bg_mzt_lava","s32bg_mzt_neon"],
     dabba:["bgx_dabba4","bgx_dabba","bgx_teer4b","bgx_rang","s32bg_tb_wood","s32bg_tb_candy","s32bg_tb_ice","s32bg_tb_space"],
     hex:["bgx_dabba4","bgx_rang","bgx_teer4c","bgx_water","s32bg_lnbg_purple","s32bg_tb_space","s32bg_tb_ice","s32bg_lnbg_bokeh"],
     line:["bgx_water4","bgx_teer4a","bgx_shelf","bgx_rang","s32bg_lnbg_teal","s32bg_lnbg_city","s32bg_lnbg_bokeh","s32bg_lnbg_purple"]};
-  var BGP=[0,150,250,400,300,350,450,600], FORCE=null;
+  var BGP=[0,150,250,400,300,350,450,600,500], FORCE=null;
   /* v32: skin (dukaan se) — Dabba ke block, Rang Milao ke bindu, Rang Shapes ke heere */
   var SKN={dabba:[["","Asli","Classic",0,""],["jelly","Jelly","Jelly",200,"s32dj_jelly_r"],["candy","Candy","Candy",250,"s32dj_candy_y"],["wood","Lakdi","Wood",300,"s32dj_wood_o"],["gem","Heera","Gem",400,"s32dj_gem_b"],["neon","Neon","Neon",500,"s32dj_neon_k"]],
     rm:[["","Asli","Classic",0,""],["glass","Kaanch","Glass",200,"s32gm_glass_c"],["candy","Candy","Candy",250,"s32gm_candy_r"],["jewel","Heera","Jewel",350,"s32gm_jewel_g"],["neon","Neon","Neon",450,"s32gm_neon_k"]],
@@ -12653,6 +12653,7 @@ var GS=(function(){
       sh.appendChild(g); sh.appendChild(err);
       sh.appendChild(B("📷 "+t("Apni photo lagao")+" · "+num(+(cfg.avatar_pts||500))+" pts","vio mt",function(){ close(); setTimeout(function(){ _ps(); },260); }));
       var cb=B(t("Close"),"",close); cb.style.marginTop="10px"; sh.appendChild(cb); }); };
+  try{ var _ab37=ASBG.art.bg; ASBG.art.bg=function(node,name){ try{ if(name==="bgx_water4"&&node&&node.closest&&node.closest(".wbw")) name="wb_bg2"; }catch(e){} return _ab37.call(this,node,name); }; }catch(e){}
   var st=document.createElement("style"); st.textContent=".q15b img.n37ic{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}"+
     "#nav img.n37nav{width:28px!important;height:28px!important;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}#nav>button:not(.on) img.n37nav{opacity:.78;filter:saturate(.7) drop-shadow(0 2px 4px rgba(0,0,0,.35))}"+
     ".n37av{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 6px}.n37avb{border:2px solid transparent;padding:0;background:none;border-radius:50%;aspect-ratio:1;overflow:hidden;cursor:pointer}"+

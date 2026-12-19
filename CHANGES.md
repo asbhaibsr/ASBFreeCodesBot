@@ -1,3 +1,6 @@
+## v37.2 — 🧪 Rang Bharo ki nayi background
+- Asad ki nayi "jaadu ki lab" tasveer (WAT-01) ab Rang Bharo ki default background. Purani backgrounds dukaan me abhi bhi hain (purani wali ab 150 coin me, sab mix).
+
 ## v37.1 — 📱 Mini App me nayi tasveer + 🎭 16 FREE anime avatar
 - Home ke 8 tile (Bonus, Tasks, Dost bulao, Video banao, Creator, Games, Puzzle, Giveaway) ke naye 3D icon.
 - Neeche ke 5 tab (Home, Drops, Kamao, Top, Profile) ke naye icon.

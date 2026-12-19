@@ -188,13 +188,13 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
   PR&&PR.winStars(o,stars); }
 addEventListener("resize",function(){ if(G&&G.live&&document.body.contains(G.cv)){ size(); draw(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
-".wbw .rmbody{background:linear-gradient(180deg,rgba(14,8,40,.72),rgba(14,8,40,.86)),url(/brand/wb_bg.webp?v=1) center/cover}"+
+".wbw .rmbody{background:linear-gradient(180deg,rgba(14,8,40,.5),rgba(14,8,40,.72)),url(/brand/wb_bg2.webp?v=1) center/cover}"+
 ".wbhero{border-radius:18px;overflow:hidden;margin:4px 0 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.wbhero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}"+
 ".wblv{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 12px}.wblv b{font-size:2.6rem;line-height:1;background:linear-gradient(180deg,#fff3a0,#ffb300);-webkit-background-clip:text;background-clip:text;color:transparent}.wblv small{opacity:.8}"+
 ".wbhow{margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}.wbhow p{margin:6px 0 0;font-size:.86rem;opacity:.9}"+
 ".wbplay{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}.wbcv{display:block;touch-action:manipulation;flex:1}"+
 ".wbbar{display:flex;justify-content:space-around;gap:6px;padding:6px 4px 10px}.wbib{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:inherit;font-weight:800}.wbib img{width:48px;height:48px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.wbib small{font-size:.7rem}"+
-".rmw.lt.wbw .rmbody{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.75)),url(/brand/wb_bg.webp?v=1) center/cover}";
+".rmw.lt.wbw .rmbody{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.75)),url(/brand/wb_bg2.webp?v=1) center/cover}";
 document.head.appendChild(s); })();
 A.games.water={open:function(){ menu(); },_t:{gen:gen,solve:solve,done:done,canPour:canPour,pour:pour,get G(){ return G; },play:play,win:win}};
 })();
