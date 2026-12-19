@@ -3900,8 +3900,18 @@ def create_app(ctx: dict) -> web.Application:
         fn = ctx.get("actions", {}).get("avatar")
         if not fn:
             return jerr("starting", 503)
-        op = "del" if body.get("op") == "del" else "set"
+        op = {"del": "del", "preset": "preset"}.get(str(body.get("op") or ""), "set")
         data = b""
+        if op == "preset":              # v37: 16 free anime avatar (Asad ki tasveer) — static/brand/av/av_NN.jpg
+            try:
+                n = int(body.get("n") or 0)
+            except (TypeError, ValueError):
+                n = 0
+            f = BASE_DIR / "static" / "brand" / "av" / f"av_{n:02d}.jpg"
+            if not (1 <= n <= 16) or not f.is_file():
+                return web.json_response({"ok": True, "status": "bad", "msg": "Ye avatar nahi mila"},
+                                         headers={"Cache-Control": "no-store"})
+            data = f.read_bytes()
         if op == "set":
             m = re.fullmatch(r"data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", str(body.get("img") or ""))
             try:

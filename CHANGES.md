@@ -1,3 +1,11 @@
+## v37.1 — 📱 Mini App me nayi tasveer + 🎭 16 FREE anime avatar
+- Home ke 8 tile (Bonus, Tasks, Dost bulao, Video banao, Creator, Games, Puzzle, Giveaway) ke naye 3D icon.
+- Neeche ke 5 tab (Home, Drops, Kamao, Top, Profile) ke naye icon.
+- Drops page ki nayi badi tasveer (khazana + bijli), Creator page par "Post dekho = points" wali nayi tasveer.
+- Profile → avatar: pehle 16 anime avatar (bilkul FREE, ek tap me lagta hai, leaderboard / winners me sabko dikhta hai), neeche "Apni photo lagao · 500 pts" (purana tarika).
+- Server: /api/avatar op "preset" (n 1–16) — points nahi katte. Files: static/brand/av/av_01..16.jpg, static/brand/n37/.
+- Purani tasveerein delete nahi ki.
+
 ## v37 — 🥷 Chupke Chupke ka naya roop (Asad ki nayi tasveer)
 - Sab kuch upar se dikhta hai: ninja chalne ki disha me ghoomta hai; daudna, talwar ka vaar, dash, chhupna — sabki alag tasveer.
 - Naye pahredaar: torch wala, sipahi, dhaal wala, kutta (dekh le to alag pose). Pehelwan, nishanebaaz, dhaavak alag rang me. Bhaari goli wala = suit wala bodyguard.

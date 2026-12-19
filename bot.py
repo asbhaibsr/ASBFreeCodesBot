@@ -11852,7 +11852,7 @@ def _img_ok(data: bytes) -> bool:
 
 
 async def avatar_core(uid: int, op: str, data: bytes = b"", by_admin: bool = False) -> dict:
-    """op=set: AVATAR_PTS kaat kar photo lagao · op=del: photo hatao (free, points wapas nahi)."""
+    """op=set: AVATAR_PTS kaat kar photo lagao · op=preset: free anime avatar · op=del: photo hatao (free, points wapas nahi)."""
     col = site_ctx["db"].get("avatars")
     if col is None:
         return {"status": "error", "msg": "Thodi der baad try karo"}
@@ -11866,7 +11866,7 @@ async def avatar_core(uid: int, op: str, data: bytes = b"", by_admin: bool = Fal
             spawn(deliver(uid, lambda cid: bot.send_message(
                 cid, "🖼 Aapki profile photo rules ke hisaab se hata di gayi. Nayi photo app me laga sakte ho.")))
         return {"status": "ok" if r.deleted_count else "none"}
-    if op != "set":
+    if op not in ("set", "preset"):
         return {"status": "error", "msg": "Galat kaam"}
     if not _img_ok(data):
         return {"status": "bad", "msg": "Photo sahi nahi hai — dobara chuno (JPG / PNG)"}
@@ -11876,6 +11876,12 @@ async def avatar_core(uid: int, op: str, data: bytes = b"", by_admin: bool = Fal
     if u.get("banned"):
         return {"status": "banned", "msg": "Account restricted hai"}
     v = int(time.time())
+    if op == "preset":                  # v37: anime avatar free hai — points nahi katte
+        await col.replace_one({"_id": pid}, {"_id": pid, "uid": uid, "img": bytes(data), "v": v, "at": now_utc(), "preset": 1}, upsert=True)
+        await users.update_one({"_id": uid}, {"$set": {"avatar_v": v}})
+        site_app.avatar_changed(uid, v)
+        site_invalidate(uid)
+        return {"status": "ok", "av": site_app.avatar_url(uid), "cost": 0}
     res = await wallet_apply(uid, -AVATAR_PTS, "avatar", ref=f"{uid}:{v}", note="Profile photo")
     if not res.get("ok"):
         if res.get("reason") == "low":

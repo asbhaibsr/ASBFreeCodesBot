@@ -12623,6 +12623,43 @@ var GS=(function(){
 })();
 
 
+/* v37 — Asad ki nayi tasveer: home ke 8 icon, neeche ke 5 tab, puzzle, Drops + Creator banner, 16 FREE anime avatar */
+(function(){
+  var NV="?v=37", N="/brand/n37/";
+  try{ Object.assign(EN,{"Apna avatar chuno":"Pick your avatar","16 anime avatar — bilkul FREE. Tap karo, lag jayega.":"16 anime avatars — totally FREE. Tap one to use it.","Apni photo lagao":"Use my own photo","Avatar lag gaya!":"Avatar set!","Avatar / photo badlo":"Change avatar / photo","Ye avatar nahi mila":"Avatar not found"}); }catch(e){}
+  function nimg(n,cls){ var i=new Image(); i.src=N+n+".webp"+NV; i.alt=""; i.decoding="async"; if(cls) i.className=cls; i.onerror=function(){ i.style.visibility="hidden"; }; return i; }
+  var TILE={"Bonus":"ic_wheel","Tasks":"ic_tasks","Dost bulao":"ic_refer","Video banao":"ic_video","Creator":"ic_creator","Games":"ic_games","Puzzle":"ic_puzzle_big","Giveaway":"ic_giveaway"}, TL={};
+  Object.keys(TILE).forEach(function(k){ TL[k]=TILE[k]; try{ TL[t(k)]=TILE[k]; }catch(e){} });
+  var NAV={home:"ic_home",drops:"ic_drops",earn:"ic_earn",top:"ic_top",me:"ic_profile"};
+  function tiles(){ [].forEach.call(document.querySelectorAll(".q15b"),function(b){ if(b._n37) return; var s=b.querySelector("span:not(.q15e)"), n=s&&TL[s.textContent.trim()]; if(!n) return; b._n37=1; var old=b.firstElementChild; if(old&&old!==s) b.replaceChild(nimg(n,"n37ic"),old); }); }
+  function nav(){ [].forEach.call(document.querySelectorAll("#nav>button[data-t]"),function(b){ var n=NAV[b.getAttribute("data-t")], i=b.querySelector("i[data-ic]"); if(!n||!i||i._n37) return; i._n37=1; i.textContent=""; i.appendChild(nimg(n,"ic n37nav")); }); }
+  function banners(){ [].forEach.call(document.querySelectorAll("img"),function(m){ if(m._n37) return; var s=m.getAttribute("src")||"";
+    if(s.indexOf("/brand/drops_banner.webp")===0){ m._n37=1; m.src=N+"app_drops.webp"+NV; } else if(s.indexOf("/brand/creator_banner.webp")===0){ m._n37=1; m.src=N+"app_postpts.webp"+NV; } }); }
+  function pfb(){ [].forEach.call(document.querySelectorAll(".pf-btn"),function(b){ if(b._n37) return; b._n37=1; b.textContent="🎭 "+t("Avatar / photo badlo"); }); }
+  var tm=0; function all(){ tm=0; try{ tiles(); nav(); banners(); pfb(); }catch(e){} }
+  all(); try{ new MutationObserver(function(){ if(!tm) tm=setTimeout(all,120); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  /* 🎭 avatar: pehle 16 free anime, phir apni photo (purana tarika, points wala) */
+  var _ps=photoSheet; photoSheet=function(){ var me=S.data&&S.data.me; if(!me) return;
+    sheet(function(sh,close){ sh.appendChild(el("h3",null,"🎭 "+t("Apna avatar chuno")));
+      sh.appendChild(el("p","mut small",t("16 anime avatar — bilkul FREE. Tap karo, lag jayega.")));
+      var g=el("div","n37av"), err=el("div","err");
+      function lock(v){ [].forEach.call(g.children,function(x){ x.disabled=v; }); }
+      for(var i=1;i<=16;i++){ (function(n){ var b=el("button","n37avb"); b.type="button"; var im=new Image(); im.src="/brand/av/av_"+(n<10?"0":"")+n+".jpg"+NV; im.alt=""; im.loading="lazy"; b.appendChild(im);
+        b.addEventListener("click",function(){ haptic(); lock(true); b.classList.add("on");
+          api("/api/avatar",{op:"preset",n:n}).then(function(r){ lock(false);
+            if(r&&r.ok&&r.status==="ok"){ me.av=r.av; var hA=$("#hdrAv"); if(hA) hA._av=null; try{ notify("success"); }catch(e){} toast("✅ "+t("Avatar lag gaya!")); close(); S.dirty.me=1; render(); load(); }
+            else { b.classList.remove("on"); SFX.play("error"); err.textContent=(r&&r.msg)||t("Nahi hua, dobara try karo"); } })
+          .catch(function(){ lock(false); b.classList.remove("on"); err.textContent=t("Network error"); }); }); g.appendChild(b); })(i); }
+      sh.appendChild(g); sh.appendChild(err);
+      sh.appendChild(B("📷 "+t("Apni photo lagao")+" · "+num(+(cfg.avatar_pts||500))+" pts","vio mt",function(){ close(); setTimeout(function(){ _ps(); },260); }));
+      var cb=B(t("Close"),"",close); cb.style.marginTop="10px"; sh.appendChild(cb); }); };
+  var st=document.createElement("style"); st.textContent=".q15b img.n37ic{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}"+
+    "#nav img.n37nav{width:28px!important;height:28px!important;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}#nav>button:not(.on) img.n37nav{opacity:.78;filter:saturate(.7) drop-shadow(0 2px 4px rgba(0,0,0,.35))}"+
+    ".n37av{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 6px}.n37avb{border:2px solid transparent;padding:0;background:none;border-radius:50%;aspect-ratio:1;overflow:hidden;cursor:pointer}"+
+    ".n37avb img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.n37avb:active{transform:scale(.94)}.n37avb.on{border-color:var(--gold)}.n37avb:disabled{opacity:.6}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 </script>
