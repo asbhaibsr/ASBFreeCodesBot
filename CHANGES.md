@@ -1,3 +1,13 @@
+## v37 — 🥷 Chupke Chupke ka naya roop (Asad ki nayi tasveer)
+- Sab kuch upar se dikhta hai: ninja chalne ki disha me ghoomta hai; daudna, talwar ka vaar, dash, chhupna — sabki alag tasveer.
+- Naye pahredaar: torch wala, sipahi, dhaal wala, kutta (dekh le to alag pose). Pehelwan, nishanebaaz, dhaavak alag rang me. Bhaari goli wala = suit wala bodyguard.
+- 3 naye boss: L10 samurai, L20 robot, L30 minigun bodyguard (phir chakkar).
+- 6 nayi duniya (har 3 level par badalti): 📦 Godown, ⛓️ Jail, 🏛️ Purana Mahal, 🏢 Office Tower, 🚢 Jahaaz, 🌃 Neon Shehar — har ek ki apni zameen, deewar aur saaman.
+- 🌿 Naya: jhaadi / gamla / dabbe / locker / sofa ke paas ruk jao = chhup gaye (pahredaar door se nahi dekhte; bilkul paas aaye ya alarm ho to dekh lega). Har kamre me chhupne ki jagah zyada.
+- Vaar par chamakti talwar ki lakeer + thoda lamba slow-motion. Khoon hata diya — pahredaar behosh hokar ⭐ ghoomte hain (Play Store safe).
+- Naya banner (cc_ban3). Purani tasveerein delete nahi ki — nayi tasveer load na ho to purani dikhti hai.
+- GV 37.0.0
+
 ## v36 — 🔊 Games ki nayi awaazen (app ki awaazen wahi purani)
 - Sirf games ke andar awaaz badli. App ke button / back / notification / game kholne-band karne ki awaazen bilkul pehle jaisi.
 - Asad ki "1000+ Funny Sound Effects" file me 472 alag awaazen nikli. Jinme koi bolta / gaata hai (gaali ho sakti thi) wo sab hata di — sirf 112 bina-bol wali awaazen (tik, thud, whoosh, boom, upar-neeche wali, jingle) games me lagi.
