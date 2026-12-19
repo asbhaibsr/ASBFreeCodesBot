@@ -37,7 +37,7 @@ function sfx(n,vol,rate,gap){ if(!sndOn()) return; var A=ac(); if(!A) return; va
   var now=performance.now(); if(now-(AU.last[n]||0)<(gap==null?45:gap)) return; AU.last[n]=now;
   try{ var s=A.createBufferSource(), g=A.createGain(); s.buffer=b; s.playbackRate.value=rate||1; g.gain.value=vol==null?.8:vol; s.connect(g); g.connect(X().mg?X().mg():A.destination); s.start(); }catch(e){} }
 /* chhoti banai hui awaazein (jab mp3 na ho, ya khaas kaam ke liye) */
-function tone(type,f0,f1,d,v,delay){ var A=ac(); if(!A||!sndOn()) return; try{ var t=A.currentTime+(delay||0),o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d); g.gain.setValueAtTime(v||.06,t); g.gain.exponentialRampToValueAtTime(.0004,t+d); o.connect(g); g.connect(X().mg?X().mg():A.destination); o.start(t); o.stop(t+d+.03); }catch(e){} }
+function tone0(type,f0,f1,d,v,delay){ var A=ac(); if(!A||!sndOn()) return; try{ var t=A.currentTime+(delay||0),o=A.createOscillator(),g=A.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d); g.gain.setValueAtTime(v||.06,t); g.gain.exponentialRampToValueAtTime(.0004,t+d); o.connect(g); g.connect(X().mg?X().mg():A.destination); o.start(t); o.stop(t+d+.03); }catch(e){} }
 function synth(n){ if(n==="whoosh") tone("triangle",900,200,.12,.05); else if(n==="coin") tone("square",990,1980,.08,.04); else if(n==="thud") tone("sine",160,50,.15,.12); else if(n==="hurt") tone("sawtooth",400,90,.25,.07); }
 var SND={
   jump:function(){ tone("square",380,760,.1,.045); },
@@ -71,6 +71,21 @@ var SND={
   tweet:function(){ tone("sine",2200,3200,.07,.05); tone("sine",2400,3400,.07,.05,.09); },
   meow:function(){ tone("triangle",700,1100,.12,.05); tone("triangle",1100,600,.18,.05,.12); }
 };
+/* v36: "computer wali" beep hata di — har kaam par Asad ki file ki asli (bina bol wali) ya nayi banayi awaaz.
+   File abhi load na hui ho to hi purani beep bajti hai (chup nahi rehta). */
+function gs(n,vol,delay,rate){ var x=X(); try{ return !!(x.gs&&x.gs(n,vol,delay,rate)); }catch(e){ return false; } }
+var TT=0;
+function tone(type,f0,f1,d,v,delay){ var n;
+  if(d>=.33&&f0>=300&&f0<=500&&Math.abs(f1-f0)<60) n="honk";
+  else if(f1>f0*1.3) n=d>.22?"up_l":"up_s";
+  else if(f1<f0*.7) n=f0<260?"thud":(d>.3?"down_l":"down_s");
+  else n=f0>=1000?"clink":"thud";
+  var now=performance.now(); if(now-TT<70) return;
+  if(gs(n,Math.max(.4,Math.min(.9,.35+(v||.06)*4)),delay)){ TT=now; return; }
+  tone0(type,f0,f1,d,v,delay); }
+var SNDV={jump:.6,land:.35,jet:.22,dash:.6,swing:.6,hit:.85,block:.6,kill:.8,coin:.45,gem:.7,chest:.8,key:.8,door:.8,spring:.8,hurt:.85,power:.85,boom:.85,
+  squeak:.7,slip:.7,piano:.9,win:.9,fail:.9,lvlup:.9,fire:.6,laser:.5,bark:.7,tweet:.6,meow:.7};
+Object.keys(SND).forEach(function(k){ var o=SND[k]; SND[k]=function(){ if(gs(k,SNDV[k],0,k==="jet"?.8+Math.random()*.2:null)) return; return o.apply(this,arguments); }; });
 function funny(v){ try{ X().fx&&X().fx(v||.8,600); }catch(e){} }
 function say(list,force){ try{ X().vsay&&X().vsay(list,force); }catch(e){} }
 

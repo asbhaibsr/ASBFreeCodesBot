@@ -45,7 +45,7 @@ self.addEventListener("fetch", (e) => {
   }
   e.respondWith(
     fetch(req).then((res) => {
-      if (res && res.ok && (req.mode === "navigate" || /\.(png|webp|json|webmanifest)$/.test(url.pathname) || url.pathname.startsWith("/play/") || url.pathname.startsWith("/sfx/"))) {
+      if (res && res.ok && (req.mode === "navigate" || /\.(png|webp|json|webmanifest)$/.test(url.pathname) || url.pathname.startsWith("/play/") || url.pathname.startsWith("/sfx/") || url.pathname.startsWith("/gsnd/"))) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }

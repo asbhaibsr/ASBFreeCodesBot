@@ -1337,6 +1337,15 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(status=404)
         return web.FileResponse(f, headers={"Cache-Control": "public, max-age=2592000, immutable"})
 
+    gsnd_dir = sfx_dir.parent / "gsnd"   # v36: games ki nayi awaazen (Asad ki file ki bina-bol wali + nayi banayi)
+
+    async def gsnd_asset(request):
+        name = request.match_info.get("name", "")
+        f = gsnd_dir / name
+        if not re.fullmatch(r"[a-z0-9_]+\.mp3", name) or not f.is_file():
+            return web.Response(status=404)
+        return web.FileResponse(f, headers={"Cache-Control": "public, max-age=2592000"})
+
     async def brand_asset(request):
         name = request.match_info.get("name", "")
         if not re.fullmatch(r"[a-z0-9_]+\.(webp|png)", name) or not (brand_dir / name).is_file():
@@ -4439,6 +4448,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/brand/{name}", brand_asset)
     app.router.add_get("/play/{name}", play_asset)
     app.router.add_get("/sfx/{name}", sfx_asset)
+    app.router.add_get("/gsnd/{name}", gsnd_asset)
     app.router.add_get("/icons/{name}", icon_asset)
     app.router.add_post("/api/entercode", api_entercode)
     app.router.add_post("/api/buyticket", api_buyticket)

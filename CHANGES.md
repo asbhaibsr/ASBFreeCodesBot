@@ -1,3 +1,13 @@
+## v36 — 🔊 Games ki nayi awaazen (app ki awaazen wahi purani)
+- Sirf games ke andar awaaz badli. App ke button / back / notification / game kholne-band karne ki awaazen bilkul pehle jaisi.
+- Asad ki "1000+ Funny Sound Effects" file me 472 alag awaazen nikli. Jinme koi bolta / gaata hai (gaali ho sakti thi) wo sab hata di — sirf 112 bina-bol wali awaazen (tik, thud, whoosh, boom, upar-neeche wali, jingle) games me lagi.
+- 51 nayi awaazen khud banayi: 🍉 phal neeche se upar aana, phal katna (5 tarah), chaku ka swipe, 2 baar wala phal (chop), combo (3/4/5), baraf (freeze), 🚗 horn, gaadi chalna, 🧪 paani dalna, bulbule, glass, coin, boing, pop, kadam, jeet ki dhun.
+- Har baar alag awaaz bajti hai (ek hi awaaz baar baar nahi). Har game ka apna set: Phal Kaato, Jam Chhudao (horn / gaadi), Rang Bharo (paani / bulbule), Chupke Chupke (kadam / vaar), baaki games me common set.
+- Phal Kaato: phal upar aaye = woosh, kate = slice, combo = combo dhun, bomb = dhamaka, baraf = freeze, phal gira = "oops".
+- Purana meme pack (fx3) games me band — haar par ab nayi mazedaar (bina bol) awaaz.
+- TRUST NOTHING (Safar + purane level): "computer wali" beep hata di — har kaam (jump, talwar, vaar, coin, spring, horn, dhamaka) par asli awaaz. Awaaz file load hone tak hi purani beep (chup nahi rehta).
+- Nayi awaazen /gsnd/ se aati hain aur phone me save ho jaati hain (bina net bhi). GV 36.0.0, TN cache tn-v45.
+
 ## v35.1 — 🏆 Winner chunna asaan + bot ka naya description
 - Select Winner: shuru me hi "Kitne winner?" — 🎲 1 / 2 / 3 / 5, sab ek saath random (tickets ke hisaab se). Ab baar baar "ek aur winner" nahi.
 - 🔄 Dusra random: random winner pasand nahi to turant naya — cancel nahi karna padta (pichhla wala dobara nahi aata).

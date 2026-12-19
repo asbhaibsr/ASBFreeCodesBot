@@ -1,5 +1,5 @@
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v44";
+var C = "tn-v45";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -61,7 +61,7 @@ self.addEventListener("fetch", function (e) {
   if (p === "/tn/" || p === "/tn/index.html") return fresh(e, "/tn/");
   if (p === "/tn/games") return fresh(e, "/tn/games");
   if (p.indexOf("/tn/") === 0) return stale(e, p);
-  if (/^\/(play|brand|sfx)\/[A-Za-z0-9_.-]+$/.test(p) || p === "/icon-192.png") return stale(e, p + u.search);
+  if (/^\/(play|brand|sfx|gsnd)\/[A-Za-z0-9_.-]+$/.test(p) || p === "/icon-192.png") return stale(e, p + u.search);
 });
 GAMES = GAMES.concat(["/tn/a/t25.webp", "/tn/a/h25.webp", "/tn/a/f25.webp", "/tn/a/x25.webp", "/tn/a/en46.webp", "/tn/a/bg25_apart.webp", "/tn/a/bg25_mist.webp", "/tn/a/bg25_lava.webp", "/tn/a/bg25_fact.webp"],
   ["next", "share", "hint", "streak", "stopwatch", "target", "card", "settings", "vs", "sound", "mute", "fist"].map(function (n) { return "/brand/ui5_" + n + ".webp?v=1"; }),

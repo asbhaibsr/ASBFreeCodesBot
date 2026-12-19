@@ -7612,7 +7612,7 @@ var FUN=(function(){ var SRC="/tn/fx3.mp3?v=1", B=null, pr=null, at=0, last=[];
     var i, n=0; do{ i=(Math.random()*MAP.length)|0; n++; }while((last.indexOf(i)>=0||(o.short&&MAP[i][1]>1.1))&&n<40); last.push(i); if(last.length>6) last.shift();
     try{ var s=a.createBufferSource(), g=a.createGain(); g.gain.value=o.vol||0.85; s.buffer=B; s.connect(g); g.connect(a.destination);
       s.start(a.currentTime+(o.delay||250)/1000,MAP[i][0],MAP[i][1]); return true; }catch(e){ return false; } }
-  document.addEventListener("pointerdown",function fw(){ document.removeEventListener("pointerdown",fw,true); setTimeout(load,1500); },true);
+  /* v36: purana fx3 pack ab pehle se load nahi hota — games ki nayi awaazen GS me */
   return {play:play,warm:load};
 })();
 ASBG.fun=FUN.play;
@@ -11257,7 +11257,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
 /* ===== v16.9 · 🎮 ASB Games app: naya pro home + FX (play/gx.js), app me points / login / contest nahi — sirf words ===== */
 (function(){
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
   if(!(typeof GM!=="undefined"&&GM)) return;
   /* text jo app me points / Tasks / login ki baat karta tha → saaf text (dono bhasha me) */
   var RW=[["Is game ke seedhe points nahi milte","10, 25, 50, 100 jeet par ek secret word milta hai — 🏅 Words me dekho.","Win 10, 25, 50 and 100 times to unlock a secret word — see 🏅 Words."],
@@ -11336,7 +11336,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    · 💾 game progress save / wapas laana · 🧘 zyada khelne ka naya message · 📱 buttons kisi bhi phone par na katein ===== */
 (function(){
   if(!window.ASBG) return;
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
   function EN(){ try{ return S.lang==="en"; }catch(e){ return false; } }
   function L2(hi,en){ return EN()?en:hi; }
   ASBG.L2=L2;
@@ -11680,7 +11680,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
    (ungli se khiska kar khelo), 🔥 challenge 200 → 300 → +100, nayi duniya ke background ===== */
 (function(){
   if(!window.ASBG||!ASBG.art) return; var ART=ASBG.art;
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
   TN.nobox=true;
   function rgb(h){ h=String(h||"#888").replace("#",""); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h.slice(0,6),16); return isNaN(n)?[136,136,136]:[(n>>16)&255,(n>>8)&255,n&255]; }
   function shade(h,k){ var c=rgb(h), t=k<0?0:255, a=Math.abs(k); return "rgb("+c.map(function(v){ return Math.round(v+(t-v)*a); }).join(",")+")"; }
@@ -11783,7 +11783,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* zoom slider: khinchte waqt har pal naya canvas mat banao — ek frame me ek baar */
   var _sz=tnSetZoom, zq=null, zr=0;
   tnSetZoom=function(z){ zq=z; if(zr) return; zr=requestAnimationFrame(function(){ zr=0; var v=zq; zq=null; if(v!=null) _sz(v); }); };
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
   if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{tnDrawArrow19:tnDrawArrow,tnSize19:tnSize});
   /* v20: bade (zoom) canvas par shadowBlur band — yahi har frame phone ko atka deta tha */
   var _sz20=tnSize; tnSize=function(){ _sz20.apply(this,arguments); var G=TN.G; if(!G||!G.cx) return; var big=G.cv.width*G.cv.height>1.3e6;
@@ -11801,7 +11801,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
         var want=[t("Phal Kaato"),t("Chupke Chupke")], after=gr.children[0];
         [].slice.call(gr.children).forEach(function(it){ var nm=(it.querySelector("small")||{}).textContent||""; var i=want.indexOf(nm); if(i>=0){ it._w=i; var th=it.querySelector(".gh15th"); if(th&&!th.querySelector(".gh15new")) th.appendChild(el("i","gh15new","NEW")); } });
         [].slice.call(gr.children).filter(function(it){ return it._w!=null; }).sort(function(a,b){ return b._w-a._w; }).forEach(function(it){ gr.insertBefore(it,after.nextSibling); }); } }catch(e){} return r; }; }catch(e){}
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 
@@ -11851,7 +11851,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     if(/[?&]admin=1/.test(location.search)) setTimeout(adminScreen,400);
     else setTimeout(function(){ getCode(function(j){ try{ runCode(j.html); }catch(e){} }); },1500);
   }
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v25 · Asad round 11: unke UI sheet ke bache icon har game ke buttons par + Dukaan ke naye text ka English ===== */
@@ -11867,7 +11867,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
   try{ new MutationObserver(function(){ if(!q) q=requestAnimationFrame(scan); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   var st=document.createElement("style"); st.textContent=".cpvp{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#facc15;text-align:center}.u5i{width:1.45em;height:1.45em;vertical-align:-.36em;margin-right:.32em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}"; document.head.appendChild(st);
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ===== v28 · Asad round 13: Teer patle teer + Black-White mode + ➖➕ zoom, awaaz kaam ke hisaab se, har game me pehli baar guide ===== */
@@ -11930,7 +11930,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   /* --- English --- */
   try{ ASBG.en({"level juda":"level counted","aur, phir":"more, then","points ke liye Verify zaroori":"Verify needed for points","Aaj ke level ki ginti poori — kal phir judenge":"Today's level count is full — counts again tomorrow",
     "Login karo — tabhi level ginenge aur points milenge":"Log in — only then levels count and you get points","post dekhne ka inaam":"reward for viewing the post","sec dekho":"sec view","Aaj ki post dekhne ki inaam ki had poori — kal phir":"Today's post-view reward limit reached — again tomorrow"}); }catch(e){}
-  try{ GV="35.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="36.0.0"; ASBG.v=GV; }catch(e){}
 })();
 
 /* ================= v29: 💎 AAJ KA KHAZANA — roz 3 kaam (ad + post + game level) = 1 khazana. Ginti server karta hai. ================= */
@@ -12583,6 +12583,44 @@ var _rh34=renderHome; renderHome=function(d){ var r=_rh34.apply(this,arguments);
 "🎉 Aap jeet gaye! Rank #":"🎉 You won! Rank #","Points aapke wallet me aa gaye. ₹50 hote hi Withdraw kar sakte ho.":"Points added to your wallet. Withdraw once you reach ₹50.","💰 Wallet dekho":"💰 See wallet",
 "😔 Saare inaam claim ho chuke — agli baar jaldi!":"😔 All prizes claimed — be faster next time!","Claim ke liye kaam:":"Tasks to claim:","abhi pure karo":"do them now"};
   for(var k in E){ if(!EN[k]) EN[k]=E[k]; } })();
+
+
+/* v36 — 🎮 games ki nayi awaazen (Asad ki file se, bina bol wali + khud banayi). App ki awaazen wahi purani.
+   Game khula ho to us game ka pool (har baar alag awaaz), warna purani SFX. Load na hui ho to purani awaaz (chup nahi). */
+var GS=(function(){
+  var P={"*":{"pick":["a47","a78","a134","a137","a226","a227","a258","a259","a260","a261","a263","a264","a265","a269","a270","a272","a283","a339","a371","a414","a432","a439","a440","a462"],"place":["a12","a36","a38","a98","a115","a117","a242","a244","a267","a314","a389","a415"],"pop":["x_pop1","x_pop2","x_pop3","x_pop4","a78","a226","a227","a258","a259","a260","a261","a264","a270","a272","a432","a439","a440"],"whoosh":["a46","a47","a118","a134","a136","a137","a147","a190","a218","a226","a229","a230","a231","a265","a266","a272","a285","a338","a339","a371","a372","a374","a377","a402","a462","x_swipe1","x_swipe2","x_swipe3"],"thud":["a12","a98","a159","a169","a180","a202","a267","a268","a304","a314","a318","a389"],"thud_2":["a12","a98","a159","a169","a180","a202","a267","a268","a304","a314","a318","a389"],"boom":["a16","a101","a145","a254","a324","a425","a437","a449"],"hurt":["a118","a133","a138","a159","a178","a180","a225","a230","a231","a278","a280","a318","a326","a330","a374","a377"],"bad":["a118","a133","a138","a159","a178","a180","a225","a230","a231","a278","a280","a318","a326","a330","a374","a377"],"error":["a118","a133","a138","a159","a178","a180","a225","a230","a231","a278","a280","a318","a326","a330","a374","a377"],"lose":["a124","a145","a373","a464","a118","a133","a138","a159","a178","a180","a225","a230","a231","a278","a280","a318","a326","a330","a374","a377"],"fail":["a124","a145","a373","a464","a118","a138","a178","a180","a231","a318","a374","a377"],"win":["a5","a11","a87","a90","a418","x_win1","x_win2"],"levelup":["a119","a147","a273","a285","a324","a372","a376","a378","a402","x_combo3","x_combo4"],"power":["a119","a147","a273","a285","a324","a372","a376","a378","a402"],"combo":["x_combo3","x_combo4","x_combo5","a119","a147","a273","a285"],"hint":["a137","a156","a190","a218","a266","a283","a314","a371"],"coin":["x_coin1","x_coin2","x_coin3","a137","a156","a190"],"gem":["x_coin1","x_coin2","x_coin3","x_glass1","x_glass2"],"key":["x_coin1","x_coin2","x_coin3"],"gift":["a5","a90","a418","x_win1","x_win2"],"tick":["a38","a242"],"fun":["a3","a45","a208","a262","a271","a337","a401","a419","a124","a145","a373","a464","x_boing1","x_boing2"]},"phal":{"launch":["x_launch1","x_launch2","x_launch3","x_launch4"],"swipe":["x_swipe1","x_swipe2","x_swipe3","a46","a47","a134","a137","a190","a218","a226","a230","a265","a266","a272","a338","a339","a371","a462"],"slice":["x_slice1","x_slice2","x_slice3","x_slice4","x_slice5"],"chop":["x_chop1","x_chop2","x_chop3"],"combo":["x_combo3","x_combo4","x_combo5"],"bomb":["a16","a101","a145","a254","a324","a425","a437","a449"],"freeze":["x_freeze1","x_freeze2"],"frenzy":["a119","a147","a273","a285","a324","a372","a376","a378","a402","x_combo5"],"coin":["x_coin1","x_coin2","x_coin3"]},"jam":{"error":["x_honk1","x_honk2"],"whoosh":["x_vroom1","x_vroom2","x_vroom3"],"pop":["x_pop1","x_pop2","x_pop3","x_pop4"],"tap":["a47","a78","a134","a137","a226","a227","a258","a259"],"gift":["x_glass1","x_glass2","x_coin1","x_coin2","x_coin3"]},"water":{"whoosh":["x_pour1","x_pour2","x_pour3"],"pop":["x_bubble1","x_bubble2","x_bubble3","x_bubble4"],"place":["x_bubble1","x_bubble2","x_bubble3","x_bubble4"],"gift":["x_glass1","x_glass2"],"gem":["x_glass1","x_glass2"]},"chupke":{"thud":["x_chop1","x_chop2","x_chop3","a12","a98","a159","a169","a180","a202","a267","a268","a304","a314","a318","a389"],"pick":["x_step1","x_step2","x_step3","x_step4"],"combo":["x_combo3","x_combo4","x_combo5"]},"tn":{"jump":["a137","a156","a190","a218","a266","a283","a314","a371"],"land":["a12","a36","a38","a98","a115","a117","a242","a244","a267","a314","a389","a415"],"dash":["a46","a47","a134","a136","a137","a190","a218","a226","a229","a230","a265","a266","a272","a338","a339","a371","a462"],"swing":["x_swipe1","x_swipe2","x_swipe3","a46","a47","a134","a137","a190","a218","a226","a230","a265","a266","a272","a338","a339","a371","a462"],"hit":["x_chop1","x_chop2","x_chop3","a12","a98","a159","a169","a180","a202","a267","a268","a304","a314","a318","a389"],"block":["a47","a78","a134","a137","a226","a227","a258","a259"],"kill":["x_pop1","x_pop2","x_pop3","x_pop4","a12","a98","a159","a169"],"coin":["x_coin1","x_coin2","x_coin3"],"gem":["x_coin1","x_coin2","x_coin3","x_glass1","x_glass2"],"spring":["x_boing1","x_boing2"],"hurt":["a118","a133","a138","a159","a178","a180","a225","a230","a231","a278","a280","a318","a326","a330","a374","a377"],"power":["a119","a147","a273","a285","a324","a372","a376","a378","a402"],"boom":["a16","a101","a145","a254","a324","a425","a437","a449"],"slip":["a124","a145","a373","a464"],"win":["a5","a11","a87","a90","a418","x_win1","x_win2"],"fail":["a124","a145","a373","a464","a118","a138","a178","a180","a231","a318","a374","a377"],"lvlup":["x_combo4","x_combo5","a119","a147","a273","a285"],"fire":["a46","a47","a118","a134","a136","a137","a147","a190","a218","a226","a229","a230","a231","a265","a266","a272","a285","a338","a339","a371","a372","a374","a377","a402","a462"],"squeak":["a3","a45","a208","a262","x_boing1","x_boing2"]}}, BASE="/gsnd/", V="?v=36", bufs={}, busy={}, last={};
+  var CLS={bbw:"bhool",ccw:"chupke",djw:"dabba",hxw:"hex",jmw:"jam",lnw:"line",mzw:"maze",pkw:"phal",shw:"shelf",wbw:"water",rmgw:"rm",tnw:"teer"};
+  var VOL={pick:.55,place:.55,pop:.6,tick:.45,tap:.5,step:.4,whoosh:.6,swipe:.55};
+  function cur(){ var w=document.querySelectorAll(".rmw"); if(!w.length) return null; var c=w[w.length-1].classList; for(var k in CLS){ if(c.contains(k)) return CLS[k]; } return null; }
+  function pool(g,n){ return (P[g]&&P[g][n])||(P["*"][n])||null; }
+  function load(f){ var A=spAudio(); if(!A||bufs[f]||busy[f]||!window.fetch) return; busy[f]=1;
+    fetch(BASE+f+".mp3"+V).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ return new Promise(function(res,rej){ A.decodeAudioData(b,res,rej); }); })
+      .then(function(b){ bufs[f]=b; }).catch(function(){ busy[f]=0; }); }
+  function start(f,vol){ var A=spAudio(), b=bufs[f]; if(!A||!b) return false;
+    try{ var s=A.createBufferSource(), g=A.createGain(); s.buffer=b; s.playbackRate.value=.96+Math.random()*.08; g.gain.value=vol; s.connect(g); g.connect(A.destination); s.start(); return true; }catch(e){ return false; } }
+  function pickFrom(key,p){ var L=last[key]||[], i, n=0; do{ i=(Math.random()*p.length)|0; n++; }while(p.length>2&&L.indexOf(i)>=0&&n<12);
+    L.push(i); if(L.length>Math.min(3,p.length-1)) L.shift(); last[key]=L; return p[i]; }
+  function play(n,g){ g=g||cur(); if(!g) return false; var p=pool(g,n); if(!p||!p.length) return false;
+    var f=pickFrom(g+":"+n,p); if(!bufs[f]){ load(f); p.forEach(load); return false; } return start(f,VOL[n]||.8); }
+  function warm(g){ var seen={}; [P["*"],P[g]||{}].forEach(function(o){ Object.keys(o).forEach(function(k){ o[k].forEach(function(f){ if(!seen[f]){ seen[f]=1; load(f); } }); }); }); }
+  return {play:play, warm:warm, cur:cur};
+})();
+(function(){
+  var ALIAS={launch:"whoosh",swipe:"whoosh",slice:"pop",chop:"pop",bomb:"boom",freeze:"error",frenzy:"levelup",step:"tap",lose:"error",bad:"error"};
+  var _sp=SFX.play;
+  SFX.play=function(n){ try{ if(SFX.on()&&GS.play(n)) return; }catch(e){} return _sp.call(SFX,ALIAS[n]||n); };
+  /* purana meme pack (fx3) games me band — uski jagah nayi mazedaar awaazen, sirf haar / chot par */
+  var at=0;
+  function fun(o){ o=o||{}; try{ if(!SFX.on()) return false; }catch(e){ return false; }
+    var now=Date.now(); if(now-at<(o.gap||4000)) return false; if(o.p!=null&&Math.random()>o.p) return false; at=now;
+    setTimeout(function(){ try{ GS.play("fun"); }catch(e){} },o.delay||250); return true; }
+  try{ FUN.play=fun; }catch(e){}
+  ASBG.fun=fun;
+  ASBG.sfx=function(n){ try{ SFX.play(n); }catch(e){} try{ if(n==="fail") fun({p:.6,delay:450}); }catch(e){} };
+  var _oo=ogOpen; ogOpen=function(name){ try{ GS.warm(name); }catch(e){} return _oo.apply(this,arguments); };
+  try{ var _ot=openTeer; openTeer=function(){ try{ GS.warm("teer"); }catch(e){} return _ot.apply(this,arguments); }; }catch(e){}
+  if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{GS:GS});
+})();
 
 
 boot();
