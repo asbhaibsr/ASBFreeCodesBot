@@ -1280,6 +1280,8 @@ async def init_db() -> None:
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
         posts=posts,                    # v12: creator posts
         ai_usage=db["ai_usage"],        # v16.7: AI Madad — har user ke roz ke sawal
+        explore_sessions=db["explore_sessions"],   # v39: 🧭 Explore tool task (pehle ye nahi tha — card khaali, button band)
+        gtask=db["gtask"],                         # v40: 🎯 Game tasks
     )
     logger.info("MongoDB connected ✅  (db=%s)", DB_NAME)
 

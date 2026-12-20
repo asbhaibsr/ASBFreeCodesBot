@@ -16,6 +16,8 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - Sheet: https://claude.ai/artifact/3hVHHSRaGK2kRkca2vKXeZ
 
 ## 📱 Mini App / website
+- 🎯 Game Tasks: har game ki apni "jeet" ginti hoti hai. Jin games me haar ka screen alag emoji se aata hai (💔 ⏰ 😵 🚦 🚨 ke alawa), wahan "lagataar jeet" wala task haar par 0 nahi hoga — naya game banate waqt yahi emoji rakhna.
+- 🎯 Game Tasks ka koi admin command abhi nahi (limit env se badalti hai: GT_DAY_MAX, GT_DAY_PTS, GT_GAP, GT_SHARE_PTS, GT_SHARE_DAY).
 - Upar ke search, + aur menu button ke naye icon (APP-03 me hain).
 - Posts par "Dekho = +10 pts" + cover tasveer (APP-05 aani hai).
 - Aadhi khaali tasveerein, home tiles ka overlap dobara check.

@@ -2758,7 +2758,7 @@ def create_app(ctx: dict) -> web.Application:
             return ex_cache["c"]
         c = dict(EX_DEF)
         try:
-            doc = await ctx["db"]["config"].find_one({"_id": "explore"}) or {}
+            doc = await dbc("config").find_one({"_id": "explore"}) or {}
             for k in ("on", "pts", "max", "cool", "sec", "slot1", "slot2"):
                 if k in doc:
                     c[k] = doc[k]
@@ -2770,8 +2770,16 @@ def create_app(ctx: dict) -> web.Application:
 
     _ex_ix = {"done": False}
 
+    def dbc(name: str):
+        """ctx['db'] me collection na ho to bhi (users wale database se) mil jaye — KeyError se 500 nahi."""
+        d = ctx["db"]
+        try:
+            return d[name]
+        except KeyError:
+            return d["users"].database[name]
+
     async def ex_col():
-        col = ctx["db"]["explore_sessions"]
+        col = dbc("explore_sessions")
         if not _ex_ix["done"]:
             _ex_ix["done"] = True
             try:
@@ -2935,6 +2943,149 @@ def create_app(ctx: dict) -> web.Application:
         if not f.is_file():
             return web.Response(status=404)
         return web.FileResponse(f, headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
+
+    # ================= v40: 🎯 Game Tasks — har game ka apne aap task (naye games ke bhi) =================
+    # Progress PHONE me (localStorage) — server par sirf: start (kab shuru hua) + claim (points). Collection "gtask", _id = uid:
+    #   g: {game: {s: kitne task poore, stp: chal raha step, st: shuru ka time}}, day, n_day, p_day, last, gr_by, gr_day, gr_n
+    # Task kya hai — dono taraf ek hi formula (gt_gen) — client jo bhi bheje, server khud N / points nikalta hai.
+    GT_SLOW = {"chupke": 0.6, "bhool": 0.6, "maze": 0.8, "trust": 0.35}
+    GT_BASE = {"win": (10, 10, 25), "streak": (5, 2, 35), "day": (12, 6, 40), "fast": (6, 2, 45)}   # (shuru N, har chakkar +N, points)
+    GT_TYPES = ("win", "streak", "day", "fast")
+    GT_DAY_MAX, GT_DAY_PTS, GT_GAP = int(os.getenv("GT_DAY_MAX", "6")), int(os.getenv("GT_DAY_PTS", "300")), int(os.getenv("GT_GAP", "120"))
+    GR_PTS, GR_DAY = int(os.getenv("GT_SHARE_PTS", "50")), int(os.getenv("GT_SHARE_DAY", "10"))
+    try:      # games ki list apne aap index.html + play/*.js se — naya game aaya to uska task bhi apne aap
+        _ix = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8", errors="ignore")
+        for _pf in sorted((BASE_DIR / "static" / "play").glob("*.js")):
+            _ix += _pf.read_text(encoding="utf-8", errors="ignore")
+        GT_GAMES = set(re.findall(r'\{k:"([a-z0-9]{2,12})",n:"[^"]*",sub:"', _ix)) | {"trust"}
+    except Exception:
+        GT_GAMES = {"bhool", "dabba", "rm", "tn", "hex", "maze", "line", "chupke", "phal", "jam", "water", "shelf", "trust"}
+
+    def gt_gen(game: str, step: int) -> dict:
+        c, ty = step // 4, GT_TYPES[step % 4]
+        b0, inc, p0 = GT_BASE[ty]
+        m = GT_SLOW.get(game, 1.0)
+        n = max(2, int((b0 + inc * c) * m + 0.5))
+        return {"ty": ty, "n": n, "pts": min(150, p0 + 15 * c), "win": int(30 / m + 0.5) if ty == "fast" else 0, "min": n * 25}
+
+    async def gt_doc(uid: int) -> dict:
+        return await dbc("gtask").find_one({"_id": uid}) or {"_id": uid, "g": {}}
+
+    async def api_gtask_state(request):
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        d = await gt_doc(int(uid))
+        return web.json_response({"ok": True, "g": {k: {"s": int(v.get("s") or 0), "on": v.get("stp") == v.get("s") and bool(v.get("st"))}
+                                                     for k, v in (d.get("g") or {}).items()}, "games": sorted(GT_GAMES)},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_gtask_start(request):
+        """Ek call me kai games ke task shuru — sirf time likhta hai (pehle se chal raha ho to purana time hi rehta hai)."""
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        uid = int(uid)
+        d = await gt_doc(uid)
+        g = d.get("g") or {}
+        out, setp = {}, {}
+        for it in (body.get("items") or [])[:40]:
+            game = str((it or {}).get("game") or "")
+            if game not in GT_GAMES:
+                continue
+            cur = g.get(game) or {}
+            s_ = int(cur.get("s") or 0)
+            if cur.get("stp") == s_ and cur.get("st"):
+                out[game] = {"s": s_, "ok": True}
+                continue
+            setp[f"g.{game}.stp"] = s_
+            setp[f"g.{game}.st"] = time.time()
+            out[game] = {"s": s_, "ok": True}
+        if setp:
+            await dbc("gtask").update_one({"_id": uid}, {"$set": setp}, upsert=True)
+        return web.json_response({"ok": True, "g": out}, headers={"Cache-Control": "no-store"})
+
+    async def api_gtask_claim(request):
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        uid = int(uid)
+        game = str(body.get("game") or "")
+        try:
+            step = int(body.get("step"))
+        except (TypeError, ValueError):
+            step = -1
+        if game not in GT_GAMES or step < 0:
+            return web.json_response({"ok": True, "status": "bad"})
+        col = dbc("gtask")
+        d = await gt_doc(uid)
+        cur = (d.get("g") or {}).get(game) or {}
+        s_ = int(cur.get("s") or 0)
+        if step < s_:
+            return web.json_response({"ok": True, "status": "already", "s": s_})
+        if step != s_ or cur.get("stp") != s_ or not cur.get("st"):
+            return web.json_response({"ok": True, "status": "not_started", "s": s_})
+        tk = gt_gen(game, step)
+        now = time.time()
+        if now - float(cur["st"]) < tk["min"]:
+            return web.json_response({"ok": True, "status": "early", "wait": int(tk["min"] - (now - float(cur["st"]))) + 1})
+        today = datetime.now(IST).date().isoformat()
+        nd, pd = (int(d.get("n_day") or 0), int(d.get("p_day") or 0)) if d.get("day") == today else (0, 0)
+        if nd >= GT_DAY_MAX or pd + tk["pts"] > GT_DAY_PTS:
+            return web.json_response({"ok": True, "status": "limit", "max": GT_DAY_MAX})
+        if now - float(d.get("last") or 0) < GT_GAP:
+            return web.json_response({"ok": True, "status": "gap", "wait": int(GT_GAP - (now - float(d.get("last") or 0))) + 1})
+        # ek hi baar: filter me purana s + stp — do request saath aayein to ek hi chalegi
+        r = await col.update_one({"_id": uid, f"g.{game}.s": cur.get("s", None) if "s" in cur else None, f"g.{game}.stp": s_},
+                                 {"$set": {f"g.{game}.s": s_ + 1, f"g.{game}.stp": s_ + 1, f"g.{game}.st": now,
+                                           "day": today, "n_day": nd + 1, "p_day": pd + tk["pts"], "last": now}})
+        if not getattr(r, "modified_count", 1):
+            return web.json_response({"ok": True, "status": "already", "s": s_ + 1})
+        cr = (ctx.get("hooks") or {}).get("credit")
+        ok = True
+        if cr:
+            try:
+                ok = await asyncio.wait_for(cr(uid, tk["pts"], "game_task", f"gt:{uid}:{game}:{step}", f"🎯 Game task · {game} #{step + 1}"), 8)
+            except Exception:
+                logger.exception("gtask credit")
+                ok = False
+        if not ok:
+            await col.update_one({"_id": uid}, {"$set": {f"g.{game}.s": s_, f"g.{game}.stp": s_, f"g.{game}.st": float(cur["st"]),
+                                                         "n_day": nd, "p_day": pd}})
+            return web.json_response({"ok": True, "status": "retry"})
+        try:
+            await ctx["db"]["users"].update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # withdraw / goal wala 1 task
+            gb = (ctx.get("hooks") or {}).get("goal_bump")
+            if gb:
+                await asyncio.wait_for(gb(uid), 3)
+        except Exception:
+            pass
+        # 📤 dost wala inaam: is user ka PEHLA game task + link kisi aur ne bheja tha -> bhejne wale ko (ek dost = ek baar)
+        gr_paid = 0
+        try:
+            gr = int(str(body.get("gr") or "0")[:15] or 0)
+        except ValueError:
+            gr = 0
+        if gr and gr != uid and not d.get("gr_by") and sum(int((v or {}).get("s") or 0) for v in (d.get("g") or {}).values()) == 0:
+            await col.update_one({"_id": uid}, {"$set": {"gr_by": gr}})
+            sd = await gt_doc(gr)
+            ok_user = await ctx["db"]["users"].find_one({"_id": gr, "banned": {"$ne": True}}, {"_id": 1})
+            me_u = await ctx["db"]["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1}) or {}
+            if not me_u.get("verified") or me_u.get("banned"):
+                ok_user = None          # dost asli (verified) hona chahiye
+            gn = int(sd.get("gr_n") or 0) if sd.get("gr_day") == today else 0
+            if ok_user and gn < GR_DAY and cr:
+                await col.update_one({"_id": gr}, {"$set": {"gr_day": today, "gr_n": gn + 1}}, upsert=True)
+                try:
+                    if await asyncio.wait_for(cr(gr, GR_PTS, "game_share", f"gr:{uid}", "📤 Dost ne game task poora kiya"), 8):
+                        gr_paid = GR_PTS
+                        _invalidate(gr)
+                except Exception:
+                    logger.exception("gtask share credit")
+        _invalidate(uid)
+        nxt = gt_gen(game, step + 1)
+        return web.json_response({"ok": True, "status": "ok", "pts": tk["pts"], "s": s_ + 1, "next": nxt, "gr_paid": gr_paid},
+                                 headers={"Cache-Control": "no-store"})
 
     async def api_tg_poll(request):
         if not ctx["db"] or ctx["db"].get("tg_logins") is None:
@@ -4735,6 +4886,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/explore/info", api_explore_info)
     app.router.add_post("/api/explore/complete", api_explore_complete)
     app.router.add_get("/explore-tool", explore_page)
+    app.router.add_post("/api/gtask/state", api_gtask_state)
+    app.router.add_post("/api/gtask/start", api_gtask_start)
+    app.router.add_post("/api/gtask/claim", api_gtask_claim)
     app.router.add_post("/api/pub/me", api_pub_me)
     app.router.add_post("/api/pub/submit", api_pub_submit)
     app.router.add_post("/api/pub/msg", api_pub_msg)

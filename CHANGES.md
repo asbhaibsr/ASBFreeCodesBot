@@ -1,3 +1,18 @@
+## v40 — 🎯 Game Tasks (har game ka apne aap) + 🧹 Home saaf + ⏳ takda loading
+- 🧭 Explore task ab baaki tasks ki list ke andar ek normal task jaisa ("Task dekho ▾" → steps → "Task shuru karo"). Pehle button kaam nahi karta tha — server ko explore_sessions collection nahi mili thi (500). Theek.
+- 🧹 Home saaf: "Aaj ke 4 kaam" (Earn → Daily me hai), "Kamai kaise" (Earn + Profile me hai), Advertiser (Earn me hai) home se hataye. Squad chest → "Dost bulao" page, "Log kya keh rahe" → Profile. "Recent payments" me "NaN d ago" theek.
+- 🎯 Game Tasks — har game (abhi 9 + TRUST NOTHING, aage jo naya game OGAMES me aayega uska bhi apne aap):
+  - 4 tarah ke task baari-baari: 🏆 N jeet · 🔥 lagataar N jeet (ek haar = 0) · 📅 aaj hi N jeet · ⚡ N jeet W min me. Har 4 ke baad aur mushkil (10→20→30 jeet…). Points 25 se 150.
+  - Har task me "Kaise?" — kya karna hai, step by step + us game ki tip.
+  - Jeet / haar game ki result screen se apne aap gini jati hai; result screen par "🎯 Game task 4/10" line. TRUST NOTHING ki jeet (level paar) / haar (marna) bhi.
+  - Progress PHONE me (localStorage asb_gt40) — server par sirf start ka time + claim. Task poora → points + Tasks me +1 (withdraw ke 3 task me ginta) → us game ka agla task.
+  - Games page par "🎯 Game Tasks" card + har game tile par 🎯 4/10. Mini App → Tasks me "🎮 Game Tasks" item (games kholta hai).
+  - Server jaanch: step ek-ek karke hi, task ka kam se kam samay (N × 25 sec), roz max 6 task / 300 pts, do claim me 2 min ka gap, ek task ek hi baar (env GT_DAY_MAX, GT_DAY_PTS, GT_GAP).
+- 📤 Dost ko games ka link (https://asbrewards.online/tn/games?gr=ID): dost Telegram se jude (verified) aur apna PEHLA game task poora kare → bhejne wale ko +50 pts. Ek dost = ek baar, roz max 10, apne aap ko nahi (env GT_SHARE_PTS, GT_SHARE_DAY).
+- ⏳ Loading screen aur takda: moti chamakti patti, chalti dhariyan, aage chamakta sitara, 0→97% ginti, glow. Mini App, website, games, TRUST NOTHING sab me.
+- 💰 Withdraw wali line (Wallet + Redeem): moti, chalti dhariyan, chamak, aage sitara; 100% par satrangi.
+- SW cache asb-shell-v75, TN cache tn-v48.
+
 ## v39 — 🧭 Explore Utility Tool task
 - Mini App → Tasks me sabse upar card "🧭 Explore Utility Tool & Earn Points" (aaj kitne hue, agla kab, progress).
 - "Start Task" → server 10 min ka ek-baar token banata hai (user ke Telegram ID se juda, HMAC sign) → https://asbrewards.online/explore-tool?token=… khulta hai.
