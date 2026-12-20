@@ -2717,6 +2717,22 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response({"ok": True, "token": token, "link": f"https://t.me/{bot_user}?start=login_{token}"},
                                  headers={"Cache-Control": "no-store"})
 
+    async def api_handoff(request):
+        """v38: Telegram Mini App se website (games) kholo — wahi account, dobara login nahi (10 min ka ek-baar token)."""
+        uid, _u, body, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        if not ctx["db"] or ctx["db"].get("tg_logins") is None:
+            return jerr("server start ho raha hai", 503)
+        token = secrets.token_urlsafe(18)
+        await ctx["db"]["tg_logins"].insert_one({"_id": token, "uid": int(uid), "handoff": True,
+                                                 "exp": datetime.now(timezone.utc) + timedelta(minutes=10)})
+        nxt = str((body or {}).get("next") or "/tn/games")
+        if not re.fullmatch(r"/[A-Za-z0-9/_\-]{0,40}", nxt):
+            nxt = "/tn/games"
+        base = (ctx["public"].get("web_base") or os.getenv("WEB_BASE", "") or f"https://{request.host}").rstrip("/")
+        return web.json_response({"ok": True, "url": f"{base}{nxt}?lt={token}"}, headers={"Cache-Control": "no-store"})
+
     async def api_tg_poll(request):
         if not ctx["db"] or ctx["db"].get("tg_logins") is None:
             return jerr("server start ho raha hai", 503)
@@ -4320,7 +4336,9 @@ def create_app(ctx: dict) -> web.Application:
                 if re.match(r"^https://[\w.-]+/", a.get(k1, "") or "")]
         on = a.get("web", "on") == "on" and bool(tags)
         first = tags[0] if on else {"src": "", "zone": ""}
-        return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else []},
+        link = a.get("web_link", "") if re.match(r"^https://[\w.-]+/", a.get("web_link", "") or "") else ""
+        return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else [],
+                                  "link": link if a.get("web", "on") == "on" else ""},          # v38: website games ke "ad dekho" ke liye
                                  headers={"Cache-Control": "public, max-age=120"})
 
     # ---- v24: 🛠 admin ka code-paste (ASB Games app) — Asad apna HTML/JS (jaise ad code) yahan se lagata hai.
@@ -4508,6 +4526,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/admin/proof_img", api_admin_proof_img)
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
+    app.router.add_post("/api/auth/handoff", api_handoff)
     app.router.add_post("/api/pub/me", api_pub_me)
     app.router.add_post("/api/pub/submit", api_pub_submit)
     app.router.add_post("/api/pub/msg", api_pub_msg)

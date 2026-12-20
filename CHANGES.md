@@ -1,3 +1,11 @@
+## v38.1 — 🎮 Games website par + ⏳ naya loading screen
+- 🌐 Games ab website par bhi chalte hain (asbrewards.online/tn/games + TRUST NOTHING /tn/) — pehle "sirf app me" wala page aata tha.
+  - Wahan Monetag website zone ke ads (Admin Panel → Ads → website). "Ad dekho" (Direct Link, naya tab, 15 sec) se: sikke kam hon to +50, ❤️ wapas, har 2 jeet par +20 sikke.
+  - ✈️ "Telegram se connect karo" card + pehli baar login poochta hai — tasks, badge, contest ke points account me.
+  - Telegram Mini App ka 🎮 Games button ab website ke games kholta hai — wahi account apne aap jud jata hai (/api/auth/handoff, 10 min ka ek-baar token ?lt=).
+- ⏳ Ek hi takda loading screen: Mini App, website, games page, TRUST NOTHING — ghoomti kirne, chamakta logo, chalti patti, chhote tips. Game kholte waqt bhi wahi (asbLoader).
+- 📋 PENDING.md — saare baaki kaam ek jagah.
+
 ## v38 — 🛠 Bot ki galtiyan + tasveer + withdraw ki nayi shart
 - 🖼 Tasveer na dikhne ki galti: /brand/n37/ (naye icon) aur /brand/av/ (anime avatar) server par khulte hi nahi the (404) — ab route bana diya.
 - 💬 Admin reply me ab sticker, photo, video, GIF, voice sab jaata hai (pehle sirf text). Problem report par "💬 Reply" button, aur user ka sticker/video bhi admin tak aata hai.
