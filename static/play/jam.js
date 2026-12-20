@@ -174,7 +174,21 @@ function person(cx,x,y,r,shirt,k){ cx.fillStyle=shirt; cx.beginPath(); cx.ellips
 var VHM={yellow:["school","taxi"],blue:["tempo","tempo"],red:["tractor","tractor"],green:["auto","auto"]}, VHI={};
 function vhImg(v){ try{ if(!(A.skin&&A.skin("jam")==="desi")) return null; var L=VHM[v.col]; if(!L) return null; var n="s32vh_"+L[v.kind==="car"?1:0], i=VHI[n];
   if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live) G.dirty=1; }; i.src="/brand/"+n+".webp?v=1"; VHI[n]=i; } return i.complete&&i.naturalWidth?i:null; }catch(e){ return null; } }
+/* v43: Asad ki asli gaadiyan (upar se) — har rang me rangi hui, chhat par sawari ki seat */
+var CJI={}, CJT={};
+function cjImg(n){ var i=CJI[n]; if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live) G.dirty=1; }; i.src="/brand/"+n+".webp?v=1"; CJI[n]=i; } return i.complete&&i.naturalWidth?i:null; }
+function cjSprite(v){ var n=v.kind==="bus"?"cj_car4":v.kind==="van"?"cj_car3":((v.cap+(v.col||"").length)%2?"cj_car2":"cj_car1"), k=n+":"+v.col; if(CJT[k]) return CJT[k];
+  var im=cjImg(n); if(!im) return null; try{ var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext("2d"); x.drawImage(im,0,0);
+    if(v.col!=="red"){ x.globalCompositeOperation="color"; x.fillStyle=HEX[v.col]||"#888"; x.fillRect(0,0,c.width,c.height); x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0); x.globalCompositeOperation="source-over"; }
+    CJT[k]=c; return c; }catch(e){ return null; } }
 function veh(cx,v,x,y,len,rot,dark){
+  var sp=(A.skin&&A.skin("jam")==="desi")?null:cjSprite(v);
+  if(sp){ var kk2=v.kind, HH2=len*(kk2==="bus"?1.0:(kk2==="van"?0.92:0.86)), WW2=Math.min(HH2*sp.width/sp.height,len*0.64), col2=HEX[v.col]||"#888";
+    cx.save(); cx.translate(x,y); cx.rotate(rot+Math.PI); cx.shadowColor="rgba(0,0,0,.45)"; cx.shadowBlur=len*.12; cx.shadowOffsetY=len*.05; cx.drawImage(sp,-WW2/2,-HH2/2,WW2,HH2); cx.shadowColor="transparent";
+    var cols2=2, rows2=Math.max(1,Math.ceil((v.cap|0)/2)), gw2=WW2*.52, gh2=HH2*.44, cw2=gw2/cols2, ch2=gh2/rows2, pr2=Math.min(cw2,ch2)*.34, n2=0;
+    for(var r2=0;r2<rows2;r2++) for(var c2=0;c2<cols2;c2++){ if(n2>=(v.cap|0)) break; var sx2=-gw2/2+cw2*(c2+.5), sy2=-gh2/2+ch2*(r2+.5)+HH2*.06;
+      cx.fillStyle="rgba(20,22,34,.55)"; cx.beginPath(); cx.arc(sx2,sy2,pr2*1.25,0,7); cx.fill(); if(n2<(v.in|0)) person(cx,sx2,sy2,pr2,col2,n2+(v.x|0)*3+(v.y|0)); n2++; }
+    if(dark){ cx.fillStyle="rgba(38,40,58,.82)"; rr(cx,-WW2/2,-HH2/2,WW2,HH2,WW2*0.2); cx.fill(); } cx.restore(); return; }
   var vi=vhImg(v); if(vi){ var kk=v.kind, HH=len*(kk==="bus"?0.98:(kk==="van"?0.9:0.8)), WW=HH*vi.naturalWidth/vi.naturalHeight; cx.save(); cx.translate(x,y); cx.rotate(rot); cx.drawImage(vi,-WW/2,-HH/2,WW,HH);
     if(dark){ cx.fillStyle="rgba(38,40,58,.82)"; rr(cx,-WW/2,-HH/2,WW,HH,WW*0.16); cx.fill(); } cx.restore(); return; }
   var k=v.kind, col=HEX[v.col]||"#888", W=len*(k==="car"?0.54:0.58), H=len*(k==="bus"?0.98:(k==="van"?0.9:0.8)), rad=W*(k==="car"?0.3:0.16);

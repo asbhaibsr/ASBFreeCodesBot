@@ -1,3 +1,8 @@
+## v43.1 — 🚗 Car Jam me asli gaadiyan · 🍉 Fruit Slice "Critical"
+- 🚗 Car Jam: Asad ki gaadiyon ki tasveer (upar se — hatchback, sedan, SUV, van) har rang me rangi hui, parchhai ke saath; chhat par sawari ki seat (bhari = aadmi). Desi skin wale ko wahi desi gaadi.
+- 🍉 Fruit Slice: Fruit Ninja jaisa "⚡ CRITICAL!" vaar — kabhi-kabhi ek phal par +10, screen chamakti hai, zyada ras.
+- GV 43.1.0, SW v82.
+
 ## v43 — 📺 ads (Asad ke zone) · 💸 nayi withdraw shartein · 🏆 contest theek · 🔊 Asad ki awaazen · 💬 game me baat · 🎲 Ludo takda
 - 📺 Games website par Asad ke naye Monetag zone: Vignette 12535171 (pehli baar game khatam hone par, 45 sec baad) + doosra tag 12535170 (games ki list par 20 sec baad, khel ke beech shuru nahi). TRUST NOTHING me Vignette level khatam par. Admin / env se badal sakte: WEB_VIG_ZONE/SRC, WEB_POP_ZONE/SRC.
 - Website game over screen par har doosri baar "📢 Sponsor dekho · Ad" (Direct Link, bina inaam, marzi se).

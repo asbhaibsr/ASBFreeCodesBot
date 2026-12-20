@@ -118,6 +118,7 @@ function cut(f){ if(f.cut||f.cd>0) return; if(G.frz>0) return; var s=G.dbl>0?2:1
     G.h.push({x:f.x,y:f.y,vx:(Math.random()-.5)*240,vy:-260,a:0,va:9,n:f.n,e:f.e,life:1.6}); hud(); if(G.lives<=0) end(false); return; }
   if(f.hp>1){ f.hp--; f.cd=.14; f.vy=Math.min(f.vy,0)-G.H*.35; G.score+=2*s; juice(f,8,false); A.sfx&&A.sfx("chop"); pop("+"+(2*s),f.x,f.y-G.r,"#ff5b6b"); hud(); if(G.score>=G.C.need) end(true); return; }
   f.cut=1; G.combo++; G.cT=.28; var pts=(f.k==="gold"?5:f.k==="df"?10:f.k==="pg"?3:1)*s; G.score+=pts; A.sfx&&A.sfx(f.k==="gold"||f.k==="df"?"coin":"slice");
+  if(f.k==="fruit"&&Math.random()<.1){ var cb=10*s; G.score+=cb; pop("⚡ CRITICAL! +"+cb,f.x,f.y-G.r*1.7,"#ff3df2"); G.flash=.22; G.fcol="255,255,255"; G.shake=Math.max(G.shake||0,.18); juice(f,16,true); A.sfx&&A.sfx("chop"); try{ A.haptic&&A.haptic("heavy"); }catch(e){} }   /* v43: Fruit Ninja jaisa Critical vaar */
   if(f.k==="ice"){ G.slow=4; pop("🧊 "+t("Sab dheere!"),f.x,f.y,"#9be7ff"); }
   if(f.k==="chili"){ G.dbl=5; pop("🌶 "+t("Double score!"),f.x,f.y,"#ff6a3d"); }
   if(f.k==="zap"){ G.fz=3.2; G.fzT=0; pop("⚡ "+t("Phal ki baarish!"),G.W/2,G.H*.35,"#ffe14a"); A.sfx&&A.sfx("frenzy"); }
