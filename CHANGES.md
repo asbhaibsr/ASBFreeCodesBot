@@ -1,3 +1,8 @@
+## v41.1 — 🌄 loading par scenic background + "Andar chalo"
+- Loading screen par Asad ki 6 nayi scenic tasveerein (chaand wala ghar, jungle, gufa, sheher, treehouse) — har baar alag. Games kholne wala loader aur TRUST NOTHING ka loader bhi.
+- Load poora hote hi "kahan kya hai" (Home, Drops, Kamao, Top, Profile / games me: games, task, Ludo online, save) + bada "▶ Andar chalo" button. Tabhi andar.
+- "Agli baar seedha andar" tick karo to aage se seedha app.
+
 ## v41 — 🎲 Ludo (Computer · ek phone · online code se)
 - Naya game Ludo — Asad ki gotiyan + uski Ludo file ki asli awaaz (dice, har khaane ki tik), maar par fighting wali awaaz.
 - 🎲 Dice dabao → board par ludhak kar girta hai, ghoomta hai, har baar NAYI jagah (pichli jagah ke paas nahi).
