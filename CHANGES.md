@@ -1,3 +1,13 @@
+## v38 — 🛠 Bot ki galtiyan + tasveer + withdraw ki nayi shart
+- 🖼 Tasveer na dikhne ki galti: /brand/n37/ (naye icon) aur /brand/av/ (anime avatar) server par khulte hi nahi the (404) — ab route bana diya.
+- 💬 Admin reply me ab sticker, photo, video, GIF, voice sab jaata hai (pehle sirf text). Problem report par "💬 Reply" button, aur user ka sticker/video bhi admin tak aata hai.
+- 💰 Drop ke paise:
+  - Bot panel: "✏️ Apna amount likho" (jaise 7 150). /autodrop 7x150 bhi chalta hai.
+  - Amount badalte hi aaj ka laga hua (abhi live nahi) auto drop bhi naye amount par — channel teaser bhi badal jata hai.
+  - App ka Admin Panel → Drops: "💰 Roz ka Auto Drop" card (on/off, winners, points, time, abhi ek drop). Naya drop ab winners × points se (codes ki zaroorat nahi; purana codes wala tarika bhi hai).
+- 🐞 /errors — bot ki aakhri 30 galtiyan (kis command/button me, kya galti). /errors clear se saaf.
+- 💸 Withdraw (₹10 ho ya ₹50): pichle withdraw ke baad 1 naya pakka dost YA 3 task + 3 din Daily Bonus + 10 spin. Bot + app dono me progress dikhta hai. Env: WD_ALT_ON / WD_ALT_TASKS / WD_ALT_DAYS / WD_ALT_SPINS.
+
 ## v37.2 — 🧪 Rang Bharo ki nayi background
 - Asad ki nayi "jaadu ki lab" tasveer (WAT-01) ab Rang Bharo ki default background. Purani backgrounds dukaan me abhi bhi hain (purani wali ab 150 coin me, sab mix).
 

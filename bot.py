@@ -476,9 +476,17 @@ WD_NEXT_REFS = int(os.getenv("WD_NEXT_REFS", "1"))                  # refer wali
 # 🔁 Refer loop: har WD_REF_EVERY withdraw me se pehle wale par dost chahiye, baaki free.
 # 3 = 1st withdraw: 1 dost · 2nd + 3rd: free · 4th: 1 naya dost · 5th + 6th: free ... (1 = har baar dost)
 WD_REF_EVERY = max(1, int(os.getenv("WD_REF_EVERY", "3")))
+# v38 (Asad): har withdraw (₹10 ho ya ₹50) se pehle — 1 naya pakka dost YA (3 task + 3 din Daily Bonus + 10 spin), pichle withdraw ke baad
+WD_ALT_ON = os.getenv("WD_ALT_ON", "1") == "1"
+WD_ALT_TASKS = int(os.getenv("WD_ALT_TASKS", "3"))
+WD_ALT_DAYS = int(os.getenv("WD_ALT_DAYS", "3"))
+WD_ALT_SPINS = int(os.getenv("WD_ALT_SPINS", "10"))
 WD_RULE_TEXT = (f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, phir {WD_REF_EVERY - 1} withdraw bina dost ke, "
                 f"phir {WD_NEXT_REFS} naya dost — aise hi chalta rahega") if WD_REF_EVERY > 1 else \
                f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, uske baad har withdraw par {WD_NEXT_REFS} naya dost"
+if WD_ALT_ON:
+    WD_RULE_TEXT = (f"har withdraw (₹10 ya ₹50) se pehle: 1 naya pakka dost YA {WD_ALT_TASKS} task + {WD_ALT_DAYS} din Daily Bonus "
+                    f"+ {WD_ALT_SPINS} spin (pichle withdraw ke baad)")
 
 
 def _parse_fee_bp(raw: str) -> tuple:
@@ -616,7 +624,8 @@ site_ctx = {
         "ref_game_s": REF_GAME_SEC, "checkin_pts": CHECKIN_CFG["pts"], "checkin_on": CHECKIN_CFG["on"],
         "gamer_tiers": GAMER_TIERS, "gamer_top_min_s": GAMER_TOP_MIN_S, "gamer_day_cap_s": GAMER_DAY_CAP_S,
         "game_contest_pts": int(os.getenv("GAME_CONTEST_PTS", "1000")), "game_contest_min": int(os.getenv("GAME_CONTEST_MIN_MIN", "30")),
-        "starter": {"amount_p": STARTER_WD_P, "days": STARTER_DAYS, "tasks": STARTER_TASKS},
+        "starter": {"amount_p": STARTER_WD_P, "days": WD_ALT_DAYS if WD_ALT_ON else STARTER_DAYS, "tasks": WD_ALT_TASKS if WD_ALT_ON else STARTER_TASKS,
+                    "spins": WD_ALT_SPINS if WD_ALT_ON else 0, "alt": WD_ALT_ON},
         "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
@@ -1884,6 +1893,7 @@ async def on_handler_error(event) -> bool:
         except Exception:
             pass
     key = re.sub(r"[:\d]+.*$", "", where)[:40]
+    spawn(errlog_add(where, who, exc))
     spawn(alert_admin("err:" + key, f"⚠️ <b>Bot me galti</b> — {esc(where)} (user <code>{who}</code>)\n"
                                     f"<code>{esc(type(exc).__name__)}: {esc(str(exc)[:300])}</code>\n"
                                     "<i>Ye message Claude ko bhej do, theek ho jayega.</i>", cooldown=600))
@@ -1938,10 +1948,45 @@ async def monitor_loop() -> None:
             spawn(alert_admin("mem", f"🧠 <b>Memory zyada</b>: {mem:.0f} MB (free limit 512 MB). Restart ho sakta hai.", cooldown=1800))
 
 
+async def errlog_add(where: str, who: int, exc) -> None:
+    """v38: aakhri 30 galtiyan DB me — admin /errors likh kar dekh sake (aur Claude ko bhej sake)."""
+    try:
+        item = {"at": now_utc(), "where": str(where)[:60], "uid": int(who or 0),
+                "err": f"{type(exc).__name__}: {str(exc)[:220]}"}
+        await config.update_one({"_id": "errlog"}, {"$push": {"items": {"$each": [item], "$slice": -30}}}, upsert=True)
+    except Exception:
+        logger.exception("errlog")
+
+
+@router.message(Command("errors"))
+async def cmd_errors(m: Message, command: CommandObject):
+    """👑 Bot ki aakhri galtiyan: /errors · /errors clear"""
+    if not is_staff(m.from_user.id):
+        return
+    if (command.args or "").strip().lower() == "clear":
+        await config.delete_one({"_id": "errlog"})
+        await m.answer("🧹 Galtiyon ki list saaf.")
+        return
+    items = ((await config.find_one({"_id": "errlog"})) or {}).get("items") or []
+    if not items:
+        await m.answer("✅ Abhi koi galti record nahi hui.")
+        return
+    rows = [f"{fmt_ist(i['at'])} · <b>{esc(i.get('where') or '')}</b> · <code>{i.get('uid') or ''}</code>\n<code>{esc(i.get('err') or '')}</code>"
+            for i in items[-15:][::-1]]
+    await m.answer("🐞 <b>Aakhri galtiyan</b> (nayi upar)\n\n" + "\n\n".join(rows)[:3800] +
+                   "\n\n<i>Ye poora message Claude ko bhej do. Saaf karna: /errors clear</i>")
+
+
 @router.errors()
 async def on_error(event: ErrorEvent):
     exc = event.exception
     metrics["errors"] += 1
+    try:
+        upd0 = event.update
+        w0 = ("button " + str(upd0.callback_query.data)) if upd0.callback_query else ("message " + str((upd0.message.text or "[media]") if upd0.message else ""))
+        spawn(errlog_add(w0[:60], 0, exc))
+    except Exception:
+        pass
     logger.error("Handler error: %r", exc, exc_info=exc)
     spawn(
         alert_admin(
@@ -2858,6 +2903,7 @@ STAFF_COMMANDS = [
     ("balance", "👑 User ka balance: /balance ID"),
     ("adjust", "👑 Balance badlo: /adjust ID +10 wajah"),
     ("refs", "👑 User ke refer: /refs ID"),
+    ("errors", "👑 Bot ki aakhri galtiyan"),
 ]
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),
@@ -6594,6 +6640,11 @@ async def cb_adx(cb: CallbackQuery):
         elif sub.startswith("p") and sub[1:].count("x") == 1:
             sl, pp = sub[1:].split("x")
             await config.update_one({"_id": "autodrop"}, {"$set": {"slots": int(sl), "pts": int(pp)}}, upsert=True)
+            note = await drop_reamount_today(int(sl), int(pp))
+        elif sub == "custom":
+            await set_state(cb.from_user.id, "autodrop_amt", {}, ttl_min=10)
+            await bot.send_message(cb.from_user.id, "✏️ Kitne winners × kitne points? Aise likho: <code>7 150</code> ya <code>7x150</code>\n(Cancel: /cancel)")
+            return
         elif sub == "now":
             note = f"\n\n▶️ Abhi drop: <b>{await autodrop_once(force=True)}</b>"
         await safe_edit(cb, await autodrop_text(note), autodrop_kb(await autodrop_cfg()))
@@ -8113,9 +8164,10 @@ async def forward_report(uid: int, full: str, uname: Optional[str], text: str, m
         + (f"  @{esc(uname)}" if uname else "")
         + f"\n\n{esc(text[:1500])}\n\nCheck: <code>/user {uid}</code>  ·  <code>/balance {uid}</code>"
     )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="💬 Reply", callback_data=f"rp:{uid}")]])
     for aid in sorted(STAFF):
-        await deliver(aid, lambda cid: bot.send_message(cid, head))
-        if m is not None and m.photo:
+        await deliver(aid, lambda cid: bot.send_message(cid, head, reply_markup=kb))
+        if m is not None and (m.photo or m.sticker or m.video or m.animation or m.voice or m.video_note or m.document or m.audio):
             await deliver(aid, lambda cid: bot.copy_message(cid, m.chat.id, m.message_id))
 
 
@@ -8267,6 +8319,7 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
     }
     try:
         await withdrawals.insert_one(w)
+        await wd_snap_set(uid)
     except Exception:
         await wallet_apply(uid, bal, "refund", ref=f"fail:{wid}", note="withdraw request save nahi hui")  # paisa wapas
         logger.exception("withdraw insert fail")
@@ -8315,6 +8368,7 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
          "status": "pending", "created_at": now_utc(), "admin_notified": False}
     try:
         await withdrawals.insert_one(w)
+        await wd_snap_set(uid)
     except Exception:
         await wallet_apply(uid, amt, "refund", ref=f"fail:{wid}", note="withdraw request save nahi hui")
         await users.update_one({"_id": uid}, {"$unset": {"starter_done": ""}})
@@ -10668,12 +10722,17 @@ async def starter_info(uid: int, u: Optional[dict] = None) -> dict:
         return {"avail": False}
     if await withdrawals.find_one({"uid": uid, "status": {"$in": WD_COUNT_STATUS}}, {"_id": 1}):
         return {"avail": False}               # pehle kabhi withdraw ho chuka = starter nahi
+    g = await google_ok(uid)
+    bal = int(u.get("balance_p") or 0)
+    if WD_ALT_ON:                             # v38: 1 dost YA 3 task + 3 din + 10 spin
+        a = await wd_alt(uid, u)
+        return {"avail": True, "ready": a["ok"] and g and bal >= STARTER_WD_P, "amount_p": STARTER_WD_P, "google": g,
+                "balance_ok": bal >= STARTER_WD_P, **{k: a[k] for k in ("days", "need_days", "tasks", "need_tasks", "spins",
+                                                                       "need_spins", "refs", "pending")}, "alt": True}
     days = max(int(u.get("dbn") or 0), int(u.get("best_streak") or 0))
     tasks = int(u.get("task_n") or 0)
     if tasks < STARTER_TASKS and ad_done is not None:
         tasks = max(tasks, await ad_done.count_documents({"uid": uid}, limit=STARTER_TASKS))
-    g = await google_ok(uid)
-    bal = int(u.get("balance_p") or 0)
     ready = days >= STARTER_DAYS and tasks >= STARTER_TASKS and g and bal >= STARTER_WD_P
     return {"avail": True, "ready": ready, "amount_p": STARTER_WD_P, "days": min(days, STARTER_DAYS), "need_days": STARTER_DAYS,
             "tasks": min(tasks, STARTER_TASKS), "need_tasks": STARTER_TASKS, "google": g, "balance_ok": bal >= STARTER_WD_P}
@@ -10683,6 +10742,37 @@ def starter_bill(net_p: int) -> dict:
     """Pehla withdraw: koi charge nahi."""
     return {"gross_p": net_p, "net_p": net_p, "fee_p": 0, "platform_p": 0, "app_p": 0, "server_p": 0,
             "pct": [0, 0, 0], "on_top": False, "starter": True}
+
+
+async def wd_alt(uid: int, u: Optional[dict] = None) -> dict:
+    """v38: pichle withdraw ke baad — naya pakka dost ya (task + Daily Bonus din + spin). Pehle withdraw par account ki shuruaat se."""
+    u = u or await users.find_one({"_id": uid}) or {}
+    sn = u.get("wd_snap") or {}
+    t = max(0, int(u.get("task_n") or 0) - int(sn.get("t") or 0))
+    if not sn and t < WD_ALT_TASKS and ad_done is not None:
+        t = max(t, await ad_done.count_documents({"uid": uid}, limit=WD_ALT_TASKS))
+    d = max(0, int(u.get("dbn") or 0) - int(sn.get("d") or 0))
+    sp = max(0, int(u.get("spin_n") or 0) - int(sn.get("s") or 0))
+    at = sn.get("at")
+    flt = {"ref": uid, "status": "credited"}
+    if at:
+        flt["credited_at"] = {"$gt": at}
+    refs = await referrals.count_documents(flt, limit=1)
+    pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}}, limit=50)
+    act = t >= WD_ALT_TASKS and d >= WD_ALT_DAYS and sp >= WD_ALT_SPINS
+    return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": bool(at),
+            "tasks": min(t, WD_ALT_TASKS), "need_tasks": WD_ALT_TASKS, "days": min(d, WD_ALT_DAYS), "need_days": WD_ALT_DAYS,
+            "spins": min(sp, WD_ALT_SPINS), "need_spins": WD_ALT_SPINS}
+
+
+async def wd_snap_set(uid: int) -> None:
+    """Withdraw request bante hi gintiyan yaad rakho — agla withdraw inke BAAD wale kaam se khulega."""
+    try:
+        u = await users.find_one({"_id": uid}, {"task_n": 1, "dbn": 1, "spin_n": 1}) or {}
+        await users.update_one({"_id": uid}, {"$set": {"wd_snap": {"t": int(u.get("task_n") or 0), "d": int(u.get("dbn") or 0),
+                                                                    "s": int(u.get("spin_n") or 0), "at": now_utc()}}})
+    except Exception:
+        logger.exception("wd_snap")
 
 
 async def wd_info(uid: int) -> dict:
@@ -10735,6 +10825,11 @@ def gplay_bill(bal_p: int, level_idx: int) -> Optional[dict]:
 async def wd_gate(uid: int) -> Optional[dict]:
     if not await google_ok(uid):
         return {"status": "need_google"}
+    if WD_ALT_ON:
+        a = await wd_alt(uid)
+        if a["ok"]:
+            return None
+        return {"status": "need_refs", "need": 1, "have": a["refs"], "pending": a["pending"], "next": a["next"], "alt": a}
     g = await wd_info(uid)
     if g["need"] <= 0 or g["have"] >= g["need"]:
         return None
@@ -10770,6 +10865,17 @@ async def wdcheck_core(uid: int) -> dict:
 
 
 def need_refs_text(g: dict) -> str:
+    a = g.get("alt")
+    if a:
+        ok = lambda h, n: "✅" if h >= n else "▫️"  # noqa: E731
+        return ("🔒 <b>Withdraw abhi nahi ho sakta</b>\n\n"
+                + ("Pichle withdraw ke baad " if a.get("next") else "") + "inme se <b>koi ek</b> poora karo:\n\n"
+                f"<b>1)</b> 👥 1 naya dost bulao (jo {REF_RULE_TEXT} kare)" + (f" · ⏳ {a['pending']} pending" if a.get("pending") else "") + "\n\n"
+                "<b>2)</b> Ye teeno kaam:\n"
+                f"{ok(a['tasks'], a['need_tasks'])} 📋 Task: {a['tasks']}/{a['need_tasks']}\n"
+                f"{ok(a['days'], a['need_days'])} 📅 Daily Bonus: {a['days']}/{a['need_days']} din\n"
+                f"{ok(a['spins'], a['need_spins'])} 🎡 Spin: {a['spins']}/{a['need_spins']}\n\n"
+                "Aapke points surakshit hain 💼")
     left = max(1, g["need"] - g["have"])
     txt = (
         "🔒 <b>Withdraw abhi nahi ho sakta</b>\n\n"
@@ -12185,14 +12291,39 @@ async def aa_drop_list(by: dict, b: dict) -> dict:
         rows.append({"no": d["_id"], "status": d.get("status"), "label": d.get("label"), "total": d.get("total"),
                      "claimed": int(d.get("claimed_count") or 0), "mode": d.get("mode"),
                      "at": ga.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(ga, "astimezone") else ""})
-    return {"ok": True, "drops": rows, "max_codes": DROP_MAX_CODES}
+    ad = await autodrop_cfg()
+    return {"ok": True, "drops": rows, "max_codes": DROP_MAX_CODES,
+            "auto": {"on": bool(ad["on"]), "slots": int(ad["slots"]), "pts": int(ad["pts"]), "hour": int(ad["hour"])}}
+
+
+async def aa_autodrop_set(by: dict, b: dict) -> dict:
+    """v38: app ke Admin Panel se roz ka auto drop (winners × points, time, on/off) + abhi ek drop."""
+    if b.get("now"):
+        r = await autodrop_once(force=True)
+        return {"ok": True, "msg": "Drop laga diya ✅" if str(r).startswith("drop:") else f"Drop nahi laga ({r})"}
+    sp = parse_slots_pts(f"{b.get('slots')} {b.get('pts')}")
+    if not sp:
+        return _aa_err(f"Winners 1–{DROP_MAX_CODES} aur points 1–100000 likho")
+    try:
+        hour = int(b.get("hour"))
+    except (TypeError, ValueError):
+        hour = -1
+    if not 0 <= hour <= 23:
+        return _aa_err("Time 0–23 ke beech (jaise 20 = raat 8 baje)")
+    await config.update_one({"_id": "autodrop"}, {"$set": {"slots": sp[0], "pts": sp[1], "hour": hour, "on": bool(b.get("on"))}}, upsert=True)
+    note = _plain(await drop_reamount_today(*sp)).strip()
+    return {"ok": True, "msg": f"Save ho gaya ✅ roz {hour}:00 · {sp[0]} × {sp[1]} pts" + (f" · {note}" if note else "")}
 
 
 async def aa_drop_create(by: dict, b: dict) -> dict:
-    codes = [c.strip() for c in str(b.get("codes") or "").splitlines() if c.strip()]
-    codes = list(dict.fromkeys(c[:200] for c in codes))
+    sp = parse_slots_pts(f"{b.get('pts_n')} {b.get('pts_p')}") if (b.get("pts_n") or b.get("pts_p")) else parse_slots_pts(str(b.get("codes") or ""))
+    if sp:                                  # v38: points drop — code nahi chahiye
+        codes = pts_codes(*sp)
+    else:
+        codes = [c.strip() for c in str(b.get("codes") or "").splitlines() if c.strip()]
+        codes = list(dict.fromkeys(c[:200] for c in codes))
     if not codes:
-        return _aa_err("Codes likho (har line me ek)")
+        return _aa_err("Winners aur points likho (ya purane tarike se codes)")
     if len(codes) > DROP_MAX_CODES:
         return _aa_err(f"Ek drop me max {DROP_MAX_CODES} codes")
     go = parse_drop_time(str(b.get("time") or ""))
@@ -12366,7 +12497,7 @@ async def aa_dlink(by: dict, b: dict) -> dict:
 APP_ADMIN_API = {
     "stats": aa_stats, "gw_get": aa_gw_get, "gw_publish": aa_gw_publish, "gw_random": aa_gw_random,
     "gw_edit": aa_gw_edit, "gw_repost": aa_gw_repost,
-    "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel,
+    "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel, "autodrop_set": aa_autodrop_set,
     "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
     "notice": aa_notice, "dlink": aa_dlink,
     "user_find": aa_user_find, "user_act": aa_user_act, "settings": aa_settings, "media_list": aa_media_list, "media_del": aa_media_del, "media_text": aa_media_text,
@@ -13057,8 +13188,38 @@ async def cb_reply_btn(cb: CallbackQuery):
                                              f"Yahin likh kar bhejo. (Cancel: /cancel)")
 
 
+def _reply_media(m: Message) -> bool:
+    return bool(m.sticker or m.photo or m.video or m.animation or m.voice or m.video_note or m.document or m.audio)
+
+
+async def _adamt_waiting(m: Message) -> bool:
+    if not m.text or not m.from_user or not is_admin(m.from_user.id):
+        return False
+    st = await get_state(m.from_user.id)
+    return bool(st and st.get("name") == "autodrop_amt")
+
+
+@vrouter.message(_adamt_waiting)
+async def on_autodrop_amt(m: Message):
+    """v38: roz ke auto drop ka apna amount (panel ke ✏️ button se)"""
+    txt = (m.text or "").strip()
+    if txt.startswith("/"):
+        await clear_state(m.from_user.id)
+        await m.answer("❌ Cancel.")
+        return
+    sp = parse_slots_pts(txt)
+    if not sp:
+        await m.answer(f"⚠️ Aise likho: <code>7 150</code> (winners 1–{DROP_MAX_CODES}, points 1–100000). Cancel: /cancel")
+        return
+    await clear_state(m.from_user.id)
+    await config.update_one({"_id": "autodrop"}, {"$set": {"slots": sp[0], "pts": sp[1]}}, upsert=True)
+    note = await drop_reamount_today(*sp)
+    await m.answer(await autodrop_text(note), reply_markup=autodrop_kb(await autodrop_cfg()))
+
+
 async def _reply_waiting(m: Message) -> bool:
-    if not m.text or not m.from_user or not is_staff(m.from_user.id):
+    # v38: sticker / photo / video / voice bhi reply me ja sakte hain (pehle sirf text jata tha)
+    if not m.from_user or not is_staff(m.from_user.id) or not (m.text or _reply_media(m)):
         return False
     st = await get_state(m.from_user.id)
     return bool(st and st.get("name") == "adm_reply")
@@ -13075,8 +13236,37 @@ async def on_admin_reply_text(m: Message):
         await m.answer("❌ Reply cancel ho gaya.")
         return
     await clear_state(me)
-    res = await send_admin_reply(int(data.get("uid") or 0), txt, m.from_user.full_name, str(data.get("label") or ""))
+    if _reply_media(m):
+        res = await send_admin_reply_media(int(data.get("uid") or 0), m, m.from_user.full_name, str(data.get("label") or ""))
+    else:
+        res = await send_admin_reply(int(data.get("uid") or 0), txt, m.from_user.full_name, str(data.get("label") or ""))
     await m.answer(("✅ " if res.get("ok") else "⚠️ ") + esc(res.get("msg") or res.get("error") or "OK"))
+
+
+async def send_admin_reply_media(uid: int, m: Message, by_name: str, label: str = "") -> dict:
+    """v38: admin ka sticker / photo / video / voice reply — Telegram user ko same cheez (copy), app user ko 🔔 me note."""
+    if not uid:
+        return {"ok": False, "error": "User nahi mila"}
+    kind = ("sticker" if m.sticker else "photo" if m.photo else "video" if (m.video or m.video_note) else
+            "GIF" if m.animation else "voice" if (m.voice or m.audio) else "file")
+    head = "💬 <b>Admin ka reply</b>" + (f" · {esc(label)}" if label else "")
+    res = "app"
+    if int(uid) < APP_UID_BASE:
+        res = await deliver(int(uid), lambda cid: bot.send_message(cid, head))
+        if res == OK:
+            res = await deliver(int(uid), lambda cid: bot.copy_message(cid, m.chat.id, m.message_id))
+        cap = (m.caption or "").strip()
+        await inbox_add(int(uid), f"Admin ka reply: [{kind}]" + (f" {cap}" if cap else ""))
+    else:
+        await inbox_add(int(uid), f"Admin ka reply: [{kind}] " + (m.caption or "").strip())
+    try:
+        await ads.database["admin_replies"].insert_one({"uid": int(uid), "text": f"[{kind}] " + (m.caption or "")[:500], "by": by_name,
+                                                        "label": label, "at": now_utc(), "tg": res})
+    except Exception:
+        logger.exception("admin_replies")
+    if res != OK and int(uid) < APP_UID_BASE:
+        return {"ok": True, "msg": "DM nahi gaya (user ne bot block kiya) — app notification me save ho gaya"}
+    return {"ok": True, "msg": f"Reply ({kind}) bhej diya ✅"}
 
 
 async def aa_reply(by: dict, b: dict) -> dict:
@@ -14457,11 +14647,51 @@ async def cmd_hisaab(m: Message, command: CommandObject):
     await m.answer("\n".join(lines)[:4000])
 
 
+async def drop_reamount_today(slots: int, p: int) -> str:
+    """v38: amount badla aur aaj ka auto drop pehle se laga hai (abhi live nahi) — use bhi naye amount par kar do."""
+    day = datetime.now(IST).date().isoformat()
+    doc = await config.find_one({"_id": f"autodrop:{day}"}) or {}
+    no = doc.get("drop")
+    if not no:
+        return ""
+    d = await drops.find_one({"_id": int(no)})
+    if not d or not d.get("kind_pts"):
+        return ""
+    if d.get("status") != "scheduled":
+        return f"\n\nℹ️ Aaj ka drop #{no} live / khatam ho chuka — naya amount kal se lagega."
+    codes = pts_codes(int(slots), int(p))
+    await drop_codes.delete_many({"drop": int(no), "claimed_by": None})
+    for c in codes:
+        await drop_codes.insert_one({"drop": int(no), "code": c, "claimed_by": None})
+    upd = {"total": len(codes), "pts_total": sum(code_pts(c) for c in codes), "pts": int(p)}
+    await drops.update_one({"_id": int(no)}, {"$set": upd})
+    d.update(upd)
+    mem_set(d)
+    if d.get("teaser_msg_id"):
+        try:
+            await bot.edit_message_text(render_teaser(d), chat_id=TASK_CHANNEL_ID, message_id=d["teaser_msg_id"], reply_markup=teaser_kb(int(no)))
+        except TelegramAPIError:
+            pass
+    return f"\n\n✅ Aaj ka drop #{no} bhi badal diya: <b>{int(slots)} × {pts(int(p))}</b>"
+
+
+def parse_slots_pts(txt: str):
+    """'5 200', '5x200', '5×200', '5*200' -> (5, 200) ya None"""
+    mm = re.fullmatch(r"\s*(\d{1,3})\s*[x×*\s]\s*(\d{1,6})\s*", (txt or "").replace(",", ""))
+    if not mm:
+        return None
+    a, b = int(mm.group(1)), int(mm.group(2))
+    if not (1 <= a <= DROP_MAX_CODES and 1 <= b <= 100000):
+        return None
+    return a, b
+
+
 def autodrop_kb(c: dict):
     pre = [(5, 200), (10, 100), (3, 500), (1, 1000)]
     return kb([btn("⏸ Auto drop band karo" if c["on"] else "▶️ Auto drop chalu karo", "adx:auto:tg")],
               [btn(("✅ " if (c["slots"], c["pts"]) == x else "") + f"{x[0]}×{x[1]}", f"adx:auto:p{x[0]}x{x[1]}") for x in pre[:2]],
               [btn(("✅ " if (c["slots"], c["pts"]) == x else "") + f"{x[0]}×{x[1]}", f"adx:auto:p{x[0]}x{x[1]}") for x in pre[2:]],
+              [btn("✏️ Apna amount likho (jaise 7 × 150)", "adx:auto:custom")],
               [btn("⚡ Abhi ek drop lagao (10 min me)", "adx:auto:now")],
               [btn("⬅️ Drop menu", "adm:drop"), btn("⬅️ Admin Panel", "adm:home")])
 
@@ -14484,8 +14714,10 @@ async def cmd_autodrop(m: Message, command: CommandObject):
         return
     a = (command.args or "").split()
     note = ""
-    if len(a) == 2 and a[0].isdigit() and a[1].isdigit() and 1 <= int(a[0]) <= DROP_MAX_CODES and 1 <= int(a[1]) <= 100000:
-        await config.update_one({"_id": "autodrop"}, {"$set": {"slots": int(a[0]), "pts": int(a[1])}}, upsert=True)
+    sp = parse_slots_pts(" ".join(a)) if a and a[0].lower() not in ("on", "off", "hour", "now") else None
+    if sp:
+        await config.update_one({"_id": "autodrop"}, {"$set": {"slots": sp[0], "pts": sp[1]}}, upsert=True)
+        note = await drop_reamount_today(*sp)
     elif len(a) == 1 and a[0].lower() in ("on", "off"):
         await config.update_one({"_id": "autodrop"}, {"$set": {"on": a[0].lower() == "on"}}, upsert=True)
     elif len(a) == 2 and a[0].lower() == "hour" and a[1].isdigit() and int(a[1]) <= 23:

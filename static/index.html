@@ -3762,6 +3762,20 @@ function earnPanel(){
 
 /* ---- withdraw: dabate hi check (3 dost wala rule yahin pata chalta hai) */
 function showNeedRefs(x){
+  if(x&&x.alt){ var a=x.alt; return sheet(function(sh,close){            /* v38: 1 dost YA 3 task + 3 din + 10 spin */
+    sh.appendChild(el("div",null,"🔒")).style.fontSize="3rem";
+    sh.appendChild(el("h3",null,t("Withdraw abhi nahi ho sakta")));
+    sh.appendChild(el("p","mut",(a.next?t("Pichle withdraw ke baad")+" ":"")+t("inme se koi EK poora karo:")));
+    var w=el("div"); w.style.textAlign="left";
+    function row(ok,txt,sub){ var r=el("div","chkrow "+(ok?"ok":"no")); r.appendChild(el("i",null,ok?"✓":"•")); var d=el("div"); d.appendChild(document.createTextNode(txt)); if(sub) d.appendChild(el("small",null,sub)); r.appendChild(d); w.appendChild(r); }
+    w.appendChild(el("b",null,"1) 👥 "+t("1 naya dost bulao"))); row(a.refs>=1,t("Pakke dost")+": "+a.refs+"/1",a.pending?("⏳ "+a.pending+" "+t("pending")):(t("Dost tab pakka jab wo")+" "+(cfg.ref_rule||"")));
+    var b2=el("b",null,"2) "+t("YA ye teeno kaam")); b2.style.cssText="display:block;margin-top:12px"; w.appendChild(b2);
+    row(a.tasks>=a.need_tasks,"📋 "+t("Task")+": "+a.tasks+"/"+a.need_tasks);
+    row(a.days>=a.need_days,"📅 "+t("Daily Bonus")+": "+a.days+"/"+a.need_days+" "+t("din"));
+    row(a.spins>=a.need_spins,"🎡 "+t("Spin")+": "+a.spins+"/"+a.need_spins);
+    sh.appendChild(w); sh.appendChild(el("p","mut small mt",t("Aapke points surakshit hain 💼")));
+    var me=S.data.me, r2=el("div","row2 mt"); r2.appendChild(B("👥 "+t("Dost bulao"),"gold",function(){ doShare(me); })); r2.appendChild(B("📋 "+t("Task karo"),"vio",function(){ close(); go("tasks"); })); sh.appendChild(r2);
+    var c=B(t("Close"),"",close); c.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(c); }); }
   sheet(function(sh,close){
     sh.appendChild(el("div",null,"🔒")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("Withdraw abhi nahi ho sakta")));
@@ -4254,9 +4268,20 @@ function admDrops(){
   var bd=admLoading();
   aop("drop_list").then(function(d){
     bd.textContent=""; if(!d||!d.ok){ bd.appendChild(empty((d&&d.error)||"Error")); return; }
-    var f=card("hero"); f.appendChild(el("h3",null,"➕ Naya Drop")); f.appendChild(riskyHint());
-    var codes=taEl("Redeem codes — har line me ek (max "+d.max_codes+")",8000), tm=inpEl("Live time: 10m, 2h, 9:30 PM","text",20), lb=inpEl("Label (jaise ₹10 Google Play)","text",60), sp=inpEl("Claim par spin (0-20)","number",2);
-    codes.rows=5; sp.value=0;
+    /* v38: 💰 roz ka auto drop — yahin se winners × points, time, on/off */
+    var au=d.auto||{on:true,slots:5,pts:200,hour:20}, ac=card("hero"); ac.appendChild(el("h3",null,"💰 Roz ka Auto Drop (points)"));
+    var aon=el("label","chk"), aonc=document.createElement("input"); aonc.type="checkbox"; aonc.checked=!!au.on; aon.appendChild(aonc); aon.appendChild(document.createTextNode(" Roz apne aap lage"));
+    var an=inpEl("Kitne winners","number",3), ap=inpEl("Har winner ko kitne points (100 = ₹1)","number",6), ah=inpEl("Roz kitne baje (0-23, jaise 20 = raat 8)","number",2);
+    an.value=au.slots; ap.value=au.pts; ah.value=au.hour; var asum=el("small","mut");
+    function asumUp(){ var n=+an.value||0, p=+ap.value||0; asum.textContent="Kul: "+n+" × "+p+" = "+(n*p)+" pts (₹"+(n*p/100)+")"; } [an,ap].forEach(function(x){ x.addEventListener("input",asumUp); }); asumUp();
+    [aon,an,ap,ah,asum].forEach(function(x){ ac.appendChild(x); });
+    ac.appendChild(B("💾 Save karo","gold",function(btn){ btn.disabled=true; aop("autodrop_set",{on:aonc.checked,slots:an.value,pts:ap.value,hour:ah.value}).then(function(x){ btn.disabled=false; aRes(x,function(){ showAdmin("drops"); }); }); }));
+    ac.appendChild(B("⚡ Abhi ek drop lagao (10 min me)","",function(btn){ if(!confirm("Abhi ek points drop lagayein?")) return; btn.disabled=true; aop("autodrop_set",{now:1}).then(function(x){ btn.disabled=false; aRes(x,function(){ showAdmin("drops"); }); }); }));
+    bd.appendChild(ac);
+    var f=card("hero"); f.appendChild(el("h3",null,"➕ Naya Drop (ek baar)")); f.appendChild(riskyHint());
+    var pn=inpEl("Kitne winners","number",3), pp=inpEl("Har winner ko kitne points","number",6); pn.value=5; pp.value=200;
+    var codes=taEl("(Purana tarika) Redeem codes — har line me ek. Points drop ke liye khali chhodo",8000), tm=inpEl("Live time: 10m, 2h, 9:30 PM","text",20), lb=inpEl("Label (jaise Points Drop)","text",60), sp=inpEl("Claim par spin (0-20)","number",2);
+    codes.rows=3; sp.value=0; f.appendChild(pn); f.appendChild(pp);
     var md=el("div","seg"), mode="fast";
     [["fast","⚡ Fast (pehle aao)"],["lucky","⏱ Timed Draw (random)"]].forEach(function(k){ var b=el("button",k[0]===mode?"on":"",k[1]); b.type="button"; b.addEventListener("click",function(){ mode=k[0]; md.querySelectorAll("button").forEach(function(x){x.classList.remove("on");}); b.classList.add("on"); }); md.appendChild(b); });
     [codes,tm,lb,md,sp].forEach(function(x){ f.appendChild(x); }); riskyWatch([lb],f);
@@ -4264,7 +4289,8 @@ function admDrops(){
     f.appendChild(B("⚡ Drop set karo","gold",function(btn){
       if(!riskyOk([lb.value])) return;
       if(!confirm("Drop set karein? Pehle app users ko notification, phir Telegram teaser.")) return;
-      btn.disabled=true; aop("drop_create",{codes:codes.value,time:tm.value,label:lb.value,mode:mode,spins:sp.value}).then(function(x){ btn.disabled=false; aRes(x,function(){ showAdmin("drops"); }); });
+      var useCodes=codes.value.trim().length>0;
+      btn.disabled=true; aop("drop_create",{codes:codes.value,pts_n:useCodes?"":pn.value,pts_p:useCodes?"":pp.value,time:tm.value,label:lb.value,mode:mode,spins:sp.value}).then(function(x){ btn.disabled=false; aRes(x,function(){ showAdmin("drops"); }); });
     })); bd.appendChild(f);
     var lc=card(); lc.appendChild(el("h3",null,"📋 Drops"));
     if(!d.drops.length) lc.appendChild(el("p","mut","Abhi koi drop nahi."));
@@ -6141,6 +6167,8 @@ function starterState(me){
   var st=me.starter||{}; if(st.done) return null;
   if((me.withdrawals||[]).some(function(w){ return w.status!=="rejected"; })) return null;
   var g=!me.google_need, days=Math.min(st.days||0,sc.days||5), tasks=Math.min(me.task_n||0,sc.tasks||3), bal=(me.balance_p||0)>=sc.amount_p;
+  if(sc.alt&&me.wdalt){ var wa=me.wdalt; days=Math.min(wa.d||0,sc.days||3); tasks=Math.min(wa.t||0,sc.tasks||3); var sp=Math.min(wa.s||0,sc.spins||10);
+    return {amount:sc.amount_p,days:days,nd:sc.days||3,tasks:tasks,nt:sc.tasks||3,spins:sp,ns:sc.spins||10,alt:true,google:g,bal:bal,ready:days>=(sc.days||3)&&tasks>=(sc.tasks||3)&&sp>=(sc.spins||10)&&g&&bal}; }
   return {amount:sc.amount_p,days:days,nd:sc.days||5,tasks:tasks,nt:sc.tasks||3,google:g,bal:bal,ready:days>=(sc.days||5)&&tasks>=(sc.tasks||3)&&g&&bal};
 }
 function starterRows(host,s,x){
@@ -6148,6 +6176,8 @@ function starterRows(host,s,x){
   var d=x?x.days:s.days, nd=x?x.need_days:s.nd, tk=x?x.tasks:s.tasks, nt=x?x.need_tasks:s.nt;
   row(d>=nd,"📅 "+t("Daily Bonus")+": "+d+"/"+nd+" "+t("din"),d>=nd?t("Poore ho gaye"):t("Roz app kholo aur Daily Bonus lo"));
   row(tk>=nt,"📋 "+t("Task")+": "+tk+"/"+nt,tk>=nt?t("Poore ho gaye"):t("Tasks me se koi bhi kaam karo"));
+  var spn=x?x.spins:s.spins, nsp=x?x.need_spins:s.ns; if(nsp) row(spn>=nsp,"🎡 "+t("Spin")+": "+spn+"/"+nsp,spn>=nsp?t("Poore ho gaye"):t("Bonus Wheel ghumao"));
+  if(nsp){ var orr=el("div","chkrow ok"); orr.appendChild(el("i",null,"👥")); var ow=el("div"); ow.appendChild(document.createTextNode(t("YA sirf 1 dost bulao — teeno kaam ki zaroorat nahi"))); ow.appendChild(el("small",null,t("Dost tab pakka jab wo")+" "+(cfg.ref_rule||""))); orr.appendChild(ow); host.appendChild(orr); }
   if(!inTG) row(x?x.google:s.google,"🔗 "+t("Google se juda account"),(x?x.google:s.google)?t("Ho gaya"):t("Profile me Google jodo"));
   row(x?x.balance_ok:s.bal,"💰 "+num((x?x.amount_p:s.amount))+" pts "+t("balance"),(x?x.balance_ok:s.bal)?t("Ho gaya"):t("Spin / task se points jodo"));
 }
@@ -6161,8 +6191,8 @@ function starterSheet(x){
   });
 }
 /* ₹10 ab alag card me nahi — seedha balance card (Home) aur Redeem card (Profile) ke andar */
-function stPct(s,me){ if(s.ready) return 100; return Math.round(((s.days/s.nd)+(s.tasks/s.nt)+(s.bal?1:Math.min(1,(me.balance_p||0)/s.amount)))/3*100); }
-function stLine(s){ return s.ready?("🎁 "+rupee(s.amount)+" "+t("redeem ready")+" ✅"):("🎁 "+rupee(s.amount)+" · 📅 "+s.days+"/"+s.nd+" "+t("din")+" · 📋 "+s.tasks+"/"+s.nt+" "+t("task")+((!s.google&&!inTG)?" · 🔗 Google":"")); }
+function stPct(s,me){ if(s.ready) return 100; if(s.alt) return Math.round(((s.days/s.nd)+(s.tasks/s.nt)+(s.spins/s.ns)+(s.bal?1:Math.min(1,(me.balance_p||0)/s.amount)))/4*100); return Math.round(((s.days/s.nd)+(s.tasks/s.nt)+(s.bal?1:Math.min(1,(me.balance_p||0)/s.amount)))/3*100); }
+function stLine(s){ return s.ready?("🎁 "+rupee(s.amount)+" "+t("redeem ready")+" ✅"):("🎁 "+rupee(s.amount)+" · 📅 "+s.days+"/"+s.nd+" "+t("din")+" · 📋 "+s.tasks+"/"+s.nt+" "+t("task")+(s.alt?" · 🎡 "+s.spins+"/"+s.ns+" · "+t("ya 1 dost"):"")+((!s.google&&!inTG)?" · 🔗 Google":"")); }
 var _balanceCard37=balanceCard;
 balanceCard=function(d){
   var h=_balanceCard37(d), me=d.me, s=starterState(me); if(!s||!me.registered||!me.verified||me.banned) return h;

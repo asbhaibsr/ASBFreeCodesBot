@@ -1119,6 +1119,10 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "has_referrer": bool(u.get("ref_by")),
         "ref_done": bool(u.get("ref_credited")),
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
+        "wdalt": {"t": max(0, _int(u.get("task_n"), 0) - _int((u.get("wd_snap") or {}).get("t"), 0)),      # v38: withdraw ki shart ka progress
+                  "d": max(0, _int(u.get("dbn"), 0) - _int((u.get("wd_snap") or {}).get("d"), 0)),
+                  "s": max(0, _int(u.get("spin_n"), 0) - _int((u.get("wd_snap") or {}).get("s"), 0)),
+                  "next": bool(u.get("wd_snap"))},
         "game_s": _int(u.get("game_s"), 0),
         "gw_s": _int((u.get("gwk") or {}).get(wk), 0),
         "gcl": _int(u.get("gcl"), 0) if u.get("gclm") == datetime.now(IST).strftime("%Y-%m") else 0,   # is mahine ke claim
@@ -1351,6 +1355,15 @@ def create_app(ctx: dict) -> web.Application:
         if not re.fullmatch(r"[a-z0-9_]+\.(webp|png)", name) or not (brand_dir / name).is_file():
             return web.Response(status=404)
         return web.FileResponse(brand_dir / name, headers={"Cache-Control": "public, max-age=604800"})
+
+    async def brand_sub_asset(request):
+        # v38: /brand/n37/ (naye icon) + /brand/av/ (16 anime avatar) — pehle ye 404 the, isliye tasveer nahi dikh rahi thi
+        sub = request.match_info.get("sub", "")
+        name = request.match_info.get("name", "")
+        f = brand_dir / sub / name
+        if sub not in ("n37", "av", "n38") or not re.fullmatch(r"[a-z0-9_]+\.(webp|png|jpg)", name) or not f.is_file():
+            return web.Response(status=404)
+        return web.FileResponse(f, headers={"Cache-Control": "public, max-age=604800"})
 
     play_dir = BASE_DIR / "static" / "play"
 
@@ -4456,6 +4469,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/wdcheck", api_wdcheck)
     app.router.add_get("/spin/{name}", spin_asset)
     app.router.add_get("/brand/{name}", brand_asset)
+    app.router.add_get("/brand/{sub}/{name}", brand_sub_asset)
     app.router.add_get("/play/{name}", play_asset)
     app.router.add_get("/sfx/{name}", sfx_asset)
     app.router.add_get("/gsnd/{name}", gsnd_asset)
