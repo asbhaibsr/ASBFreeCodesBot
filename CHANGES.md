@@ -1,3 +1,15 @@
+## v38.2 — 🌐 games hamesha asbrewards.online par + 💻 laptop par keyboard
+- Mini App ka 🎮 button ab hamesha https://asbrewards.online/tn/games kholta hai (pehle Koyeb wala pata khulta tha). Env WEB_BASE se badal sakte ho.
+- Koi browser me Koyeb wala pata khole (/, /tn/games, /tn/) to apne aap asbrewards.online par chala jata hai — pehle check karta hai ki site chal rahi hai (logo load ho). Telegram Mini App aur ASB Games app ko kuch nahi hota.
+- 💻 Laptop / desktop:
+  - App aur games beech me phone jaisa (app 560px, games 720px), side me andhera background.
+  - ⌨️ Bhool Bhulaiya: Arrow / W A S D = ek khaana, Shift + Arrow = agle mod tak daudo.
+  - ⌨️ Bhool Maze: Arrow / W A S D = us taraf daudo.
+  - ⌨️ Chupke Chupke: Arrow / W A S D = chalo (dabaye rakho), Space = sabse paas pahredaar par vaar, B = bomb.
+  - TRUST NOTHING: ← → / A D chalo, ↑ / Space kood, J vaar, Shift dash (pehle se tha) — ab neeche ishaara bhi dikhta hai.
+  - Baaki games mouse se (tap = click, swipe = kheencho); har game kholte hi ek baar ishaara.
+- GV 38.2.0, TN cache tn-v47.
+
 ## v38.1 — 🎮 Games website par + ⏳ naya loading screen
 - 🌐 Games ab website par bhi chalte hain (asbrewards.online/tn/games + TRUST NOTHING /tn/) — pehle "sirf app me" wala page aata tha.
   - Wahan Monetag website zone ke ads (Admin Panel → Ads → website). "Ad dekho" (Direct Link, naya tab, 15 sec) se: sikke kam hon to +50, ❤️ wapas, har 2 jeet par +20 sikke.

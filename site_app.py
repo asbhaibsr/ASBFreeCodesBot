@@ -2730,7 +2730,7 @@ def create_app(ctx: dict) -> web.Application:
         nxt = str((body or {}).get("next") or "/tn/games")
         if not re.fullmatch(r"/[A-Za-z0-9/_\-]{0,40}", nxt):
             nxt = "/tn/games"
-        base = (ctx["public"].get("web_base") or os.getenv("WEB_BASE", "") or f"https://{request.host}").rstrip("/")
+        base = (os.getenv("WEB_BASE", "") or "https://asbrewards.online").rstrip("/")     # v38.2: Koyeb ka pata nahi — apni website
         return web.json_response({"ok": True, "url": f"{base}{nxt}?lt={token}"}, headers={"Cache-Control": "no-store"})
 
     async def api_tg_poll(request):

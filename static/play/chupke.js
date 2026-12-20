@@ -226,6 +226,19 @@ function tapAt(wx,wy){ var M=G.M, P=G.P; if(P.dead) return;
   if(tg){ wx=tg.x; wy=tg.y; }
   if(solid(M,wx,wy)){ /* sabse paas khaali khaana */ var best=null, bdd=9; for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var x=Math.floor(wx)+dx+.5, y=Math.floor(wy)+dy+.5; if(solid(M,x,y)) continue; var d2=Math.hypot(x-wx,y-wy); if(d2<bdd){ bdd=d2; best=[x,y]; } } if(!best){ A.haptic&&A.haptic("light"); return; } wx=best[0]; wy=best[1]; }
   var p=astar(M,P.x,P.y,wx,wy); if(!p){ A.toast(t("Waha tak raasta nahi")); return; } P.path=smooth(M,P.x,P.y,p); P.tg=tg; G.tap={x:wx,y:wy,t:.6}; }
+/* v38.2: laptop / desktop — Arrow / W A S D = chalo (dabaye rakho), Space = sabse paas pahredaar par vaar, B = bomb */
+var KH={}, KT=0;
+function kmove(){ if(!G||G.done||G.P.dead){ KH={}; clearInterval(KT); KT=0; return; } var dx=0,dy=0,k; for(k in KH){ dx+=KH[k][0]; dy+=KH[k][1]; }
+  if(!dx&&!dy){ clearInterval(KT); KT=0; return; } var P=G.P, sx=Math.sign(dx), sy=Math.sign(dy), tx=P.x+sx, ty=P.y+sy;
+  if(solid(G.M,tx,ty)){ if(sx&&!solid(G.M,P.x+sx,P.y)) ty=P.y; else if(sy&&!solid(G.M,P.x,P.y+sy)) tx=P.x; else return; }
+  var p=astar(G.M,P.x,P.y,tx,ty); if(p){ P.path=smooth(G.M,P.x,P.y,p); P.tg=null; } }
+document.addEventListener("keydown",function(e){ if(!G||G.done||!document.querySelector("body>.rmw.ccw")||document.querySelector(".sheet")) return;
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  var v={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+  if(v){ e.preventDefault(); KH[e.code]=v; kmove(); if(!KT) KT=setInterval(kmove,120); return; }
+  if(e.code==="Space"||e.code==="Enter"){ e.preventDefault(); var P=G.P, best=null, bd=2.6; G.gs.forEach(function(g){ if(g.dead) return; var d=Math.hypot(g.x-P.x,g.y-P.y); if(d<bd){ bd=d; best=g; } }); if(best) tapAt(best.x,best.y); return; }
+  if(e.code==="KeyB"){ e.preventDefault(); dropBomb(); } });
+document.addEventListener("keyup",function(e){ if(KH[e.code]){ delete KH[e.code]; if(!Object.keys(KH).length){ clearInterval(KT); KT=0; } } });
 function dropBomb(){ if(!G||G.done||G.P.dead) return; if(G.nb<=0){ A.toast(t("Bomb nahi hai — naqshe par 💣 uthao")); return; } G.nb--; G.bombs.push({x:G.P.x,y:G.P.y,t:0,arm:.8}); A.sfx&&A.sfx("place"); hud(); say("💣 "+t("Bomb rakh diya — pahredaar ko yahan lao")); }
 
 /* ---------- update ---------- */

@@ -139,6 +139,11 @@ function bind(cv){ var down=false;
     if(Math.hypot(dx,dy)<16||dt>900) return; autoRun(dx,dy); }
   var sw=null; cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",function(){ down=false; sw=null; });
 }
+/* v38.2: laptop / desktop — Arrow ya W A S D = us taraf agle mod tak daudo */
+document.addEventListener("keydown",function(e){ if(!G||G.done||!document.querySelector("body>.rmw.mzw")||document.querySelector(".sheet")) return;
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  var v={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code]; if(!v) return; e.preventDefault();
+  if(e.repeat&&G.run) return; autoRun(v[0],v[1]); });
 /* swipe ki disha me sabse seedha khula padosi chuno, phir gali khatam / chauraaha / sikka aane tak chalte raho (animation ke saath) */
 function autoRun(dx,dy){ var M=G.M, path=G.path, last=path[path.length-1], c0=M.cells[last].c, best=-1, bv=.45, L=Math.hypot(dx,dy);
   M.adj[last].forEach(function(n){ if(!isOpen(M,last,n)) return; var cn=M.cells[n].c, vx=cn[0]-c0[0], vy=cn[1]-c0[1], l=Math.hypot(vx,vy)||1, d=(vx*dx+vy*dy)/(l*L); if(d>bv){ bv=d; best=n; } });

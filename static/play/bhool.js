@@ -373,6 +373,11 @@ function bind(cv){ var sx=0,sy=0,st=0,ax=0,ay=0,moved=0,down=false;
     else if(G.path.length&&!G.done) A.sfx("whoosh"); }
   cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
 }
+/* v38.2: laptop / desktop — Arrow ya W A S D = ek khaana, Shift + Arrow = agle mod tak daudo */
+document.addEventListener("keydown",function(e){ if(!G||G.done||!G.live||!document.querySelector("body>.rmw.bbw")||document.querySelector(".sheet")) return;
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  var k={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3}[e.code]; if(k==null) return; e.preventDefault();
+  if(e.shiftKey){ if(run(k)>0) A.sfx("whoosh"); } else if(stepDir(k)>=0) A.sfx("pick"); else if(A.haptic) A.haptic("light"); });
 function stop(){ if(!G) return; G.live=false; cancelAnimationFrame(G.raf); if(A.G&&A.G.stop===stop) A.G=null; }
 window.addEventListener("resize",function(){ if(G&&G.live&&G.cv&&document.body.contains(G.cv)){ size(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
