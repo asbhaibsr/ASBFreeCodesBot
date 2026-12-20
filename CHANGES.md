@@ -1,3 +1,14 @@
+## v41 — 🎲 Ludo (Computer · ek phone · online code se)
+- Naya game Ludo — Asad ki gotiyan + uski Ludo file ki asli awaaz (dice, har khaane ki tik), maar par fighting wali awaaz.
+- 🎲 Dice dabao → board par ludhak kar girta hai, ghoomta hai, har baar NAYI jagah (pichli jagah ke paas nahi).
+- 🤖 Computer ke saath (2-4, computer samajhdaar: maarta hai, ⭐ par rukta hai, khatre se bachta hai) — beech me chhoda to "jaari rakho".
+- 📱 Ek phone par 2-4 dost (baari-baari).
+- 🌐 Online dost ke saath: "Room banao" → 5 akshar ka code / link (https://asbrewards.online/tn/games?ludo=CODE) → dost "Code se judo" → host "Shuru karo". Har chaal dono phone par.
+  - Server par sirf RAM me room (DB nahi), 40 min chup = band, chaal ka chhota sa sandesh. /api/room/new|join|send|poll — aage Chess / Carrom bhi isi se.
+- Galti par batata hai: "6 chahiye bahar aane ke liye", "ye Hara goti hai — apni chuno", "pehle dice ghumao", "ghar ke liye exact 3 chahiye", "abhi Ravi ki baari".
+- 6 = ek aur baari, maar = ek aur baari, ghar = ek aur baari, 3 baar 6 = baari gayi. ⭐ khaane safe.
+- 🎯 Game Tasks me Ludo apne aap (computer / online jeet ginti hai, ek phone wala nahi). GV 41.0.0, SW v76.
+
 ## v40 — 🎯 Game Tasks (har game ka apne aap) + 🧹 Home saaf + ⏳ takda loading
 - 🧭 Explore task ab baaki tasks ki list ke andar ek normal task jaisa ("Task dekho ▾" → steps → "Task shuru karo"). Pehle button kaam nahi karta tha — server ko explore_sessions collection nahi mili thi (500). Theek.
 - 🧹 Home saaf: "Aaj ke 4 kaam" (Earn → Daily me hai), "Kamai kaise" (Earn + Profile me hai), Advertiser (Earn me hai) home se hataye. Squad chest → "Dost bulao" page, "Log kya keh rahe" → Profile. "Recent payments" me "NaN d ago" theek.

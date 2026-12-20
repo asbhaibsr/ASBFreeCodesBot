@@ -2948,7 +2948,7 @@ def create_app(ctx: dict) -> web.Application:
     # Progress PHONE me (localStorage) — server par sirf: start (kab shuru hua) + claim (points). Collection "gtask", _id = uid:
     #   g: {game: {s: kitne task poore, stp: chal raha step, st: shuru ka time}}, day, n_day, p_day, last, gr_by, gr_day, gr_n
     # Task kya hai — dono taraf ek hi formula (gt_gen) — client jo bhi bheje, server khud N / points nikalta hai.
-    GT_SLOW = {"chupke": 0.6, "bhool": 0.6, "maze": 0.8, "trust": 0.35}
+    GT_SLOW = {"chupke": 0.6, "bhool": 0.6, "maze": 0.8, "trust": 0.35, "ludo": 0.3, "chess": 0.3, "carrom": 0.4}
     GT_BASE = {"win": (10, 10, 25), "streak": (5, 2, 35), "day": (12, 6, 40), "fast": (6, 2, 45)}   # (shuru N, har chakkar +N, points)
     GT_TYPES = ("win", "streak", "day", "fast")
     GT_DAY_MAX, GT_DAY_PTS, GT_GAP = int(os.getenv("GT_DAY_MAX", "6")), int(os.getenv("GT_DAY_PTS", "300")), int(os.getenv("GT_GAP", "120"))
@@ -3085,6 +3085,113 @@ def create_app(ctx: dict) -> web.Application:
         _invalidate(uid)
         nxt = gt_gen(game, step + 1)
         return web.json_response({"ok": True, "status": "ok", "pts": tk["pts"], "s": s_ + 1, "next": nxt, "gr_paid": gr_paid},
+                                 headers={"Cache-Control": "no-store"})
+
+    # ================= v41: 🌐 Online room — dost ke saath khelo (Ludo / Chess / aage ke games) =================
+    # Sirf RAM me (DB nahi): room = {game, seats, ev[]}. Har chaal ek chhota event, phone 1.5 sec me poochta hai "naya kya hai".
+    # 40 min koi hal-chal nahi = room khatam. Server par bas ek list — game ka saara hisaab phone par.
+    ROOMS: dict = {}
+    RM_MAX, RM_EV, RM_TTL = 1000, 800, 2400
+    RM_GAMES = {"ludo": 4, "chess": 2, "carrom": 2}
+
+    def rm_gc():
+        now = time.time()
+        for k in [k for k, v in ROOMS.items() if now - v["at"] > RM_TTL]:
+            ROOMS.pop(k, None)
+
+    def rm_lim(request) -> bool:
+        lim = app.get("ip_limiter")
+        try:
+            return (not lim) or lim.allow("rm:" + client_ip(request))
+        except Exception:
+            return True
+
+    async def rm_body(request) -> dict:
+        try:
+            b = await request.json()
+            return b if isinstance(b, dict) else {}
+        except Exception:
+            return {}
+
+    def rm_pub(r: dict) -> dict:
+        return {"game": r["g"], "max": r["max"], "seats": [{"n": x["n"]} for x in r["seats"]], "on": r["on"], "n": len(r["ev"]) + r["base"]}
+
+    async def api_room_new(request):
+        rm_gc()
+        b = await rm_body(request)
+        g = str(b.get("game") or "")
+        if g not in RM_GAMES:
+            return jerr("game")
+        if len(ROOMS) >= RM_MAX:
+            return web.json_response({"ok": False, "error": "busy"})
+        mx = max(2, min(RM_GAMES[g], int(b.get("max") or 2)))
+        code = ""
+        for _ in range(20):
+            code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
+            if code not in ROOMS:
+                break
+        pid = secrets.token_urlsafe(9)
+        ROOMS[code] = {"g": g, "max": mx, "seats": [{"pid": pid, "n": str(b.get("name") or "Player 1")[:16]}], "ev": [], "base": 0,
+                       "on": False, "at": time.time(), "cfg": b.get("cfg") if isinstance(b.get("cfg"), dict) else {}}
+        return web.json_response({"ok": True, "code": code, "pid": pid, "seat": 0, **rm_pub(ROOMS[code])}, headers={"Cache-Control": "no-store"})
+
+    async def api_room_join(request):
+        if not rm_lim(request):
+            return jerr("slow", 429)
+        b = await rm_body(request)
+        code = str(b.get("code") or "").upper().strip()[:8]
+        r = ROOMS.get(code)
+        if not r or str(b.get("game") or r["g"]) != r["g"]:
+            return web.json_response({"ok": False, "error": "nahi_mila"})
+        pid = str(b.get("pid") or "")
+        for i, x in enumerate(r["seats"]):
+            if pid and x["pid"] == pid:          # wapas aaya (net gaya tha)
+                r["at"] = time.time()
+                return web.json_response({"ok": True, "code": code, "pid": pid, "seat": i, "cfg": r["cfg"], **rm_pub(r)})
+        if r["on"] or len(r["seats"]) >= r["max"]:
+            return web.json_response({"ok": False, "error": "bhara"})
+        pid = secrets.token_urlsafe(9)
+        r["seats"].append({"pid": pid, "n": str(b.get("name") or "Player %d" % (len(r["seats"]) + 1))[:16]})
+        r["at"] = time.time()
+        return web.json_response({"ok": True, "code": code, "pid": pid, "seat": len(r["seats"]) - 1, "cfg": r["cfg"], **rm_pub(r)},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_room_send(request):
+        b = await rm_body(request)
+        r = ROOMS.get(str(b.get("code") or "").upper()[:8])
+        if not r:
+            return web.json_response({"ok": False, "error": "nahi_mila"})
+        seat = next((i for i, x in enumerate(r["seats"]) if x["pid"] == str(b.get("pid") or "")), -1)
+        if seat < 0:
+            return web.json_response({"ok": False, "error": "seat"})
+        d = b.get("d")
+        try:
+            raw = json.dumps(d, separators=(",", ":"))
+        except Exception:
+            raw = ""
+        if not raw or len(raw) > 1500:
+            return jerr("bada")
+        if isinstance(d, dict) and d.get("t") == "start" and seat == 0:
+            r["on"] = True
+        r["ev"].append({"s": seat, "d": d})
+        if len(r["ev"]) > RM_EV:
+            cut = len(r["ev"]) - RM_EV
+            r["ev"] = r["ev"][cut:]
+            r["base"] += cut
+        r["at"] = time.time()
+        return web.json_response({"ok": True, "n": len(r["ev"]) + r["base"]})
+
+    async def api_room_poll(request):
+        b = await rm_body(request)
+        r = ROOMS.get(str(b.get("code") or "").upper()[:8])
+        if not r:
+            return web.json_response({"ok": False, "error": "nahi_mila"})
+        try:
+            since = max(0, int(b.get("since") or 0))
+        except (TypeError, ValueError):
+            since = 0
+        i = max(0, since - r["base"])
+        return web.json_response({"ok": True, "ev": r["ev"][i:i + 200], "from": max(since, r["base"]), **rm_pub(r)},
                                  headers={"Cache-Control": "no-store"})
 
     async def api_tg_poll(request):
@@ -4889,6 +4996,10 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/gtask/state", api_gtask_state)
     app.router.add_post("/api/gtask/start", api_gtask_start)
     app.router.add_post("/api/gtask/claim", api_gtask_claim)
+    app.router.add_post("/api/room/new", api_room_new)
+    app.router.add_post("/api/room/join", api_room_join)
+    app.router.add_post("/api/room/send", api_room_send)
+    app.router.add_post("/api/room/poll", api_room_poll)
     app.router.add_post("/api/pub/me", api_pub_me)
     app.router.add_post("/api/pub/submit", api_pub_submit)
     app.router.add_post("/api/pub/msg", api_pub_msg)
