@@ -70,15 +70,15 @@ var FX=(function(){
 A.fx=FX;
 
 /* =============================== 2) Home =============================== */
-var CAT={chess:"brain",ludo:"brain",phal:"action",chupke:"action",water:"puzzle",shelf:"puzzle",jam:"puzzle",tn:"puzzle",dabba:"puzzle",rm:"brain",line:"brain",hex:"brain",bhool:"action",maze:"action",TN:"action"};
-var COL={chess:"#c48a4a",ludo:"#22c55e",phal:"#ff5a36",chupke:"#3b6fd8",TN:"#ff4d6d",water:"#22d3ee",shelf:"#f59e0b",jam:"#ef4444",rm:"#a855f7",tn:"#fb923c",line:"#ec4899",dabba:"#3b82f6",hex:"#10b981",bhool:"#8b5cf6",maze:"#14b8a6"};
-var ORD={ludo:-4,chess:-3,phal:-2,chupke:-1,water:1,shelf:2,jam:3,rm:4,tn:5,line:6,dabba:7,hex:8,bhool:9,maze:10};
-var TAG={chess:"NEW",ludo:"NEW",phal:"NEW",chupke:"NEW",water:"NEW",shelf:"NEW",jam:"NEW",rm:"HOT",tn:"HOT"};
-var SUB={chess:["Computer, dost ya online","Vs computer, friend or online"],ludo:["Computer, dost ya online — dice ghumao","Vs computer, friends or online"],phal:["Ungli se phal kaato, bomb se bacho","Slice fruit, dodge bombs"],chupke:["Peeche se jao, pahredaar hatao","Sneak behind, take guards out"],water:["Bottle me ek-ek rang bharo","Pour colours until each bottle has one"],shelf:["3 ek jaise saaman jodo","Match 3 items on the shelves"],jam:["Gaadi nikalo, bachche ghar bhejo","Clear the jam, send kids home"],
+var CAT={carrom:"action",chess:"brain",ludo:"brain",phal:"action",chupke:"action",water:"puzzle",shelf:"puzzle",jam:"puzzle",tn:"puzzle",dabba:"puzzle",rm:"brain",line:"brain",hex:"brain",bhool:"action",maze:"action",TN:"action"};
+var COL={carrom:"#d84315",chess:"#c48a4a",ludo:"#22c55e",phal:"#ff5a36",chupke:"#3b6fd8",TN:"#ff4d6d",water:"#22d3ee",shelf:"#f59e0b",jam:"#ef4444",rm:"#a855f7",tn:"#fb923c",line:"#ec4899",dabba:"#3b82f6",hex:"#10b981",bhool:"#8b5cf6",maze:"#14b8a6"};
+var ORD={ludo:-4,carrom:-3.5,chess:-3,phal:-2,chupke:-1,water:1,shelf:2,jam:3,rm:4,tn:5,line:6,dabba:7,hex:8,bhool:9,maze:10};
+var TAG={carrom:"NEW",chess:"NEW",ludo:"NEW",phal:"NEW",chupke:"NEW",water:"NEW",shelf:"NEW",jam:"NEW",rm:"HOT",tn:"HOT"};
+var SUB={carrom:["Striker chalao, gotiyan pocket karo","Flick the striker, pot the coins"],chess:["Computer, dost ya online","Vs computer, friend or online"],ludo:["Computer, dost ya online — dice ghumao","Vs computer, friends or online"],phal:["Ungli se phal kaato, bomb se bacho","Slice fruit, dodge bombs"],chupke:["Peeche se jao, pahredaar hatao","Sneak behind, take guards out"],water:["Bottle me ek-ek rang bharo","Pour colours until each bottle has one"],shelf:["3 ek jaise saaman jodo","Match 3 items on the shelves"],jam:["Gaadi nikalo, bachche ghar bhejo","Clear the jam, send kids home"],
   rm:["Rang jodo, box bharo","Connect colours, fill the board"],tn:["Teer sahi order me nikalo","Pull arrows out in the right order"],line:["Ek line me tasveer banao","Draw it in one stroke"],
   dabba:["Line bharo, dabba todo","Fill lines, break blocks"],hex:["Shapes me rang jodo","Connect colours on shapes"],bhool:["Raasta dhundo, bhoot se bacho","Find the way, dodge ghosts"],maze:["Maze ke andar se nikal ke dikhao","Escape the maze"]};
 var NB={water:"bn2_water",jam:"bn2_jam",shelf:"bn2_shelf",rm:"bn2_rm",tn:"bn2_teer",line:"bn2_line",dabba:"bn2_dabba",hex:"bn2_hex",bhool:"bn2_bhool",maze:"bn2_maze",TN:"bn2_tn"};   /* v17: naye banner + icon */
-var NI={chess:"cs_icon",ludo:"ld_icon",water:"ic2_water",jam:"ic2_jam",shelf:"ic2_shelf",rm:"ic2_rm",tn:"ic2_teer",line:"ic2_line",dabba:"ic2_dabba",hex:"ic2_hex",bhool:"ic2_bhool",maze:"ic2_maze",TN:"ic2_tn"};
+var NI={carrom:"cr_icon",chess:"cs_icon",ludo:"ld_icon",water:"ic2_water",jam:"ic2_jam",shelf:"ic2_shelf",rm:"ic2_rm",tn:"ic2_teer",line:"ic2_line",dabba:"ic2_dabba",hex:"ic2_hex",bhool:"ic2_bhool",maze:"ic2_maze",TN:"ic2_tn"};
 function ban(g){ return "/brand/"+(NB[g.k]||g.ban)+".webp?v=1"; }
 function ico(g){ return "/brand/"+(NI[g.k]||g.ic||g.ban)+".webp?v=1"; }
 function games(){ var gs=[]; try{ gs=(X.games&&X.games())||[]; }catch(e){} return gs.filter(function(g){ return !g.hide; }).sort(function(a,b){ return (ORD[a.k]||50)-(ORD[b.k]||50); }); }

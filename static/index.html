@@ -12913,6 +12913,7 @@ var GS=(function(){
     jam:["Pehle wo gaadi nikalo jiska bachcha stop par hai. Stop bharne mat do.","Move the car whose kid is at the stop first. Don't let the stop fill up."],
     chupke:["Roshni se bacho, deewar / jhaadi ke peeche chhupo, pahredaar ki peeth ho tab waar karo.","Stay out of the light, hide behind walls and bushes, strike from behind."],
     phal:["Bomb mat kaato, 3 phal girne mat do. Ek lambi swipe me kai phal = combo.","Don't slice bombs or drop 3 fruits. One long swipe through many = combo."],
+    carrom:["Computer ya online dost se jeeto (ek phone wala nahi ginta). Seedhe shot lo, pocket ke paas wali goti pehle, striker pocket mat karo.","Beat the computer or an online friend (pass & play doesn't count). Take straight shots, go for coins near pockets, don't pot the striker."],
     chess:["Computer ya online dost ko shah-maat karo (ek phone wala nahi ginta). Beech ke khaane pakdo, raja ko castling se bachao, mohre muft mat do.","Checkmate the computer or an online friend (pass & play doesn't count). Control the centre, castle early, don't give pieces away."],
     ludo:["Computer ya online dost se jeeto (ek phone wala game nahi ginta). Pehle gotiyan bahar nikalo, ⭐ par ruko, dushman ko maaro.","Win vs computer or online friends (pass & play doesn't count). Get pieces out early, rest on ⭐, capture rivals."],
     trust:["Jo dikhe uspe bharosa mat karo 😂 — har jaal yaad rakho, checkpoint ka fayda uthao. Ek level paar = 1 jeet, girna/marna = haar.","Trust nothing 😂 — remember every trap and use checkpoints. Clearing a level = 1 win, dying = a loss."]};
@@ -13095,6 +13096,10 @@ document.head.appendChild(st); })();
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="chess"; }))
     OGAMES.push({k:"chess",n:"Chess",sub:"Computer, dost ya online — shah-maat karo",ban:"cs_ban",ic:"cs_icon",e:"♟",cls:"csw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cs")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("chess"); }}); }catch(e){}
+  try{ if(!OGAMES.some(function(o){ return o.k==="carrom"; }))
+    OGAMES.push({k:"carrom",n:"Carrom",sub:"Striker chalao, gotiyan pocket karo",ban:"cr_ban",ic:"cr_icon",e:"🎯",cls:"crw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cr")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("carrom"); }}); }catch(e){}
+  try{ Object.assign(EN,{"Carrom":"Carrom","Striker chalao, gotiyan pocket karo":"Flick the striker, pot your coins"}); }catch(e){}
+  try{ if(/[?&]carrom=[A-Za-z0-9]{5}/.test(location.search)){ var n3=0; (function w3(){ if(document.querySelector(".gxhome")||n3>40){ try{ ogOpen("carrom"); }catch(e){} return; } n3++; setTimeout(w3,300); })(); } }catch(e){}
   try{ Object.assign(EN,{"Chess":"Chess","Computer, dost ya online — shah-maat karo":"Computer, friends or online — go for checkmate"}); }catch(e){}
   try{ if(/[?&]chess=[A-Za-z0-9]{5}/.test(location.search)){ var n2=0; (function w2(){ if(document.querySelector(".gxhome")||n2>40){ try{ ogOpen("chess"); }catch(e){} return; } n2++; setTimeout(w2,300); })(); } }catch(e){}
   /* dost ka link (?ludo=CODE) — games khulte hi seedha Ludo room */

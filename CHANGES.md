@@ -1,3 +1,11 @@
+## v41.3 — 🎯 Carrom (Computer · ek phone · online code)
+- Asad ki gotiyan (safed, kali, laal Rani, striker) + uski carrom file ki asli awaaz: strike, gotiyon ki takkar (jitni zor ki takkar utni tez awaaz), pocket ki dhap.
+- Neeche patti se (ya striker ko line par) sarkao → board par peeche kheencho (gulel jaisa) — safed dotted line nishana + taakat ki patti → chhodo.
+- Niyam: apni goti pocket = ek aur chaal · striker pocket = foul (ek goti wapas beech me) · Rani daal kar usi baari apni goti = cover (+3) warna Rani wapas · 9 gotiyan pehle = jeet.
+- 🤖 Computer khud nishana dhundta hai (goti → pocket, beech me rukawat dekhta hai). 📱 ek phone par 2 · 🌐 online code (https://asbrewards.online/tn/games?carrom=CODE).
+- Online me har phone par bilkul ek jaisi physics (sirf jod-ghata-guna-bhaag) — sirf shot ka nishana server se jata hai.
+- Galti par batata hai: "striker goti par hai — sarkao", "thoda aur kheencho", "computer ki baari — ruko".
+
 ## v41.2 — ♟ Chess (Computer 3 level · ek phone · online code)
 - Asad ke HD mohre, lakdi ka board, chaal ki awaaz, maarne par dhamaka + halka jhatka.
 - Poore niyam: castling, en passant, pyada → Rani, shah (raja laal chamakta hai), shah-maat, stalemate / barabari.

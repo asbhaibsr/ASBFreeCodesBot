@@ -5,7 +5,6 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 ## 🎮 Games (tasveer aa chuki hai — bas banana baaki)
 - 🚗 **Car Jam** — poora naya (Bus Jam / Car Jam jaisa): 4 gaadi, sawari wale log, mela background, banner. *Sawaal: bus me sawari bitane wala bhi chahiye?*
 - 🏃 **TRUST NOTHING Safar** — open world (ghoomo kahin bhi, ghar / building / zameen ke neeche), Shadow Fight jaisi ladai, sabse zyada troll. Ek hi bahut lamba, bahut mushkil Level 1. Tasveer: hero 8 pose, 4 dushman, 12 block, 6 ghar, aasmaan, gufa, banner.
-- ♟ **Chess, 🎯 Carrom** — naye HD game (computer + ek phone + online code — Ludo jaisa online room taiyaar hai). Tasveer aa chuki: mohre, board, gotiyan, banner. Carrom awaaz file aa gayi.
 - 🧭 **Maze** — naya hero (4 taraf) lagana; tiles / darwaza / dushman ki tasveer abhi nahi aayi.
 - 🥷 **Chupke Chupke** — baaki 5 tasveer aate hi lagani: CHK-03 behosh pahredaar, CHK-07 gadget, CHK-08 effects, CHK-09 security jaal, CHK-13 6 ninja (shop).
 - ✏️ Ek Line advanced, Rang Bharo me asli paani jaisa, games user ke khel ke hisaab se badlein.
