@@ -48,7 +48,7 @@ function nm(p){ return G.names[p]; }
 function myTurn(){ var s=G.seats[G.turn]; return s==="me"||s==="local"; }
 function baseY(p){ return p===0?BASE.b:BASE.t; }
 function placeOk(x,y){ return !G.c.some(function(o){ if(o.in) return false; var dx=o.x-x, dy=o.y-y; return dx*dx+dy*dy<(RC+RS+2)*(RC+RS+2); }); }
-function setStriker(x){ x=Math.max(BX0,Math.min(BX1,x)); G.sx=x; G.sOk=placeOk(x,baseY(who())); }
+function setStriker(x){ x=Math.max(BX0,Math.min(BX1,x)); G.sx=x; G.sOk=placeOk(x,baseY(who())); (G.sls||[]).forEach(function(z){ z.value=String(Math.round(x)); }); }
 function shoot(vx,vy,remote){ if(G.moving) return; if(!G.sOk&&!remote){ toastS(L("Striker kisi goti par hai — patti se thoda sarkao ↔","The striker overlaps a coin — slide it ↔")); return; }
   if(G.mode==="online"&&!remote) NET.send({t:"shot",x:G.sx,vx:vx,vy:vy});
   var p=who(); G.st={k:"st",x:G.sx,y:baseY(p),vx:vx,vy:vy,r:RS,m:MS,in:0}; G.Wd={c:G.c,s:G.st,pot:[],ev:[]}; G.moving=true; G.steps=0; G.aim=null; snd("cr_strike",.9); try{ A.haptic&&A.haptic("medium"); }catch(e){} hud(); }
@@ -159,7 +159,7 @@ var TT=0; function toastS(m){ if(!G||!G.st_) return; G.st_.textContent=m; clearT
 function hud(){ if(!G||!G.top) return; G.top.textContent=""; [0,1].forEach(function(p){ var left=G.c.filter(function(o){ return o.k===colOf(p)&&!o.in; }).length, ch=el("div","crp"+(G.turn===p&&G.done==null?" on":""));
     var im=new Image(); im.src="/brand/cr_c_"+colOf(p)+".webp?v=1"; im.alt=""; ch.appendChild(im); var tx=el("span"); tx.appendChild(el("b",null,nm(p)+(G.qown===p?" 👑":""))); tx.appendChild(el("small",null,(9-left)+"/9 "+L("pocket","potted"))); ch.appendChild(tx); G.top.appendChild(ch); });
   if(!G._msg) G.st_.textContent=G.done!=null?"":G.moving?"":myTurn()?L("↔ Patti se striker sarkao · board par peeche kheench kar chhodo","↔ Slide the striker · pull back on the board and release"):(G.seats[G.turn]==="bot"?"🤖 "+L("Computer nishana le raha hai…","Computer is aiming…"):"⏳ "+nm(G.turn)+L(" ki baari"," is playing"));
-  if(G.slider) G.slider.disabled=!myTurn()||G.moving; }
+  (G.sls||[]).forEach(function(z){ z.disabled=!myTurn()||G.moving||G.turn!==z.__p; z.classList.toggle("on",!z.disabled); }); }
 function end(){ if(!G||!G.wrap) return; var w=G.done, st=load(); st.games++; var title, sub=L(nm(w)+" ki saari 9 gotiyan pocket!","All 9 of "+nm(w)+"'s coins potted!");
   if(G.mode==="local") title="🎊 "+nm(w)+L(" jeeta!"," wins!"); else if(G.seats[w]==="me"){ st.wins++; title="🏆 "+L("Aap jeet gaye!","You win!"); A.confetti&&A.confetti(); A.sfx("win"); } else { title="💔 "+nm(w)+L(" jeet gaya"," won"); A.sfx("fail"); }
   save(st); if(G.mode==="online") NET.stopPoll(); var m=G.mode, o={seats:G.seats,names:G.names};
@@ -169,8 +169,11 @@ function play(mode,o){ var b=screen(); G={mode:mode,seats:o.seats,names:o.names,
   b.appendChild(A.head("Carrom",function(){ if(mode==="online") NET.stopPoll(); menu(); },el("span","rminfo",mode==="online"?"🌐 "+NET.code:mode==="bot"?"🤖":"📱"),["cr_icon","🎯"]));
   G.top=el("div","crtop"); b.appendChild(G.top);
   var wrap=el("div","rmcw crcw"), cv=document.createElement("canvas"); cv.className="crcv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
-  var sl=document.createElement("input"); sl.type="range"; sl.min=String(BX0); sl.max=String(BX1); sl.value="500"; sl.className="crsl"; if(G.flip) sl.style.direction="rtl";
-  sl.addEventListener("input",function(){ if(G&&myTurn()&&!G.moving){ setStriker(+sl.value); } }); G.slider=sl; b.appendChild(sl);
+  /* har khiladi ki apni patti — ek phone par: Kala upar, Safed neeche · computer / online: sirf aapki neeche */
+  function mkSl(p){ var sl=document.createElement("input"); sl.type="range"; sl.min=String(BX0); sl.max=String(BX1); sl.value="500"; sl.className="crsl"; sl.__p=p; if(G.flip) sl.style.direction="rtl";
+    sl.addEventListener("input",function(){ if(!G) return; if(G.turn!==sl.__p||!myTurn()){ toastS(L("Ye "+nm(sl.__p)+" ki patti hai — abhi "+nm(G.turn)+" ki baari","That's "+nm(sl.__p)+"'s bar — it's "+nm(G.turn)+"'s turn")); sl.value=String(Math.round(G.sx)); return; } if(!G.moving) setStriker(+sl.value); }); return sl; }
+  G.sls=[]; if(mode==="local"){ var st2=mkSl(1); b.insertBefore(st2,G.top.nextSibling); G.sls.push(st2); }
+  var sl=mkSl(mode==="online"?NET.seat:0); G.slider=sl; G.sls.push(sl); b.appendChild(sl);
   G.st_=el("div","ldst"); b.appendChild(G.st_);
   G.cv=cv; G.cx=cv.getContext("2d"); size(); bind(cv); warm(); hud(); window.addEventListener("resize",size); A.G={stop:stop}; tick();
   if(mode==="online") NET.start(function(e){ if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d&&e.d.t==="shot") G.q.push(e.d); });
@@ -192,7 +195,7 @@ function menu(){ var b=screen(); NET.stopPoll(); var st=load();
 ".crcw{flex:1;min-height:0;position:relative;display:flex;justify-content:center}.crcv{touch-action:none;display:block}"+
 ".crtop{display:flex;gap:8px;justify-content:center;margin:4px 0}.crp{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid transparent;font-size:.78rem;opacity:.7}"+
 ".crp.on{opacity:1;border-color:#ffd23f;box-shadow:0 0 14px rgba(255,210,63,.55)}.crp img{width:24px;height:24px}.crp b{display:block;line-height:1.1}"+
-".crsl{width:min(92%,420px);margin:2px auto;display:block;accent-color:#ffd23f;height:28px}"+
+".crsl{width:min(92%,420px);margin:2px auto;display:block;accent-color:#ffd23f;height:28px;opacity:.35;transition:opacity .2s}.crsl.on{opacity:1}"+
 ".crw .ldst{min-height:1.3em;text-align:center;font-weight:800;font-size:.82rem;margin:2px 0 6px;color:#ffe066}"+
 ".crw .ldhero img{width:100%;border-radius:18px;display:block;box-shadow:0 10px 30px rgba(0,0,0,.45);margin-bottom:10px}"+
 ".crw .ldbtn{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:14px;border-radius:18px;border:0;color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.35)}"+

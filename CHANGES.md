@@ -1,3 +1,16 @@
+## v42 — 🎮 Tasks me alag "Games" tab · Ludo me har khiladi ka apna dice · jeet ki screen phone me fit · games Chrome me
+- 🧭 Explore (view wala) task hata diya (server par bhi band — /explore on se hi wapas).
+- 🎮 Tasks me "Sab / Social / App" ke saath naya tab "🎮 Games" — har game ka apna alag task (13 game = 13 task), har ek me: Task #, kya karna hai, progress, points, "Kaise?" steps, "▶ Game kholo" (seedha wahi game, Chrome me).
+  - Neeche ek "📢 Sponsor ka page" (Advertisement likha) — man ho to dekho, koi points nahi, koi zabardasti nahi.
+- 🎯 Task ki mushkil: aasaan games (Rang Bharo, Dukaan, Rang Milao, Teer, Jam, Ek Line, Shapes) = 50 level · Dabba / Phal = 30 · Bhool / Maze / Chupke = 20 · TRUST NOTHING = 15 · dost wale: Ludo 5, Carrom 5, Chess 3 jeet (har task ke baad +1). Lagataar / aaj hi / jaldi wale task isi hisaab se. Points 60 se 250. Roz max 6 task / 400 pts.
+- 🎲 Ludo: neeche ka ek button hataya — har khiladi ka apna 🎲 button uske ghar ke kone par (upar / neeche), apni baari par chamakta hai, dice wahi se board par udta hai. Doosre ka dabaya to batata hai "ye Hara ka dice hai — abhi Laal ki baari".
+- 🎯 Carrom (ek phone): Kale ki patti upar, Safed ki neeche — apni baari par hi chalti hai.
+- 📱 Har game ki jeet / haar wali screen ab hamesha phone ki screen me (beech me, chhoti tasveer, zarurat ho to scroll). Game ke touch se scroll nahi rukta.
+- 🌐 Telegram se games ab Chrome me khulte hain (try_browser). ?g=ludo jaisa link = seedha wahi game.
+- 😴 "Server se jud nahi pa raha" patti ab tabhi jab /health bhi fail ho — pehle 1-2 baar khud dobara try (deploy ke waqt jhoothi patti nahi).
+- 💸 Website par ad dekhne ka inaam (+20 sikke, ❤️ wapas) band — Monetag me "incentivized clicks" mana hai (account band ho sakta hai). Telegram Mini App me Monetag ka apna rewarded format chalta rahega.
+- GV 42.0.0, SW v80.
+
 ## v41.3 — 🎯 Carrom (Computer · ek phone · online code)
 - Asad ki gotiyan (safed, kali, laal Rani, striker) + uski carrom file ki asli awaaz: strike, gotiyon ki takkar (jitni zor ki takkar utni tez awaaz), pocket ki dhap.
 - Neeche patti se (ya striker ko line par) sarkao → board par peeche kheencho (gulel jaisa) — safed dotted line nishana + taakat ki patti → chhodo.

@@ -2730,8 +2730,10 @@ def create_app(ctx: dict) -> web.Application:
         nxt = str((body or {}).get("next") or "/tn/games")
         if not re.fullmatch(r"/[A-Za-z0-9/_\-]{0,40}", nxt):
             nxt = "/tn/games"
+        g = str((body or {}).get("g") or "")
+        gq = f"&g={g}" if re.fullmatch(r"[a-z0-9]{2,12}", g) else ""      # v42: seedha wahi game khule
         base = (os.getenv("WEB_BASE", "") or "https://asbrewards.online").rstrip("/")     # v38.2: Koyeb ka pata nahi — apni website
-        return web.json_response({"ok": True, "url": f"{base}{nxt}?lt={token}"}, headers={"Cache-Control": "no-store"})
+        return web.json_response({"ok": True, "url": f"{base}{nxt}?lt={token}{gq}"}, headers={"Cache-Control": "no-store"})
 
     # ================= v39: 🧭 Explore & Utility Tool task =================
     # Collection "explore_sessions" (ExploreTaskSession):
@@ -2748,7 +2750,8 @@ def create_app(ctx: dict) -> web.Application:
     # Index: (uid, day, status), (uid, status, tc), TTL purge_at
     # Settings: config/_id "explore" {on, pts, max, cool (min), sec, slot1:{src,zone}, slot2:{src,zone}} — bot me /explore
     ex_key = hashlib.sha256(b"explore|" + app_secret).digest()
-    EX_DEF = {"on": os.getenv("EXPLORE_ON", "1") == "1", "pts": int(os.getenv("EXPLORE_PTS", "5")), "max": int(os.getenv("EXPLORE_MAX", "5")),
+    EX_DEF = {"on": os.getenv("EXPLORE_ON", "0") == "1",   # v42: Asad ne hataya — band (admin /explore on se wapas)
+              "pts": int(os.getenv("EXPLORE_PTS", "5")), "max": int(os.getenv("EXPLORE_MAX", "5")),
               "cool": int(os.getenv("EXPLORE_COOL_MIN", "10")), "sec": int(os.getenv("EXPLORE_SEC", "35"))}
     ex_cache = {"t": 0.0, "c": None}
     ex_tools = ("sens", "text", "check")
@@ -2948,10 +2951,13 @@ def create_app(ctx: dict) -> web.Application:
     # Progress PHONE me (localStorage) — server par sirf: start (kab shuru hua) + claim (points). Collection "gtask", _id = uid:
     #   g: {game: {s: kitne task poore, stp: chal raha step, st: shuru ka time}}, day, n_day, p_day, last, gr_by, gr_day, gr_n
     # Task kya hai — dono taraf ek hi formula (gt_gen) — client jo bhi bheje, server khud N / points nikalta hai.
-    GT_SLOW = {"chupke": 0.6, "bhool": 0.6, "maze": 0.8, "trust": 0.35, "ludo": 0.3, "chess": 0.3, "carrom": 0.4}
-    GT_BASE = {"win": (10, 10, 25), "streak": (5, 2, 35), "day": (12, 6, 40), "fast": (6, 2, 45)}   # (shuru N, har chakkar +N, points)
+    # v42: aasaan game = 50 level, mushkil = 20-30, dost wale (Ludo/Chess/Carrom) = 3-5 jeet. Naya game = 30.
+    GT_BASEN = {"water": 50, "shelf": 50, "rm": 50, "tn": 50, "jam": 50, "line": 50, "hex": 50, "dabba": 30, "phal": 30,
+                "bhool": 20, "maze": 20, "chupke": 20, "trust": 15, "ludo": 5, "carrom": 5, "chess": 3}
+    GT_SOCIAL = {"ludo", "carrom", "chess"}
     GT_TYPES = ("win", "streak", "day", "fast")
-    GT_DAY_MAX, GT_DAY_PTS, GT_GAP = int(os.getenv("GT_DAY_MAX", "6")), int(os.getenv("GT_DAY_PTS", "300")), int(os.getenv("GT_GAP", "120"))
+    GT_PTS = {"win": 60, "streak": 80, "day": 70, "fast": 80}
+    GT_DAY_MAX, GT_DAY_PTS, GT_GAP = int(os.getenv("GT_DAY_MAX", "6")), int(os.getenv("GT_DAY_PTS", "400")), int(os.getenv("GT_GAP", "120"))
     GR_PTS, GR_DAY = int(os.getenv("GT_SHARE_PTS", "50")), int(os.getenv("GT_SHARE_DAY", "10"))
     try:      # games ki list apne aap index.html + play/*.js se — naya game aaya to uska task bhi apne aap
         _ix = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8", errors="ignore")
@@ -2962,11 +2968,16 @@ def create_app(ctx: dict) -> web.Application:
         GT_GAMES = {"bhool", "dabba", "rm", "tn", "hex", "maze", "line", "chupke", "phal", "jam", "water", "shelf", "trust"}
 
     def gt_gen(game: str, step: int) -> dict:
+        """Client (index.html v42 gen) me bilkul yahi hisaab — dono jagah same N / points."""
+        base = GT_BASEN.get(game, 30)
+        if game in GT_SOCIAL:
+            n = base + step
+            return {"ty": "win", "n": n, "pts": min(250, 60 + 10 * step), "win": 0, "min": n * 60}
         c, ty = step // 4, GT_TYPES[step % 4]
-        b0, inc, p0 = GT_BASE[ty]
-        m = GT_SLOW.get(game, 1.0)
-        n = max(2, int((b0 + inc * c) * m + 0.5))
-        return {"ty": ty, "n": n, "pts": min(150, p0 + 15 * c), "win": int(30 / m + 0.5) if ty == "fast" else 0, "min": n * 25}
+        big = int(base * (1 + 0.2 * c) + 0.5)
+        k = {"win": 1.0, "streak": 0.3, "day": 0.6, "fast": 0.2}[ty]
+        n = max(2, int(big * k + 0.5))
+        return {"ty": ty, "n": n, "pts": min(250, GT_PTS[ty] + 15 * c), "win": (30 if base >= 30 else 45) if ty == "fast" else 0, "min": n * 25}
 
     async def gt_doc(uid: int) -> dict:
         return await dbc("gtask").find_one({"_id": uid}) or {"_id": uid, "g": {}}

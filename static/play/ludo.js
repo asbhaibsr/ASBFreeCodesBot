@@ -59,7 +59,7 @@ function botPick(c,v,m){ var best=m[0], bs=-1e9;
 /* ---------------- 🎲 dice: board par ludhak kar NAYI jagah ---------------- */
 var lastSpot=null;
 function spot(){ var x,y,k=0; do{ x=.16+Math.random()*.68; y=.16+Math.random()*.68; k++; }while(k<30&&lastSpot&&Math.hypot(x-lastSpot[0],y-lastSpot[1])<.33); lastSpot=[x,y]; return [x,y]; }
-function rollAnim(v,done){ var d=G.dice, c=cur().c, yo=YO[c], fx=(yo[0]+3)/15, fy=(yo[1]+3)/15, to=spot(), t0=performance.now(), T=820;
+function rollAnim(v,done){ var d=G.dice, c=cur().c, br=btnRect(c), fx=(br.x+br.h*.5-G.ox)/G.S, fy=(br.y+br.h*.5-G.oy)/G.S, to=spot(), t0=performance.now(), T=820; G.lv=G.lv||{}; G.lv[c]=v;
   d.show=true; d.fx=fx; d.fy=fy; d.tx=to[0]; d.ty=to[1]; d.anim=true; d.final=v; snd("dice",.9); G.busy=true;
   (function step(){ if(!G||G.dice!==d) return; var k=Math.min(1,(performance.now()-t0)/T), e=1-Math.pow(1-k,3);
     d.x=fx+(to[0]-fx)*e; d.y=fy+(to[1]-fy)*e; d.h=Math.abs(Math.sin(k*Math.PI*2.5))*(1-k)*.09; d.a=(1-e)*9.5; d.s=1+.35*(1-k);
@@ -94,10 +94,13 @@ function roll(){ if(!G||G.done) return; var s=cur();
 function move(i,auto){ var c=cur().c; if(!can(c,i,G.v)) return; if(G.mode==="online"&&cur().kind==="me") NET.send({t:"move",i:i}); G.rolled=false; doMove(c,i,G.v); }
 function maybeBot(){ if(!G||G.done) return; var s=cur(); if(s.kind==="bot") setTimeout(function(){ if(G&&!G.done&&cur()===s&&!G.busy&&!G.rolled) rollFor(1+((Math.random()*6)|0)); },650); }
 function tap(px,py){ if(!G||G.done) return; var u=G.u, bx=(px-G.ox)/u, by=(py-G.oy)/u, d=G.dice;
+  for(var q=0;q<G.seats.length;q++){ var se=G.seats[q], r=btnRect(se.c); if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h){
+      if(se!==cur()){ toastS(L("Ye "+se.name+" ka dice hai — abhi "+cur().name+" ki baari","That's "+se.name+"'s dice — it's "+cur().name+"'s turn")); return; }
+      roll(); return; } }
   if(d.show&&Math.hypot(px-(G.ox+d.x*G.S),py-(G.oy+d.y*G.S))<u*1.1&&!G.rolled){ roll(); return; }
   var s=cur(), hitP=null, best=1e9;
   G.seats.forEach(function(se){ G.pos[se.c].forEach(function(p,i){ var q=cell(se.c,p,i), dd=Math.hypot(q[0]-bx,q[1]-by); if(dd<.75&&dd<best){ best=dd; hitP={c:se.c,i:i}; } }); });
-  if(!hitP){ if(!G.rolled&&(s.kind==="me"||s.kind==="local")) roll(); return; }
+  if(!hitP){ if(!G.rolled&&(s.kind==="me"||s.kind==="local")) toastS(L("Apne kone wala 🎲 button dabao","Tap the 🎲 button in your corner")); return; }
   if(s.kind!=="me"&&s.kind!=="local"){ toastS(L("Abhi "+s.name+" ki baari hai ⏳","It's "+s.name+"'s turn ⏳")); return; }
   if(hitP.c!==s.c){ toastS(L("Ye "+cn(hitP.c)+" goti hai — apni "+cn(s.c)+" goti chuno","That's "+cn(hitP.c)+" — pick your "+cn(s.c)+" piece")); return; }
   if(!G.rolled){ toastS(L("Pehle dice ghumao 🎲","Roll the dice first 🎲")); return; }
@@ -190,6 +193,14 @@ function draw(){ if(!G||!G.cv) return; var x=G.cx, W=G.W, H=G.H, dpr=G.dpr, now=
     x.globalAlpha=ag; x.beginPath(); x.ellipse(dx,dy+ds*.55,ds*.45,ds*.14,0,0,7); x.fillStyle="rgba(0,0,0,.25)"; x.fill();
     dieDraw(x,dx,dy-d.h*S,ds,d.v,d.a); x.globalAlpha=1;
     if(!d.anim&&!G.rolled&&(s.kind==="me"||s.kind==="local")&&!G.done){ x.beginPath(); x.arc(dx,dy,ds*(.82+.08*pul),0,7); x.strokeStyle=COLS[tc].c; x.lineWidth=u*.12; x.stroke(); } }
+  G.seats.forEach(function(se,i){ var r=btnRect(se.c), C=COLS[se.c], on=i===G.turn&&!G.done, can=on&&!G.rolled&&!G.busy&&(se.kind==="me"||se.kind==="local");
+    x.save(); if(can){ x.shadowColor=C.c; x.shadowBlur=18+10*pul; }
+    var g=x.createLinearGradient(r.x,r.y,r.x,r.y+r.h); g.addColorStop(0,on?C.c:"rgba(255,255,255,.14)"); g.addColorStop(1,on?C.d:"rgba(255,255,255,.06)");
+    x.fillStyle=g; rr(x,r.x,r.y+(can?-2*pul:0),r.w,r.h,r.h*.32); x.fill(); x.shadowColor="transparent"; x.lineWidth=2; x.strokeStyle=on?"rgba(255,255,255,.85)":C.c; x.stroke();
+    var ds=r.h*.68, dy=r.y+r.h/2+(can?-2*pul:0); dieDraw(x,r.x+r.h*.5,dy,ds,(G.lv&&G.lv[se.c])||(on&&can?6:1),can?Math.sin(now/180)*.18:0);
+    x.fillStyle="#fff"; x.textAlign="left"; x.font="800 "+Math.round(r.h*.27)+"px system-ui,sans-serif"; var tx=r.x+r.h*.98, mw=r.w-r.h-6;
+    x.fillText(String(se.name).slice(0,12),tx,r.y+r.h*.42,mw); x.font="700 "+Math.round(r.h*.22)+"px system-ui,sans-serif"; x.globalAlpha=.92;
+    x.fillText(can?L("🎲 Dabao!","🎲 Tap!"):on?(se.kind==="bot"?"🤖 …":se.kind==="remote"?"⏳ …":G.rolled?L("👆 Goti chuno","👆 Pick"):"…"):"🏠 "+G.pos[se.c].filter(function(p){ return p>=56; }).length+"/4",tx,r.y+r.h*.76,mw); x.globalAlpha=1; x.restore(); });
   FX=FX.filter(function(f){ var k=(now-f.t)/1100; if(k>=1) return false; x.globalAlpha=1-k; x.font="900 "+Math.round(u*.62)+"px system-ui,sans-serif"; x.textAlign="center"; x.lineWidth=u*.14; x.strokeStyle="rgba(0,0,0,.65)";
     var tx=ox+f.x*u, ty=oy+f.y*u-u*.8-k*u*1.4; x.strokeText(f.txt,tx,ty); x.fillStyle="#fff"; x.fillText(f.txt,tx,ty); x.globalAlpha=1; return true; });
   x.restore(); }
@@ -201,15 +212,19 @@ function pump(){ if(G.busy||G.done||!G.q.length) return; var e=G.q[0], d=e.d||{}
   else G.q.shift(); }
 function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(260,w.clientHeight||400); G.dpr=Math.min(2.5,window.devicePixelRatio||1);
   G.W=W; G.H=H; G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr);
-  G.S=Math.floor(Math.min(W-16,H-16)); G.u=G.S/15; G.ox=(W-G.S)/2; G.oy=(H-G.S)/2; }
+  G.bh=Math.max(54,Math.min(70,W*.16)); G.S=Math.floor(Math.min(W-16,H-2*G.bh-20)); G.u=G.S/15; G.ox=(W-G.S)/2; G.oy=(H-G.S)/2; }
+/* 🎲 har khiladi ka apna dice button — uske ghar ke kone par (upar ya neeche) */
+function btnRect(c){ var bw=Math.min(G.S*.48,190), bh=G.bh-8, top=(c===0||c===1), left=(c===0||c===3);
+  return {x:left?G.ox:G.ox+G.S-bw,y:top?G.oy-bh-8:G.oy+G.S+8,w:bw,h:bh}; }
+function seatOf(c){ for(var i=0;i<G.seats.length;i++) if(G.seats[i].c===c) return i; return -1; }
 
 /* ---------------- 🧩 HUD ---------------- */
 var TT=0; function toastS(m){ if(!G) return; G.msg=m; if(G.st) G.st.textContent=m; clearTimeout(TT); TT=setTimeout(function(){ if(G&&G.st){ G.msg=""; hud(); } },2600); }
 function hud(){ if(!G||!G.top) return; G.top.textContent=""; G.seats.forEach(function(s,i){ var ch=el("div","ldp"+(i===G.turn?" on":"")); ch.style.setProperty("--c",COLS[s.c].c);
     var im=new Image(); im.src="/brand/ld_p_"+COLS[s.c].k+".webp?v=1"; im.alt=""; ch.appendChild(im); var tx=el("span"); tx.appendChild(el("b",null,s.name)); tx.appendChild(el("small",null,"🏠 "+G.pos[s.c].filter(function(p){ return p>=56; }).length+"/4")); ch.appendChild(tx); G.top.appendChild(ch); });
   var s=cur(), me=s.kind==="me"||s.kind==="local";
-  G.rb.style.setProperty("--c",COLS[s.c].c); G.rb.disabled=!me||G.rolled||G.done; G.rb.textContent=me?(G.rolled?"👆 "+L("Goti chuno","Pick a piece"):"🎲 "+(G.mode==="local"?s.name+" — ":"")+L("Dice ghumao","Roll the dice")):(s.kind==="bot"?"🤖 "+L("Computer soch raha hai…","Computer is thinking…"):"⏳ "+s.name+L(" ki baari"," is playing"));
-  if(G.st&&!G.msg) G.st.textContent=me&&G.rolled?L("Chamakti goti par tap karo","Tap a glowing piece"):me?L("Dice par ya button par tap karo","Tap the dice or the button"):""; }
+  if(G.rb){ G.rb.style.setProperty("--c",COLS[s.c].c); G.rb.disabled=!me||G.rolled||G.done; } var _rbt=me?(G.rolled?"👆 "+L("Goti chuno","Pick a piece"):"🎲 "+(G.mode==="local"?s.name+" — ":"")+L("Dice ghumao","Roll the dice")):(s.kind==="bot"?"🤖 "+L("Computer soch raha hai…","Computer is thinking…"):"⏳ "+s.name+L(" ki baari"," is playing"));
+  if(G.st&&!G.msg) G.st.textContent=me&&G.rolled?L("Chamakti goti par tap karo","Tap a glowing piece"):me?L(s.name+" — apne kone wala 🎲 dabao","{n} — tap your 🎲 in your corner").replace("{n}",s.name):_rbt; }
 function persist(){ if(!G||G.mode!=="bot") return; var s=load(); s.g=G.done?null:{seats:G.seats,pos:G.pos,turn:G.turn}; save(s); }
 
 /* ---------------- 🏁 khatam ---------------- */
@@ -226,7 +241,7 @@ function G0(mode,seats,resume){ var b=screen(); G=newGame(mode,seats); if(resume
   G.top=el("div","ldtop"); b.appendChild(G.top);
   var wrap=el("div","rmcw ldcw"), cv=document.createElement("canvas"); cv.className="ldcv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
   G.st=el("div","ldst"); b.appendChild(G.st);
-  G.rb=el("button","ldroll"); G.rb.type="button"; G.rb.addEventListener("click",function(){ try{ A.haptic&&A.haptic(); }catch(e){} roll(); }); b.appendChild(G.rb);
+  G.rb=null;
   G.cv=cv; G.cx=cv.getContext("2d"); G.live=true; size(); hud(); warm();
   cv.addEventListener("pointerdown",function(e){ var r=cv.getBoundingClientRect(); tap(e.clientX-r.left,e.clientY-r.top); });
   window.addEventListener("resize",size); A.G={stop:stop};
@@ -249,7 +264,7 @@ function menu(){ var b=screen(); NET.stopPoll(); var st=load();
   big("📱",L("Ek phone par dost","Pass & play"),L("2-4 log, baari-baari phone do","2-4 people take turns on one phone"),function(){ pickN("📱 "+L("Ek phone par","One phone"),function(n){ var cs=colorsFor(n); G0("local",cs.map(function(c){ return {c:c,kind:"local",name:cn(c)}; })); }); },"b2");
   big("🌐",L("Online dost ke saath","Online with friends"),L("Code bhejo — alag phone, ek game","Send a code — different phones, one game"),onlineSheet,"b3");
   var how=el("div","ldhow"); how.appendChild(el("b",null,"📖 "+L("Kaise khelein","How to play")));
-  var ol=el("ol"); [L("Dice par ya neeche button par tap karo — dice board par ludhak kar girega.","Tap the dice or the button — it rolls onto the board."),
+  var ol=el("ol"); [L("Har khiladi ka apna 🎲 button uske kone par hai — apni baari par wahi dabao, dice board par ludhak kar girega.","Each player has their own 🎲 button in their corner — tap it on your turn and the dice rolls onto the board."),
     L("6 aaye to goti ghar se bahar aati hai. 6 par ek aur baari.","A 6 brings a piece out and gives another turn."),
     L("Chamakti goti par tap karo — utne khaane chalegi.","Tap a glowing piece — it moves that many squares."),
     L("Dushman ki goti par utro to wo wapas ghar 💥 + aapki ek aur baari. ⭐ wale khaane safe hain.","Land on an opponent to send it home 💥 + extra turn. ⭐ squares are safe."),
