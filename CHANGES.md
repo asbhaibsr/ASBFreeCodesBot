@@ -1,3 +1,11 @@
+## v41.2 — ♟ Chess (Computer 3 level · ek phone · online code)
+- Asad ke HD mohre, lakdi ka board, chaal ki awaaz, maarne par dhamaka + halka jhatka.
+- Poore niyam: castling, en passant, pyada → Rani, shah (raja laal chamakta hai), shah-maat, stalemate / barabari.
+- 🤖 Computer: Aasan / Theek / Mushkil (sochta hai, mohre bachata hai). ↩ Wapas (undo) sirf computer wale me. Beech me chhoda to "jaari rakho".
+- 📱 Ek phone par dost · 🌐 Online code se (Ludo wala hi room, link https://asbrewards.online/tn/games?chess=CODE). 🏳 Haar maano.
+- Galti par batata hai: "ye Kala mohra hai — aap Safed ho", "yahan nahi ja sakta — hare dot dekho", "isse aapka raja khatre me aayega", "pehle raja ko shah se bachao".
+- 🎯 Game Tasks me Chess apne aap (computer / online jeet).
+
 ## v41.1 — 🌄 loading par scenic background + "Andar chalo"
 - Loading screen par Asad ki 6 nayi scenic tasveerein (chaand wala ghar, jungle, gufa, sheher, treehouse) — har baar alag. Games kholne wala loader aur TRUST NOTHING ka loader bhi.
 - Load poora hote hi "kahan kya hai" (Home, Drops, Kamao, Top, Profile / games me: games, task, Ludo online, save) + bada "▶ Andar chalo" button. Tabhi andar.
