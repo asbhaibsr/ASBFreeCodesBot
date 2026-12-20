@@ -1,3 +1,13 @@
+## v39 — 🧭 Explore Utility Tool task
+- Mini App → Tasks me sabse upar card "🧭 Explore Utility Tool & Earn Points" (aaj kitne hue, agla kab, progress).
+- "Start Task" → server 10 min ka ek-baar token banata hai (user ke Telegram ID se juda, HMAC sign) → https://asbrewards.online/explore-tool?token=… khulta hai.
+- Tool page (static/explore.html): 3 asli tool — 🎯 Sensitivity / DPI calculator (eDPI, cm/360, game se game convert), 🧾 Text & JSON formatter, ✅ Giveaway checklist + chhota guide. Har baar alag tool.
+- ⏳ 35 sec timer sirf jab page screen par dikhe (tab badla = ruk jata hai) + kam se kam 1 asli kaam (type / chuna / tick / scroll). Phir points apne aap — "Return to Telegram" button.
+- Server dobara jaanchta hai: token sahi + usi user ka + pehle use nahi hua + 10 min ke andar + 35 sec beete + roz 5 se kam + pichle se 10 min ka gap. Phir points + 1 task gina (withdraw / goal ke liye).
+- Ads: sirf 2 jagah ("Advertisement" likha, buttons se door). Khali rehti hain jab tak admin code na daale. Is page par popunder / click wale ads nahi.
+- Admin: /explore — aaj ki ginti + badlo: on/off, pts (default 5), max (5), cool (10 min), sec (35), slot1/slot2 ad code.
+- DB: explore_sessions (4 din baad apne aap delete).
+
 ## v38.2 — 🌐 games hamesha asbrewards.online par + 💻 laptop par keyboard
 - Mini App ka 🎮 button ab hamesha https://asbrewards.online/tn/games kholta hai (pehle Koyeb wala pata khulta tha). Env WEB_BASE se badal sakte ho.
 - Koi browser me Koyeb wala pata khole (/, /tn/games, /tn/) to apne aap asbrewards.online par chala jata hai — pehle check karta hai ki site chal rahi hai (logo load ho). Telegram Mini App aur ASB Games app ko kuch nahi hota.

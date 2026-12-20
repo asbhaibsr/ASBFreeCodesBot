@@ -2733,6 +2733,209 @@ def create_app(ctx: dict) -> web.Application:
         base = (os.getenv("WEB_BASE", "") or "https://asbrewards.online").rstrip("/")     # v38.2: Koyeb ka pata nahi — apni website
         return web.json_response({"ok": True, "url": f"{base}{nxt}?lt={token}"}, headers={"Cache-Control": "no-store"})
 
+    # ================= v39: 🧭 Explore & Utility Tool task =================
+    # Collection "explore_sessions" (ExploreTaskSession):
+    #   _id        str    taskToken = <random 24>.<HMAC(uid|random) 16> — ek hi baar chalta hai
+    #   uid        int    telegramUserId (app user ka id bhi)
+    #   tool       str    "sens" (Sensitivity / DPI) | "text" (Text / Code formatter) | "check" (Giveaway checklist)
+    #   status     str    "started" -> "completed"  (ya "expired")
+    #   t0 / tc    float  bana kab / poora kab (unix sec, server ka time)
+    #   exp        float  t0 + 10 min
+    #   day        str    IST din "YYYY-MM-DD" (roz ki limit)
+    #   reward_p   int    kitne points mile      active int: page kitne sec dikha     acts int: tool kitni baar use hua
+    #   ip_h, ua_h str    sha256[:16] (asli IP save nahi)
+    #   purge_at   date   t0 + 4 din -> TTL index apne aap hata deta hai
+    # Index: (uid, day, status), (uid, status, tc), TTL purge_at
+    # Settings: config/_id "explore" {on, pts, max, cool (min), sec, slot1:{src,zone}, slot2:{src,zone}} — bot me /explore
+    ex_key = hashlib.sha256(b"explore|" + app_secret).digest()
+    EX_DEF = {"on": os.getenv("EXPLORE_ON", "1") == "1", "pts": int(os.getenv("EXPLORE_PTS", "5")), "max": int(os.getenv("EXPLORE_MAX", "5")),
+              "cool": int(os.getenv("EXPLORE_COOL_MIN", "10")), "sec": int(os.getenv("EXPLORE_SEC", "35"))}
+    ex_cache = {"t": 0.0, "c": None}
+    ex_tools = ("sens", "text", "check")
+
+    async def ex_cfg() -> dict:
+        if ex_cache["c"] is not None and time.time() - ex_cache["t"] < 30:
+            return ex_cache["c"]
+        c = dict(EX_DEF)
+        try:
+            doc = await ctx["db"]["config"].find_one({"_id": "explore"}) or {}
+            for k in ("on", "pts", "max", "cool", "sec", "slot1", "slot2"):
+                if k in doc:
+                    c[k] = doc[k]
+        except Exception:
+            logger.exception("explore cfg")
+        c["sec"] = max(20, int(c.get("sec") or 35))
+        ex_cache.update(t=time.time(), c=c)
+        return c
+
+    _ex_ix = {"done": False}
+
+    async def ex_col():
+        col = ctx["db"]["explore_sessions"]
+        if not _ex_ix["done"]:
+            _ex_ix["done"] = True
+            try:
+                await col.create_index([("uid", 1), ("day", 1), ("status", 1)])
+                await col.create_index([("uid", 1), ("status", 1), ("tc", -1)])
+                await col.create_index("purge_at", expireAfterSeconds=0)
+            except Exception:
+                logger.exception("explore index")
+        return col
+
+    def ex_sig(uid: int, rnd: str) -> str:
+        return _b64(hmac.new(ex_key, f"{int(uid)}|{rnd}".encode(), hashlib.sha256).digest())[:16]
+
+    async def ex_doc(token: str):
+        if not re.fullmatch(r"[A-Za-z0-9_\-]{20,40}\.[A-Za-z0-9_\-]{16}", token or ""):
+            return None
+        d = await (await ex_col()).find_one({"_id": token})
+        if not d or not hmac.compare_digest(ex_sig(d.get("uid"), token.split(".")[0]), token.split(".")[1]):
+            return None
+        return d
+
+    async def ex_state(uid: int, c: dict) -> dict:
+        col = await ex_col()
+        today = datetime.now(IST).date().isoformat()
+        done = await col.count_documents({"uid": uid, "day": today, "status": "completed"})
+        last = await col.find_one({"uid": uid, "status": "completed"}, sort=[("tc", -1)], projection={"tc": 1})
+        wait = max(0, int(int(c["cool"]) * 60 - (time.time() - float(last.get("tc") or 0)))) if last else 0
+        return {"on": bool(c["on"]), "done": done, "max": int(c["max"]), "left": max(0, int(c["max"]) - done), "wait": wait,
+                "pts": int(c["pts"]), "sec": int(c["sec"])}
+
+    def ex_base() -> str:
+        return (os.getenv("WEB_BASE", "") or "https://asbrewards.online").rstrip("/")
+
+    async def api_explore_state(request):
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        return web.json_response({"ok": True, **(await ex_state(int(uid), await ex_cfg()))}, headers={"Cache-Control": "no-store"})
+
+    async def api_explore_start(request):
+        """Mini App: 'Start Task' — 10 min ka ek-baar token, us user ke Telegram ID se juda."""
+        uid, _u, _b, err = await authed(request, app["claim_limiter"])
+        if err:
+            return err
+        uid = int(uid)
+        c = await ex_cfg()
+        st = await ex_state(uid, c)
+        if not st["on"]:
+            return web.json_response({"ok": True, "status": "off", **st})
+        if st["left"] <= 0:
+            return web.json_response({"ok": True, "status": "limit", **st})
+        if st["wait"] > 0:
+            return web.json_response({"ok": True, "status": "cooldown", **st})
+        col = await ex_col()
+        now = time.time()
+        open_ = await col.find_one({"uid": uid, "status": "started", "exp": {"$gt": now + 60}})
+        if open_:                                    # khula hua token dobara do — naye token ki line nahi
+            token, tool = open_["_id"], open_.get("tool") or "sens"
+        else:
+            rnd = secrets.token_urlsafe(24)
+            token = f"{rnd}.{ex_sig(uid, rnd)}"
+            tool = ex_tools[st["done"] % len(ex_tools)]
+            await col.insert_one({"_id": token, "uid": uid, "tool": tool, "status": "started", "t0": now, "exp": now + 600,
+                                  "day": datetime.now(IST).date().isoformat(), "tc": None, "reward_p": 0,
+                                  "purge_at": datetime.now(timezone.utc) + timedelta(days=4)})
+        return web.json_response({"ok": True, "status": "ok", "token": token, "tool": tool, "exp_s": 600,
+                                  "url": f"{ex_base()}/explore-tool?token={token}", **st}, headers={"Cache-Control": "no-store"})
+
+    async def api_explore_info(request):
+        """Tool page: token sahi hai? kitne sec, kitne points, kaunsa tool, ad slots."""
+        if not ctx["db"]:
+            return jerr("starting", 503)
+        if not app["ip_limiter"].allow(client_ip(request)):
+            return jerr("too many requests", 429)
+        c = await ex_cfg()
+        slots = [x for x in (c.get("slot1"), c.get("slot2")) if isinstance(x, dict) and re.match(r"^https://[\w.-]+/", str(x.get("src") or ""))]
+        out = {"ok": True, "sec": int(c["sec"]), "pts": int(c["pts"]), "bot": str(ctx["public"].get("bot_username") or ""),
+               "slots": [{"src": x["src"], "zone": str(x.get("zone") or "")} for x in slots][:2]}
+        d = await ex_doc(request.query.get("token", ""))
+        if not d:
+            return web.json_response({**out, "status": "invalid", "tool": "sens"}, headers={"Cache-Control": "no-store"})
+        stt = d.get("status")
+        if stt == "started" and time.time() > float(d.get("exp") or 0):
+            stt = "expired"
+        return web.json_response({**out, "status": stt, "tool": d.get("tool") or "sens", "reward_p": int(d.get("reward_p") or 0),
+                                  "left_s": max(0, int(float(d.get("exp") or 0) - time.time()))}, headers={"Cache-Control": "no-store"})
+
+    async def api_explore_complete(request):
+        """35 sec (sirf jab page dikh raha ho) + kam se kam 1 asli kaam ke baad — server dobara sab jaanchta hai, phir points."""
+        if not ctx["db"]:
+            return jerr("starting", 503)
+        if not app["ip_limiter"].allow(client_ip(request)):
+            return jerr("too many requests", 429)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        d = await ex_doc(str(body.get("token") or ""))
+        if not d:
+            return web.json_response({"ok": True, "status": "invalid"})
+        uid = int(d["uid"])
+        c = await ex_cfg()
+        bot_u = str(ctx["public"].get("bot_username") or "")
+        if d.get("status") == "completed":
+            return web.json_response({"ok": True, "status": "already", "pts": int(d.get("reward_p") or 0), "bot": bot_u})
+        now = time.time()
+        if d.get("status") != "started" or now > float(d.get("exp") or 0):
+            await (await ex_col()).update_one({"_id": d["_id"], "status": "started"}, {"$set": {"status": "expired"}})
+            return web.json_response({"ok": True, "status": "expired"})
+        need = int(c["sec"])
+        if now - float(d.get("t0") or now) < need:
+            return web.json_response({"ok": True, "status": "early", "wait": int(need - (now - float(d["t0"]))) + 1})
+        try:
+            active, acts = int(body.get("active") or 0), int(body.get("acts") or 0)
+        except (TypeError, ValueError):
+            active, acts = 0, 0
+        if acts < 1:
+            return web.json_response({"ok": True, "status": "need_interact"})
+        if active < need - 2:
+            return web.json_response({"ok": True, "status": "early", "wait": need - active})
+        st = await ex_state(uid, c)
+        if not st["on"]:
+            return web.json_response({"ok": True, "status": "off"})
+        if st["left"] <= 0:
+            return web.json_response({"ok": True, "status": "limit", **st})
+        if st["wait"] > 0:
+            return web.json_response({"ok": True, "status": "cooldown", **st})
+        pts = max(0, int(c["pts"]))
+        ip_h = hashlib.sha256(client_ip(request).encode()).hexdigest()[:16]
+        ua_h = hashlib.sha256((request.headers.get("User-Agent") or "").encode()).hexdigest()[:16]
+        col = await ex_col()
+        got = await col.find_one_and_update({"_id": d["_id"], "status": "started"},
+                                            {"$set": {"status": "completed", "tc": now, "reward_p": pts, "active": active,
+                                                      "acts": min(acts, 999), "ip_h": ip_h, "ua_h": ua_h}})
+        if not got:
+            return web.json_response({"ok": True, "status": "already", "bot": bot_u})
+        cr = (ctx.get("hooks") or {}).get("credit")
+        ok = True
+        if cr and pts:
+            try:
+                ok = await asyncio.wait_for(cr(uid, pts, "explore", f"explore:{d['_id'][:24]}", "🧭 Explore tool task"), 8)
+            except Exception:
+                logger.exception("explore credit")
+                ok = False
+        if not ok:                                   # points nahi jude — token wapas khulao, user dobara daba sake
+            await col.update_one({"_id": d["_id"]}, {"$set": {"status": "started", "tc": None, "reward_p": 0}})
+            return web.json_response({"ok": True, "status": "retry"})
+        try:
+            await ctx["db"]["users"].update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # 1 task gina jayega (withdraw / goal)
+            gb = (ctx.get("hooks") or {}).get("goal_bump")
+            if gb:
+                await asyncio.wait_for(gb(uid), 3)
+        except Exception:
+            pass
+        _invalidate(uid)
+        return web.json_response({"ok": True, "status": "ok", "pts": pts, "left": max(0, st["left"] - 1), "max": st["max"], "bot": bot_u},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def explore_page(request):
+        f = BASE_DIR / "static" / "explore.html"
+        if not f.is_file():
+            return web.Response(status=404)
+        return web.FileResponse(f, headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
+
     async def api_tg_poll(request):
         if not ctx["db"] or ctx["db"].get("tg_logins") is None:
             return jerr("server start ho raha hai", 503)
@@ -4527,6 +4730,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/auth/tg/start", api_tg_start)
     app.router.add_post("/api/auth/tg/poll", api_tg_poll)
     app.router.add_post("/api/auth/handoff", api_handoff)
+    app.router.add_post("/api/explore/state", api_explore_state)
+    app.router.add_post("/api/explore/start", api_explore_start)
+    app.router.add_get("/api/explore/info", api_explore_info)
+    app.router.add_post("/api/explore/complete", api_explore_complete)
+    app.router.add_get("/explore-tool", explore_page)
     app.router.add_post("/api/pub/me", api_pub_me)
     app.router.add_post("/api/pub/submit", api_pub_submit)
     app.router.add_post("/api/pub/msg", api_pub_msg)

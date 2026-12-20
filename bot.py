@@ -1977,6 +1977,53 @@ async def cmd_errors(m: Message, command: CommandObject):
                    "\n\n<i>Ye poora message Claude ko bhej do. Saaf karna: /errors clear</i>")
 
 
+@router.message(Command("explore"))
+async def cmd_explore(m: Message, command: CommandObject):
+    """👑 🧭 Explore tool task: /explore · on/off · pts 5 · max 5 · cool 10 · sec 35 · slot1 <script-url> <zone> · slot1 off"""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").split()
+    k = a[0].lower() if a else ""
+    upd = {}
+    if k in ("on", "off"):
+        upd["on"] = k == "on"
+    elif k in ("pts", "max", "cool", "sec") and len(a) == 2 and a[1].isdigit():
+        v = int(a[1])
+        lim = {"pts": (0, 1000), "max": (0, 50), "cool": (0, 720), "sec": (20, 300)}[k]
+        if not lim[0] <= v <= lim[1]:
+            await m.answer(f"⚠️ {k} {lim[0]}–{lim[1]} ke beech")
+            return
+        upd[k] = v
+    elif k in ("slot1", "slot2") and len(a) >= 2:
+        if a[1].lower() == "off":
+            upd[k] = None
+        elif re.match(r"^https://[\w.-]+/", a[1]):
+            upd[k] = {"src": a[1][:300], "zone": (a[2] if len(a) > 2 else "")[:30]}
+        else:
+            await m.answer("⚠️ Aise: /explore slot1 https://…/tag.min.js 1234567  (ya /explore slot1 off)")
+            return
+    if upd:
+        await config.update_one({"_id": "explore"}, {"$set": upd}, upsert=True)
+    c = (await config.find_one({"_id": "explore"})) or {}
+    g = lambda kk, dflt: c.get(kk, dflt)  # noqa: E731
+    today = datetime.now(IST).date().isoformat()
+    col = ads.database["explore_sessions"]
+    done = await col.count_documents({"day": today, "status": "completed"})
+    started = await col.count_documents({"day": today})
+    users_n = len(await col.distinct("uid", {"day": today, "status": "completed"}))
+    s1, s2 = g("slot1", None), g("slot2", None)
+    await m.answer(
+        "🧭 <b>Explore Tool Task</b>\n\n"
+        f"Haal: {'🟢 ON' if g('on', True) else '🔴 OFF'}\n"
+        f"Inaam: <b>{int(g('pts', 5))} pts</b> · roz {int(g('max', 5))} baar · gap {int(g('cool', 10))} min · {int(g('sec', 35))} sec\n"
+        f"Ad slot 1: {('✅ ' + esc(s1.get('src', '')[:40])) if s1 else '— khali'}\n"
+        f"Ad slot 2: {('✅ ' + esc(s2.get('src', '')[:40])) if s2 else '— khali'}\n\n"
+        f"Aaj: {started} shuru · <b>{done} poore</b> · {users_n} log · {done * int(g('pts', 5))} pts diye\n\n"
+        "<code>/explore on</code> · <code>/explore off</code>\n<code>/explore pts 5</code> · <code>/explore max 5</code> · "
+        "<code>/explore cool 10</code> · <code>/explore sec 35</code>\n<code>/explore slot1 https://…js ZONE</code> · <code>/explore slot1 off</code>\n"
+        "<i>Badlav 30 sec me lag jata hai.</i>")
+
+
 @router.errors()
 async def on_error(event: ErrorEvent):
     exc = event.exception
@@ -2904,6 +2951,7 @@ STAFF_COMMANDS = [
     ("adjust", "👑 Balance badlo: /adjust ID +10 wajah"),
     ("refs", "👑 User ke refer: /refs ID"),
     ("errors", "👑 Bot ki aakhri galtiyan"),
+    ("explore", "👑 Explore tool task: inaam, limit, ad slot"),
 ]
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),

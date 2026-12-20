@@ -12795,6 +12795,48 @@ var GS=(function(){
   document.head.appendChild(st);
 })();
 
+/* ================= v39: 🧭 Explore Utility Tool task — Tasks page par card ================= */
+(function(){
+  try{ Object.assign(EN,{"Explore Tool & points pao":"Explore Utility Tool & Earn Points","Gaming / text tool 35 sec use karo":"Use a gaming / text tool for 35 sec",
+    "Task shuru karo":"Start Task","Aaj":"Today","Agla task":"Next task in","min me":"min","Aaj ke sab ho gaye — kal aana":"All done for today — come back tomorrow",
+    "Tool khul raha hai…":"Opening the tool…","Page khula rakho, tool use karo — 35 sec baad points apne aap":"Keep the page open and use the tool — points come automatically after 35 sec",
+    "Abhi band hai":"Paused for now","points jud gaye":"points added"}); }catch(e){}
+  var ST=null, busy=false, bal0=null, waitBack=false;
+  function card(){ var c=el("div","ex39"); c.innerHTML='<div class="ex39i">🧭</div><div class="ex39b"><b></b><small></small><div class="ex39p"><i></i></div></div>';
+    var b=B("▶ "+t("Task shuru karo"),"gold ex39go",function(){ start(b); }); c.appendChild(b); return c; }
+  function paint(){ var c=document.querySelector("#t-tasks .ex39"); if(!c||!ST) return; var go=c.querySelector(".ex39go");
+    c.querySelector("b").textContent=t("Explore Tool & points pao")+" · +"+ST.pts+" pts";
+    var sub=t("Gaming / text tool 35 sec use karo")+" · "+t("Aaj")+" "+ST.done+"/"+ST.max;
+    if(!ST.on) sub=t("Abhi band hai"); else if(ST.left<=0) sub=t("Aaj ke sab ho gaye — kal aana"); else if(ST.wait>0) sub=t("Agla task")+" "+Math.ceil(ST.wait/60)+" "+t("min me");
+    c.querySelector("small").textContent=sub; c.querySelector(".ex39p i").style.width=Math.min(100,ST.done/Math.max(1,ST.max)*100)+"%";
+    go.disabled=!ST.on||ST.left<=0||ST.wait>0||busy; c.classList.toggle("off",go.disabled); }
+  function refresh(){ return api("/api/explore/state",{}).then(function(r){ if(r&&r.ok){ ST=r; paint(); } return r; }).catch(function(){}); }
+  function start(btn){ if(busy) return; busy=true; paint(); try{ haptic(); }catch(e){}
+    try{ bal0=(S.data&&S.data.me&&S.data.me.balance_p)||0; }catch(e){}
+    api("/api/explore/start",{}).then(function(r){ busy=false;
+      if(!r||!r.ok){ toast("⚠️ "+t("Network error")); paint(); return; }
+      ST=r; paint();
+      if(r.status==="ok"&&r.url){ toast("🧭 "+t("Tool khul raha hai…")); waitBack=true; try{ openLink(r.url); }catch(e){ location.href=r.url; }
+        setTimeout(function(){ toast(t("Page khula rakho, tool use karo — 35 sec baad points apne aap")); },900); }
+      else if(r.status==="limit") toast("🌙 "+t("Aaj ke sab ho gaye — kal aana"));
+      else if(r.status==="cooldown") toast("⏳ "+t("Agla task")+" "+Math.ceil(r.wait/60)+" "+t("min me"));
+      else toast(t("Abhi band hai")); })
+    .catch(function(){ busy=false; paint(); toast("⚠️ "+t("Network error")); }); }
+  /* tool se wapas aaye: balance + card taaza */
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState!=="visible"||!waitBack) return;
+    setTimeout(function(){ refresh().then(function(r){ if(!r||!r.ok) return; try{ S.dirty.me=1; load(); }catch(e){}
+      if(r.done>0&&r.wait>0){ waitBack=false; setTimeout(function(){ try{ var b1=(S.data.me.balance_p||0); if(bal0!=null&&b1>bal0) toast("✅ +"+(b1-bal0)+" "+t("points jud gaye")); }catch(e){} },1500); } }); },600); });
+  setInterval(function(){ if(ST&&ST.wait>0){ ST.wait=Math.max(0,ST.wait-30); paint(); } },30000);
+  try{ var _rt=renderTasks; renderTasks=function(d){ var r=_rt.apply(this,arguments); try{ var b=$("#t-tasks"); if(b&&!b.querySelector(".ex39")){ var c=card(); var at=b.querySelector(".catbar");
+      if(at&&at.nextSibling) b.insertBefore(c,at.nextSibling); else b.insertBefore(c,b.firstChild); if(ST) paint(); else refresh(); } }catch(e){} return r; }; }catch(e){}
+  var st=document.createElement("style"); st.textContent=".ex39{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:10px 0 12px;padding:14px;border-radius:18px;"+
+    "background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(42,171,238,.18));border:1px solid rgba(124,92,255,.5)}"+
+    ".ex39i{font-size:2rem;flex:none}.ex39b{flex:1;min-width:0}.ex39b b{display:block;font-size:.98rem}.ex39b small{display:block;opacity:.85;font-size:.78rem;margin-top:2px}"+
+    ".ex39p{height:6px;border-radius:6px;background:rgba(0,0,0,.3);margin-top:8px;overflow:hidden}.ex39p i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#ffc83d)}"+
+    ".ex39i{flex:0 0 auto}.ex39b{flex:1 1 calc(100% - 64px)!important}.ex39 .ex39go{flex:1 1 100%!important;width:100%!important;min-height:46px;margin:0!important}.ex39.off .ex39go{opacity:.55}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 </script>

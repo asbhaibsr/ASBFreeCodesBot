@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120a2e">
+<title>Gaming & Utility Tools — ASB Rewards</title>
+<link rel="icon" href="/brand/logo.webp?v=21">
+<style>
+:root{--bg:#120a2e;--card:#1c1240;--card2:#241850;--line:#33256a;--ink:#f3efff;--mut:#b7abe0;--gold:#ffc83d;--goldk:#2b1a00;--ok:#38d996;--bad:#ff6b81;--vio:#7c5cff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--bg) 70%,rgba(18,10,46,0));padding:12px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800}
+.brand img{width:30px;height:30px;border-radius:9px}
+.brand small{display:block;font-weight:600;color:var(--mut);font-size:.75rem}
+.timer{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:.92rem}
+.bar{height:8px;background:#0d0724;border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--gold));transition:width .4s linear}
+.timer .hint{color:var(--mut);font-size:.8rem;font-weight:600;margin-top:6px}
+.timer.done{border-color:var(--ok)}
+.timer.paused .bar i{background:#5a4f80}
+h1{font-size:1.35rem;margin:14px 0 4px}
+.lead{color:var(--mut);margin:0 0 12px}
+.tabs{display:flex;gap:8px;margin:12px 0;overflow-x:auto}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;font-size:.9rem;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--vio);border-color:var(--vio)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+label{display:block;font-weight:700;font-size:.85rem;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;background:#0d0724;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+textarea{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:14px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.out div{background:var(--card2);border-radius:12px;padding:10px 12px}
+.out b{display:block;font-size:1.25rem}
+.out small{color:var(--mut);font-size:.78rem}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns button,.btn{border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:800;font-size:.9rem;cursor:pointer;background:var(--card2);color:var(--ink)}
+.btn.gold{background:var(--gold);color:var(--goldk);width:100%;min-height:52px;font-size:1rem}
+.msg{margin-top:8px;font-size:.85rem;color:var(--mut);min-height:1.2em}
+.msg.bad{color:var(--bad)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-of-type{border-top:0}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.chk span small{display:block;color:var(--mut);font-size:.8rem}
+.guide h2{font-size:1.05rem;margin:0 0 6px}
+.guide ul{margin:0;padding-left:20px;color:var(--mut)}
+.guide li{margin:4px 0}
+.ad{margin:36px 0;text-align:center}
+.ad .lbl{display:block;font-size:.7rem;letter-spacing:.04em;color:#8a7fb8;margin-bottom:6px}
+.ad .box{min-height:60px;border-radius:12px;background:rgba(255,255,255,.03);overflow:hidden}
+.claim{display:none;text-align:center}
+.claim.show{display:block}
+.claim .big{font-size:2.6rem}
+.claim h2{margin:6px 0}
+.note{color:var(--mut);font-size:.8rem;text-align:center;margin-top:24px}
+.hide{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="/brand/logo.webp?v=21" alt=""><div>ASB Rewards<small>Gaming &amp; utility tools</small></div></div>
+    <div class="timer" id="timer" aria-live="polite">
+      <div class="trow"><span id="tlabel">⏳ Explore the tool</span><span id="tsec">35s</span></div>
+      <div class="bar"><i id="tbar"></i></div>
+      <div class="hint" id="thint">Timer runs only while this page is open on your screen.</div>
+    </div>
+  </header>
+
+  <section class="claim card" id="claim">
+    <div class="big" id="cicon">✅</div>
+    <h2 id="ctitle">Claimed!</h2>
+    <p class="lead" id="ctext">Points added to your wallet.</p>
+    <a class="btn gold" id="cback" href="#" style="display:flex;align-items:center;justify-content:center;text-decoration:none">↩ Return to Telegram Mini App</a>
+  </section>
+
+  <h1 id="title">Gaming Sensitivity &amp; DPI Calculator</h1>
+  <p class="lead" id="lead">Find your eDPI and cm/360, and convert your aim sensitivity between games.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button role="tab" data-tool="sens" aria-selected="true">🎯 Sensitivity / DPI</button>
+    <button role="tab" data-tool="text" aria-selected="false">🧾 Text &amp; JSON</button>
+    <button role="tab" data-tool="check" aria-selected="false">✅ Giveaway checklist</button>
+  </nav>
+
+  <!-- 🎯 Sensitivity / DPI -->
+  <section class="card tool" id="tool-sens">
+    <div class="grid2">
+      <div><label for="dpi">Mouse DPI</label><input id="dpi" type="number" inputmode="decimal" value="800" min="50" max="32000"></div>
+      <div><label for="sens">In-game sensitivity</label><input id="sens" type="number" inputmode="decimal" value="0.4" step="0.001" min="0"></div>
+    </div>
+    <label for="from">Your game</label>
+    <select id="from"></select>
+    <label for="to">Convert to</label>
+    <select id="to"></select>
+    <div class="out">
+      <div><small>eDPI</small><b id="oedpi">—</b></div>
+      <div><small>cm / 360°</small><b id="ocm">—</b></div>
+      <div><small>inches / 360°</small><b id="oin">—</b></div>
+      <div><small>Same feel in <span id="otoname">—</span></small><b id="oto">—</b></div>
+    </div>
+  </section>
+
+  <!-- 🧾 Text & JSON -->
+  <section class="card tool hide" id="tool-text">
+    <label for="txt">Paste text or JSON</label>
+    <textarea id="txt" spellcheck="false" placeholder='{"name":"ASB","points":100}'></textarea>
+    <div class="msg" id="tcount">0 words · 0 characters</div>
+    <div class="btns">
+      <button type="button" data-op="pretty">{ } Format JSON</button>
+      <button type="button" data-op="mini">Minify JSON</button>
+      <button type="button" data-op="upper">UPPER</button>
+      <button type="button" data-op="lower">lower</button>
+      <button type="button" data-op="title">Title Case</button>
+      <button type="button" data-op="space">Clean spaces</button>
+      <button type="button" data-op="copy">📋 Copy</button>
+    </div>
+    <div class="msg" id="tmsg"></div>
+  </section>
+
+  <!-- ✅ Giveaway checklist -->
+  <section class="card tool hide" id="tool-check">
+    <label class="chk"><input type="checkbox" data-c="1"><span>Telegram username is set<small>Settings → Username. Winners are easier to contact.</small></span></label>
+    <label class="chk"><input type="checkbox" data-c="1"><span>Joined the official channel<small>Results and new giveaways are posted there.</small></span></label>
+    <label class="chk"><input type="checkbox" data-c="1"><span>Daily Bonus taken today<small>Keeps your streak alive.</small></span></label>
+    <label class="chk"><input type="checkbox" data-c="1"><span>Profile name is your real name<small>Payouts go only to the name on the account.</small></span></label>
+    <label class="chk"><input type="checkbox" data-c="1"><span>Entered with only one account<small>Extra accounts are removed from draws.</small></span></label>
+    <div class="msg" id="cmsg">Tick what you have done.</div>
+  </section>
+
+  <section class="card guide" id="guide"></section>
+
+  <div class="ad hide" id="ad1"><span class="lbl">Advertisement</span><div class="box"></div></div>
+
+  <section class="card guide">
+    <h2>How this task works</h2>
+    <ul>
+      <li>Keep this page open and use any tool for at least 35 seconds.</li>
+      <li>The timer pauses if you switch apps or tabs.</li>
+      <li>Points are added automatically — you don't need to click anything else.</li>
+    </ul>
+  </section>
+
+  <div class="ad hide" id="ad2"><span class="lbl">Advertisement</span><div class="box"></div></div>
+
+  <p class="note">Tools work on your phone — nothing you type here is sent to our server.<br>ASB Rewards · 18+ · points are a loyalty reward</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){ return document.getElementById(id); };
+var TOKEN=(/[?&]token=([A-Za-z0-9_\-.]{30,60})/.exec(location.search)||[])[1]||"";
+var NEED=35, active=0, acts=0, done=false, sending=false, info=null, scrolled=false, lastTick=0;
+
+/* ---------- tools ---------- */
+var TOOLS={
+  sens:{t:"Gaming Sensitivity & DPI Calculator",l:"Find your eDPI and cm/360, and convert your aim sensitivity between games.",
+    g:["<h2>Quick guide</h2><ul><li><b>eDPI</b> = DPI × sensitivity. Two players with the same eDPI aim at the same speed.</li><li><b>cm/360</b> is how far you move the mouse for one full turn. Most pros play between 25 and 50 cm.</li><li>Changing games? Use “Convert to” so your aim feels the same.</li><li>Lower sensitivity = steadier small aim; higher = faster turns. Change in small steps.</li></ul>"]},
+  text:{t:"Text & JSON Formatter",l:"Clean up text, change case, count words and pretty-print JSON — right on your phone.",
+    g:["<h2>Quick guide</h2><ul><li><b>Format JSON</b> adds spacing so long JSON is easy to read; <b>Minify</b> removes it.</li><li>If JSON has an error, the formatter shows where it broke.</li><li><b>Clean spaces</b> removes double spaces and empty lines — handy for bios and captions.</li></ul>"]},
+  check:{t:"Giveaway Eligibility Checklist",l:"A quick self-check before you enter a giveaway, so your entry counts.",
+    g:["<h2>Quick guide</h2><ul><li>Winners are picked at random from valid entries only.</li><li>One person, one account — duplicates are removed.</li><li>Never share your password or OTP with anyone claiming to be a giveaway admin.</li></ul>"]}
+};
+var GAMES=[["Counter-Strike 2",0.022],["Apex Legends",0.022],["Valorant",0.07],["Overwatch 2",0.0066],["Quake / Source games",0.022]];
+function fill(sel,def){ GAMES.forEach(function(g,i){ var o=document.createElement("option"); o.value=i; o.textContent=g[0]; sel.appendChild(o); }); sel.value=def; }
+fill($("from"),0); fill($("to"),2);
+function num(x){ var n=parseFloat(String(x).replace(",",".")); return isFinite(n)?n:0; }
+function fmt(n,d){ return isFinite(n)&&n>0?(+n.toFixed(d)).toLocaleString("en-IN"):"—"; }
+function calc(){ var dpi=num($("dpi").value), s=num($("sens").value), f=GAMES[+$("from").value], to=GAMES[+$("to").value];
+  var cm=dpi>0&&s>0?(360/(dpi*s*f[1]))*2.54:0;
+  $("oedpi").textContent=fmt(dpi*s,1); $("ocm").textContent=fmt(cm,1); $("oin").textContent=fmt(cm/2.54,1);
+  $("otoname").textContent=to[0]; $("oto").textContent=fmt(s*f[1]/to[1],3); }
+["dpi","sens","from","to"].forEach(function(id){ $(id).addEventListener("input",function(){ calc(); act(); }); });
+calc();
+
+var txt=$("txt");
+function count(){ var v=txt.value, w=(v.trim().match(/\S+/g)||[]).length; $("tcount").textContent=w+" words · "+v.length+" characters"; }
+txt.addEventListener("input",function(){ count(); act(); });
+document.querySelectorAll("#tool-text [data-op]").forEach(function(b){ b.addEventListener("click",function(){ var op=b.getAttribute("data-op"), v=txt.value, m=$("tmsg"); m.className="msg"; m.textContent=""; act();
+  try{
+    if(op==="pretty") txt.value=JSON.stringify(JSON.parse(v),null,2);
+    else if(op==="mini") txt.value=JSON.stringify(JSON.parse(v));
+    else if(op==="upper") txt.value=v.toUpperCase();
+    else if(op==="lower") txt.value=v.toLowerCase();
+    else if(op==="title") txt.value=v.toLowerCase().replace(/(^|\s)(\S)/g,function(a,s1,c){ return s1+c.toUpperCase(); });
+    else if(op==="space") txt.value=v.replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+    else if(op==="copy"){ (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){ m.textContent="Copied ✓"; },function(){ txt.select(); m.textContent="Selected — press Copy"; }); }
+    if(op!=="copy") m.textContent="Done ✓";
+  }catch(e){ m.className="msg bad"; m.textContent="JSON error: "+String(e.message||e).slice(0,120); }
+  count(); }); });
+
+var cks=document.querySelectorAll("#tool-check input");
+cks.forEach(function(c){ c.addEventListener("change",function(){ act(); var n=0; cks.forEach(function(x){ if(x.checked) n++; });
+  $("cmsg").textContent=n===cks.length?"✅ You're ready — good luck!":(n+" / "+cks.length+" done"); }); });
+
+function show(tool){ if(!TOOLS[tool]) tool="sens";
+  document.querySelectorAll(".tool").forEach(function(s){ s.classList.toggle("hide",s.id!=="tool-"+tool); });
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.setAttribute("aria-selected",b.getAttribute("data-tool")===tool); });
+  $("title").textContent=TOOLS[tool].t; $("lead").textContent=TOOLS[tool].l; $("guide").innerHTML=TOOLS[tool].g[0]; }
+document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click",function(){ show(b.getAttribute("data-tool")); act(); }); });
+
+/* ---------- task: 35 sec, sirf jab page dikhe + kam se kam 1 asli kaam ---------- */
+function act(){ acts++; tick(); }
+addEventListener("scroll",function(){ if(!scrolled&&scrollY>150){ scrolled=true; act(); } },{passive:true});
+function ui(){ var t=$("timer"), left=Math.max(0,NEED-Math.floor(active));
+  $("tbar").style.width=Math.min(100,active/NEED*100)+"%"; $("tsec").textContent=left+"s";
+  var vis=document.visibilityState==="visible";
+  t.classList.toggle("paused",!vis&&!done);
+  if(done) return;
+  if(left>0){ $("tlabel").textContent=vis?"⏳ Explore the tool":"⏸ Paused"; $("thint").textContent=acts?"Timer runs only while this page is open on your screen.":"Use the tool once (type, pick or scroll) — then just keep the page open."; }
+  else if(!acts){ $("tlabel").textContent="👆 Use the tool once"; $("thint").textContent="Type a number, pick a game or tick a box."; }
+  else { $("tlabel").textContent="⏳ Checking…"; }
+}
+function tick(){ var now=performance.now(); if(lastTick&&document.visibilityState==="visible"&&!done) active+=Math.min(1.5,(now-lastTick)/1000); lastTick=now;
+  ui(); if(!done&&!sending&&TOKEN&&info&&info.status==="started"&&active>=NEED&&acts>0) claim(); }
+document.addEventListener("visibilitychange",function(){ lastTick=performance.now(); ui(); });
+setInterval(tick,500);
+
+function finish(icon,title,text,ok){ done=true; var t=$("timer"); t.classList.add("done"); $("tlabel").textContent=ok?"✅ Task complete":title; $("tsec").textContent=""; $("thint").textContent="";
+  $("cicon").textContent=icon; $("ctitle").textContent=title; $("ctext").textContent=text; $("claim").classList.add("show"); scrollTo({top:0,behavior:"smooth"}); }
+function back(bot){ var a=$("cback"); if(bot){ a.href="https://t.me/"+bot; } else { a.href="#"; a.onclick=function(e){ e.preventDefault(); history.length>1?history.back():window.close(); }; } }
+function claim(){ sending=true; $("tlabel").textContent="⏳ Adding points…";
+  fetch("/api/explore/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:TOKEN,active:Math.floor(active),acts:acts})})
+  .then(function(r){ return r.json(); }).then(function(j){ sending=false; var b=(j&&j.bot)||(info&&info.bot)||""; back(b);
+    if(!j||!j.ok){ $("thint").textContent="Network problem — retrying…"; return; }
+    if(j.status==="ok") finish("✅","Claimed! +"+j.pts+" points","Points are in your wallet. "+(j.left>0?("You can do "+j.left+" more today."):"That's all for today — come back tomorrow."),true);
+    else if(j.status==="already") finish("✅","Already claimed","This task's points were added earlier.",true);
+    else if(j.status==="early"){ active=Math.max(0,NEED-(j.wait||5)); }
+    else if(j.status==="need_interact"){ acts=0; ui(); }
+    else if(j.status==="limit") finish("🌙","Daily limit reached","You've done today's explore tasks. Come back tomorrow!",false);
+    else if(j.status==="cooldown") finish("⏳","Take a short break","Next explore task opens in "+Math.ceil((j.wait||60)/60)+" min.",false);
+    else if(j.status==="expired") finish("⌛","Task expired","Start a new one from the Mini App (tasks last 10 minutes).",false);
+    else if(j.status==="retry"){ $("thint").textContent="Couldn't add points — retrying…"; setTimeout(function(){ if(!done) claim(); },3000); sending=true; setTimeout(function(){ sending=false; },2900); }
+    else finish("⚠️","Task not available","Open the task again from the Mini App.",false);
+  }).catch(function(){ sending=false; $("thint").textContent="Network problem — retrying…"; });
+}
+
+/* ---------- ad slots: sirf 2, buttons se door; admin /explore slot1 se ---------- */
+function ads(slots){ (slots||[]).slice(0,2).forEach(function(s,i){ if(!s||!/^https:\/\/[\w.-]+\//.test(s.src||"")) return; var box=$("ad"+(i+1)); box.classList.remove("hide");
+  var sc=document.createElement("script"); sc.async=true; sc.src=s.src; sc.setAttribute("data-cfasync","false"); if(s.zone) sc.setAttribute("data-zone",s.zone); box.querySelector(".box").appendChild(sc); }); }
+
+if(!TOKEN){ show("sens"); $("timer").classList.add("hide"); fetch("/api/explore/info").then(function(r){ return r.json(); }).then(function(j){ if(j) ads(j.slots); }).catch(function(){}); return; }
+fetch("/api/explore/info?token="+encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(j){ info=j||{}; NEED=+(info.sec||35); show(info.tool); ads(info.slots); back(info.bot); ui();
+  if(info.status==="completed") finish("✅","Already claimed","+"+(info.reward_p||0)+" points were added for this task.",true);
+  else if(info.status==="expired") finish("⌛","Task expired","Start a new one from the Mini App (tasks last 10 minutes).",false);
+  else if(info.status!=="started") finish("⚠️","Task link not valid","Open “Explore Utility Tool” again from the ASB Rewards Mini App.",false);
+}).catch(function(){ show("sens"); $("thint").textContent="Network problem — keep the page open."; info={status:"started"}; });
+})();
+</script>
+</body>
+</html>
