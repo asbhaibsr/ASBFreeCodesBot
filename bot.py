@@ -481,12 +481,28 @@ WD_ALT_ON = os.getenv("WD_ALT_ON", "1") == "1"
 WD_ALT_TASKS = int(os.getenv("WD_ALT_TASKS", "3"))
 WD_ALT_DAYS = int(os.getenv("WD_ALT_DAYS", "3"))
 WD_ALT_SPINS = int(os.getenv("WD_ALT_SPINS", "10"))
+# v43: pehle ₹10 ke BAAD wale withdraw (₹50+): 1 naya dost YA 5 task + 5 din Daily Bonus + 2 giveaway entry · sirf Ravivaar (IST) ko
+WD2_TASKS = int(os.getenv("WD2_TASKS", "5"))
+WD2_DAYS = int(os.getenv("WD2_DAYS", "5"))
+WD2_ENTRIES = int(os.getenv("WD2_ENTRIES", "2"))
+WD_SUNDAY_ONLY = os.getenv("WD_SUNDAY_ONLY", "1") == "1"
+
+
+def wd_day_ok() -> bool:
+    return (not WD_SUNDAY_ONLY) or datetime.now(IST).weekday() == 6
+
+
+def wd_next_day() -> str:
+    d = datetime.now(IST)
+    add = (6 - d.weekday()) % 7 or 7
+    return (d + timedelta(days=add)).strftime("%d %b")
 WD_RULE_TEXT = (f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, phir {WD_REF_EVERY - 1} withdraw bina dost ke, "
                 f"phir {WD_NEXT_REFS} naya dost — aise hi chalta rahega") if WD_REF_EVERY > 1 else \
                f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, uske baad har withdraw par {WD_NEXT_REFS} naya dost"
 if WD_ALT_ON:
-    WD_RULE_TEXT = (f"har withdraw (₹10 ya ₹50) se pehle: 1 naya pakka dost YA {WD_ALT_TASKS} task + {WD_ALT_DAYS} din Daily Bonus "
-                    f"+ {WD_ALT_SPINS} spin (pichle withdraw ke baad)")
+    WD_RULE_TEXT = (f"pehla ₹10: 1 pakka dost YA {WD_ALT_TASKS} task + {WD_ALT_DAYS} din Daily Bonus + {WD_ALT_SPINS} spin · "
+                    f"uske baad ₹50+: 1 naya dost YA {WD2_TASKS} task + {WD2_DAYS} din Daily Bonus + {WD2_ENTRIES} giveaway entry "
+                    "(pichle withdraw ke baad) · ₹50+ withdraw sirf Ravivaar (Sunday) ko")
 
 
 def _parse_fee_bp(raw: str) -> tuple:
@@ -10803,24 +10819,31 @@ async def wd_alt(uid: int, u: Optional[dict] = None) -> dict:
         t = max(t, await ad_done.count_documents({"uid": uid}, limit=WD_ALT_TASKS))
     d = max(0, int(u.get("dbn") or 0) - int(sn.get("d") or 0))
     sp = max(0, int(u.get("spin_n") or 0) - int(sn.get("s") or 0))
+    e = max(0, int(u.get("entry_n") or 0) - int(sn.get("e") or 0))
     at = sn.get("at")
     flt = {"ref": uid, "status": "credited"}
     if at:
         flt["credited_at"] = {"$gt": at}
     refs = await referrals.count_documents(flt, limit=1)
     pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}}, limit=50)
+    if at:      # v43: doosra withdraw aur aage — 5 task + 5 din + 2 entry
+        act = t >= WD2_TASKS and d >= WD2_DAYS and e >= WD2_ENTRIES
+        return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": True,
+                "tasks": min(t, WD2_TASKS), "need_tasks": WD2_TASKS, "days": min(d, WD2_DAYS), "need_days": WD2_DAYS,
+                "entries": min(e, WD2_ENTRIES), "need_entries": WD2_ENTRIES, "spins": 0, "need_spins": 0}
     act = t >= WD_ALT_TASKS and d >= WD_ALT_DAYS and sp >= WD_ALT_SPINS
-    return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": bool(at),
+    return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": False,
             "tasks": min(t, WD_ALT_TASKS), "need_tasks": WD_ALT_TASKS, "days": min(d, WD_ALT_DAYS), "need_days": WD_ALT_DAYS,
-            "spins": min(sp, WD_ALT_SPINS), "need_spins": WD_ALT_SPINS}
+            "spins": min(sp, WD_ALT_SPINS), "need_spins": WD_ALT_SPINS, "entries": 0, "need_entries": 0}
 
 
 async def wd_snap_set(uid: int) -> None:
     """Withdraw request bante hi gintiyan yaad rakho — agla withdraw inke BAAD wale kaam se khulega."""
     try:
-        u = await users.find_one({"_id": uid}, {"task_n": 1, "dbn": 1, "spin_n": 1}) or {}
+        u = await users.find_one({"_id": uid}, {"task_n": 1, "dbn": 1, "spin_n": 1, "entry_n": 1}) or {}
         await users.update_one({"_id": uid}, {"$set": {"wd_snap": {"t": int(u.get("task_n") or 0), "d": int(u.get("dbn") or 0),
-                                                                    "s": int(u.get("spin_n") or 0), "at": now_utc()}}})
+                                                                    "s": int(u.get("spin_n") or 0), "e": int(u.get("entry_n") or 0),
+                                                                    "at": now_utc()}}})
     except Exception:
         logger.exception("wd_snap")
 
@@ -10877,9 +10900,11 @@ async def wd_gate(uid: int) -> Optional[dict]:
         return {"status": "need_google"}
     if WD_ALT_ON:
         a = await wd_alt(uid)
-        if a["ok"]:
-            return None
-        return {"status": "need_refs", "need": 1, "have": a["refs"], "pending": a["pending"], "next": a["next"], "alt": a}
+        if not a["ok"]:
+            return {"status": "need_refs", "need": 1, "have": a["refs"], "pending": a["pending"], "next": a["next"], "alt": a}
+        if not wd_day_ok():          # v43: ₹50+ withdraw sirf Ravivaar ko
+            return {"status": "sunday", "next_day": wd_next_day(), "alt": a}
+        return None
     g = await wd_info(uid)
     if g["need"] <= 0 or g["have"] >= g["need"]:
         return None
@@ -10895,7 +10920,7 @@ async def wdcheck_core(uid: int) -> dict:
         return {"status": "banned"}
     bal = int(u.get("balance_p", 0))
     gate = await wd_gate(uid) if bal >= MIN_WITHDRAW_PAISE else None
-    if bal < MIN_WITHDRAW_PAISE or (gate and gate.get("status") == "need_refs"):
+    if bal < MIN_WITHDRAW_PAISE or (gate and gate.get("status") in ("need_refs", "sunday")):
         st = await starter_info(uid, u)
         if st.get("avail"):                    # 🎁 pehla ₹10 — normal rule se pehle
             if st["ready"]:
@@ -10915,6 +10940,10 @@ async def wdcheck_core(uid: int) -> dict:
 
 
 def need_refs_text(g: dict) -> str:
+    if g.get("status") == "sunday":
+        return ("📅 <b>Withdraw sirf Ravivaar (Sunday) ko khulta hai</b>\n\n"
+                f"Aapki shartein poori hain ✅ — agla Ravivaar: <b>{g.get('next_day', '')}</b>.\n"
+                "Us din yahin se withdraw dabao. Aapke points surakshit hain 💼")
     a = g.get("alt")
     if a:
         ok = lambda h, n: "✅" if h >= n else "▫️"  # noqa: E731
@@ -10924,7 +10953,9 @@ def need_refs_text(g: dict) -> str:
                 "<b>2)</b> Ye teeno kaam:\n"
                 f"{ok(a['tasks'], a['need_tasks'])} 📋 Task: {a['tasks']}/{a['need_tasks']}\n"
                 f"{ok(a['days'], a['need_days'])} 📅 Daily Bonus: {a['days']}/{a['need_days']} din\n"
-                f"{ok(a['spins'], a['need_spins'])} 🎡 Spin: {a['spins']}/{a['need_spins']}\n\n"
+                + (f"{ok(a['spins'], a['need_spins'])} 🎡 Spin: {a['spins']}/{a['need_spins']}\n" if a.get('need_spins') else "")
+                + (f"{ok(a.get('entries', 0), a['need_entries'])} 🎟 Giveaway entry: {a.get('entries', 0)}/{a['need_entries']}\n" if a.get('need_entries') else "")
+                + ("\n📅 ₹50 wala withdraw sirf <b>Ravivaar (Sunday)</b> ko khulta hai.\n" if a.get("next") and WD_SUNDAY_ONLY else "") + "\n"
                 "Aapke points surakshit hain 💼")
     left = max(1, g["need"] - g["have"])
     txt = (

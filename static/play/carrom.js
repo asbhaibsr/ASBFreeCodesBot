@@ -176,7 +176,8 @@ function play(mode,o){ var b=screen(); G={mode:mode,seats:o.seats,names:o.names,
   var sl=mkSl(mode==="online"?NET.seat:0); G.slider=sl; G.sls.push(sl); b.appendChild(sl);
   G.st_=el("div","ldst"); b.appendChild(G.st_);
   G.cv=cv; G.cx=cv.getContext("2d"); size(); bind(cv); warm(); hud(); window.addEventListener("resize",size); A.G={stop:stop}; tick();
-  if(mode==="online") NET.start(function(e){ if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d&&e.d.t==="shot") G.q.push(e.d); });
+  if(mode==="online"&&A.rchat){ G.chat=A.rchat(NET.send,NET.seat,function(si){ return G&&G.names[si]; }); b.appendChild(G.chat.btn); }
+  if(mode==="online") NET.start(function(e){ if(e&&G&&G.chat&&G.chat.on(e)) return; if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d&&e.d.t==="shot") G.q.push(e.d); });
   toastS(L(nm(0)+" (Safed) pehle — apni safed gotiyan daalo","{n} (White) first — pot your white coins").replace("{n}",nm(0))); maybeBot(); }
 function stop(){ if(!G) return; G.live=false; cancelAnimationFrame(G.raf); window.removeEventListener("resize",size); if(A.G&&A.G.stop===stop) A.G=null; G=null; }
 function menu(){ var b=screen(); NET.stopPoll(); var st=load();

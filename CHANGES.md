@@ -1,3 +1,19 @@
+## v43 — 📺 ads (Asad ke zone) · 💸 nayi withdraw shartein · 🏆 contest theek · 🔊 Asad ki awaazen · 💬 game me baat · 🎲 Ludo takda
+- 📺 Games website par Asad ke naye Monetag zone: Vignette 12535171 (pehli baar game khatam hone par, 45 sec baad) + doosra tag 12535170 (games ki list par 20 sec baad, khel ke beech shuru nahi). TRUST NOTHING me Vignette level khatam par. Admin / env se badal sakte: WEB_VIG_ZONE/SRC, WEB_POP_ZONE/SRC.
+- Website game over screen par har doosri baar "📢 Sponsor dekho · Ad" (Direct Link, bina inaam, marzi se).
+- 🎡 Bonus wheel / rewarded ad: 15 sec se pehle wapas aaye to kuch nahi (server AD_MIN_WATCH_SEC=15 + phone par bhi) — ya ad khol kar dekha ho tab.
+- 💸 Withdraw: pehla ₹10 wahi (1 dost YA 3 task + 3 din + 10 spin). Uske baad ₹50+: 1 naya dost YA 5 task + 5 din Daily Bonus + 2 giveaway entry (pichle withdraw ke baad). ₹50+ withdraw sirf Ravivaar (Sunday, IST) ko. Home par shartein nahi dikhti (sirf Redeem / withdraw par). Env: WD2_TASKS, WD2_DAYS, WD2_ENTRIES, WD_SUNDAY_ONLY.
+- 🏆 Weekly contest: pehle sirf 200+ online games ka time ginta tha — ab apne saare games (Ludo, Carrom, Teer…) + TRUST NOTHING ka bhi (login ho to). Isliye contest khaali tha.
+- ⏳ Mini App se game kholne par ab 2 baar loading nahi (login ke baad page reload hata diya). Game link (?g=, ?ludo=) par "Andar chalo" wali screen nahi. Loading ki bhaari ghoomti kirne "Andar chalo" par ruk jaati hain (phone garam / hang kam).
+- 🔊 Asad ki awaazen: Teer Nikalo me teer udne par swoosh (throw), Fruit Slice me asli kaatne ki ASMR, Car Jam me gaadi chalne / tap ki asli awaaz, har tap / back par bekar funny click ki jagah saaf halki awaaz, Ludo me goti ki tik tez.
+- 🏹 Teer: board ka rang (sangmarmar wagaira) ab poori screen par — beech ka safed dabba hataya.
+- 🏃 TRUST NOTHING: Laat / Power button ab shuru se hamesha apni jagah (band ho to halke) — beech khel me buttons nahi khiskte. Har button chhota / bada: Menu ya ⏸ → "🎮 Buttons set karo".
+- 💬 Online Ludo / Chess / Carrom me 💬 button: pehle baat ki request, dost "Haan" kare tabhi message (jaldi wale message + apna likho, link / number apne aap chhupte hain).
+- 🎲 Ludo: 3D jaise khaane, lakdi + sone ka frame, goti har khaane par uchhal ke chalti hai, dice ki ludhakti parchhai, girne par dhool, maarne par rang ka dhamaka.
+- 💰 Kamao page: 2-2 ke rectangle cards (aadha scroll), bada banner aur Home wala khazana (duplicate) hataya, "🎮 Game Tasks" card joda.
+- 🎬 Posts: 🔒 ki jagah "+10 pts" badge + ▶ button, bade card — log samajhte the post band hai.
+- GV 43.0.0, SW v81, TN v50.
+
 ## v42 — 🎮 Tasks me alag "Games" tab · Ludo me har khiladi ka apna dice · jeet ki screen phone me fit · games Chrome me
 - 🧭 Explore (view wala) task hata diya (server par bhi band — /explore on se hi wapas).
 - 🎮 Tasks me "Sab / Social / App" ke saath naya tab "🎮 Games" — har game ka apna alag task (13 game = 13 task), har ek me: Task #, kya karna hai, progress, points, "Kaise?" steps, "▶ Game kholo" (seedha wahi game, Chrome me).

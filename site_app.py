@@ -1122,6 +1122,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "wdalt": {"t": max(0, _int(u.get("task_n"), 0) - _int((u.get("wd_snap") or {}).get("t"), 0)),      # v38: withdraw ki shart ka progress
                   "d": max(0, _int(u.get("dbn"), 0) - _int((u.get("wd_snap") or {}).get("d"), 0)),
                   "s": max(0, _int(u.get("spin_n"), 0) - _int((u.get("wd_snap") or {}).get("s"), 0)),
+                  "e": max(0, _int(u.get("entry_n"), 0) - _int((u.get("wd_snap") or {}).get("e"), 0)),
                   "next": bool(u.get("wd_snap"))},
         "game_s": _int(u.get("game_s"), 0),
         "gw_s": _int((u.get("gwk") or {}).get(wk), 0),
@@ -4211,7 +4212,7 @@ def create_app(ctx: dict) -> web.Application:
     AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
     AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
     AD_DAILY = max(1, int(os.getenv("AD_DAILY_MAX", "10")))
-    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "6")))   # start -> claim me itna time lagna hi chahiye
+    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "15")))   # v43: 15 sec se pehle wapas = kuch nahi (Asad)
     ad_nonce: dict = {}
 
     def ist_day() -> str:
@@ -4809,7 +4810,12 @@ def create_app(ctx: dict) -> web.Application:
         on = a.get("web", "on") == "on" and bool(tags)
         first = tags[0] if on else {"src": "", "zone": ""}
         link = a.get("web_link", "") if re.match(r"^https://[\w.-]+/", a.get("web_link", "") or "") else ""
-        return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else [],
+        gz = []          # v43: games pages ke liye Asad ke zone — Vignette (break par) + doosra tag (Onclick / IPP)
+        for kz, ks, dz, ds in (("vig", "WEB_VIG", "12535171", "https://n6wxm.com/vignette.min.js"), ("pop", "WEB_POP", "12535170", "https://al5sm.com/tag.min.js")):
+            z, sr = str(a.get(kz + "_zone") or os.getenv(ks + "_ZONE", dz)), str(a.get(kz + "_src") or os.getenv(ks + "_SRC", ds))
+            if a.get(kz, "on") != "off" and z.isdigit() and re.match(r"^https://[\w.-]+/", sr):
+                gz.append({"k": kz, "zone": z, "src": sr})
+        return web.json_response({"on": on, "src": first["src"], "zone": first["zone"], "tags": tags if on else [], "games": gz,
                                   "link": link if a.get("web", "on") == "on" else ""},          # v38: website games ke "ad dekho" ke liye
                                  headers={"Cache-Control": "public, max-age=120"})
 

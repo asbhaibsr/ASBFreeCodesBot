@@ -182,7 +182,8 @@ function play(mode,o,resume){ var b=screen(); o=o||{}; G={mode:mode,s:resume?res
   G.cv=cv; G.cx=cv.getContext("2d"); size(); hud(); warm(); G.hist=[];
   var _dm=doMove; cv.addEventListener("pointerdown",function(e){ var r=cv.getBoundingClientRect(); if(G.mode==="bot"&&myTurn()&&!G.anim&&G.sel>=0){ var c=Math.floor((e.clientX-r.left-G.ox)/G.sq), rr2=Math.floor((e.clientY-r.top-G.oy)/G.sq); if(G.flip){ c=7-c; rr2=7-rr2; } if(G.moves.some(function(z){ return z.t===ix(rr2,c); })) G.hist.push(G.s); } tap(e.clientX-r.left,e.clientY-r.top); });
   window.addEventListener("resize",size); A.G={stop:stop}; loop();
-  if(mode==="online") NET.start(function(e){ if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d){ if(e.d.t==="mv") G.q.push(e.d); else if(e.d.t==="bye"&&!G.done){ G.done="mate"; G.s=Object.assign({},G.s,{t:G.my==="w"?"b":"w"}); toastS(L("Dost ne haar maan li","Your friend resigned")); end(); } } });
+  if(mode==="online"&&A.rchat){ G.chat=A.rchat(NET.send,NET.seat,function(si){ return G&&G.names[si===0?"w":"b"]; }); b.appendChild(G.chat.btn); }
+  if(mode==="online") NET.start(function(e){ if(e&&G&&G.chat&&G.chat.on(e)) return; if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d){ if(e.d.t==="mv") G.q.push(e.d); else if(e.d.t==="bye"&&!G.done){ G.done="mate"; G.s=Object.assign({},G.s,{t:G.my==="w"?"b":"w"}); toastS(L("Dost ne haar maan li","Your friend resigned")); end(); } } });
   bot(); persist(); if(!resume) toastS(L("Safed pehle chalta hai ⚪","White moves first ⚪")); }
 function stop(){ if(!G) return; G.live=false; cancelAnimationFrame(G.raf); window.removeEventListener("resize",size); if(A.G&&A.G.stop===stop) A.G=null; G=null; }
 function menu(){ var b=screen(); NET.stopPoll(); var st=load();

@@ -42,7 +42,7 @@ html,body{margin:0;height:100%;background:#120a2e;color:#fff;font-family:"Trebuc
 #ctl{position:fixed;left:0;right:0;bottom:0;height:calc(var(--kb)*2 + 22px + env(safe-area-inset-bottom));padding:0 calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px);z-index:4;pointer-events:none}
 #mv{position:absolute;left:calc(env(safe-area-inset-left) + 6px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:calc(var(--kb)*2.35);height:calc(var(--kb)*1.6);display:flex;align-items:flex-end;justify-content:space-between;pointer-events:auto;touch-action:none}
 .cb{border:0;padding:0;background-color:transparent;pointer-events:auto;touch-action:none;opacity:.9;transition:transform .06s;filter:drop-shadow(0 3px 3px #0009)}
-.cb.on{transform:scale(.88);opacity:1;filter:drop-shadow(0 0 10px #ffe066)}
+.cb.on{transform:scale(.88);opacity:1;filter:drop-shadow(0 0 10px #ffe066)}.cb.lk{opacity:.38;filter:grayscale(1) drop-shadow(0 3px 3px #0009)}
 #rc{position:absolute;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:calc(var(--kb)*2.5);height:calc(var(--kb)*2.1);pointer-events:none}
 #bJ{position:absolute;right:0;bottom:0}
 #bP{position:absolute;right:calc(var(--kb)*1.2);bottom:0}
@@ -1037,7 +1037,13 @@ function step(dt){
   camUpd(dt); }
 
 /* ---------- jeet ---------- */
-function gt40(w){ try{ var q=JSON.parse(localStorage.getItem("gt40_ev")||"[]")||[]; q.push({g:"trust",w:w?1:0,t:Date.now()}); localStorage.setItem("gt40_ev",JSON.stringify(q.slice(-40))); }catch(e){} }   /* v40: 🎯 game task ginti (games page par gini jati hai) */
+var __tz=null,__tv=0,__t0=Date.now(); try{ if(!window.ASBNative&&!/[?&]src=app/.test(location.search)&&!/ASBGamesApp\//.test(navigator.userAgent)) fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ (j&&j.games||[]).forEach(function(g){ if(g.k==="vig") __tz=g; }); }).catch(function(){}); }catch(e){}
+function tnAdBreak(){ try{ if(!__tz||__tv||Date.now()-__t0<60000) return; __tv=1; setTimeout(function(){ var sc=document.createElement("script"); sc.dataset.zone=String(__tz.zone); sc.src=__tz.src; sc.async=true; document.body.appendChild(sc); },1200); }catch(e){} }   /* v43: Vignette sirf level khatam hone par, ek baar */
+/* v43: weekly contest — TRUST NOTHING khelne ka time bhi (login ho to) */
+var __pa=0,__pl=0; try{ ["pointerdown","keydown","touchstart"].forEach(function(ev){ document.addEventListener(ev,function(){ __pl=Date.now(); },{passive:true,capture:true}); });
+  setInterval(function(){ if(document.hidden||Date.now()-__pl>30000) return; __pa+=5; if(__pa<60) return; var ss=null; try{ ss=JSON.parse(localStorage.getItem("asb_session")||"null"); }catch(e){} if(!ss||!ss.token){ __pa=0; return; }
+    __pa=0; fetch("/api/game/ping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:"",token:ss.token,s:60})}).catch(function(){}); },5000); }catch(e){}
+function gt40(w){ tnAdBreak(); try{ var q=JSON.parse(localStorage.getItem("gt40_ev")||"[]")||[]; q.push({g:"trust",w:w?1:0,t:Date.now()}); localStorage.setItem("gt40_ev",JSON.stringify(q.slice(-40))); }catch(e){} }   /* v40: 🎯 game task ginti (games page par gini jati hai) */
 function winLevel(){ if(P.win) return; P.win=1; gt40(1); P.at=0; P.vx=0; snd("win"); haptic(60); addFx("fx4","confetti",P.x,P.y-1,2.5,1); G.rb.st="heart"; G.rb.stT=3;
   var lv=G.lv, first=lv>=SV.lv, got=[], un=[];
   if(first){ got.push(giveCardQuiet()); if(G.L.boss) got.push(giveCardQuiet()); }
@@ -1205,7 +1211,8 @@ function layoutBtns(){ [["bL","left"],["bR","right"],["bJ","jump"],["bP","punch"
 function hudAll(){ if(!G) return; var h=$("hearts"); h.textContent="";
   for(var i=0;i<Math.max(P.mx,P.hp);i++){ var s=document.createElement("i"); cssSpr(s,"hud4",i<P.hp?"heart":"heart0",26); h.appendChild(s); }
   $("nCoin").textContent=SV.coins; $("nLv").textContent="Level "+G.lv; $("iKey").hidden=!(G.L.needKey); $("iKey").classList.toggle("got",!!G.key);
-  $("bK").hidden=!(SV.kick||G.pw.giant>0); $("bW").hidden=cardCount()<=0; var n=cardCount(); $("nW").textContent=n; $("nW").hidden=n<=0; hudPw(); }
+  /* v43: saare buttons shuru se hamesha apni jagah — band ho to bas halka (jagah nahi badalti) */
+  $("bK").hidden=false; $("bK").classList.toggle("lk",!(SV.kick||G.pw.giant>0)); $("bW").hidden=false; $("bW").classList.toggle("lk",cardCount()<=0); var n=cardCount(); $("nW").textContent=n; $("nW").hidden=n<=0; hudPw(); }
 function hudPw(){ if(!G) return; var b=$("pwOn"); b.textContent=""; for(var k in G.pw){ if(G.pw[k]>0&&CARDS[k]){ var s=document.createElement("span"); s.textContent=CARDS[k][0]+" "+Math.ceil(G.pw[k]); b.appendChild(s); } }
   if(G.pw.chai>0){ var c=document.createElement("span"); c.textContent="☕ "+Math.ceil(G.pw.chai); b.appendChild(c); } }
 setInterval(function(){ if(G&&RUN&&!PAUSE) hudPw(); },500);
@@ -1219,7 +1226,7 @@ setInterval(function(){ if(G&&RUN&&!PAUSE) hudPw(); },500);
   function btn(id,down,upf){ var b=$(id); b.addEventListener("pointerdown",function(e){ e.preventDefault(); audioUnlock(); try{ b.setPointerCapture(e.pointerId); }catch(_){} b.classList.add("on"); down(); });
     function u(){ b.classList.remove("on"); if(upf) upf(); } ["pointerup","pointercancel","lostpointercapture"].forEach(function(t){ b.addEventListener(t,u); }); }
   btn("bJ",function(){ K.J=1; if(P) P.jb=.14; },function(){ K.J=KD.J; });
-  btn("bP",function(){ K.Pp=1; }); btn("bK",function(){ K.Kp=1; }); btn("bW",function(){ openTray(); });
+  btn("bP",function(){ K.Pp=1; }); btn("bK",function(){ if($("bK").classList.contains("lk")){ toast("🦵 Laat abhi band — 🛒 Dukaan se kholo ya bada (giant) bano"); return; } K.Kp=1; }); btn("bW",function(){ if($("bW").classList.contains("lk")){ toast("🃏 Power card nahi hai — level me cards dhoondo"); return; } openTray(); });
   $("kAct").addEventListener("pointerdown",function(e){ e.preventDefault(); doAct(); });
   window.__kupd=upd; })();
 var KD={L:0,R:0,J:0};
