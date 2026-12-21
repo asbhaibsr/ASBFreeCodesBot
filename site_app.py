@@ -1005,9 +1005,43 @@ async def friend_rows(db: dict, uid: int, limit: int = 15) -> list:
             st = "verify"
         else:
             st = "join"
+        why = (r or {}).get("cancel_reason") or (r or {}).get("hold_reason") or ""
         out.append({"name": d.get("name") or "Dost", "status": st, "days_left": days_left,
-                    "at": iso(d.get("ref_at") or d.get("joined_at"))})
+                    "at": iso(d.get("ref_at") or d.get("joined_at")),
+                    # v44: is dost se ab tak kitni commission mili + cancel/rok ki wajah (same phone wagaira)
+                    "comm_p": _int((r or {}).get("comm_p"), 0) + _int((r or {}).get("comm_old_p"), 0),
+                    "why": why if why in ("same_phone", "phone_old", "same_phone_net", "left") else "",
+                    "old_name": (r or {}).get("old_name") or ""})
+    # v44: jo pehle se ASB user the aur aapke link / code se aaye — refer nahi gina, par list me naam dikhe
+    rn = db.get("ref_notes")
+    if rn is not None:
+        try:
+            async for d in rn.find({"ref": uid}).sort("at", -1).limit(8):
+                out.append({"name": d.get("name") or "Dost", "status": "old_user", "days_left": None,
+                            "at": iso(d.get("at")), "comm_p": 0, "why": d.get("why") or "old_user",
+                            "since": iso(d.get("since")) if d.get("since") else None, "old_name": ""})
+        except Exception:
+            logger.exception("ref_notes rows")
     return out
+
+
+async def comm_total(db: dict, uid: int) -> int:
+    """v44: saare doston se ab tak ki kul commission (pts)."""
+    refs = db.get("referrals")
+    if refs is None:
+        return 0
+    try:
+        cur = refs.aggregate([
+            {"$match": {"ref": uid}},
+            {"$group": {"_id": None, "a": {"$sum": {"$ifNull": ["$comm_p", 0]}}, "b": {"$sum": {"$ifNull": ["$comm_old_p", 0]}}}},
+        ])
+        if hasattr(cur, "__await__"):
+            cur = await cur
+        rows = [r async for r in cur][:1]
+    except Exception:
+        logger.exception("comm_total")
+        return 0
+    return _int(rows[0].get("a"), 0) + _int(rows[0].get("b"), 0) if rows else 0
 
 
 async def ref_pending(db: dict, uid: int, reward_p: int) -> tuple:
@@ -1053,7 +1087,7 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
 
     # sab queries ek saath
     (entry, claim_rows, my_drop_doc, rw_rows, wd_rows, led_rows, friends, pend,
-     ad_rows, rank_refs, rank_week, rank_streak) = await _gather_safe("me",
+     ad_rows, rank_refs, rank_week, rank_streak, comm_sum, dup_main) = await _gather_safe("me",
         entries.find_one({"_id": uid}),
         lst(drop_claims.find({"uid": uid, "rank": {"$ne": None}}).sort("at", -1).limit(10)),
         drop_claims.find_one({"_id": f"{current_no}:{uid}"}) if current_no is not None else nothing(),
@@ -1066,7 +1100,9 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         nothing(),      # refer rank ab Top list (is mahine) se app khud nikalta hai
         cached_count(users, ("rw", wk, week_refs), {f"wkc.{wk}": {"$gt": week_refs}}) if week_refs > 0 else nothing(),
         nothing(),      # streak rank bhi Top list (chalu streak) se
-        defaults=[None, [], None, [], [], [], [], (0, 0), [], None, 0, None],
+        comm_total(db, uid),
+        users.find_one({"_id": u["dup_of"]}, {"name": 1, "joined_at": 1}) if u.get("dup_of") else nothing(),
+        defaults=[None, [], None, [], [], [], [], (0, 0), [], None, 0, None, 0, None],
     )
     my_claims = _rows("my_claims", claim_rows, lambda c: {
         "drop": c.get("drop"), "code": None if code_pts(c.get("code")) else c.get("code"), "pts": code_pts(c.get("code")),
@@ -1117,6 +1153,11 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "pid": _pid(uid),
         "av": (f"/av/{_pid(uid)}.jpg?v={_int(u.get('avatar_v'), 0)}" if u.get("avatar_v") else ""),
         "has_referrer": bool(u.get("ref_by")),
+        "comm_total": _int(comm_sum, 0),
+        # v44: is phone par pehle se doosra (purana) account hai -> ye "doosra account" mana jata hai
+        "phone_dup": ({"name": (dup_main or {}).get("name") or u.get("dup_name") or "",
+                       "since": iso((dup_main or {}).get("joined_at")) if (dup_main or {}).get("joined_at") else None}
+                      if u.get("dup_of") else None),
         "ref_done": bool(u.get("ref_credited")),
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
         "wdalt": {"t": max(0, _int(u.get("task_n"), 0) - _int((u.get("wd_snap") or {}).get("t"), 0)),      # v38: withdraw ki shart ka progress
@@ -2048,6 +2089,46 @@ def create_app(ctx: dict) -> web.Application:
             if val:
                 await users_c.update_one({"_id": uid, field: {"$ne": val}},
                                          {"$push": {field: {"$each": [val], "$slice": -10}}})
+        if device:
+            try:
+                await phone_mark(uid, device)
+            except Exception:
+                logger.exception("phone mark")
+
+    async def phone_mark(uid: int, device: str):
+        """v44: ek phone (ek install / ek browser) = ek account. Is phone par jitne account chale, unme sabse
+        PURANA (pehle bana) asli maana jata hai; baaki sab par dup_of = purane ki ID. Kisi ko ban nahi karte —
+        bas doosre account ke refer nahi ginte aur use / admin ko bata diya jata hai."""
+        users_c = ctx["db"]["users"]
+        rows = [d async for d in users_c.find({"devs": device},
+                                              {"name": 1, "joined_at": 1, "dup_of": 1, "dup_dev": 1}).limit(12)]
+        if len(rows) < 2:
+            return
+
+        def _k(d):
+            j = d.get("joined_at")
+            j = j.replace(tzinfo=None) if isinstance(j, datetime) else datetime(2100, 1, 1)
+            return (j, int(d["_id"]))
+
+        rows.sort(key=_k)
+        main = rows[0]
+        now = datetime.now(timezone.utc)
+        if main.get("dup_of") and main.get("dup_dev") == device:      # pehle doosra mana tha — ab pata chala ye sabse purana hai
+            await users_c.update_one({"_id": main["_id"]}, {"$unset": {"dup_of": "", "dup_dev": "", "dup_name": "", "dup_at": ""}})
+            _invalidate(int(main["_id"]))
+        hook = (ctx.get("hooks") or {}).get("phone_dup")
+        for d in rows[1:]:
+            if d.get("dup_of") == main["_id"]:
+                continue
+            if d.get("dup_of") and d.get("dup_dev") != device:      # kisi aur phone par pehle se doosra mana gaya — wahi rehne do
+                continue
+            await users_c.update_one({"_id": d["_id"]}, {"$set": {"dup_of": main["_id"], "dup_dev": device,
+                                                                   "dup_name": (main.get("name") or "")[:40], "dup_at": now}})
+            _invalidate(int(d["_id"]))
+            if hook:
+                tk = asyncio.create_task(hook(int(d["_id"]), int(main["_id"]), main.get("name") or ""))
+                app["bg_tasks"].add(tk)
+                tk.add_done_callback(app["bg_tasks"].discard)
 
     async def api_login(request):
         body, err = await read_auth_body(request)

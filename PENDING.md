@@ -25,6 +25,7 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - Website games: Monetag ke "website zone" aur "Direct Link" Admin Panel → Ads me bhare hone chahiye (tabhi website par ads + "ad dekho → sikke" chalega).
 
 ## 🤖 Bot
+- 📱 v44 (ek phone = ek account): asli phone par test baaki — 2 Telegram account ek hi Telegram app me switch karke Mini App kholo; doosre par laal patti + bot message aana chahiye.
 - 🧭 Explore task: ad slot me banner code daalna (/explore slot1 …) + Monetag se poochna ki inaam wale (incentive) visit allowed hain.
 - Asad /errors chala kar output bheje — jis command me galti hai wo theek karni hai.
 - BOT-01 tasveer: BotFather → Edit Bot → Edit Description Picture (Asad khud lagayega).

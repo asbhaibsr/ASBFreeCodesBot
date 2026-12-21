@@ -13349,6 +13349,76 @@ document.head.appendChild(st); })();
   document.head.appendChild(st);
 })();
 
+/* ================= v44: 📱 ek phone = ek account · refer par "pehle se user" naam ke saath · har dost se kitni commission ================= */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  /* 1) Telegram ke andar bhi phone ki pehchan (install ID) bhejo — pehle sirf website par jaati thi */
+  try{ var _api44=api; api=function(path,extra){ if(path==="/api/app"){ try{ extra=Object.assign({dev:devId()},extra||{}); }catch(e){} } return _api44(path,extra); }; }catch(e){}
+
+  function ruleSheet(me){
+    sheet(function(sh,close){
+      var dup=me&&me.phone_dup;
+      var ic=el("div",null,"📱"); ic.style.cssText="font-size:2.6rem;text-align:center"; sh.appendChild(ic);
+      sh.appendChild(el("h3",null,L("Ek phone = ek account","One phone = one account")));
+      if(dup){
+        var p=el("p",null,L("Is phone par pehle se ek ASB account hai: ","This phone already has an ASB account: ")); p.appendChild(el("b",null,dup.name||L("pehla account","first account"))); sh.appendChild(p);
+        sh.appendChild(el("p","small",L("Isliye ye account doosra account mana gaya hai — iske invite / refer ka inaam nahi milega aur redeem se pehle jaanch hogi. Apna pehla account hi chalao 🙂",
+          "So this account counts as a second account — its invites earn nothing and redeems are checked first. Please use your first account 🙂")));
+      }else{
+        [L("Ek phone par sirf EK account chalao.","Use only ONE account per phone."),
+         L("Doosri Telegram ID / doosra account banaya to wo gadbadi (cheating) mana jayega.","A second Telegram ID or account on the same phone counts as cheating."),
+         L("Apne hi phone ke doosre account se refer = koi points nahi, koi commission nahi.","Inviting your own second account earns no points and no commission."),
+         L("Jo pehle se ASB user hai, uska refer nahi ginta.","People who already use ASB don't count as new invites.")
+        ].forEach(function(x){ var q=el("p","small","• "+x); q.style.marginTop="6px"; sh.appendChild(q); });
+      }
+      var b=B("✅ "+L("Samajh gaya","Got it"),"gold",function(){ close(); }); b.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(b);
+    });
+  }
+  function dupCard(me){
+    var c=card("ph44"); var h=el("b",null,"📱 "+L("Ye is phone ka doosra account hai","This is the second account on this phone")); c.appendChild(h);
+    c.appendChild(el("small",null,L("Pehla account: ","First account: ")+(me.phone_dup.name||"—")+" · "+L("refer ka inaam nahi milega","invites earn nothing")));
+    c.addEventListener("click",function(){ ruleSheet(me); }); return c;
+  }
+
+  /* 2) Home: pehli baar saaf chetavni (ek hi baar), aur doosra account ho to upar laal patti hamesha */
+  try{ var _rh44=renderHome; renderHome=function(d){ var r=_rh44.apply(this,arguments); try{
+      var me=(d&&d.me)||{}, h=$("#t-home"); if(!me.registered||!h) return r;
+      if(me.phone_dup&&!h.querySelector(".ph44")){ h.insertBefore(dupCard(me),h.firstChild); }
+      var k="asb_1ph44_"+(me.uid||"")+(me.phone_dup?"_d":""), seen=null; try{ seen=localStorage.getItem(k); }catch(e){}
+      if(!seen&&!ruleSheet.shown){ ruleSheet.shown=1; try{ localStorage.setItem(k,"1"); }catch(e){} setTimeout(function(){ ruleSheet(me); },1200); }
+    }catch(e){} return r; }; }catch(e){}
+
+  /* 3) Invite rules me bhi */
+  try{ var _ir44=inviteRules; inviteRules=function(){ var c=_ir44.apply(this,arguments); try{
+      var p=el("p","small","• 📱 "+L("Ek phone = ek account. Ek phone par doosri ID banana gadbadi mana jayega — us account ka refer / commission kuch nahi milega.",
+        "One phone = one account. A second ID on the same phone counts as cheating — no invite reward or commission for it.")); p.style.cssText="margin-top:6px;font-weight:700"; c.insertBefore(p,c.children[1]||null); }catch(e){} return c; }; }catch(e){}
+
+  /* 4) Dost bulao page: kul commission + har dost se kitni + "pehle se user" / "same phone" ka naam ke saath */
+  var WHY={same_phone:["📱 aapka hi phone","📱 your own phone"],phone_old:["📱 phone par purana account","📱 old account on phone"],
+           same_phone_net:["⏳ jaanch me","⏳ under check"],left:["❌ channel chhoda","❌ left channel"],old_user:["👤 pehle se user","👤 already a user"],other_ref:["👤 pehle se kisi aur ka dost","👤 already invited by someone"]};
+  try{ var _rr44=renderRefer; renderRefer=function(d){ var r=_rr44.apply(this,arguments); try{
+      var b=$("#t-refer"), me=(d&&d.me)||(S.data&&S.data.me)||{}; if(!b) return r;
+      if(me.phone_dup&&!b.querySelector(".ph44")){ var hd=b.querySelector(".rf14h")||b.firstChild; b.insertBefore(dupCard(me),hd&&hd.nextSibling); }
+      var stt=b.querySelector(".rf14s"); if(stt&&!stt.querySelector(".cm44")){ var s=el("div","cm44"); s.appendChild(el("b",null,"+"+num13(me.comm_total||0))); s.appendChild(el("small",null,L("Commission (kul)","Commission (total)"))); stt.appendChild(s); stt.style.gridTemplateColumns="repeat(4,1fr)"; }
+      var fr=me.friends||[], rows=b.querySelectorAll(".rf14f");
+      [].forEach.call(rows,function(row,i){ var f=fr[i]; if(!f) return; var nm=row.querySelector(".nm"), chip=row.querySelector(".rf14chip");
+        var w=WHY[f.why]||(f.status==="old_user"?WHY.old_user:null);
+        if(w&&chip){ chip.textContent=L(w[0],w[1]); chip.className="rf14chip bad"; }
+        if(nm){ var sm=nm.querySelector("small");
+          if(f.status==="old_user"&&f.since&&sm) sm.textContent=L("ASB par ","On ASB since ")+new Date(f.since).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+L(" se","");
+          if(f.why==="phone_old"&&f.old_name&&sm) sm.textContent=L("Pehla account: ","First account: ")+f.old_name;
+          if((f.comm_p||0)>0){ var cm=el("small","cm44f","💰 +"+num13(f.comm_p)+" pts "+L("ab tak commission","commission so far")); nm.appendChild(cm); } } });
+      var fc=rows.length?rows[0].parentNode:null;
+      if(fc&&!fc.querySelector(".cm44n")){ var n=el("p","rf14e cm44n","ℹ️ "+L("Har dost ki kamai ka "+(cfg.ref_pct||10)+"% aapko milta hai — upar har naam ke neeche 'ab tak' commission likha hai. Pehle se ASB user ya same phone wale ka refer nahi ginta.",
+          "You get "+(cfg.ref_pct||10)+"% of each friend's earnings — the commission so far is shown under each name. Existing ASB users and accounts on the same phone don't count.")); fc.appendChild(n); }
+    }catch(e){} return r; }; }catch(e){}
+
+  var st=document.createElement("style"); st.textContent=
+    ".ph44{background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(239,68,68,.08))!important;border:1px solid rgba(239,68,68,.6)!important;cursor:pointer}.ph44 b{display:block;color:#ff8a8a}.ph44 small{opacity:.85;font-size:.74rem}"+
+    ".cm44f{display:block;color:#7CFC9A;font-weight:800;font-size:.7rem!important;margin-top:2px}.cm44 b{color:#7CFC9A}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 </script>

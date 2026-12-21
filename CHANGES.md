@@ -1,3 +1,14 @@
+## v44 — 📱 ek phone = ek account · refer par "pehle se user" naam ke saath · har dost se kitni commission
+- 📱 Mini App (Telegram ke andar bhi) ab phone ki pehchan (install ID) bhejta hai. Ek phone par jitne account chale, unme sabse **purana** asli; baaki "doosra account" (dup_of). Kisi ko ban nahi.
+  - Doosre account ko: bot message + Mini App me laal patti "Ye is phone ka doosra account hai — pehla: <naam>". Admin ko alert.
+  - Uska refer cancel (agar abhi pakka nahi hua), referrer ko naam ke saath message. Doosre account ki kamai se commission nahi.
+  - Withdraw ke admin message me "📱 Ye DOOSRA account hai — pehla: …".
+- 👤 Pehle se ASB user ne kisi ka refer link / code dabaya: referrer ko ek baar message "<naam> pehle se ASB user hai (date se) — refer nahi gina", aur "Mere dost" list me bhi dikhta hai.
+- 💰 Dost bulao page: "Commission (kul)" + har dost ke naam ke neeche "ab tak commission". Purani commission ek baar ledger se gin kar bhari (mig_comm44). Bot ki "mere dost" list me bhi.
+- ⚠️ Sabko ek baar chetavni sheet "Ek phone = ek account" + invite rules, /start message aur Rules page me line.
+- Pehle se cancel hue refers (channel chhoda / same phone / clawback) ke dost se ab commission nahi (ref_void).
+- SW v83.
+
 ## v43.3 — 📺 games home ka chhupa click ad hataya
 - Galti theek: v43.2 me Vignette (zone 12535171) galti se hata tha — wapas pehle jaisa (game khatam par, TRUST NOTHING me level khatam par).
 - Hataya: games ki list (home) par 20 sec baad lagne wala Monetag tag, zone 12535170 (al5sm.com/tag.min.js, Onclick). Ye poore page par chhupa rehta tha, dikhta nahi tha, aur kahin bhi tap karo to wahi dabta tha. Baaki sab ads pehle jaise.
