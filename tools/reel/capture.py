@@ -17,7 +17,7 @@ ready(){},expand(){},close(){},onEvent(){},offEvent(){},sendData(){},openLink(){
 showPopup(p,c){c&&c('ok')},setHeaderColor(){},setBackgroundColor(){},setBottomBarColor(){},disableVerticalSwipes(){},enableClosingConfirmation(){},
 HapticFeedback:{impactOccurred(){},notificationOccurred(){},selectionChanged(){}},BackButton:{show(){},hide(){},onClick(){},offClick(){}},
 MainButton:{show(){},hide(){},setText(){},onClick(){},offClick(){},setParams(){}},CloudStorage:{getItem(k,c){c&&c(null,'')},setItem(k,v,c){c&&c(null,true)}}}};
-try{localStorage.setItem('asb_lang','hi');localStorage.setItem('asb_onb','1');}catch(e){}"""
+try{localStorage.setItem('asb_lang','hi');localStorage.setItem('asb_onb','1');localStorage.setItem('asb_auto_enter','1');}catch(e){}window.__noDailySheet=1;"""
 
 # har feature: steps -> {go: tab, js: code, scroll: text, tap: text-regex (jahan ungli dabegi), click: True = tap ke baad aage badho}
 FLOWS = {

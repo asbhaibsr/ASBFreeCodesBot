@@ -5903,7 +5903,7 @@ REEL_FEATURES = [("redeem", "💰 Redeem (points → ₹)"), ("entry", "🎟 Giv
 
 def reel_feat_kb():
     b = [btn(v, f"rlf:{k}") for k, v in REEL_FEATURES]
-    return kb(*[b[i:i + 2] for i in range(0, len(b), 2)], [btn("✍️ Apni script se reel", "rlf:custom")], [btn("❌ Cancel", "rlf:x")])
+    return kb(*[b[i:i + 2] for i in range(0, len(b), 2)], [btn("✍️ Apni script se reel (images + animation)", "rlf:custom")], [btn("❌ Cancel", "rlf:x")])
 
 
 async def start_reelmake(uid: int, day: Optional[int] = None) -> None:
@@ -5926,11 +5926,15 @@ async def cb_reel_feature(cb: CallbackQuery):
         return await cb.answer()
     if key == "custom":
         await set_state(cb.from_user.id, "reel_script", {}, ttl_min=30)
-        await safe_edit(cb, "✍️ <b>Apni reel ki script bhejo</b> (ek hi message me):\n\n"
-                            "<code>Hook: Free Google Play code chahiye? 🎁\n1. Home par Giveaway kholo\n2. Code wala video dekho\n3. Code daalo, Entry karo\n"
-                            "Result: Winner ko code DM me 🏆\nEnd: Telegram par search karo ASB Free Codes</code>\n\n"
-                            "• <b>Hook</b> = pehli line (dhyan kheenchne wali)\n• <b>1. 2. 3.</b> = steps (max 6) — har step ke shabd dekh kar app ki <b>asli screen</b> khud chunti hai "
-                            "(giveaway, redeem/UPI, refer/dost, wheel/bonus, daily, game, drop, task, creator)\n• <b>Result</b> / <b>End</b> zaroori nahi\n\nCancel: /cancel")
+        await safe_edit(cb, "✍️ <b>Apni reel ki script bhejo</b> (ek hi message me, Hindi ya Hinglish):\n\n"
+                            "<code>Hook: Roz points kaise kamaye? 🤔\n1. Telegram par bot kholo aur /start dabao\n2. Home par Daily check-in karo\n"
+                            "3. Giveaway me code daalo, entry karo\n4. Dost ko invite karo, har dost par 20 points\n5. 500 points par UPI se ₹50 withdraw karo\n"
+                            "End: Abhi search karo @ASBFreeCodesBot</code>\n\n"
+                            "• Har line = video ka ek scene (max 6 + Hook + End), poori reel <b>20-30 sec</b>\n"
+                            "• Jo line me likhoge wo app ki <b>images se hota hua dikhega</b> — points ginte hain, coins udte hain, gift khulta hai, "
+                            "bot chat me message aata hai, Mini App ki asli screen me ungli button dabati hai (points, paisa/UPI, dost, giveaway/code, drop, wheel, "
+                            "daily/streak, tasks, creator/views, video/Free Fire clip, bot/command, website, login, badge/level, contest, games…)\n"
+                            "• Video ke saath <b>ElevenLabs ke liye Hindi awaaz ka script</b> (har scene ka time) + Instagram caption aayega\n\nCancel: /cancel")
         return await cb.answer()
     if key not in dict(REEL_FEATURES):
         return await cb.answer("?")
@@ -5974,7 +5978,7 @@ async def handle_reel_state(m: Message, st: dict) -> None:
         except Exception:
             total = 0
         ok, err = await gh_dispatch_reel({"feature": "custom", "script": txt, "chat": uid, "users": int(total), "bot": "@" + BOT_USERNAME})
-        await m.answer("🎬 <b>Aapki script se reel ban rahi hai…</b> 3-6 min me video + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        await m.answer("🎬 <b>Aapki script se reel ban rahi hai…</b> 3-6 min me video + Hindi awaaz ka script + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
         return
     if st["name"] == "reel_kamai":
         try:

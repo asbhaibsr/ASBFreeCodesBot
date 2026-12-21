@@ -1,3 +1,12 @@
+## v45 — 🎬 "Apni script se reel" ab app ki images se kahani DIKHATI hai (sirf caption nahi)
+- Bot me /reelmake → "✍️ Apni script se reel (images + animation)". Script ki har line = ek scene, poori reel 20-30 sec (awaaz ke hisaab se har scene ka time).
+- Har line ke shabd (Hindi ya Hinglish) se samajhta hai kya ho raha hai aur wahi app ki asli images se HOTA dikhata hai: points ginte + coins wallet me udte, ₹ UPI notification, dost (avatars) judte +pts, gift khulta + code type hota, 3-2-1 drop + CLAIM tap, wheel ghoomta, 7 din streak jalti, tasks tick, views counter, video upload → APPROVED, bot chat (/start, menu button, video bhejna), browser me asbrewards.online, login, notification, contest podium, badge seedhi, games (naam liya to wahi game ka banner), aur kuch na mile to app ki cheezon ka collage.
+- Mascot (purple hoodie wala ladka) har scene me react karta hai. "Home par / button / kholo" wali line ya dobara wali baat par Mini App ki ASLI screen phone me — zoom, peela ring, ungli tap.
+- Screen par chhota caption; kahani tasveer batati hai. Hook + End scene apne aap.
+- Video ke saath Telegram par: ElevenLabs voice prompt + settings, Hindi (Devanagari) awaaz ka poora text, har scene ka time, video me kya dikhaya, Instagram caption.
+- Reel screenshots fix: Mini App ki nayi "Andar chalo" screen aur Daily Check-in popup ab screenshot ko nahi dhakte (feature reels bhi theek).
+- Naye files: tools/reel/make_story.py, tools/reel/story_tpl.html. Feature buttons (Redeem, Entry…) wali reels pehle jaisi.
+
 ## v44.1 — 📱 sirf same phone ka refer rukta hai · halka, friendly notice
 - Asad ka rule: doosre phone wale dost ka refer hamesha normal ginta hai (points + commission), chahe account kisi phone ka doosra account ho. Rukta sirf tab hai jab dost aur bulane wala EK hi phone par hon.
 - v44 ka "dost ke phone par purana account" wala cancel hataya; us ~30 min me cancel hue aise refer wapas pending (apne aap pakke honge). Commission sirf same-phone wale dost se band (baaki cancel wale pehle jaise — mig_void441).

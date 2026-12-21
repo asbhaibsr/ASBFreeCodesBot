@@ -349,6 +349,10 @@ def main():
     data = json.loads(os.environ.get("REEL_DATA") or (Path(sys.argv[1]).read_text(encoding="utf-8") if len(sys.argv) > 1 else "{}"))
     chat = str(data.get("chat") or os.environ.get("REEL_CHAT", ""))
     dry = os.environ.get("DRY_RUN") == "1"
+    if str(data.get("feature")) in ("custom", "story"):
+        # v45: apni script -> STORY reel (har line app ki images se hoti hui dikhti hai) — make_story.py
+        import make_story
+        return make_story.main()
     try:
         if os.environ.get("NO_CAPTURE") != "1":
             try:   # v16.1: asli app ke screenshots (na bane to purane bane-hue screens)

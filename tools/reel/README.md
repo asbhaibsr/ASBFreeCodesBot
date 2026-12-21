@@ -10,3 +10,8 @@ Roz ki reel yahin se banti hai (9:16, 30fps, ~26 sec).
 
 Character: `src/sheet.png` (10 pose, hara background) -> `python3 cut.py` -> `pose_*.png`.
 Data: bot me `/reel` ya app Admin Panel → Dashboard → 🎬 Reel Report.
+
+## ✍️ Apni script se reel (v45 — story reel)
+Bot: /reelmake → "✍️ Apni script se reel" → script bhejo (Hook / har line ek scene / End). `make_story.py` + `story_tpl.html`.
+Local:  REEL_DATA='{"feature":"custom","script":"Hook: ...\n1. ...\n2. ..."}' DRY_RUN=1 CHROME=/path/chrome python3 make_story.py
+Naye tarah ka scene: make_story.py me CONCEPTS (shabd) + RECIPES (r_xxx function, layers) me jodo.
