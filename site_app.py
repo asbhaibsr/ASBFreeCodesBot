@@ -2101,7 +2101,7 @@ def create_app(ctx: dict) -> web.Application:
         bas doosre account ke refer nahi ginte aur use / admin ko bata diya jata hai."""
         users_c = ctx["db"]["users"]
         rows = [d async for d in users_c.find({"devs": device},
-                                              {"name": 1, "joined_at": 1, "dup_of": 1, "dup_dev": 1}).limit(12)]
+                                              {"name": 1, "joined_at": 1, "dup_of": 1, "dup_dev": 1, "dup_ok": 1}).limit(12)]
         if len(rows) < 2:
             return
 
@@ -2118,7 +2118,7 @@ def create_app(ctx: dict) -> web.Application:
             _invalidate(int(main["_id"]))
         hook = (ctx.get("hooks") or {}).get("phone_dup")
         for d in rows[1:]:
-            if d.get("dup_of") == main["_id"]:
+            if d.get("dup_of") == main["_id"] or d.get("dup_ok"):      # dup_ok = admin ne /dupok se chhoda
                 continue
             if d.get("dup_of") and d.get("dup_dev") != device:      # kisi aur phone par pehle se doosra mana gaya — wahi rehne do
                 continue

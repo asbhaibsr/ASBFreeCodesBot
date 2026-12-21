@@ -2264,7 +2264,7 @@ async def wallet_apply(
         invalidate_user(uid)
         au = res.get("user") or {}
         if (delta_p > 0 and typ in REF_COMM_TYPES and REF_COMMISSION_PCT > 0 and au.get("ref_by") and au.get("ref_credited")
-                and not au.get("ref_void") and not au.get("dup_of")):      # v44: same phone / cancel wale dost se commission nahi
+                and not au.get("ref_void")):      # v44.1: sirf same-phone / cancel hue refer se commission nahi
             amt = delta_p * REF_COMMISSION_PCT // 100
             if amt >= 1:
                 spawn(comm_pay(int(au["ref_by"]), uid, amt, eid, au.get("name")))
@@ -2309,7 +2309,7 @@ async def comm_backfill_once() -> None:
                 continue
             await referrals.update_one({"_id": k["f"], "ref": k["r"]}, {"$set": {"comm_old_p": int(g["p"] or 0)}})
             n += 1
-        voids = [d["_id"] async for d in referrals.find({"status": {"$in": ["cancelled", "clawback"]}}, {"_id": 1})]
+        voids = [d["_id"] async for d in referrals.find({"status": "cancelled", "cancel_reason": "same_phone"}, {"_id": 1})]
         for i in range(0, len(voids), 500):
             await users.update_many({"_id": {"$in": voids[i:i + 500]}}, {"$set": {"ref_void": True}})
         await config.update_one({"_id": "mig_comm44"}, {"$set": {"done": True, "at": now_utc(), "n": n, "void": len(voids)}},
@@ -2317,6 +2317,27 @@ async def comm_backfill_once() -> None:
         logger.info("v44 comm backfill: %d dost, %d void", n, len(voids))
     except Exception:
         logger.exception("comm backfill")
+
+
+async def unvoid_once() -> None:
+    """v44.1 (ek hi baar): v44 ne har cancel / clawback wale dost par ref_void lagaya tha — commission sirf
+    same-phone wale se band honi chahiye. Baaki se ref_void hatao (pehle jaisa)."""
+    try:
+        if await config.find_one({"_id": "mig_void441", "done": True}):
+            return
+        ids = [d["_id"] async for d in referrals.find(
+            {"status": {"$in": ["cancelled", "clawback"]}, "cancel_reason": {"$ne": "same_phone"}}, {"_id": 1})]
+        for i in range(0, len(ids), 500):
+            await users.update_many({"_id": {"$in": ids[i:i + 500]}}, {"$unset": {"ref_void": ""}})
+        # v44 me "dost ke phone par purana account" (phone_old) wale refer cancel hue the — naye rule me wo ginte hain: wapas pending
+        back = await referrals.update_many({"status": "cancelled", "cancel_reason": "phone_old"},
+                                           {"$set": {"status": "pending", "mature_at": now_utc() + timedelta(days=max(REF_MATURE_DAYS, 0)),
+                                                     "qualified_at": now_utc()},
+                                            "$unset": {"cancel_reason": "", "cancelled_at": "", "old_name": ""}})
+        await config.update_one({"_id": "mig_void441"}, {"$set": {"done": True, "at": now_utc(), "n": len(ids),
+                                                                   "back": back.modified_count}}, upsert=True)
+    except Exception:
+        logger.exception("unvoid")
 
 
 async def notify_min_reached(uid: int, bal: int) -> None:
@@ -2577,15 +2598,13 @@ async def notify_ref_cancelled(ref: int, friend_name) -> None:
 
 
 async def ref_phone_block(ref: int, friend: int) -> tuple:
-    """v44: (wajah, purane account ka naam). 'same_phone' = dost ka account referrer ke hi phone par;
-    'phone_old' = dost ke phone par pehle se koi aur (purana) ASB account hai. ('', '') = theek."""
+    """v44.1: (wajah, ''). Refer sirf tab rukta hai jab dost ka account referrer ke HI phone par ho ('same_phone').
+    Doosre phone wala dost hamesha normal ginta hai (Asad, 21 Dec) — chahe referrer khud kisi phone ka doosra account ho."""
     if await same_phone(ref, friend) == "dev":
         return "same_phone", ""
-    fu = await users.find_one({"_id": friend}, {"dup_of": 1, "dup_name": 1}) or {}
-    if fu.get("dup_of"):
-        if int(fu["dup_of"]) == ref:
-            return "same_phone", ""
-        return "phone_old", fu.get("dup_name") or ""
+    fu = await users.find_one({"_id": friend}, {"dup_of": 1}) or {}
+    if fu.get("dup_of") and int(fu["dup_of"]) == ref:
+        return "same_phone", ""
     return "", ""
 
 
@@ -2631,12 +2650,11 @@ async def on_phone_dup(uid: int, main_uid: int, main_name: str) -> None:
         await users.update_one({"_id": uid}, {"$set": {"dup_warned": now_utc()}})
         spawn(deliver(uid, lambda cid: bot.send_message(
             cid,
-            "⚠️ <b>Ek phone = ek account</b>\n\n"
-            f"Is phone par pehle se ek ASB account chal chuka hai: <b>{esc(disp_name(main_name, 28))}</b>.\n"
-            "Ek phone par ek hi account allowed hai — ye account <b>doosra account</b> mana gaya hai:\n"
-            "• iske invite / refer ka koi inaam nahi milega\n"
-            "• redeem se pehle iski jaanch hogi\n\n"
-            "🙂 Apna pehla account hi chalao. Galti lage to support se baat karo.")))
+            "👋 <b>Ek chhoti jaankari</b>\n\n"
+            f"Is phone par pehle se ek ASB account hai: <b>{esc(disp_name(main_name, 28))}</b>.\n\n"
+            "✅ Aap kamaate raho — doosre phone wale dost bulao, har dost par points + commission milega.\n"
+            "❌ Bas isi phone ke accounts ek doosre ko refer karein to uska inaam nahi milta.\n\n"
+            f"Galti lage (jaise ghar ka phone sab chalate ho) to {esc(SUPPORT_USERNAME)} ko batao 🙂")))
         spawn(alert_admin(f"phdup:{uid}",
                           f"📱 <b>Ek phone par doosra account</b>: {mention(uid, u.get('name'))} (<code>{uid}</code>) — "
                           f"pehla account {mention(main_uid, main_name)} (<code>{main_uid}</code>).",
@@ -2644,9 +2662,9 @@ async def on_phone_dup(uid: int, main_uid: int, main_name: str) -> None:
     ref = u.get("ref_by")
     if ref and not u.get("ref_void"):
         r = await referrals.find_one({"_id": uid}, {"status": 1}) or {}
-        if r.get("status") not in ("credited", "cancelled", "clawback"):
-            why = "same_phone" if int(ref) == int(main_uid) or await same_phone(int(ref), uid) == "dev" else "phone_old"
-            await cancel_ref_phone(uid, int(ref), why, main_name)
+        if r.get("status") not in ("credited", "cancelled", "clawback") \
+                and (int(ref) == int(main_uid) or await same_phone(int(ref), uid) == "dev"):   # sirf referrer ka hi phone
+            await cancel_ref_phone(uid, int(ref), "same_phone", main_name)
 
 
 async def note_old_user(ref: int, uid: int, why: str = "old_user") -> None:
@@ -2829,7 +2847,7 @@ async def start_silent(m: Message) -> None:
             "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
             "📤 Apni post daalo, views par points kamao\n👀 Dusron ki post dekho, har post par +10 pts\n"
             + ("💎 <b>Aaj ka Khazana</b>: ad + post + game ke 3 kaam = roz extra inaam\n" if QUEST_CFG["on"] else "")
-            + "📱 <b>Ek phone = ek account</b> — doosra account banana gadbadi mana jayega\n"
+            + "📱 Dost apne phone se aaye to refer ginta hai — isi phone ke doosre account ka nahi\n"
             + "\n👇 Sab kuch Mini App me hai")
     base = WEBSITE_URL.rstrip("/")
     # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
@@ -3127,6 +3145,7 @@ STAFF_COMMANDS = [
     ("balance", "👑 User ka balance: /balance ID"),
     ("adjust", "👑 Balance badlo: /adjust ID +10 wajah"),
     ("refs", "👑 User ke refer: /refs ID"),
+    ("dupok", "👑 Doosra-account nishaan hatao: /dupok ID"),
     ("errors", "👑 Bot ki aakhri galtiyan"),
     ("explore", "👑 Explore tool task: inaam, limit, ad slot"),
 ]
@@ -6183,6 +6202,22 @@ async def refs_panel(uid: int) -> tuple:
     return text, kb(*rws)
 
 
+@router.message(Command("dupok"))
+async def cmd_dupok(m: Message, command: CommandObject):
+    """v44.1: /dupok <id> — 'doosra account' ka nishaan hatao (galat pakda gaya). Aage bhi nahi lagega.
+    Same phone wale aapas ke refer phir bhi nahi ginte."""
+    if not is_staff(m.from_user.id):
+        return
+    uid = parse_uid(command)
+    if uid is None:
+        await m.answer("Use: <code>/dupok 123456789</code> — is account se 'doosra account' ka nishaan hatata hai")
+        return
+    r = await users.update_one({"_id": uid}, {"$set": {"dup_ok": True}, "$unset": {"dup_of": "", "dup_dev": "", "dup_name": "", "dup_at": ""}})
+    invalidate_user(uid)
+    site_invalidate(uid)
+    await m.answer("✅ Nishaan hata diya — ab ye doosra account nahi mana jayega." if r.matched_count else "❌ Ye user nahi mila.")
+
+
 @router.message(Command("refs"))
 async def cmd_refs(m: Message, command: CommandObject):
     if not is_staff(m.from_user.id):
@@ -7968,6 +8003,8 @@ async def invite_core(uid: int, code: str, preview: bool = False) -> dict:
         return await _inv_fail(uid, "not_found")
     if ru.get("ref_by") == uid:
         return await _inv_fail(uid, "reciprocal")
+    if await same_phone(ref, uid) == "dev":       # v44.1: pehle hi bata do — code lagta to bhi inaam nahi milta
+        return {"status": "same_phone", "ref_name": short_name(ru.get("name"))}
     member = (await is_member(TASK_CHANNEL_ID, uid)) if REFERRAL_REQUIRE_JOIN else True
     if member is False:
         return {"status": "need_join"}
@@ -8074,6 +8111,9 @@ async def send_invite_result(uid: int, res: dict, send) -> None:
             "Ab ye lag nahi sakta.\nAap apna code dost ko dekar points pa sakte ho 🎁",
             reply_markup=kb([btn("👥 " + sc("aur dost bulao"), "refer")]),
         )
+    elif st == "same_phone":
+        await send("📱 Ye code <b>isi phone</b> ke doosre account ka hai — isse refer ka inaam nahi milta.\n"
+                   "Jis dost ne apne phone se aapko bulaya, uska code daalo 🙂", reply_markup=invite_retry_kb())
     elif st == "already":
         who = f" <b>{esc(res['ref_name'])}</b> ka" if res.get("ref_name") else ""
         await send(f"ℹ️ Aapne pehle hi{who} invite code laga rakha hai. Dobara nahi lag sakta.", reply_markup=back_kb())
@@ -15165,6 +15205,7 @@ async def main() -> None:
     spawn(weekly_lb_loop())
     spawn(referral_watch_loop())
     spawn(comm_backfill_once())         # v44: har dost se ab tak ki commission (purani) — ek hi baar
+    spawn(unvoid_once())                # v44.1: commission sirf same-phone wale dost se band
     spawn(sunday_watch_loop())          # v34: Sunday Bada Drop
     spawn(autodrop_loop())              # v35: roz ka points drop (code nahi)
     spawn(inactive_loop())

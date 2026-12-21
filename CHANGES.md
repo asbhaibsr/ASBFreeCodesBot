@@ -1,3 +1,11 @@
+## v44.1 — 📱 sirf same phone ka refer rukta hai · halka, friendly notice
+- Asad ka rule: doosre phone wale dost ka refer hamesha normal ginta hai (points + commission), chahe account kisi phone ka doosra account ho. Rukta sirf tab hai jab dost aur bulane wala EK hi phone par hon.
+- v44 ka "dost ke phone par purana account" wala cancel hataya; us ~30 min me cancel hue aise refer wapas pending (apne aap pakke honge). Commission sirf same-phone wale dost se band (baaki cancel wale pehle jaise — mig_void441).
+- Home ki laal patti hatayi. Sabko ek baar friendly sheet (✅ apne phone wala dost = inaam · ❌ isi phone ka doosra account = nahi). Doosre account ko bhi wahi sheet + "Is phone par pehla account: <naam>"; Dost bulao page par sirf ek chhoti halki line. Bot message bhi friendly.
+- Invite code daalte hi: code isi phone ke account ka hai to turant "📱 isi phone ka code hai, inaam nahi" (lagta hi nahi).
+- Admin: /dupok ID — galat pakda gaya (jaise ghar ka ek phone) to "doosra account" ka nishaan hatao.
+- /start, invite rules aur Rules page ki line naram. SW v84.
+
 ## v44 — 📱 ek phone = ek account · refer par "pehle se user" naam ke saath · har dost se kitni commission
 - 📱 Mini App (Telegram ke andar bhi) ab phone ki pehchan (install ID) bhejta hai. Ek phone par jitne account chale, unme sabse **purana** asli; baaki "doosra account" (dup_of). Kisi ko ban nahi.
   - Doosre account ko: bot message + Mini App me laal patti "Ye is phone ka doosra account hai — pehla: <naam>". Admin ko alert.
