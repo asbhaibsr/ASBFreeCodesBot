@@ -595,26 +595,44 @@ DICT = {"app": "ऐप", "points": "पॉइंट्स", "point": "पॉइ�
         "wale": "वाले", "dabaye": "दबाएं", "kholen": "खोलें", "karein": "करें", "kijiye": "कीजिए", "liye": "लिए", "tab": "टैब", "profile": "प्रोफाइल", "upload": "अपलोड",
         "submit": "सबमिट", "approve": "अप्रूव", "fire": "फायर", "clip": "क्लिप", "channel": "चैनल", "group": "ग्रुप", "notification": "नोटिफिकेशन", "on": "ऑन",
         "rakho": "रखो", "milenge": "मिलेंगे", "mil": "मिल", "jayenge": "जाएंगे", "gaye": "गए", "gaya": "गया", "hoga": "होगा", "hogi": "होगी", "dikhega": "दिखेगा", "command": "कमांड", "reel": "रील", "reels": "रील्स", "shorts": "शॉर्ट्स", "instagram": "इंस्टाग्राम",
-        "youtube": "यूट्यूब", "google": "गूगल", "play": "प्ले", "login": "लॉगिन", "account": "अकाउंट", "contest": "कॉन्टेस्ट", "winner": "विनर", "top": "टॉप"}
+        "youtube": "यूट्यूब", "google": "गूगल", "play": "प्ले", "login": "लॉगिन", "account": "अकाउंट", "contest": "कॉन्टेस्ट", "winner": "विनर", "top": "टॉप",
+        "bhi": "भी", "bhai": "भाई", "kuch": "कुछ", "bahut": "बहुत", "aaya": "आया", "aayi": "आई", "aaye": "आए", "naye": "नए", "saath": "साथ", "sath": "साथ",
+        "dosto": "दोस्तों", "doston": "दोस्तों", "khel": "खेल", "khelo": "खेलो", "sakte": "सकते", "sakta": "सकता", "sakti": "सकती", "crown": "क्राउन",
+        "rocket": "रॉकेट", "ludo": "लूडो", "carrom": "कैरम", "chess": "चेस", "puzzle": "पज़ल", "milta": "मिलता", "milti": "मिलती", "lo": "लो", "do": "दो",
+        "karna": "करना", "karte": "करते", "kar": "कर", "raha": "रहा", "rahe": "रहे", "rahi": "रही", "tha": "था", "thi": "थी", "the": "थे", "hota": "होता",
+        "hoti": "होती", "hote": "होते", "jaise": "जैसे", "kitne": "कितने", "kitna": "कितना", "kab": "कब", "jab": "जब", "kaun": "कौन", "kahan": "कहाँ",
+        "yahan": "यहाँ", "wahan": "वहाँ", "ab": "अब", "fir": "फिर", "jaldi": "जल्दी", "pakka": "पक्का", "pakke": "पक्के", "sach": "सच", "mast": "मस्त",
+        "zabardast": "ज़बरदस्त", "shandaar": "शानदार", "dekhiye": "देखिए", "jaaniye": "जानिए", "jaano": "जानो", "samjho": "समझो", "seekho": "सीखो",
+        "paao": "पाओ", "pao": "पाओ", "lijiye": "लीजिए", "dijiye": "दीजिए", "chalo": "चलो", "shuru": "शुरू", "khatam": "खत्म", "poora": "पूरा", "poore": "पूरे",
+        "pura": "पूरा", "chhota": "छोटा", "bada": "बड़ा", "badi": "बड़ी", "bade": "बड़े", "ghar": "घर", "baithe": "बैठे", "mobile": "मोबाइल", "phone": "फोन",
+        "hindi": "हिंदी", "india": "इंडिया", "users": "यूज़र्स", "user": "यूज़र", "member": "मेंबर", "members": "मेंबर्स", "number": "नंबर", "aaj": "आज",
+        "kal": "कल", "hafte": "हफ्ते", "mahine": "महीने", "saal": "साल", "lakh": "लाख", "hazaar": "हज़ार", "sau": "सौ", "wala": "वाला", "drops": "ड्रॉप्स",
+        "badge": "बैज", "badges": "बैज", "crown": "क्राउन", "trophy": "ट्रॉफी", "safe": "सेफ", "trusted": "ट्रस्टेड", "real": "रियल", "asli": "असली"}
 
 
 def _translit_google(words):
-    """Roman shabd -> Devanagari (Google Input Tools). Fail ho to {}."""
+    """Roman shabd -> Devanagari (Google Input Tools, har shabd alag). Fail ho to jitna mila utna."""
+    out = {}
     try:
         import requests
-        out = {}
-        for i in range(0, len(words), 40):
-            chunk = " ".join(words[i:i + 40])
-            r = requests.get("https://inputtools.google.com/request", params={"text": chunk, "itc": "hi-t-i0-und", "num": 1, "cp": 0, "cs": 1, "ie": "utf-8", "oe": "utf-8"}, timeout=12)
-            j = r.json()
-            if j and j[0] == "SUCCESS":
-                for item in j[1]:
-                    if item[1]:
-                        out[item[0].lower()] = item[1][0]
-        return out
+        ses = requests.Session()
+        url = "https://inputtools.google.com/request"
+        for w in words[:80]:
+            try:
+                r = ses.get(url, params={"text": w, "itc": "hi-t-i0-und", "num": 1, "cp": 0, "cs": 1, "ie": "utf-8", "oe": "utf-8"}, timeout=8)
+                j = r.json()
+                if j and j[0] == "SUCCESS" and j[1] and j[1][0][1]:
+                    out[w.lower()] = j[1][0][1][0]
+                elif not out:
+                    print("translit:", r.status_code, r.text[:160], flush=True)
+            except Exception as e:
+                print("translit word fail:", w, repr(e)[:120], flush=True)
+                if not out:
+                    break
     except Exception as e:
         print("translit fail:", repr(e), flush=True)
-        return {}
+    print(f"translit: {len(out)}/{len(words)} shabd Hindi me", flush=True)
+    return out
 
 
 def to_hindi(lines):
