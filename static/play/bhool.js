@@ -155,6 +155,9 @@ function size(){
   G.w=cs*M.C+4; G.h=cs*M.R+4; G.cv.style.width=G.w+"px"; G.cv.style.height=G.h+"px"; G.cv.width=Math.round(G.w*G.dpr); G.cv.height=Math.round(G.h*G.dpr); G.bg=null;
 }
 function cx(c){ return 2+(c+0.5)*G.cs; }
+/* v46: screen par kahan (effects ke liye) */
+function scr(v){ var r=G.cv.getBoundingClientRect(), C=G.M.C; return {x:r.left+cx(v%C),y:r.top+cx((v/C)|0)}; }
+function fxAt(v,o){ try{ if(!A.fx||!G||!G.cv) return; var p=scr(v); A.fx.burst(p.x,p.y,o.b||{n:18,shape:"star",size:9,colors:["#ffd54d","#fff3a0","#ffffff"]}); if(o.txt) A.fx.text(p.x,p.y-G.cs*0.8,o.txt,{size:20,color:o.c||"#ffd54d"}); if(o.ring) A.fx.ring(p.x,p.y,{r:G.cs*1.6,color:o.ring}); }catch(e){} }
 function prerender(){
   if(A.art&&A.art.ready("bh4")) return prerender4();
   var M=G.M, cs=G.cs, LT=A.theme()==="light", cv=document.createElement("canvas"); cv.width=G.cv.width; cv.height=G.cv.height;
@@ -244,6 +247,11 @@ function draw(){
     var g3=f.createRadialGradient(gx*d,gy*d,0,gx*d,gy*d,cs*0.9*d); g3.addColorStop(0,"rgba(0,0,0,.75)"); g3.addColorStop(1,"rgba(0,0,0,0)"); f.fillStyle=g3; f.beginPath(); f.arc(gx*d,gy*d,cs*0.9*d,0,6.2832); f.fill();
     c.setTransform(1,0,0,1,0,0); c.drawImage(fc,0,0); c.setTransform(G.dpr,0,0,G.dpr,0,0); }
   if(G.flash>now){ c.fillStyle="rgba(255,45,85,"+((G.flash-now)/600*0.35)+")"; c.fillRect(0,0,G.w,G.h); }
+  /* v46: bhoot paas ho to kinare laal chamakte hain (khatra!) */
+  if(!G.done&&G.ghosts.length&&!(G.frzT>0)){ var nd=99; G.ghosts.forEach(function(g){ var p=gpos(g), d=Math.abs(p[0]-G.px)+Math.abs(p[1]-G.py); if(d<nd) nd=d; });
+    if(nd<2.6){ var k=(2.6-nd)/2.6, pu=0.55+0.45*Math.sin(now/(nd<1.4?90:160)), W=G.w, H=G.h, rg2=c.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.72);
+      rg2.addColorStop(0,"rgba(255,30,60,0)"); rg2.addColorStop(1,"rgba(255,30,60,"+(0.5*k*pu).toFixed(3)+")"); c.fillStyle=rg2; c.fillRect(0,0,W,H);
+      if(nd<1.4&&now-(G.hbT||0)>520){ G.hbT=now; try{ A.haptic&&A.haptic("light"); }catch(e){} } } }
 }
 
 /* ---------- chalna, bhoot, timer ---------- */
@@ -278,15 +286,16 @@ function step(dt){
 }
 function arrive(v){
   var M=G.M; puGet(v);
-  if(v===M.key&&!G.key){ G.key=true; A.sfx("key"); A.toast("🔑 "+t("Chaabi mil gayi! Ab darwaza khulega")); if(G.kt) G.kt.textContent="🔑 ✓"; }
-  if(v===M.door&&!G.doorOpen){ G.doorOpen=true; A.sfx("door"); A.toast("🚪 "+t("Darwaza khul gaya!")); }
-  if(v===M.goal) win();
+  if(v===M.key&&!G.key){ G.key=true; A.sfx("key"); fxAt(v,{txt:"🔑 +1",ring:"rgba(255,213,77,.9)"}); A.haptic&&A.haptic("light"); A.toast("🔑 "+t("Chaabi mil gayi! Ab darwaza khulega")); if(G.kt) G.kt.textContent="🔑 ✓"; }
+  if(v===M.door&&!G.doorOpen){ G.doorOpen=true; A.sfx("door"); fxAt(v,{b:{n:16,shape:"sq",size:8,colors:["#c58b4a","#ffd54d","#8a5a2b"]},ring:"rgba(255,255,255,.8)"}); A.toast("🚪 "+t("Darwaza khul gaya!")); }
+  if(v===M.goal){ fxAt(v,{b:{n:40,shape:"star",size:12,speed:10,colors:["#ffd54d","#fff3a0","#7cff8a","#ffffff"]},txt:"🧰 "+t("Khazana!"),ring:"rgba(255,213,77,.95)"}); win(); }
 }
 function caught(){ if(G.frzT>0) return;
   for(var i=0;i<G.ghosts.length;i++){ var p=gpos(G.ghosts[i]); if(Math.abs(p[0]-G.px)+Math.abs(p[1]-G.py)<0.7){ if(G.shield){ G.shield=0; G.ghosts[i].s=G.ghosts[i].s0; A.sfx("power"); A.toast("🛡 "+t("Dhaal ne bacha liya!")); return; } return hit("👻 "+t("Bhoot ne pakad liya! Ek ❤️ gaya")); } }
 }
 function hit(msg){
   G.hearts=Math.max(0,G.hearts-1); A.hearts(G,true); A.sfx("ghost"); setTimeout(function(){ A.sfx("hurt"); },350); G.flash=performance.now()+600; G.fear=performance.now()+900;
+  try{ if(A.fx) A.fx.shake(G.cv,9,320); A.haptic&&A.haptic("heavy"); }catch(e){}
   G.walk=null; G.path=[]; G.drawing=false;
   if(G.hearts<=0){ G.done=true; G.failed=true; setTimeout(function(){ A.sfx("fail"); },700); A.vo.say("dilkhatam",{force:true,delay:1300}); return fail(); }
   A.toast(msg+" — "+t("shuru se")); G.key=false; G.doorOpen=false; if(G.kt) G.kt.textContent="🔑 "+t("chaabi lao"); place(G.M.start);

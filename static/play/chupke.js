@@ -267,7 +267,9 @@ function upd(dt){ var M=G.M, C=G.C, P=G.P; G.t+=dt;
   ["shake","flash","msgT","dmgT"].forEach(function(k){ if(G[k]>0) G[k]-=dt; }); if(G.tap){ G.tap.t-=dt; if(G.tap.t<=0) G.tap=null; } if(G.alarm>0) G.alarm-=dt;
   /* ninja */
   if(!P.dead){ var sp=3.4*G.ch.spd*(G.fastT>0?1.5:1); if(P.atk>0) P.atk-=dt; if(P.hurt>0) P.hurt-=dt;
-    if(P.path){ var ox=P.x, oy0=P.y; moveAlong(P,sp,dt); if(Math.abs(P.x-ox)>.001) P.face=P.x>ox?1:-1; if(Math.hypot(P.x-ox,P.y-oy0)>.0005) P.ta=Math.atan2(P.y-oy0,P.x-ox); P.run=1; P.ani+=dt*12; if(P.path) smooth(M,P.x,P.y,P.path); } else P.run=0;
+    if(P.path){ var ox=P.x, oy0=P.y; moveAlong(P,sp,dt); if(Math.abs(P.x-ox)>.001) P.face=P.x>ox?1:-1; if(Math.hypot(P.x-ox,P.y-oy0)>.0005) P.ta=Math.atan2(P.y-oy0,P.x-ox); P.run=1; P.ani+=dt*12; if(P.path) smooth(M,P.x,P.y,P.path);
+      /* v46: daudte waqt pairon se halki dhool */
+      P.dust=(P.dust||0)-dt; if(P.dust<=0&&G.fx.length<140){ P.dust=.11; G.fx.push({x:P.x-Math.cos(P.ta||0)*.22+(Math.random()-.5)*.12,y:P.y+.32,vx:(Math.random()-.5)*.8,vy:-.3-Math.random()*.4,l:.35,c:"rgba(210,205,195,.55)",r:.05}); } } else P.run=0;
     /* cheezein uthao */
     G.items.forEach(function(it){ if(it.got||Math.hypot(it.x-P.x,it.y-P.y)>.6) return; it.got=1;
       if(it.k==="bomb"){ G.nb++; A.sfx&&A.sfx("pick"); pop(it.x,it.y,"+1 💣","#ffd166"); }

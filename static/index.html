@@ -13109,7 +13109,7 @@ document.head.appendChild(st); })();
 
 /* ================= v41: 🎲 Ludo (Computer · ek phone · online code) ================= */
 (function(){
-  try{ GV="43.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="46.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="ludo"; }))
     OGAMES.push({k:"ludo",n:"Ludo",sub:"Dice ghumao, gotiyan ghar pahunchao",ban:"ld_ban2",ic:"ld_icon",e:"🎲",cls:"ldw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_ld")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("ludo"); }}); }catch(e){}
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
@@ -13414,6 +13414,77 @@ document.head.appendChild(st); })();
     ".ph44{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.12));font-size:.74rem;opacity:.9;cursor:pointer}"+
     ".rl44{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:.86rem;text-align:left}.rl44 i{font-style:normal;flex:none}"+
     ".cm44f{display:block;color:#7CFC9A;font-weight:800;font-size:.7rem!important;margin-top:2px}.cm44 b{color:#7CFC9A}";
+  document.head.appendChild(st);
+})();
+
+/* ================= v46: 🎉 khelne me maza — sab games: level shuru ka banner, jeet ki lagataar ginti, naya record, haar par himmat + tip ================= */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  var BAD=/^(💔|⏰|😢|⌛|😵|💥|❌|🙁|😞)/, cur={g:"",lv:0,fails:0,t:0}, KS="asb_gx46";
+  function ld(){ try{ return JSON.parse(localStorage.getItem(KS)||"{}")||{}; }catch(e){ return {}; } }
+  function sv(o){ try{ localStorage.setItem(KS,JSON.stringify(o)); }catch(e){} }
+  function FX(){ return (window.ASBG&&ASBG.fx)||null; }
+  function TIPS(){ return [
+    [/Bhool Bhulaiya/i,L("Bhoot aage-peeche ghoomte hain — unke mudte hi nikal jao. Pehle chaabi, phir darwaza.","Ghosts walk back and forth — go when they turn. Key first, then the door.")],
+    [/Jam/i,L("Pehle wo gaadi nikalo jo sabse zyada raasta rok rahi hai. Bus baad me.","Free the car that blocks the most first. Buses later.")],
+    [/Chupke/i,L("Torch ki roshni se bacho — peeche se jao. Rukna bhi ek chaal hai.","Stay out of the torch light — come from behind. Waiting is a move too.")],
+    [/Teer/i,L("Pehle wo teer nikalo jinke saamne kuch nahi. Kone se shuru karo.","Pull the arrows with nothing in front first. Start from the corners.")],
+    [/Dabba/i,L("Kone pehle bharo, beech khula rakho. Bade tukde ki jagah pehle socho.","Fill corners first, keep the middle open. Plan space for big pieces.")],
+    [/Phal/i,L("Bomb ko chhod do — ruk kar dekho, phir lambi swipe se kai phal ek saath.","Skip the bombs — wait, then one long swipe for many fruits.")],
+    [/Rang Bharo/i,L("Ek khali bottle hamesha bacha kar rakho. Ulta sochna bhi kaam aata hai.","Always keep one empty bottle. Working backwards helps.")],
+    [/Dukaan/i,L("Jis shelf par 2 ek jaise hain, teesra wahi lao. Upar wali cheez yaad rakho.","Bring the third to a shelf that has two alike. Remember what's on top.")],
+    [/Maze/i,L("Deewar ke saath-saath ek hi haath rakh kar chalo — raasta mil jaata hai.","Keep one hand on the wall and follow it — you will find the way.")],
+    [/Ek Line|Line/i,L("Jis bindu se sirf ek raasta nikle, wahin se shuru ya khatam karo.","Start or end at a dot with only one way out.")],
+    [/Shapes|Rang Milao/i,L("Pehle kinare wale rang jodo, phir beech wale. Lambi line pehle.","Join colours on the edges first, then the middle. Long lines first.")]]; }
+  function CHEER(){ return [L("Bas thoda sa reh gaya! 💪","So close! 💪"),L("Har haar se seekh milti hai — ab pakka! 🔥","Every loss teaches — this time for sure! 🔥"),
+    L("Koi baat nahi, pro bhi haarte hain 😄","No worries, even pros lose 😄"),L("Ek baar aur — is baar tumhara! ⚡","One more — this one's yours! ⚡")]; }
+  function tipFor(g){ var T=TIPS(); for(var i=0;i<T.length;i++) if(T[i][0].test(g)) return T[i][1]; return L("Jaldi mat karo — pehle poora board dekho, phir chalo.","Don't rush — look at the whole board, then move."); }
+
+  /* 1) level shuru: chhota sa banner (tap nahi rokta, 1.4 sec me gayab) */
+  function intro(g,lv,ic,again){ var now=Date.now(); if(cur.g===g&&cur.lv===lv&&now-cur.t<4000) return; cur.t=now;
+    var o=document.querySelector(".gx46b"); if(o) o.remove();
+    var big=lv%10===0, b=el("div","gx46b"+(big?" big":"")); b.setAttribute("aria-hidden","true");
+    if(ic) b.appendChild(el("i",null,ic)); b.appendChild(el("b",null,L("LEVEL ","LEVEL ")+lv));
+    b.appendChild(el("small",null,again?L("Phir se — is baar pakka! 💪","Again — you've got this! 💪"):big?L("⭐ Naya padaav!","⭐ New milestone!"):[L("Chalo shuru! 🚀","Let's go! 🚀"),L("Tayyar? 😎","Ready? 😎"),L("Dikhao kamaal! ✨","Show your skill! ✨")][lv%3]));
+    document.body.appendChild(b); try{ SFX.play(big?"levelup":"whoosh"); }catch(e){}
+    if(big) setTimeout(function(){ try{ FX()&&FX().win(); }catch(e){} },250);
+    setTimeout(function(){ b.classList.add("out"); },1150); setTimeout(function(){ b.remove(); },1600); }
+  function seen(title,right,icon){ try{ var g=String(title||"").split(" · ")[0].trim(), txt=String(title||"")+" "+((right&&right.textContent)||""), m=/(?:Level|Lv\.?)\s*(\d+)/i.exec(txt);
+      if(!m){ if(g!==cur.g){ cur.g=g; cur.lv=0; cur.fails=0; } return; }
+      var lv=+m[1], again=cur.g===g&&cur.lv===lv; if(!again) cur.fails=0;
+      intro(g,lv,icon&&icon[1],again&&cur.fails>0); cur.g=g; cur.lv=lv; }catch(e){} }
+  try{ var _rh46=rmHead; rmHead=function(title,back,right,icon){ var h=_rh46.apply(this,arguments); if(back) seen(title,right,icon); return h; }; }catch(e){}
+
+  /* 2) natija: jeet ki lagataar ginti, naya record · haar par himmat aur 3 haar ke baad tip */
+  function result(o,title){ if(!o||o._g46) return; o._g46=1; var bad=BAD.test(String(title||"")), all=ld(), k=cur.g||"x", s=all[k]||(all[k]={b:0,s:0,w:0});
+    var box=el("div","gx46r"), add=function(c,tx){ box.appendChild(el("span","gx46c "+c,tx)); };
+    if(bad){ s.s=0; cur.fails++; var C=CHEER(); add("ch",C[(cur.fails+(s.w||0))%C.length]); if(cur.fails>=3) add("tp","💡 "+tipFor(k)); }
+    else { s.s=(s.s||0)+1; s.w=(s.w||0)+1; cur.fails=0;
+      if(cur.lv&&cur.lv>(s.b||0)){ if(s.b) add("rc","🏅 "+L("Naya record! Level ","New record! Level ")+cur.lv); s.b=cur.lv; }
+      if(s.s>=2) add("st","🔥 "+s.s+" "+L("jeet lagataar","wins in a row")+(s.s%5===0?" 🤩":""));
+      if(s.s>=3&&s.s%5===0) setTimeout(function(){ try{ var f=FX(); if(f) f.text(innerWidth/2,innerHeight*.3,"🔥 x"+s.s+" STREAK!",{size:34,color:"#ff9f43",life:1400}); }catch(e){} },500); }
+    sv(all); if(!box.childNodes.length) return;
+    var h3=o.querySelector("h3"), nx=h3&&h3.nextSibling; if(h3&&h3.parentNode===o){ if(nx&&nx.tagName==="P") nx=nx.nextSibling; o.insertBefore(box,nx); } else o.insertBefore(box,o.querySelector("button")); }
+  function lastOver(sel){ var os=document.querySelectorAll(sel); return os[os.length-1]; }
+  try{ var _ao46=ASBG.over; ASBG.over=function(wrap,title){ var r=_ao46.apply(this,arguments); try{ result(r,title); }catch(e){} return r; }; }catch(e){}
+  try{ var _ro46=rmOver; rmOver=function(title){ var r=_ro46.apply(this,arguments); try{ result(lastOver(".rmw .rmcw .rmover"),title); }catch(e){} return r; }; }catch(e){}
+  try{ var _to46=tnOver; tnOver=function(title){ var r=_to46.apply(this,arguments); try{ result(lastOver(".tnw .rmcw .rmover"),title); }catch(e){} return r; }; }catch(e){}
+  if(window.__asbTest) window.__gx46={seen:seen,result:result,cur:cur,tipFor:tipFor};
+
+  var st=document.createElement("style"); st.textContent=
+    ".gx46b{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:2147482000;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 30px 12px;border-radius:22px;"+
+      "background:linear-gradient(135deg,rgba(40,22,98,.92),rgba(124,92,255,.9));border:2px solid rgba(255,213,77,.85);box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 6px rgba(255,213,77,.12);color:#fff;text-align:center;animation:gx46in .45s cubic-bezier(.2,1.5,.4,1) both}"+
+    ".gx46b i{font-style:normal;font-size:1.9rem;line-height:1}.gx46b b{font-size:1.9rem;font-weight:900;letter-spacing:.06em;color:#ffd54d;text-shadow:0 3px 0 rgba(0,0,0,.35)}.gx46b small{font-size:.85rem;font-weight:700;opacity:.95}"+
+    ".gx46b.big{background:linear-gradient(135deg,#ff8a00,#ff3d71);border-color:#fff3a0}.gx46b.big b{color:#fff}"+
+    ".gx46b.out{animation:gx46out .45s ease-in both}"+
+    "@keyframes gx46in{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}"+
+    "@keyframes gx46out{to{opacity:0;transform:translate(-50%,-80%) scale(.9)}}"+
+    ".gx46r{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 4px}"+
+    ".gx46c{display:inline-block;padding:5px 11px;border-radius:99px;font-size:.8rem;font-weight:800;line-height:1.3;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}"+
+    ".gx46c.st{background:rgba(255,159,67,.2);border-color:rgba(255,159,67,.6);color:#ffc078}.gx46c.rc{background:rgba(255,213,77,.2);border-color:rgba(255,213,77,.65);color:#ffe27a}"+
+    ".gx46c.ch{background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.55)}.gx46c.tp{display:block;border-radius:12px;text-align:left;font-weight:700;background:rgba(124,252,154,.12);border-color:rgba(124,252,154,.45)}"+
+    ".rmw{animation:gx46f .28s ease-out}@keyframes gx46f{from{opacity:0}to{opacity:1}}"+
+    "@media(prefers-reduced-motion:reduce){.gx46b,.gx46b.out,.rmw{animation:none}}";
   document.head.appendChild(st);
 })();
 

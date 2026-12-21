@@ -1,3 +1,14 @@
+## v46 — 🎉 Games khelne me aur maza (round 18)
+- Sab games: level shuru hote hi bada chamakta "LEVEL 7" banner (game ka icon + "Chalo shuru!"), har 10ve level par "⭐ Naya padaav!" aur sitaron ki baarish. Banner tap nahi rokta, 1.5 sec me gayab.
+- Jeet ki screen: "🔥 3 jeet lagataar" (har 5 par bada STREAK!), "🏅 Naya record! Level 23" jab apna sabse uncha level paar ho. Har game ka alag, phone me save.
+- Haar ki screen: himmat wali line ("Bas thoda sa reh gaya! 💪"), aur ek hi level par 3 baar haarne ke baad us game ki 💡 tip.
+- Game ki screen halki si fade ke saath khulti hai.
+- 🏃 Bhool Bhulaiya: chaabi, darwaza aur khazane par chamak + sitare; bhoot ne pakda to screen hilti hai; bhoot paas aaye to kinare laal dhadakte hain (aur phone halka kaanpta hai).
+- 🚗 Car Jam: parking me sirf 1 jagah bache to pehle hi chetavni.
+- 🥷 Chupke Chupke: daudte waqt pairon se dhool.
+- 🏃 TRUST NOTHING: tez daud par pairon se dhool.
+- Koi points / sikke / ads ka hisaab nahi badla. GV 46.0.0, SW v85, TN v51.
+
 ## v45 — 🎬 "Apni script se reel" ab app ki images se kahani DIKHATI hai (sirf caption nahi)
 - Bot me /reelmake → "✍️ Apni script se reel (images + animation)". Script ki har line = ek scene, poori reel 20-30 sec (awaaz ke hisaab se har scene ka time).
 - Har line ke shabd (Hindi ya Hinglish) se samajhta hai kya ho raha hai aur wahi app ki asli images se HOTA dikhata hai: points ginte + coins wallet me udte, ₹ UPI notification, dost (avatars) judte +pts, gift khulta + code type hota, 3-2-1 drop + CLAIM tap, wheel ghoomta, 7 din streak jalti, tasks tick, views counter, video upload → APPROVED, bot chat (/start, menu button, video bhejna), browser me asbrewards.online, login, notification, contest podium, badge seedhi, games (naam liya to wahi game ka banner), aur kuch na mile to app ki cheezon ka collage.

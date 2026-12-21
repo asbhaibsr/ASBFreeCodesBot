@@ -386,6 +386,8 @@ function heroStep(dt){
     if(!h.pgr&&(h.fallV||0)>12){ h.landT=.14; SND.land(); fx("hx2_dust",h.x,h.y,{s:.7,s1:.3,d:.3}); if(h.fallV>19){ shake(.15); } } h.fallV=0;
     if(h.land){ if(h.land.c==="S"){ h.vy=-21.5; h.gr=false; h.jumpHeld=0; SND.spring(); G.spr={x:h.land.x,y:h.land.y,t:.25}; fx("hx2_spark",h.x,h.y,{s:.6,d:.2,add:1}); }
       else if(h.land.c==="C") crumbleHit(h.land.x,h.land.y); }
+    /* v46: tez daud par pairon se halki dhool */
+    if(Math.abs(h.vx)>6&&h.dashT<=0){ h.rdT=(h.rdT||0)-dt; if(h.rdT<=0){ h.rdT=.13; fx("hx2_dust",h.x-h.face*.3,h.y,{s:.3,s1:.08,d:.28,a:.45,vx:-h.face*1.5,vy:-.8}); } }
   } else { if(h.pgr&&h.vy>=0) h.coy=.1;
     h.wall=0; if(mx&&h.vy>-2){ var wx=fl(h.x+mx*(h.w/2+.08)); if(solidCh(cell(wx,fl(h.y-.4)))&&solidCh(cell(wx,fl(h.y-1.1)))) h.wall=mx; } }
   /* dash */

@@ -324,6 +324,9 @@ function tap(e){ if(!G||G.won||G.lost) return; var r=G.cv.getBoundingClientRect(
   send(i,s,{x:c1.x,y:c1.y},{x:ex,y:ey},"out",Math.round(380+Math.hypot(ex-c1.x,ey-c1.y)*0.5)); }
 function send(i,s,p0,p1,k,dur){ var v=G.vs[i], sc=slotC(s); v.leaving=true;
   G.slots[s]={col:v.col,cap:v.cap,in:0,kind:v.kind,arr:true};
+  /* v46: parking me sirf 1 jagah bachi — pehle hi bata do (haar se pehle sambhal jao) */
+  try{ var fr=0; for(var q=0;q<tot();q++) if(!G.slots[q]) fr++; if(fr===1&&!G.warn1&&G.q.length){ G.warn1=1; A.toast("⚠️ "+L2("Parking me sirf 1 jagah bachi — soch kar chalo!","Only 1 parking spot left — think first!")); A.haptic&&A.haptic("medium"); }
+    if(fr>=2) G.warn1=0; }catch(e){}
   G.anims.push({i:i,k:k,t:Date.now(),dur:dur,p0:p0,p1:p1,p2:{x:sc.x,y:G.sy+G.sh*0.44},endS:Math.min(G.sh*0.8,sc.w*1.15)/G.cs,done:function(){
     v.gone=true; if(G.slots[s]) G.slots[s].arr=false; sfx("place"); G.dirty=1; board(); }});
   reveal(); }
