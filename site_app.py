@@ -4811,8 +4811,9 @@ def create_app(ctx: dict) -> web.Application:
         first = tags[0] if on else {"src": "", "zone": ""}
         link = a.get("web_link", "") if re.match(r"^https://[\w.-]+/", a.get("web_link", "") or "") else ""
         gz = []          # v43: games pages ke liye Asad ke zone — Vignette (break par) + doosra tag (Onclick / IPP)
-        # v43.2: game khatam par aane wala Vignette (zone 12535171) hataya — Asad: games me aata tha par dikhta nahi tha
-        for kz, ks, dz, ds in (("pop", "WEB_POP", "12535170", "https://al5sm.com/tag.min.js"),):
+        # v43.3: Vignette (12535171) wapas. Games home ka doosra tag (zone 12535170, al5sm.com/tag.min.js) hataya —
+        # Asad: poore page par chhupa rehta tha, dikhta nahi tha, kahin bhi tap karo to wahi dabta tha
+        for kz, ks, dz, ds in (("vig", "WEB_VIG", "12535171", "https://n6wxm.com/vignette.min.js"),):
             z, sr = str(a.get(kz + "_zone") or os.getenv(ks + "_ZONE", dz)), str(a.get(kz + "_src") or os.getenv(ks + "_SRC", ds))
             if a.get(kz, "on") != "off" and z.isdigit() and re.match(r"^https://[\w.-]+/", sr):
                 gz.append({"k": kz, "zone": z, "src": sr})

@@ -1,5 +1,6 @@
-## v43.2 — 📺 games ka khaali ad hataya
-- Games khatam hone par (aur TRUST NOTHING me level khatam par) aane wala Monetag Vignette ad (zone 12535171, n6wxm.com/vignette.min.js) games se hata diya — Asad ne bataya ye aata tha par dikhta nahi tha. Baaki sab ads pehle jaise.
+## v43.3 — 📺 games home ka chhupa click ad hataya
+- Galti theek: v43.2 me Vignette (zone 12535171) galti se hata tha — wapas pehle jaisa (game khatam par, TRUST NOTHING me level khatam par).
+- Hataya: games ki list (home) par 20 sec baad lagne wala Monetag tag, zone 12535170 (al5sm.com/tag.min.js, Onclick). Ye poore page par chhupa rehta tha, dikhta nahi tha, aur kahin bhi tap karo to wahi dabta tha. Baaki sab ads pehle jaise.
 
 ## v43.1 — 🚗 Car Jam me asli gaadiyan · 🍉 Fruit Slice "Critical"
 - 🚗 Car Jam: Asad ki gaadiyon ki tasveer (upar se — hatchback, sedan, SUV, van) har rang me rangi hui, parchhai ke saath; chhat par sawari ki seat (bhari = aadmi). Desi skin wale ko wahi desi gaadi.
