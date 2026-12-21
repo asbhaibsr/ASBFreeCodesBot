@@ -607,7 +607,7 @@ DICT = {"app": "ऐप", "points": "पॉइंट्स", "point": "पॉइ�
         "pura": "पूरा", "chhota": "छोटा", "bada": "बड़ा", "badi": "बड़ी", "bade": "बड़े", "ghar": "घर", "baithe": "बैठे", "mobile": "मोबाइल", "phone": "फोन",
         "hindi": "हिंदी", "india": "इंडिया", "users": "यूज़र्स", "user": "यूज़र", "member": "मेंबर", "members": "मेंबर्स", "number": "नंबर", "aaj": "आज",
         "kal": "कल", "hafte": "हफ्ते", "mahine": "महीने", "saal": "साल", "lakh": "लाख", "hazaar": "हज़ार", "sau": "सौ", "wala": "वाला", "drops": "ड्रॉप्स",
-        "badge": "बैज", "badges": "बैज", "crown": "क्राउन", "trophy": "ट्रॉफी", "safe": "सेफ", "trusted": "ट्रस्टेड", "real": "रियल", "asli": "असली"}
+        "badge": "बैज", "badges": "बैज", "crown": "क्राउन", "trophy": "ट्रॉफी", "safe": "सेफ", "trusted": "ट्रस्टेड", "real": "रियल", "asli": "असली", "mehnat": "मेहनत", "kismat": "किस्मत"}
 
 
 def _translit_google(words):
@@ -684,7 +684,7 @@ def build_story(data: dict, shots_meta: dict | None = None):
     tot = sum(ds)
     if tot < 20:
         k = (20 - ds[0] - ds[-1]) / max(.1, sum(ds[1:-1]))
-        ds = [ds[0]] + [min(6.5, x * k) for x in ds[1:-1]] + [ds[-1]]
+        ds = [ds[0]] + [min(8.5, x * k) for x in ds[1:-1]] + [ds[-1]]
     elif tot > 30:
         k = (30 - ds[0] - ds[-1]) / max(.1, sum(ds[1:-1]))
         ds = [ds[0]] + [max(2.6, x * k) for x in ds[1:-1]] + [ds[-1]]
