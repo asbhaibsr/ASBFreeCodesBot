@@ -1,3 +1,14 @@
+## v47 — 🔌 MongoDB free plan par "Database connect nahi ho raha" ka ilaaj
+- DB se kuch second jawab na aaye (Atlas M0 ka jhatka / Koyeb network) to har DB kaam 1-2 sec ruk kar apne aap ek baar dobara hota hai (server hi na mila = query gayi hi nahi, isliye points/paisa double nahi hote; paise wale transaction me dobara nahi).
+- Timeouts free tier ke hisaab se: server dhundhna 12s, connect 10s, socket 20s, retryReads/retryWrites on, idle connection 5 min tak (har baar naya TLS nahi). Env se badal sakte ho: MONGO_SEL_MS, MONGO_CONNECT_MS, MONGO_SOCKET_MS, MONGO_POOL, MONGO_IDLE_MS, DB_FAST_FAIL_SEC.
+- DB "down" ho to har kaam 4 sec me jawab de deta hai (users 12-12 sec atke nahi, bot hang nahi). Monitor har 10-20s DB check karta hai aur wapas aate hi sab normal — bot restart ki zarurat nahi.
+- Bot start par DB na mile to crash/restart loop nahi: ~2.5 min tak ruk ruk kar jodta hai.
+- /start ab nahi girta: DB band ho to user ko "Mini App kholo" button ke saath jawab, aur DB wapas aate hi us user ka account + refer link chupchap save.
+- Button / command par DB dikkat: user ko "Server abhi thoda busy hai — 1 minute baad" (pehle "Abhi ye kaam nahi hua").
+- Admin ko har galti par alag "Bot me galti" message nahi aata — ek dikkat = ek "🔴 Database connect nahi ho raha" (aadha ghanta me ek se zyada nahi, Atlas me kya dekhna hai uske saath) aur wapas aane par ek "🟢 OK" (kitne minute rahi, kitni request atki).
+- Mini App: DB ruk jaye to purana data (1 ghante tak) dikhata hai; naya user / kuch na mile to "busy" (app khud dobara try karti hai) — 500 error nahi.
+- Share-link wala page (1.3 MB) ab har view par main thread me gzip nahi hota (free CPU par bot ~0.5 sec rukta tha, kai view ek saath = DB ki jaanch time out). Ab alag thread + chhota cache.
+
 ## v46 — 🎉 Games khelne me aur maza (round 18)
 - Sab games: level shuru hote hi bada chamakta "LEVEL 7" banner (game ka icon + "Chalo shuru!"), har 10ve level par "⭐ Naya padaav!" aur sitaron ki baarish. Banner tap nahi rokta, 1.5 sec me gayab.
 - Jeet ki screen: "🔥 3 jeet lagataar" (har 5 par bada STREAK!), "🏅 Naya record! Level 23" jab apna sabse uncha level paar ho. Har game ka alag, phone me save.

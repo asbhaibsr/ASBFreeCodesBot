@@ -53,6 +53,26 @@ import ai_help   # v16.7: Mini App ka AI Madad chat (free AI services, fallback 
 from aiohttp import web
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
+from pymongo.errors import AutoReconnect, ConnectionFailure, PyMongoError, ServerSelectionTimeoutError
+
+# v47: MongoDB free (M0) + Koyeb free par kabhi-kabhi DB se jawab nahi aata. Ye hissa bot.py aur Mini App dono use karte hain.
+DB_HEALTH = {"down": False, "since": 0.0, "fails": 0, "last_err": "", "suspect": False, "alerted": False}
+
+
+def is_db_conn_error(e) -> bool:
+    """True = DB tak pahunch nahi paye (network / server selection / timeout). Code ki galti (DuplicateKey wagaira) nahi."""
+    if isinstance(e, (ConnectionFailure, AutoReconnect, ServerSelectionTimeoutError)):   # NetworkTimeout, WaitQueueTimeout bhi isi me
+        return True
+    try:
+        return isinstance(e, PyMongoError) and bool(getattr(e, "timeout", False))
+    except Exception:
+        return False
+
+
+def db_note_fail(e) -> None:
+    DB_HEALTH["fails"] = int(DB_HEALTH.get("fails") or 0) + 1
+    DB_HEALTH["last_err"] = f"{type(e).__name__}: {str(e)[:160]}"
+    DB_HEALTH["suspect"] = True        # monitor jaldi ping karke dekhega
 
 logger = logging.getLogger("asb-web")
 
@@ -1226,7 +1246,25 @@ def create_app(ctx: dict) -> web.Application:
       "hooks": {},                      # site_app yahan invalidate() register karta hai
     }
     """
-    app = web.Application(client_max_size=64 * 1024)
+    @web.middleware
+    async def db_guard(request, handler):
+        """v47: DB se jawab na aaye to 500 ki jagah 'busy' (Mini App khud dobara try karti hai, purana data dikhati hai)."""
+        try:
+            return await handler(request)
+        except web.HTTPException:
+            raise
+        except Exception as e:
+            if not is_db_conn_error(e):
+                raise
+            db_note_fail(e)
+            logger.warning("DB busy on %s: %s", request.path, DB_HEALTH["last_err"])
+            if request.path.startswith("/api/"):
+                return web.json_response({"ok": False, "error": "busy", "code": "db"}, status=503,
+                                         headers={"Cache-Control": "no-store", "Retry-After": "5"})
+            return web.Response(status=503, text="Server thoda busy hai — kuch second baad dobara kholo 🙏",
+                                headers={"Retry-After": "5"})
+
+    app = web.Application(client_max_size=64 * 1024, middlewares=[db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
@@ -1304,6 +1342,8 @@ def create_app(ctx: dict) -> web.Application:
     # v16.4: Upload site ka share link (asbrewards.online/?view=ID) WhatsApp / Telegram me chamakdaar jhalak ke saath (title + photo)
     _vt_cache: dict = {}
 
+    _share_gz: dict = {}        # v47: share-link page ka gzip (aakhri 12)
+
     async def _view_title(vid: str) -> str:
         now = time.time()
         c = _vt_cache.get(vid)
@@ -1330,7 +1370,8 @@ def create_app(ctx: dict) -> web.Application:
             ttl = await _view_title(vid)
             q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
             t_ = q("🔥 " + (ttl or "Ye dekho") + " — ASB Rewards")
-            page = _pg()["page"]
+            P0 = _pg()
+            page = P0["page"]
             pg = page.replace(re.search(r'<meta property="og:title"[^>]*>', page).group(0), f'<meta property="og:title" content="{t_}">') if '<meta property="og:title"' in page else page
             pg = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Kholo aur dekho 👀 — 2 minute me unlock">', pg, count=1)
             pg = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/up_hero.webp">', pg, count=1)
@@ -1338,7 +1379,16 @@ def create_app(ctx: dict) -> web.Application:
             hv = {"Cache-Control": "public, max-age=300", "Content-Type": "text/html; charset=utf-8", "Vary": "Accept-Encoding"}
             if "gzip" in request.headers.get("Accept-Encoding", ""):      # v30.1: share link wala page bhi chhota (pehle 1.2 MB bina gzip)
                 hv["Content-Encoding"] = "gzip"
-                return web.Response(body=gzip.compress(pg.encode("utf-8"), 6), headers=hv)
+                # v47: 1.3 MB ka gzip har view par seedha chalta tha = free server (0.1 CPU) par ~0.5 sec bot ruk jata tha;
+                # kai log ek saath link kholein to MongoDB ki "zinda ho?" jaanch bhi time out ho jati thi. Ab alag thread + chhota cache.
+                ck = (vid, ttl, P0["page_etag"])
+                hit = _share_gz.get(ck)
+                if hit is None:
+                    hit = await asyncio.to_thread(gzip.compress, pg.encode("utf-8"), 6)
+                    if len(_share_gz) >= 12:
+                        _share_gz.pop(next(iter(_share_gz)))
+                    _share_gz[ck] = hit
+                return web.Response(body=hit, headers=hv)
             return web.Response(body=pg.encode("utf-8"), headers=hv)
         P = _pg()
         h = {"Cache-Control": "no-cache", "ETag": P["page_etag"], "Vary": "Accept-Encoding"}
@@ -1518,7 +1568,14 @@ def create_app(ctx: dict) -> web.Application:
         async with app["shared_lock"]:   # pehli baar / drop live / kuch badla: ek hi build, baaki us ka wait
             age = time.time() - cache["t"]
             if cache["data"] is None or age > 0.8:
-                await refresh_shared()
+                try:
+                    await refresh_shared()
+                except Exception as e:
+                    # v47: DB ruk gaya to purana data (1 ghante tak) do — app khali / error na dikhaye
+                    if not is_db_conn_error(e) or cache["data"] is None or age > 3600:
+                        raise
+                    db_note_fail(e)
+                    logger.warning("shared: DB busy, purana data diya (%ds purana)", int(age))
             return cache["data"]
 
     async def get_me(uid, tg_user, shared):
@@ -1527,7 +1584,14 @@ def create_app(ctx: dict) -> web.Application:
         if hit and time.time() - hit[0] < 8:
             return hit[1]
         cur = shared["drops"]["current"]
-        me = await build_me(ctx["db"], ctx, uid, tg_user, cur["no"] if cur else None)
+        try:
+            me = await build_me(ctx["db"], ctx, uid, tg_user, cur["no"] if cur else None)
+        except Exception as e:
+            # v47: DB ruk gaya to user ka aakhri data (1 ghante tak) — warna error
+            if not is_db_conn_error(e) or not hit or time.time() - hit[0] > 3600:
+                raise
+            db_note_fail(e)
+            return hit[1]
         if len(mc) > 5000:
             mc.clear()
         mc[uid] = (time.time(), me)
@@ -1570,6 +1634,11 @@ def create_app(ctx: dict) -> web.Application:
                 me["is_admin"] = adm_
                 me["app_user"] = uid >= APP_UID_BASE
         except Exception as e:
+            if is_db_conn_error(e):      # v47: DB se jawab nahi — "busy" (app khud dobara try karti hai)
+                db_note_fail(e)
+                logger.warning("api_app: DB busy (%s)", DB_HEALTH["last_err"])
+                return web.json_response({"ok": False, "error": "busy", "code": "db"}, status=503,
+                                         headers={"Cache-Control": "no-store", "Retry-After": "5"})
             logger.exception("api_app failed")
             return web.json_response({"ok": False, "error": "server error", "code": err_where(e)}, status=500,
                                      headers={"Cache-Control": "no-store"})

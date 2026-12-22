@@ -79,11 +79,13 @@ from aiogram.methods import (
     AnswerCallbackQuery, CopyMessage, EditMessageCaption, EditMessageMedia, EditMessageReplyMarkup, EditMessageText, ForwardMessage,
     SendAnimation, SendAudio, SendDocument, SendMediaGroup, SendMessage, SendPhoto, SendSticker, SendVideo, SendVoice,
 )
+import pymongo
 from pymongo import AsyncMongoClient, ReturnDocument
-from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure
+from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure, ServerSelectionTimeoutError
 
 import site_app
 from site_app import (
+    DB_HEALTH, db_note_fail, is_db_conn_error,
     APP_UID_BASE, disp_name, eff_streak, fmt_when, friend_rows, gw_links, link_label, link_text, ref_pending, short_name,
     week_end_dt, week_key, week_start_ist,
 )
@@ -1169,17 +1171,110 @@ def non_winner_text(winner_label: str, n: int = 1) -> str:
 # ======================================================================
 #  DATABASE HELPERS
 # ======================================================================
+# v47: MongoDB free (M0) + Koyeb free — DB se kabhi-kabhi kuch second jawab nahi aata (ServerSelectionTimeoutError).
+#   * har collection call ek "retry" wrapper se jaati hai: server hi na mila (= query gayi hi nahi) to 1-2 sec ruk kar 1 baar dobara
+#     (read wali query network toote par bhi dobara). Paise / points ke transaction (session=) me dobara nahi.
+#   * DB "down" ho to har call jaldi fail (DB_FAST_FAIL_SEC) — users 12-12 sec atke nahi, bot hang na ho.
+#   * pymongo khud dobara judta hai; monitor_loop DB wapas aate hi normal kar deta hai (bot restart ki zarurat nahi).
+DB_FAST_FAIL_SEC = float(os.getenv("DB_FAST_FAIL_SEC", "4"))
+_DB_RETRY_ANY = frozenset({
+    "find_one", "find_one_and_update", "find_one_and_replace", "find_one_and_delete", "update_one", "update_many",
+    "insert_one", "insert_many", "replace_one", "delete_one", "delete_many", "bulk_write", "count_documents",
+    "estimated_document_count", "distinct", "aggregate", "create_index", "create_indexes", "drop_index",
+})
+_DB_RETRY_READ = frozenset({"find_one", "count_documents", "estimated_document_count", "distinct"})
+
+
+async def _db_call(fn, name: str, *a, **kw):
+    tries = 0
+    while True:
+        try:
+            if DB_HEALTH["down"]:
+                with pymongo.timeout(DB_FAST_FAIL_SEC):
+                    return await fn(*a, **kw)
+            return await fn(*a, **kw)
+        except Exception as e:
+            if not is_db_conn_error(e):
+                raise
+            db_note_fail(e)
+            safe = isinstance(e, ServerSelectionTimeoutError) or name in _DB_RETRY_READ
+            if tries >= 1 or not safe or DB_HEALTH["down"] or kw.get("session") is not None:
+                raise
+            tries += 1
+            await asyncio.sleep(1.0 + random.random())
+
+
+class _RCol:
+    """Collection jaisa hi — bas upar wale methods retry ke saath."""
+    __slots__ = ("_c",)
+
+    def __init__(self, c):
+        object.__setattr__(self, "_c", c)
+
+    def __getattr__(self, name):
+        a = getattr(self._c, name)
+        if name in _DB_RETRY_ANY and callable(a):
+            return functools.partial(_db_call, a, name)
+        return a
+
+    def with_options(self, *a, **kw):
+        return _RCol(self._c.with_options(*a, **kw))
+
+    def __repr__(self):
+        return f"_RCol({self._c!r})"
+
+
+class _RDB:
+    """Database jaisa hi — db["x"] / db.x ab retry wali collection deta hai."""
+    __slots__ = ("_d",)
+
+    def __init__(self, d):
+        object.__setattr__(self, "_d", d)
+
+    def __getitem__(self, k):
+        return _RCol(self._d[k])
+
+    def get_collection(self, k, *a, **kw):
+        return _RCol(self._d.get_collection(k, *a, **kw))
+
+    def __getattr__(self, name):
+        a = getattr(self._d, name)
+        if type(a).__name__ == "AsyncCollection":
+            return _RCol(a)
+        return a
+
+
+def _env_int(k: str, d: int) -> int:
+    try:
+        return int(os.getenv(k, str(d)))
+    except ValueError:
+        return d
+
+
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
     global posts, post_views, post_reports
+    # v47: free tier ke hisaab se: thoda lamba wait (Atlas M0 ka primary badalna / Koyeb network ka jhatka ~5-10 sec),
+    # retryReads/Writes, kam connections (M0 limit 500), idle connection jaldi band nahi (har baar naya TLS = slow)
     mongo = AsyncMongoClient(
-        MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, socketTimeoutMS=15000,
-        maxPoolSize=int(os.getenv("MONGO_POOL", "30")), minPoolSize=0, maxIdleTimeMS=60000, appName="asb-bot",
+        MONGO_URI, tz_aware=True, appName="asb-bot",
+        serverSelectionTimeoutMS=_env_int("MONGO_SEL_MS", 12000), connectTimeoutMS=_env_int("MONGO_CONNECT_MS", 10000),
+        socketTimeoutMS=_env_int("MONGO_SOCKET_MS", 20000), retryReads=True, retryWrites=True,
+        maxPoolSize=_env_int("MONGO_POOL", 30), minPoolSize=0, maxConnecting=3, maxIdleTimeMS=_env_int("MONGO_IDLE_MS", 300000),
     )
-    await mongo.admin.command("ping")
-    db = mongo[DB_NAME]
+    for _i in range(8):          # start par DB na mile to crash/restart loop nahi — ruk ruk kar ~2.5 min tak try
+        try:
+            await mongo.admin.command("ping")
+            break
+        except Exception as e:
+            if not is_db_conn_error(e) or _i == 7:
+                raise
+            _w = min(30, 2 ** (_i + 1))
+            logger.warning("MongoDB abhi nahi mila (%s) — %ss baad dobara (%s/8)", type(e).__name__, _w, _i + 1)
+            await asyncio.sleep(_w)
+    db = _RDB(mongo[DB_NAME])
     users, entries, states = db["users"], db["entries"], db["states"]
     config, winners = db["config"], db["winners"]
     sponsors, sponsor_joins = db["sponsors"], db["sponsor_joins"]
@@ -1639,28 +1734,31 @@ QUIET_ALERTS = {"lag", "load", "mem", "flood", "overload"}    # v14.4: "Bot star
 ALERTS_ALL = os.getenv("ADMIN_ALERTS_ALL", "0").strip().lower() in ("1", "yes", "on", "true")
 
 
-async def alert_admin(key: str, text: str, cooldown: Optional[float] = None) -> None:
+async def alert_admin(key: str, text: str, cooldown: Optional[float] = None) -> bool:
     """Admin ko Telegram par alert. Same type ka alert cooldown ke andar dobara nahi jata.
     v13: restart / slow / traffic / memory jaise roz ke message ab sirf log me (ADMIN_ALERTS_ALL=1 par sab aate hain)."""
     if bot is None:
-        return
+        return False
     if not ALERTS_ALL and key.split(":")[0] in QUIET_ALERTS:
         logger.info("alert (quiet) %s: %s", key, re.sub(r"<[^>]+>", "", text)[:160])
-        return
+        return False
     cd = ALERT_COOLDOWN_SEC if cooldown is None else cooldown
     now = time.monotonic()
     if now - _alert_last.get(key, -1e9) < cd:
         _alert_skipped[key] = _alert_skipped.get(key, 0) + 1
-        return
+        return False
     _alert_last[key] = now
     extra = _alert_skipped.pop(key, 0)
     if extra:
         text += f"\n\n(+{extra} baar aur hua is dauran)"
+    sent = False
     for aid in sorted(STAFF):
         try:
             await bot.send_message(aid, text)
+            sent = True
         except Exception as e:  # alert fail hone se kuch nahi rukna chahiye
             logger.warning("alert_admin fail: %s", e)
+    return sent
 
 
 def note_flood(seconds: int) -> None:
@@ -1906,6 +2004,9 @@ async def on_handler_error(event) -> bool:
     else:
         where, who = "update", 0
     metrics["errors"] += 1
+    if is_db_conn_error(exc):
+        await on_db_handler_error(exc, where, who, cbq, msg)
+        return True
     logger.error("handler error (%s, uid %s): %r", where, who, exc, exc_info=exc)
     if cbq is not None:
         try:
@@ -1925,6 +2026,67 @@ async def on_handler_error(event) -> bool:
     return True
 
 
+_PENDING_START: dict = {}      # v47: DB band tha tab aaye /start — DB aate hi user + refer chupchap save (koi /start na gire)
+
+
+async def on_db_handler_error(exc, where: str, who: int, cbq, msg) -> None:
+    """v47: DB se jawab nahi aaya. User ko seedha jawab (/start par Mini App ka button), admin ko har galti par
+    alag message nahi — monitor ek hi 'DB down' alert bhejta hai (aur wapas aane par ek 'OK')."""
+    db_note_fail(exc)
+    logger.warning("DB busy (%s, uid %s): %s", where, who, DB_HEALTH["last_err"])
+    if cbq is not None:
+        try:
+            await cbq.answer("⏳ Server abhi thoda busy hai — 1 minute baad dobara try karo 🙏", show_alert=True)
+        except Exception:
+            pass
+        return
+    if msg is None or not who:
+        return
+    txt = (getattr(msg, "text", None) or "").strip()
+    is_start = txt.split(" ", 1)[0].split("@", 1)[0].lower() == "/start"
+    try:
+        if is_start:
+            u = getattr(msg, "from_user", None)
+            if u is not None:
+                if len(_PENDING_START) > 3000:
+                    _PENDING_START.clear()
+                _PENDING_START[who] = (time.time(), u, txt.split(" ", 1)[1].strip() if " " in txt else "")
+            _ALLOW_CID.set(who)
+            base = WEBSITE_URL.rstrip("/")
+            await bot.send_message(
+                who,
+                "👋 <b>Salaam!</b>\n\n⏳ Server abhi thoda busy hai, isliye poora menu nahi khula. "
+                "Aapka /start note ho gaya hai — 1-2 minute me sab normal ho jayega.\n\n👇 Tab tak App yahan se kholo",
+                reply_markup=kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL)], [btn("🌐 Website kholo", url=f"{base}/")]),
+            )
+        else:
+            await bot.send_message(who, "⏳ Server abhi thoda busy hai — 1 minute baad dobara try karo 🙏 /menu")
+    except Exception as e:
+        logger.warning("db-busy reply fail: %s", e)
+
+
+async def replay_pending_starts() -> None:
+    """DB wapas aaya: jo /start DB band hone par aaye the, unka user + refer link ab save (user ko dobara message nahi)."""
+    if not _PENDING_START:
+        return
+    items, n = list(_PENDING_START.items()), 0
+    _PENDING_START.clear()
+    for uid, (at, u, args) in items:
+        if time.time() - at > 6 * 3600:
+            continue
+        try:
+            is_new = await touch_user(u, force=True)
+            await start_ref_link(u, args, is_new)
+            n += 1
+        except Exception as e:
+            if is_db_conn_error(e):        # phir se band — baaki wapas line me
+                _PENDING_START[uid] = (at, u, args)
+                continue
+            logger.warning("pending start %s: %s", uid, e)
+    if n:
+        logger.info("DB wapas: %s ruke hue /start save kiye", n)
+
+
 def rss_mb() -> float:
     try:
         with open("/proc/self/status") as f:
@@ -1936,11 +2098,27 @@ def rss_mb() -> float:
     return 0.0
 
 
+async def _db_down_alert(err: str) -> None:
+    """Ek dikkat = ek message (aadha ghanta me ek se zyada nahi). Wapas aane par 'OK' tabhi jab ye gaya ho."""
+    sent = await alert_admin(
+        "db_down",
+        "🔴 <b>Database connect nahi ho raha!</b>\n"
+        "Bot khud baar-baar jodne ki koshish kar raha hai — restart ki zarurat nahi. Wapas judte hi 🟢 message aayega.\n\n"
+        f"<code>{esc(err[:200])}</code>\n\n"
+        "<b>Baar-baar aaye to MongoDB Atlas me dekho:</b>\n"
+        "1. Network Access me <code>0.0.0.0/0</code> ho (Koyeb free ka IP badalta rehta hai)\n"
+        "2. Cluster <b>Paused</b> to nahi — ho to Resume\n"
+        "3. status.mongodb.com par Atlas ki dikkat to nahi",
+        cooldown=1800,
+    )
+    if sent:
+        DB_HEALTH["alerted"] = True
+
+
 async def monitor_loop() -> None:
     """Har 10s event-loop lag, har ~1 min DB ping / memory / traffic check; dikkat par admin ko alert."""
     last = time.monotonic()
     ticks = bad_db = lag_bad = 0
-    down = False
     while True:
         await asyncio.sleep(10)
         now = time.monotonic()
@@ -1950,21 +2128,41 @@ async def monitor_loop() -> None:
         lag_bad = lag_bad + 1 if lag > 3 else 0
         if lag_bad >= 2:
             spawn(alert_admin("lag", f"🐢 <b>Bot slow chal raha hai</b> (lag {lag:.1f}s) — server par load zyada ho sakta hai."))
+        # v47: DB ping — normal me har 60s; koi request DB par atki (suspect) ya DB down ho to har 10-20s (jaldi pata, jaldi wapas)
+        if not (DB_HEALTH["down"] or DB_HEALTH["suspect"]) and ticks % 6:
+            continue
+        if DB_HEALTH["down"] and ticks % 2 and not DB_HEALTH["suspect"]:
+            continue
+        DB_HEALTH["suspect"] = False
+        try:
+            with pymongo.timeout(9):
+                await mongo.admin.command("ping")
+            bad_db = 0
+            failed = int(DB_HEALTH.get("fails") or 0)
+            DB_HEALTH["fails"] = 0
+            if DB_HEALTH["down"]:
+                mins = max(1, int((time.time() - DB_HEALTH["since"]) / 60))
+                DB_HEALTH["down"] = False
+                STATUS.update(degraded=False, msg="")
+                logger.info("DB wapas OK (%s min, %s requests atki)", mins, failed)
+                if DB_HEALTH.get("alerted"):
+                    DB_HEALTH["alerted"] = False
+                    spawn(alert_admin("db_up", f"🟢 <b>Database wapas OK</b> — bot apne aap jud gaya, normal chal raha hai.\n"
+                                               f"Dikkat ~{mins} min rahi · {failed} request is dauran atki.", cooldown=0))
+            if _PENDING_START:
+                spawn(replay_pending_starts())
+        except Exception as e:
+            bad_db += 1
+            if is_db_conn_error(e):
+                db_note_fail(e)
+                DB_HEALTH["suspect"] = False
+            if bad_db >= 2 and not DB_HEALTH["down"]:
+                DB_HEALTH.update(down=True, since=time.time())
+                STATUS.update(degraded=True, msg="Technical dikkat chal rahi hai — thodi der baad try karein 🙏")
+                spawn(_db_down_alert(DB_HEALTH.get("last_err") or f"{type(e).__name__}: {str(e)[:160]}"))
+        last = time.monotonic()          # ping ka wait 'bot slow' (lag) me na gine
         if ticks % 6:
             continue
-        try:
-            await asyncio.wait_for(mongo.admin.command("ping"), 8)
-            bad_db = 0
-            if down:
-                down = False
-                STATUS.update(degraded=False, msg="")
-                spawn(alert_admin("db_up", "🟢 <b>Database wapas OK</b> — bot normal chal raha hai.", cooldown=0))
-        except Exception:
-            bad_db += 1
-            if bad_db >= 2 and not down:
-                down = True
-                STATUS.update(degraded=True, msg="Technical dikkat chal rahi hai — thodi der baad try karein 🙏")
-                spawn(alert_admin("db_down", "🔴 <b>Database connect nahi ho raha!</b>\nUsers ko 'thodi der baad try karein' dikh raha hai. MongoDB Atlas / network check karein.", cooldown=0))
         ups, metrics["updates"] = metrics["updates"], 0
         if ups > LOAD_ALERT_PER_MIN:
             spawn(alert_admin("load", f"📈 <b>Traffic zyada hai</b>: ~{ups} requests/min. Bot protection mode me chal raha hai."))
@@ -2921,6 +3119,28 @@ async def tg_login_confirm(m: Message, token: str) -> None:
         await m.answer("⚠️ Ye login link expire ho gaya. App me dobara <b>Telegram se Login</b> dabayein.")
 
 
+async def start_ref_link(u: User, args: str, is_new: bool) -> None:
+    """/start ref_<id>: naya user = refer link save; purana user = referrer ko batao. (v47: DB band ho to baad me bhi chalta hai)"""
+    if not args.startswith("ref_"):
+        return
+    uid = u.id
+    try:
+        ref = int(args[4:])
+    except ValueError:
+        ref = 0
+    if not ref or ref == uid:
+        return
+    if is_new:
+        if await users.find_one({"_id": ref}, {"_id": 1}):
+            await users.update_one({"_id": uid}, {"$set": {"ref_by": ref, "ref_at": now_utc(), "ref_via": "link"}})
+            invalidate_user(uid)
+            spawn(check_ref_fraud(ref))
+            spawn(notify_ref_joined(ref, uid, u.first_name))
+    else:       # v44: pehle se user hai — referrer ko naam ke saath batao
+        ou = await users.find_one({"_id": uid}, {"ref_by": 1}) or {}
+        spawn(note_old_user(ref, uid, "other_ref" if ou.get("ref_by") else "old_user"))
+
+
 @router.message(CommandStart())
 async def cmd_start(m: Message, command: CommandObject):
     uid = m.from_user.id
@@ -2932,24 +3152,7 @@ async def cmd_start(m: Message, command: CommandObject):
         _ALLOW_CID.set(uid)
         await tg_login_confirm(m, args[6:])
         return
-    if is_new and args.startswith("ref_"):
-        try:
-            ref = int(args[4:])
-        except ValueError:
-            ref = 0
-        if ref and ref != uid and await users.find_one({"_id": ref}, {"_id": 1}):
-            await users.update_one({"_id": uid}, {"$set": {"ref_by": ref, "ref_at": now_utc(), "ref_via": "link"}})
-            invalidate_user(uid)
-            spawn(check_ref_fraud(ref))
-            spawn(notify_ref_joined(ref, uid, m.from_user.first_name))
-    elif not is_new and args.startswith("ref_"):       # v44: pehle se user hai — referrer ko naam ke saath batao
-        try:
-            ref = int(args[4:])
-        except ValueError:
-            ref = 0
-        if ref and ref != uid:
-            ou = await users.find_one({"_id": uid}, {"ref_by": 1}) or {}
-            spawn(note_old_user(ref, uid, "other_ref" if ou.get("ref_by") else "old_user"))
+    await start_ref_link(m.from_user, args, is_new)
 
     if args.startswith("p_"):           # v12: creator post ka link
         _ALLOW_CID.set(uid)
