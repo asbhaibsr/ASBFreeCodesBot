@@ -118,7 +118,7 @@ function play(kind,Lv,opt){ opt=opt||{};
 function size(){ if(!G||!G.cv) return; var w=G.wrap.clientWidth||340, h=Math.max(280,G.wrap.clientHeight||w), M=G.M;
   var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9; M.cells.forEach(function(c){ c.poly.forEach(function(p){ if(p[0]<mnx) mnx=p[0]; if(p[1]<mny) mny=p[1]; if(p[0]>mxx) mxx=p[0]; if(p[1]>mxy) mxy=p[1]; }); });
   var bw=mxx-mnx, bh=mxy-mny, s=Math.min((w-16)/bw,(h-16)/bh)*G.zoom, cw=Math.max(w,bw*s+16), ch=Math.max(h,bh*s+16);
-  G.s=s; G.ox=(cw-bw*s)/2-mnx*s; G.oy=(ch-bh*s)/2-mny*s; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  G.s=s; G.ox=(cw-bw*s)/2-mnx*s; G.oy=(ch-bh*s)/2-mny*s; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.cv.width=Math.round(cw*G.dpr); G.cv.height=Math.round(ch*G.dpr); G.cv.style.width=cw+"px"; G.cv.style.height=ch+"px"; G.W=cw; G.H=ch;
   G.wrap.style.overflow=G.zoom>1?"auto":"hidden"; G.bg=null; }
 function P(p){ return [G.ox+p[0]*G.s,G.oy+p[1]*G.s]; }

@@ -23,7 +23,7 @@ var FX=(function(){
     cv=document.createElement("canvas"); cv.className="gxfx"; cv.setAttribute("aria-hidden","true");
     document.body.appendChild(cv); cx=cv.getContext("2d"); size();
   }
-  function size(){ if(!cv) return; dpr=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*dpr|0; cv.height=H*dpr|0; cv.style.width=W+"px"; cv.style.height=H+"px"; }
+  function size(){ if(!cv) return; dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1)); W=innerWidth; H=innerHeight; cv.width=W*dpr|0; cv.height=H*dpr|0; cv.style.width=W+"px"; cv.style.height=H+"px"; }
   addEventListener("resize",size);
   function loop(){
     raf=0; if(!cx) return; cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,W,H);

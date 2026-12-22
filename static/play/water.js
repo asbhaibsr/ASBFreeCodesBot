@@ -95,7 +95,7 @@ function play(L,opt){
   if(lockI>=0) setTimeout(function(){ if(G&&G.locked) A.toast("🔒 "+t("Ek bottle par taala hai — koi ek rang poora karo, taala khul jayega!")); },700);
   if(L===12&&!opt.daily) setTimeout(function(){ A.toast("❓ "+t("Naya: kuch rang chhupe hain — upar aate hi dikhenge!")); },600);
 }
-function size(){ if(!G) return; var cv=G.cv, w=G.wrap.clientWidth||340, h=Math.max(260,(G.wrap.clientHeight||520)-74), d=Math.min(2,window.devicePixelRatio||1);
+function size(){ if(!G) return; var cv=G.cv, w=G.wrap.clientWidth||340, h=Math.max(260,(G.wrap.clientHeight||520)-74), d=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   cv.style.width=w+"px"; cv.style.height=h+"px"; cv.width=Math.round(w*d); cv.height=Math.round(h*d); G.d=d; G.W=w; G.H=h; layout(); }
 function layout(){ var n=G.bt.length, perRow=n<=6?n:Math.ceil(n/2), rows=Math.ceil(n/perRow);
   var bw=Math.min(84,(G.W-16)/perRow*0.8), bh=bw*1.87; if(rows*bh*1.25>G.H){ bh=G.H/rows/1.3; bw=bh/1.87; }

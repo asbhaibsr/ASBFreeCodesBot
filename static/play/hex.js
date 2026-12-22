@@ -163,11 +163,11 @@ function size(){ if(!G||!G.cv) return; var ch=G.wrap.clientHeight||0;
   var w=G.wrap.clientWidth||340, h=ch>=140?ch:Math.min(w*1.15,Math.max(220,innerHeight*.5)), cells=G.Bd.cells;
   if(G.Bd.poly){ var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9; G.Bd.poly.forEach(function(P){ P.forEach(function(q){ mnx=Math.min(mnx,q[0]); mny=Math.min(mny,q[1]); mxx=Math.max(mxx,q[0]); mxy=Math.max(mxy,q[1]); }); });
     var s2=Math.min((w-10)/(mxx-mnx),(h-10)/(mxy-mny)); G.s=s2; G.u=s2*.5; G.ox=(w-(mxx-mnx)*s2)/2-mnx*s2; G.oy=Math.max(5,(h-(mxy-mny)*s2)/2)-mny*s2;
-    G.dpr=Math.min(3,window.devicePixelRatio||1); G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr); G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.W=w; G.H=h;
+    G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1)); G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr); G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.W=w; G.H=h;
     G.pt=G.Bd.ctr.map(function(q){ return [G.ox+q[0]*s2,G.oy+q[1]*s2]; }); G.ppx=G.Bd.poly.map(function(P){ return P.map(function(q){ return [G.ox+q[0]*s2,G.oy+q[1]*s2]; }); }); return; }
   var mx=0, my=0; cells.forEach(function(p){ var q=centre(p[0],p[1]); if(q[0]>mx) mx=q[0]; if(q[1]>my) my=q[1]; });
   var bw=mx+1, bh=my+SQ3/2, s=Math.min((w-8)/bw,(h-8)/bh); G.s=s; G.u=s; G.ppx=null; G.ox=(w-bw*s)/2; G.oy=Math.max(4,(h-bh*s)/2);
-  G.dpr=Math.min(3,window.devicePixelRatio||1); G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr); G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.W=w; G.H=h;
+  G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1)); G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr); G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.W=w; G.H=h;
   G.pt=cells.map(function(p){ var q=centre(p[0],p[1]); return [G.ox+q[0]*s,G.oy+q[1]*s]; }); }
 function owner(){ var o=new Array(G.Bd.cells.length); for(var i=0;i<o.length;i++) o[i]=-1; G.paths.forEach(function(p,ci){ p.forEach(function(v){ o[v]=ci; }); }); return o; }
 function complete(ci){ var p=G.paths[ci]; return p.length>=2&&G.dots[p[0]]===ci&&G.dots[p[p.length-1]]===ci&&p[0]!==p[p.length-1]; }

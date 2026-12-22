@@ -146,7 +146,7 @@ function play(L,opt){
   if(window.ResizeObserver){ try{ var ro=new ResizeObserver(function(){ if(G&&G.wrap===wrap&&G.live) size(); else ro.disconnect(); }); ro.observe(wrap); }catch(e){} }
 }
 function size(){ if(!G||!G.cv) return; var cv=G.cv, w=G.wrap.clientWidth||340, bh=G.bar?(G.bar.offsetHeight||72):72;
-  var h=Math.max(300,(G.wrap.clientHeight||600)-bh), d=Math.min(2,window.devicePixelRatio||1);
+  var h=Math.max(300,(G.wrap.clientHeight||600)-bh), d=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   if(G.W===w&&G.H===h&&G.d===d) return;
   cv.style.width=w+"px"; cv.style.height=h+"px"; cv.width=Math.round(w*d); cv.height=Math.round(h*d); G.d=d; G.W=w; G.H=h;
   G.qh=Math.max(48,Math.min(70,h*0.11)); G.sh=Math.max(66,Math.min(104,h*0.155)); G.sy=G.qh+12;

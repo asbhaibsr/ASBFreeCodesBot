@@ -6652,7 +6652,7 @@ function rmPlay(N){
 }
 function rmSize(){
   var G=RM.G; if(!G) return; var cv=G.cv, wrap=cv.parentNode, W=Math.min(wrap.clientWidth||340,560), H=wrap.clientHeight||W;
-  var s=Math.max(200,Math.floor(Math.min(W,H))); G.size=s; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  var s=Math.max(200,Math.floor(Math.min(W,H))); G.size=s; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   cv.style.width=s+"px"; cv.style.height=s+"px"; cv.width=Math.round(s*G.dpr); cv.height=Math.round(s*G.dpr);
 }
 function rmRecalc(){
@@ -7079,7 +7079,7 @@ function tnCount(){ var G=TN.G; if(G&&G.cnt) G.cnt.textContent="🏹 "+G.left+" 
 function tnSize(){
   var G=TN.G; if(!G) return; var sc=G.cv.parentNode, W=Math.min(sc.clientWidth||340,640), H=sc.clientHeight||W;
   var base=Math.max(6,Math.floor(Math.min((W-6)/G.lv.W,(H-6)/G.lv.H))); G.cs0=base;
-  var cs=Math.max(6,Math.floor(base*(G.zoom||1))); G.cs=cs; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  var cs=Math.max(6,Math.floor(base*(G.zoom||1))); G.cs=cs; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   var w=cs*G.lv.W, h=cs*G.lv.H; G.pw=w; G.ph=h; G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr);
   G.cv.style.touchAction=(G.zoom||1)>1?"pan-x pan-y":"none"; sc.style.touchAction=G.cv.style.touchAction; sc.classList.toggle("zoomed",(G.zoom||1)>1);
   if(G.zb){ G.zb.hidden=base>=24; G.zb.textContent=(G.zoom||1)>1?"🔍 "+G.zoom+"x":"🔍"; }
@@ -11760,7 +11760,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   tnSize=function(){
     var G=TN.G; if(!G) return; var sc=G.cv.parentNode, W=Math.min(sc.clientWidth||340,900), H=sc.clientHeight||W;
     var MIN=Math.min(12,Math.max(9,Math.round(Math.min(W,H)/40))), fit=Math.floor(Math.min((W-6)/G.lv.W,(H-6)/G.lv.H)), base=Math.max(MIN,fit); G.cs0=base;
-    var cs=Math.max(MIN,Math.floor(base*(G.zoom||1))); G.cs=cs; G.dpr=Math.min(3,window.devicePixelRatio||1);
+    var cs=Math.max(MIN,Math.floor(base*(G.zoom||1))); G.cs=cs; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
     var w=cs*G.lv.W, h=cs*G.lv.H; G.pw=w; G.ph=h; G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr);
     G.big=w>W+2||h>H+2; var pan=(G.zoom||1)>1||G.big;
     G.cv.style.touchAction=pan?"pan-x pan-y":"none"; sc.style.touchAction=G.cv.style.touchAction; sc.classList.toggle("zoomed",pan);
@@ -11815,7 +11815,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var G=TN.G; if(!G) return; var sc=G.cv.parentNode, W=Math.min(sc.clientWidth||340,900), H=sc.clientHeight||W, N=G.lv.W*G.lv.H;
     var MIN=Math.min(12,Math.max(9,Math.round(Math.min(W,H)/40))), fit=Math.floor(Math.min((W-6)/G.lv.W,(H-6)/G.lv.H)), base=Math.max(MIN,fit); G.cs0=base;
     var csMax=Math.max(MIN,Math.floor(Math.sqrt(MAXPX/N))), cs=Math.min(csMax,Math.max(MIN,Math.floor(base*(G.zoom||1))));
-    var dpr=Math.min(3,window.devicePixelRatio||1), w=cs*G.lv.W, h=cs*G.lv.H; dpr=Math.max(1,Math.min(dpr,Math.sqrt(MAXPX/Math.max(1,w*h))));
+    var dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1)), w=cs*G.lv.W, h=cs*G.lv.H; dpr=Math.max(1,Math.min(dpr,Math.sqrt(MAXPX/Math.max(1,w*h))));
     var cw=Math.round(w*dpr), ch=Math.round(h*dpr);
     if(G.cs!==cs||G.cv.width!==cw||G.cv.height!==ch){ G.cs=cs; G.dpr=dpr; G.pw=w; G.ph=h; G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.cv.width=cw; G.cv.height=ch; G.bkey=""; }
     G.big=w>W+2||h>H+2; var pan=(G.zoom||1)>1||G.big;
@@ -12785,8 +12785,9 @@ var GS=(function(){
     "background:radial-gradient(120% 80% at 50% 30%,#3b1d8f 0%,#170a3d 55%,#07041a 100%)}#ld38.on{opacity:1}#ld38 img{width:min(32vw,120px)!important}#ld38.r38 img{width:min(44vw,170px)!important}";
   document.head.appendChild(st);
   /* game khulte waqt: game ki screen aate hi hat jaye */
-  try{ var _oo=ogOpen; ogOpen=function(name){ var had=!!document.querySelector("body>.rmw"); if(!had) show("🎮 "+t("Game khul raha hai…"),7000);
-      var r; try{ r=_oo.apply(this,arguments); }finally{ var n=0; (function wait(){ if(document.querySelector("body>.rmw")||++n>70){ setTimeout(hide,250); return; } setTimeout(wait,100); })(); } return r; }; }catch(e){}
+  try{ var _oo=ogOpen; ogOpen=function(name){ var had=!!document.querySelector("body>.rmw"); if(!had) show("🎮 "+t("Game khul raha hai…"),15000);
+      var r; try{ r=_oo.apply(this,arguments); }finally{ var n=0; (function wait(){ if(document.querySelector("body>.rmw")||++n>70){ /* v48: game ki saari tasveerein/awaaz aane tak loading — khel ke beech kuch load na ho */
+            (window.__gReady&&!had?__gReady(cur):Promise.resolve()).then(function(){ setTimeout(hide,150); }); return; } setTimeout(wait,100); })(); } return r; }; }catch(e){}
   /* Mini App → website games */
   try{ var _og=openGames; if(!/^\/tn\/games/.test(location.pathname)&&!window.ASBNative&&inTG){ openGames=ogHub=gamesChooser=function(){ show("🎮 "+t("Games khul rahe hain…"),4000); return _og.apply(this,arguments); }; } }catch(e){}
 })();
@@ -13109,7 +13110,7 @@ document.head.appendChild(st); })();
 
 /* ================= v41: 🎲 Ludo (Computer · ek phone · online code) ================= */
 (function(){
-  try{ GV="46.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="48.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="ludo"; }))
     OGAMES.push({k:"ludo",n:"Ludo",sub:"Dice ghumao, gotiyan ghar pahunchao",ban:"ld_ban2",ic:"ld_icon",e:"🎲",cls:"ldw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_ld")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("ludo"); }}); }catch(e){}
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
@@ -13486,6 +13487,57 @@ document.head.appendChild(st); })();
     ".rmw{animation:gx46f .28s ease-out}@keyframes gx46f{from{opacity:0}to{opacity:1}}"+
     "@media(prefers-reduced-motion:reduce){.gx46b,.gx46b.out,.rmw{animation:none}}";
   document.head.appendChild(st);
+})();
+
+/* ================= v48: ⚡ games hang-free + ek loading me sab load + HD look =================
+   1) kamzor phone par canvas halka (dpr), dheema chale to "halka mode" (aur yaad rahe)
+   2) game kholte waqt loading tab tak jab tak uski saari tasveerein/awaaz na aa jayein (asli %)
+   3) HD: tasveerein saaf scale (imageSmoothingQuality), Asad ke naye HD background (Bhool, Car Jam) */
+(function(){
+  var LOW=false; try{ LOW=(navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4); }catch(e){}
+  var P=window.__gperf={slow:false,low:!!LOW}; try{ P.slow=localStorage.getItem("asb_gperf")==="slow"; }catch(e){}
+  window.__gdpr=function(){ var d=window.devicePixelRatio||1, cap=P.slow?1.25:(P.low?1.5:2); return Math.max(1,Math.min(cap,d)); };
+  /* canvas: halka mode me bhaari blur kam, tasveer scaling saaf */
+  try{ var CP=CanvasRenderingContext2D.prototype, SD=Object.getOwnPropertyDescriptor(CP,"shadowBlur");
+    if(SD&&SD.set&&SD.configurable) Object.defineProperty(CP,"shadowBlur",{configurable:true,get:SD.get,set:function(v){ SD.set.call(this,P.slow?Math.min(+v||0,2):v); }}); }catch(e){}
+  try{ var _gc=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k){ var c=_gc.apply(this,arguments);
+      if(c&&k==="2d"&&!c.__q48){ c.__q48=1; try{ c.imageSmoothingQuality=(P.slow||P.low)?"medium":"high"; }catch(e){} } return c; }; }catch(e){}
+  /* 2) loading: jo tasveerein/awaaz load ho rahi hain unki ginti */
+  var TR={im:[],fp:0,fd:0};
+  try{ var _I=window.Image; if(_I&&!_I.__w48){ var W=function(w,h){ var im=arguments.length?new _I(w,h):new _I(); TR.im.push(im); if(TR.im.length>4000) TR.im.splice(0,1500); return im; };
+      W.prototype=_I.prototype; W.__w48=1; window.Image=W; } }catch(e){}
+  try{ var _f=window.fetch; if(_f&&!_f.__w48){ var F=function(u){ var s=String((u&&u.url)||u||""), tr=/\.(mp3|webp|png|json|js)(\?|$)/i.test(s)&&!/\/api\//.test(s);
+      var pr=_f.apply(this,arguments); if(tr){ TR.fp++; pr.then(function(){ TR.fd++; },function(){ TR.fd++; }); } return pr; }; F.__w48=1; window.fetch=F; } }catch(e){}
+  function pend(from){ var n=0, tot=0, i; for(i=from;i<TR.im.length;i++){ var im=TR.im[i]; if(im&&im.src&&!/^data:/.test(im.src)){ tot++; if(!im.complete) n++; } }
+    var ds=document.querySelectorAll("body>.rmw img"); for(i=0;i<ds.length;i++){ tot++; if(!ds[i].complete) n++; }
+    return {n:n+(TR.fp-TR.fd),tot:tot+TR.fp}; }
+  window.__gReady=function(ld){ var t0=Date.now(), i0=Math.max(0,TR.im.length-400), ok=0, best=0;
+    if(ld){ try{ ld.classList.add("ent"); }catch(e){} }
+    return new Promise(function(res){ (function tick(){ var p=pend(i0), dt=Date.now()-t0;
+        if(ld){ var pc=ld.querySelector(".gbpc"), bi=ld.querySelector(".gbbar i"), v=p.tot?Math.round((p.tot-p.n)/p.tot*100):100; best=Math.max(best,Math.min(99,v)); if(!p.n) best=100;
+          if(pc) pc.textContent=best+"%"; if(bi) bi.style.width=best+"%"; }
+        if(!p.n){ if(++ok>=2&&dt>=300) return res(); } else ok=0;
+        if(dt>12000||!document.querySelector("body>.rmw")) return res();
+        setTimeout(tick,100); })(); }); };
+  /* Rang Milao / Teer (app ke andar wale) ke liye bhi wahi loading */
+  /* (openRangMilao / openTeer function declarations hain — wrapper unhi naamon par) */
+  try{ var _orm=openRangMilao; openRangMilao=function(){ var r=_orm.apply(this,arguments); try{ if(window.asbLoader&&!openRangMilao._b){ openRangMilao._b=1; setTimeout(function(){ openRangMilao._b=0; },800); asbLoader.show("🎮 "+t("Game khul raha hai…"),15000); __gReady(document.getElementById("ld38")).then(function(){ asbLoader.hide(); }); } }catch(e){} return r; }; }catch(e){}
+  try{ var _otr=openTeer; openTeer=function(){ var r=_otr.apply(this,arguments); try{ if(window.asbLoader&&!openTeer._b){ openTeer._b=1; setTimeout(function(){ openTeer._b=0; },800); asbLoader.show("🎮 "+t("Game khul raha hai…"),15000); __gReady(document.getElementById("ld38")).then(function(){ asbLoader.hide(); }); } }catch(e){} return r; }; }catch(e){}
+  /* 1b) game dheema chale (30 fps se kam, 4 sec) to halka mode — agli baar se seedha halka */
+  var mon=null;
+  function watch(){ if(mon||P.slow) return; var w=document.querySelector("body>.rmw:not(.gxhome)"); if(!w||document.hidden) return;
+    var fr=0, sum=0, last=0, t0=performance.now(), bad=0;
+    mon=function step(ts){ if(!document.querySelector("body>.rmw:not(.gxhome)")||document.hidden||P.slow){ mon=null; return; }
+      if(last){ var d=ts-last; if(d<250){ fr++; sum+=d; } } last=ts;
+      if(fr>=120){ var avg=sum/fr; fr=0; sum=0; if(avg>34){ if(++bad>=2){ P.slow=true; try{ localStorage.setItem("asb_gperf","slow"); }catch(e){} try{ dispatchEvent(new Event("resize")); }catch(e){} mon=null; return; } } else bad=0; }
+      if(performance.now()-t0>60000){ mon=null; return; }
+      requestAnimationFrame(mon); };
+    requestAnimationFrame(mon); }
+  setInterval(watch,3000);
+  /* 3) Asad ke naye HD background (Dec 21): Bhool din/raat, Car Jam menu/khel */
+  try{ var MAP={bgx_bhool4:"bgx_bhool5",bgx_bhool4n:"bgx_bhool5n",bgx_jam2:"bgx_jam3",bgx_jam:"bgx_jam4"};
+    var _ab=ASBG.art.bg; ASBG.art.bg=function(node,name){ return _ab.call(this,node,MAP[name]||name); }; }catch(e){}
+  if(window.__asbTest) window.__g48={P:P,TR:TR,pend:pend};
 })();
 
 boot();

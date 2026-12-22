@@ -2372,7 +2372,8 @@ window.TNX={sv:SV,save:save,unlock:audioUnlock,ac:function(){ return AC; },mg:fu
   back:function(){ menu(); },
   playOld:function(lv,cb){ OLDRUN={lv:lv,cb:cb,won:false}; play(lv); }};
 function openSafar(){ audioUnlock(); if(window.SAFAR){ window.SAFAR.open(); return; }
-  var s=document.createElement("script"); s.src="/tn/safar.js?v=37"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
+  try{ if(!window.__gdpr){ var _lw=(navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4); window.__gdpr=function(){ return Math.max(1,Math.min(_lw?1.5:2,window.devicePixelRatio||1)); }; } }catch(e){}   /* v48: kamzor phone par halka */
+  var s=document.createElement("script"); s.src="/tn/safar.js?v=38"; s.onload=function(){ window.SAFAR&&window.SAFAR.open(); };
   s.onerror=function(){ $("sMenu").hidden=false; toast("Internet check karo 🙏"); }; document.head.appendChild(s); }
 (function(){
   var _m0=menu;

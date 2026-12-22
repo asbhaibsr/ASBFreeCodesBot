@@ -208,7 +208,7 @@ function play(L){
 }
 function say(s){ if(G){ G.msg=s; G.msgT=2.4; } }
 function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(320,(w.clientHeight||520)-2);
-  G.W=W; G.H=H; G.dpr=Math.min(2,window.devicePixelRatio||1); G.S=Math.max(34,Math.min(72,W/7.4));
+  G.W=W; G.H=H; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1)); G.S=Math.max(34,Math.min(72,W/7.4));
   G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr); G.bg=null; G.mm=null; G.cx=null; }
 function hud(){ if(!G) return; var P=G.P, left=G.gs.filter(function(g){ return !g.dead; }).length; G.hpb.style.width=Math.max(0,100*P.hp/P.max)+"%"; G.hpb.className=P.hp<P.max*.35?"lo":"";
   G.hpt.textContent="❤️ "+Math.max(0,Math.ceil(P.hp)); G.gl.textContent="🎯 "+left+"/"+G.gs.length; G.gml.textContent="💎 "+G.gemN; if(G.bb) G.bb.textContent="💣 "+t("Rakho")+" ×"+G.nb; }

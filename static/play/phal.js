@@ -83,7 +83,7 @@ function play(L){
   G.cv=cv; G.cx=cv.getContext("2d"); size(); bind(cv); hud(); loop();
   if(C.time) A.toast("⏱ "+t("Samay wala level!")+" "+C.time+"s");
 }
-function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(320,w.clientHeight||480); G.dpr=Math.min(2.5,window.devicePixelRatio||1);
+function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(320,w.clientHeight||480); G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.W=W; G.H=H; G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr); G.r=Math.max(20,Math.min(W,H)*.075)*G.C.rs; G.g=H*1.05*G.C.spd*G.C.spd; }
 function hud(){ if(!G) return; var C=G.C; G.sc.textContent=G.score+" / "+C.need; G.fill.style.width=Math.min(100,G.score/C.need*100)+"%";
   var s=""; for(var i=0;i<3;i++) s+=i<G.lives?"❤️":"🖤"; s+=" "; for(var j=0;j<3;j++) s+=j<G.miss?"❌":"·"; G.lv.textContent=s;

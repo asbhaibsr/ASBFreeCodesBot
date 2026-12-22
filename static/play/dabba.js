@@ -140,7 +140,7 @@ function bump(k){ var c=G.top&&G.top.querySelector('.djgem[data-g="'+k+'"]'); if
 function size(){
   if(!G||!G.cv) return; var wrap=G.cv.parentNode, W=Math.min(wrap.clientWidth||340,520), H=wrap.clientHeight||W*1.4;
   var bs=Math.floor(Math.min(W-6,H/1.4)); bs=Math.max(220,bs); var th=Math.round(bs*0.36);
-  G.bs=bs; G.th=th; G.cw=W; G.ch=bs+th+8; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  G.bs=bs; G.th=th; G.cw=W; G.ch=bs+th+8; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.bx=Math.round((W-bs)/2); G.by=2; G.pad=Math.round(bs*0.03); G.cs=(bs-2*G.pad)/N;
   G.cv.style.width=W+"px"; G.cv.style.height=G.ch+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(G.ch*G.dpr);
   G.spr={};

@@ -1,3 +1,11 @@
+## v48 — ⚡ Games hang-free + ek loading me sab load + HD background (round 20)
+- ⏳ Game kholte hi loading tab tak rehti hai jab tak us game ki saari tasveerein aur awaazein na aa jaayein (asli %, max 12 sec). Pehle loading game screen aate hi hat jaati thi aur tasveerein khel ke beech aati thi. Rang Milao aur Teer me bhi wahi loading.
+- 📱 Games website par ek baar khulte hi saare 14 game files, nayi tasveerein aur 176 game awaazein phone me save (dobara turant, bina net bhi).
+- 🐢→⚡ Kamzor phone (RAM 3GB ya kam / 4 core): canvas 1.5x (pehle 3x tak). Game 30 fps se neeche chale to "halka mode" apne aap: 1.25x, chamak (blur) kam — aur us phone par yaad rehta hai. Sab 13 games + Ludo, Chess, Carrom + TRUST NOTHING.
+- 🖼 HD: tasveerein ab saaf scale hoti hain (high quality). Asad ki nayi HD tasveerein: Bhool Bhulaiya din/raat background, Car Jam menu aur khel ka background.
+- Device pehchaan (ek phone = ek account) par koi asar nahi.
+- GV 48.0.0, SW v86, TN v52 (safar.js v38).
+
 ## v47 — 🔌 MongoDB free plan par "Database connect nahi ho raha" ka ilaaj
 - DB se kuch second jawab na aaye (Atlas M0 ka jhatka / Koyeb network) to har DB kaam 1-2 sec ruk kar apne aap ek baar dobara hota hai (server hi na mila = query gayi hi nahi, isliye points/paisa double nahi hote; paise wale transaction me dobara nahi).
 - Timeouts free tier ke hisaab se: server dhundhna 12s, connect 10s, socket 20s, retryReads/retryWrites on, idle connection 5 min tak (har baar naya TLS nahi). Env se badal sakte ho: MONGO_SEL_MS, MONGO_CONNECT_MS, MONGO_SOCKET_MS, MONGO_POOL, MONGO_IDLE_MS, DB_FAST_FAIL_SEC.

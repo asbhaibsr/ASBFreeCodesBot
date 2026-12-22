@@ -217,7 +217,7 @@ function pump(){ if(G.busy||G.done||!G.q.length) return; var e=G.q[0], d=e.d||{}
   if(d.t==="roll"){ if(G.rolled) return; G.q.shift(); rollFor(Math.max(1,Math.min(6,d.v|0))); }
   else if(d.t==="move"){ if(!G.rolled) return; G.q.shift(); var c=s.c; if(can(c,d.i|0,G.v)){ G.rolled=false; doMove(c,d.i|0,G.v); } }
   else G.q.shift(); }
-function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(260,w.clientHeight||400); G.dpr=Math.min(2.5,window.devicePixelRatio||1);
+function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.clientWidth||340), H=Math.max(260,w.clientHeight||400); G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.W=W; G.H=H; G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr);
   G.bh=Math.max(54,Math.min(70,W*.16)); G.S=Math.floor(Math.min(W-16,H-2*G.bh-20)); G.u=G.S/15; G.ox=(W-G.S)/2; G.oy=(H-G.S)/2; }
 /* 🎲 har khiladi ka apna dice button — uske ghar ke kone par (upar ya neeche) */

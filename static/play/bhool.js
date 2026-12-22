@@ -151,7 +151,7 @@ function place(cell){ G.pos=cell; G.px=cell%G.M.C; G.py=(cell/G.M.C)|0; }
 /* ---------- size / draw ---------- */
 function size(){
   if(!G||!G.cv) return; var M=G.M, wrap=G.cv.parentNode, W=Math.min(wrap.clientWidth||340,620), H=wrap.clientHeight||W*1.35;
-  var cs=Math.max(12,Math.floor(Math.min((W-4)/M.C,(H-4)/M.R))); G.cs=cs; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  var cs=Math.max(12,Math.floor(Math.min((W-4)/M.C,(H-4)/M.R))); G.cs=cs; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.w=cs*M.C+4; G.h=cs*M.R+4; G.cv.style.width=G.w+"px"; G.cv.style.height=G.h+"px"; G.cv.width=Math.round(G.w*G.dpr); G.cv.height=Math.round(G.h*G.dpr); G.bg=null;
 }
 function cx(c){ return 2+(c+0.5)*G.cs; }

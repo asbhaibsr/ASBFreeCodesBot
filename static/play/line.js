@@ -100,7 +100,7 @@ function undo(){ if(!G.trail.length){ G.cur=-1; draw(); return; } var x=G.trail.
 function size(){ if(!G) return; var w=G.wrap.clientWidth||340, h=Math.max(260,G.wrap.clientHeight||w), p=G.Lv.art.p;
   var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9; p.forEach(function(q){ mnx=Math.min(mnx,q[0]); mny=Math.min(mny,q[1]); mxx=Math.max(mxx,q[0]); mxy=Math.max(mxy,q[1]); });
   var pad=28, s=Math.min((w-pad*2)/Math.max(1,mxx-mnx),(h-pad*2)/Math.max(1,mxy-mny)); G.s=s;
-  G.ox=(w-(mxx-mnx)*s)/2-mnx*s; G.oy=(h-(mxy-mny)*s)/2-mny*s; G.dpr=Math.min(3,window.devicePixelRatio||1);
+  G.ox=(w-(mxx-mnx)*s)/2-mnx*s; G.oy=(h-(mxy-mny)*s)/2-mny*s; G.dpr=(window.__gdpr?__gdpr():Math.min(2,window.devicePixelRatio||1));
   G.cv.width=Math.round(w*G.dpr); G.cv.height=Math.round(h*G.dpr); G.cv.style.width=w+"px"; G.cv.style.height=h+"px"; G.W=w; G.H=h;
   G.pt=p.map(function(q){ return [G.ox+q[0]*s,G.oy+q[1]*s]; });
   var mn=1e9; G.Lv.art.ed.forEach(function(e){ var a=G.pt[e[0]], b=G.pt[e[1]]; mn=Math.min(mn,Math.hypot(a[0]-b[0],a[1]-b[1])); }); G.hit=Math.max(14,Math.min(30,mn*.42)); }
