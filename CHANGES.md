@@ -1,3 +1,10 @@
+## v48.1 — 📢 Ads wapas (Mini App + website)
+- v48 me loading ke liye browser ke apne Image / fetch / canvas wale function badal diye gaye the. Monetag jaisa ad SDK aise badle hue function ko gadbad (fraud) samajh kar ad nahi deta. Ab ye sab hata diya: browser ke asli function waise hi hain jaise pehle the.
+- Loading screen ab bhi game ki tasveerein aur awaazein aane tak rukti hai, bas ab browser ki "kitni files aayi" wali list dekh kar (kuch badle bina).
+- Ad ka code (Mini App 12395325, website zones, Vignette 12535171) chhua tak nahi. Device pehchaan par koi asar nahi.
+- Halka mode ab sirf canvas chhota karta hai (blur wala badlav hataya).
+- GV 48.1.0, SW v87, TN v53.
+
 ## v48 — ⚡ Games hang-free + ek loading me sab load + HD background (round 20)
 - ⏳ Game kholte hi loading tab tak rehti hai jab tak us game ki saari tasveerein aur awaazein na aa jaayein (asli %, max 12 sec). Pehle loading game screen aate hi hat jaati thi aur tasveerein khel ke beech aati thi. Rang Milao aur Teer me bhi wahi loading.
 - 📱 Games website par ek baar khulte hi saare 14 game files, nayi tasveerein aur 176 game awaazein phone me save (dobara turant, bina net bhi).

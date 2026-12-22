@@ -13110,7 +13110,7 @@ document.head.appendChild(st); })();
 
 /* ================= v41: 🎲 Ludo (Computer · ek phone · online code) ================= */
 (function(){
-  try{ GV="48.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="48.1.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="ludo"; }))
     OGAMES.push({k:"ludo",n:"Ludo",sub:"Dice ghumao, gotiyan ghar pahunchao",ban:"ld_ban2",ic:"ld_icon",e:"🎲",cls:"ldw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_ld")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("ludo"); }}); }catch(e){}
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
@@ -13497,27 +13497,16 @@ document.head.appendChild(st); })();
   var LOW=false; try{ LOW=(navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4); }catch(e){}
   var P=window.__gperf={slow:false,low:!!LOW}; try{ P.slow=localStorage.getItem("asb_gperf")==="slow"; }catch(e){}
   window.__gdpr=function(){ var d=window.devicePixelRatio||1, cap=P.slow?1.25:(P.low?1.5:2); return Math.max(1,Math.min(cap,d)); };
-  /* canvas: halka mode me bhaari blur kam, tasveer scaling saaf */
-  try{ var CP=CanvasRenderingContext2D.prototype, SD=Object.getOwnPropertyDescriptor(CP,"shadowBlur");
-    if(SD&&SD.set&&SD.configurable) Object.defineProperty(CP,"shadowBlur",{configurable:true,get:SD.get,set:function(v){ SD.set.call(this,P.slow?Math.min(+v||0,2):v); }}); }catch(e){}
-  try{ var _gc=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k){ var c=_gc.apply(this,arguments);
-      if(c&&k==="2d"&&!c.__q48){ c.__q48=1; try{ c.imageSmoothingQuality=(P.slow||P.low)?"medium":"high"; }catch(e){} } return c; }; }catch(e){}
-  /* 2) loading: jo tasveerein/awaaz load ho rahi hain unki ginti */
-  var TR={im:[],fp:0,fd:0};
-  try{ var _I=window.Image; if(_I&&!_I.__w48){ var W=function(w,h){ var im=arguments.length?new _I(w,h):new _I(); TR.im.push(im); if(TR.im.length>4000) TR.im.splice(0,1500); return im; };
-      W.prototype=_I.prototype; W.__w48=1; window.Image=W; } }catch(e){}
-  try{ var _f=window.fetch; if(_f&&!_f.__w48){ var F=function(u){ var s=String((u&&u.url)||u||""), tr=/\.(mp3|webp|png|json|js)(\?|$)/i.test(s)&&!/\/api\//.test(s);
-      var pr=_f.apply(this,arguments); if(tr){ TR.fp++; pr.then(function(){ TR.fd++; },function(){ TR.fd++; }); } return pr; }; F.__w48=1; window.fetch=F; } }catch(e){}
-  function pend(from){ var n=0, tot=0, i; for(i=from;i<TR.im.length;i++){ var im=TR.im[i]; if(im&&im.src&&!/^data:/.test(im.src)){ tot++; if(!im.complete) n++; } }
-    var ds=document.querySelectorAll("body>.rmw img"); for(i=0;i<ds.length;i++){ tot++; if(!ds[i].complete) n++; }
-    return {n:n+(TR.fp-TR.fd),tot:tot+TR.fp}; }
-  window.__gReady=function(ld){ var t0=Date.now(), i0=Math.max(0,TR.im.length-400), ok=0, best=0;
-    if(ld){ try{ ld.classList.add("ent"); }catch(e){} }
-    return new Promise(function(res){ (function tick(){ var p=pend(i0), dt=Date.now()-t0;
-        if(ld){ var pc=ld.querySelector(".gbpc"), bi=ld.querySelector(".gbbar i"), v=p.tot?Math.round((p.tot-p.n)/p.tot*100):100; best=Math.max(best,Math.min(99,v)); if(!p.n) best=100;
-          if(pc) pc.textContent=best+"%"; if(bi) bi.style.width=best+"%"; }
-        if(!p.n){ if(++ok>=2&&dt>=300) return res(); } else ok=0;
-        if(dt>12000||!document.querySelector("body>.rmw")) return res();
+  /* v48.1: Image / fetch / canvas ke asli (browser ke) function ab KOI nahi badalta — ad SDK (Monetag) inhe badla hua dekh kar ad nahi deta tha.
+     Loading ab sirf dekhti hai ki naya kuch load ho raha hai ya nahi (performance resource list) — kisi function ko chhuye bina. */
+  function resN(){ try{ return performance.getEntriesByType("resource").length; }catch(e){ return 0; } }
+  function domPend(){ var n=0, ds=document.querySelectorAll("body>.rmw img"); for(var i=0;i<ds.length;i++) if(!ds[i].complete) n++; return n; }
+  window.__gReady=function(ld){ var t0=Date.now(), last=resN(), quietAt=Date.now();
+    return new Promise(function(res){ (function tick(){ var dt=Date.now()-t0, n=resN();
+        if(n!==last){ last=n; quietAt=Date.now(); }
+        var quiet=Date.now()-quietAt>=450&&!domPend();
+        if(ld&&quiet){ var pc=ld.querySelector(".gbpc"); if(pc) pc.textContent="100%"; }
+        if((quiet&&dt>=400)||dt>10000||!document.querySelector("body>.rmw")) return res();
         setTimeout(tick,100); })(); }); };
   /* Rang Milao / Teer (app ke andar wale) ke liye bhi wahi loading */
   /* (openRangMilao / openTeer function declarations hain — wrapper unhi naamon par) */
@@ -13537,7 +13526,7 @@ document.head.appendChild(st); })();
   /* 3) Asad ke naye HD background (Dec 21): Bhool din/raat, Car Jam menu/khel */
   try{ var MAP={bgx_bhool4:"bgx_bhool5",bgx_bhool4n:"bgx_bhool5n",bgx_jam2:"bgx_jam3",bgx_jam:"bgx_jam4"};
     var _ab=ASBG.art.bg; ASBG.art.bg=function(node,name){ return _ab.call(this,node,MAP[name]||name); }; }catch(e){}
-  if(window.__asbTest) window.__g48={P:P,TR:TR,pend:pend};
+  if(window.__asbTest) window.__g48={P:P,resN:resN};
 })();
 
 boot();
