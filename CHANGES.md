@@ -1,3 +1,10 @@
+## v48.2 — 📺 ad jaanch (/adcheck) + refer me "pehle se user" dono ko
+- Ads: 21 Dec se pehle aur ab ka saara ad code milaya (Mini App + website + bot + server). v48 wale badlav (v48.1 me hata diye) ke alawa koi ad code nahi badla, kuch hata nahi. Mini App ka Monetag SDK (12395325), website zones, Vignette 12535171 sab pehle jaise.
+- Naya: phone chupchap batata hai ki Monetag ki script aayi ya nahi, aur reward ad poora hua / chhoda / error (sirf din ki ginti, kisi user ki jaankari nahi). Admin bot me /adcheck bheje: settings (auto ad / banner / website ON-OFF) + pichhle 4 din ki ginti + server par kitne reward ad ka inaam mila.
+- Refer: pehle se ASB user kisi ka invite link khole to ab DONO ko message: referrer ko naam (pehle jaisa) aur link kholne wale ko "aap pehle se ASB par ho, ye naya refer nahi ginta".
+- Refer: apka hi dost phir se aapka link khole (ya aapka code daale) to aapko: dost ki ab tak ki kamai, aapko us dost se ab tak commission, refer pakka hai ya adhoora. Dost ko: "aap pehle se X ke hi dost ho". Ek hi baat 6 ghante me ek baar.
+- GV 48.2.0, SW v88, TN v54.
+
 ## v48.1 — 📢 Ads wapas (Mini App + website)
 - v48 me loading ke liye browser ke apne Image / fetch / canvas wale function badal diye gaye the. Monetag jaisa ad SDK aise badle hue function ko gadbad (fraud) samajh kar ad nahi deta. Ab ye sab hata diya: browser ke asli function waise hi hain jaise pehle the.
 - Loading screen ab bhi game ki tasveerein aur awaazein aane tak rukti hai, bas ab browser ki "kitni files aayi" wali list dekh kar (kuch badle bina).

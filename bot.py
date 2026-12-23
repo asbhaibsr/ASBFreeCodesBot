@@ -356,7 +356,8 @@ def ads_status_text() -> str:
             "<b>Badlo:</b>\n<code>/ads inapp on</code> · <code>/ads inapp off</code>\n"
             "<code>/ads banner off</code> · <code>/ads banner tg</code> · <code>/ads banner all</code>\n"
             "<code>/ads links</code> — phir saare Direct Links bhejo (har line me ek)\n"
-            "<code>/ads tag</code> — phir Monetag ka banner code paste karo\n\n"
+            "<code>/ads tag</code> — phir Monetag ka banner code paste karo\n"
+            "<code>/adcheck</code> — ads aa rahe hain ya nahi, din ke hisaab se ginti\n\n"
             "📋 Surveys: PubScale approve hone par judenge.")
 
 
@@ -2865,7 +2866,57 @@ async def on_phone_dup(uid: int, main_uid: int, main_name: str) -> None:
             await cancel_ref_phone(uid, int(ref), "same_phone", main_name)
 
 
-async def note_old_user(ref: int, uid: int, why: str = "old_user") -> None:
+_REF_SEEN: dict = {}      # v48.2: (ref, uid, kind) -> waqt — ek hi baat baar-baar na jaaye
+
+
+def _ref_seen(key, hours: float = 6.0) -> bool:
+    now = time.time()
+    if len(_REF_SEEN) > 5000:
+        for k in [k for k, v in _REF_SEEN.items() if now - v > hours * 3600]:
+            _REF_SEEN.pop(k, None)
+    if now - _REF_SEEN.get(key, 0) < hours * 3600:
+        return True
+    _REF_SEEN[key] = now
+    return False
+
+
+async def note_same_ref(ref: int, uid: int, tell_user: bool = True) -> None:
+    """v48.2 (Asad): aapka hi dost phir se aapka invite link khole — aapko uski ab tak ki kamai + aapki commission
+    dikhao, aur dost ko bhi batao ki wo pehle se aapka hi dost hai."""
+    if not ref or ref == uid or _ref_seen((ref, uid, "same")):
+        return
+    u = await users.find_one({"_id": uid}, {"name": 1, "joined_at": 1, "ref_at": 1, "ref_by": 1,
+                                            "ref_credited": 1, "earned_p": 1}) or {}
+    if not u or u.get("ref_by") != ref:
+        return
+    ru = await users.find_one({"_id": ref}, {"name": 1})
+    if not ru:
+        return
+    r = {}
+    try:
+        r = await referrals.find_one({"_id": uid, "ref": ref}, {"status": 1, "comm_p": 1, "comm_old_p": 1}) or {}
+    except Exception:
+        logger.exception("same ref row")
+    comm = int(r.get("comm_p") or 0) + int(r.get("comm_old_p") or 0)
+    st = r.get("status") or ("credited" if u.get("ref_credited") else "pending")
+    lab = {"credited": "✅ pakka — refer ke points mil chuke", "cancelled": "❌ gina nahi gaya",
+           "clawback": "❌ wapas liya gaya"}.get(st, "⏳ abhi adhoora — dost ke kuch kaam baaki")
+    since = u.get("ref_at") or u.get("joined_at")
+    when = f" ({since.astimezone(IST).strftime('%d %b %Y')} se)" if isinstance(since, datetime) else ""
+    fn, rn = esc(disp_name(u.get("name"), 28)), esc(disp_name(ru.get("name"), 24))
+    spawn(deliver(ref, lambda cid: bot.send_message(
+        cid,
+        f"👋 <b>{fn}</b> ne phir se aapka invite link khola — ye pehle se <b>aapke hi dost</b> hain{when}.\n\n"
+        f"💰 Unki kamai ab tak: <b>{rs(u.get('earned_p'))}</b>\n"
+        f"🤝 Aapko unse commission ab tak: <b>{rs(comm)}</b>\n"
+        f"📌 Refer: {lab}",
+        reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]))))
+    if tell_user:
+        spawn(deliver(uid, lambda cid: bot.send_message(
+            cid, f"✅ Aap pehle se ASB par ho aur <b>{rn}</b> ke hi dost ho — sab pehle jaisa chalta rahega 🙂")))
+
+
+async def note_old_user(ref: int, uid: int, why: str = "old_user", tell_user: bool = False) -> None:
     """v44: pehle se ASB user ne kisi ka refer link / code dabaya — refer nahi ginta. Referrer ko EK baar
     us user ke naam ke saath batao (aur Mini App me 'Mere dost' list me bhi dikhe)."""
     if not ref or ref == uid:
@@ -2873,8 +2924,19 @@ async def note_old_user(ref: int, uid: int, why: str = "old_user") -> None:
     u = await users.find_one({"_id": uid}, {"name": 1, "joined_at": 1, "ref_by": 1}) or {}
     if not u or u.get("ref_by") == ref:          # pehle se aapka hi dost hai — kuch naya nahi
         return
-    if not await users.find_one({"_id": ref}, {"_id": 1}):
+    ru = await users.find_one({"_id": ref}, {"name": 1})
+    if not ru:
         return
+    if tell_user and not _ref_seen((ref, uid, "old_u")):      # v48.2 (Asad): link kholne wale ko bhi batao
+        j = u.get("joined_at")
+        jw = f" ({j.astimezone(IST).strftime('%d %b %Y')} se)" if isinstance(j, datetime) else ""
+        rn = esc(disp_name(ru.get("name"), 24))
+        spawn(deliver(uid, lambda cid: bot.send_message(
+            cid,
+            f"ℹ️ Aap pehle se ASB par ho{jw}, isliye <b>{rn}</b> ke invite link se naya refer nahi ginta "
+            "(refer sirf naye dost ka hota hai)."
+            + ("\nAap pehle se kisi aur dost ke invite se jude ho." if why == "other_ref" else "")
+            + f"\n<b>{rn}</b> ko bhi ye jaankari bhej di gayi hai. Aapka account aur points pehle jaise hain 🙂")))
     try:
         await ref_notes.insert_one({"_id": f"{ref}:{uid}", "ref": ref, "uid": uid, "name": (u.get("name") or "")[:40],
                                     "since": u.get("joined_at"), "why": why, "at": now_utc()})
@@ -3138,7 +3200,10 @@ async def start_ref_link(u: User, args: str, is_new: bool) -> None:
             spawn(notify_ref_joined(ref, uid, u.first_name))
     else:       # v44: pehle se user hai — referrer ko naam ke saath batao
         ou = await users.find_one({"_id": uid}, {"ref_by": 1}) or {}
-        spawn(note_old_user(ref, uid, "other_ref" if ou.get("ref_by") else "old_user"))
+        if ou.get("ref_by") == ref:     # v48.2: pehle se isi referrer ka dost — dono ko batao + referrer ko kamai / commission
+            spawn(note_same_ref(ref, uid))
+        else:                           # v48.2: link kholne wale user ko bhi batao
+            spawn(note_old_user(ref, uid, "other_ref" if ou.get("ref_by") else "old_user", tell_user=True))
 
 
 @router.message(CommandStart())
@@ -7281,6 +7346,41 @@ async def cmd_ads(m: Message, command: CommandObject):
     await m.answer(ads_status_text(), disable_web_page_preview=True)
 
 
+@router.message(Command("adcheck"))
+async def cmd_adcheck(m: Message):
+    """v48.2 📺 Ads kyun nahi aa rahe — settings + phone se aayi ginti (SDK aaya ya nahi, reward ad poore hue ya nahi), din ke hisaab se."""
+    if not is_admin(m.from_user.id):
+        return
+    ar = (site_ctx.get("db") or {}).get("ad_rewards")
+    td = datetime.now(IST).date()
+    days = [td - timedelta(days=i) for i in range(3, -1, -1)]
+    lines = []
+    for d in days:
+        k = d.strftime("%Y%m%d")
+        p = await config.find_one({"_id": f"adping:{k}"}) or {}
+        done = users_n = 0
+        if ar is not None:
+            try:
+                async for x in ar.aggregate([{"$match": {"_id": {"$regex": f":{k}$"}}},
+                                             {"$group": {"_id": None, "n": {"$sum": "$n"}, "u": {"$sum": 1}}}]):
+                    done, users_n = int(x.get("n") or 0), int(x.get("u") or 0)
+            except Exception:
+                logger.exception("adcheck ad_rewards")
+        g = lambda key: int(p.get(key) or 0)  # noqa: E731
+        lines.append(f"<b>{d.strftime('%d %b')}</b>\n"
+                     f"  📱 Mini App SDK: ✅ {g('tg_sdk_ok')} · ❌ {g('tg_sdk_no')}   🌐 Website SDK: ✅ {g('web_sdk_ok')} · ❌ {g('web_sdk_no')}\n"
+                     f"  🎁 Reward ad: poora {g('rw_ok')} · beech me chhoda {g('rw_skip')} · SDK nahi {g('rw_nosdk')} · error {g('rw_err')}\n"
+                     f"  ⏱ Auto ad koshish: {g('auto_try')}   ✅ Inaam mila (server): {done} ad, {users_n} users")
+    await m.answer(
+        "📺 <b>Ad jaanch</b>\n\n"
+        f"Auto ad (inApp): <b>{'✅ ON' if ADS_CFG.get('inapp') != 'off' else '⛔ OFF'}</b> · Banner: <b>{esc(str(ADS_CFG.get('banner')))}</b> · "
+        f"Website ads: <b>{'✅ ON' if ADS_CFG.get('web', 'on') != 'off' else '⛔ OFF'}</b>\n\n"
+        + "\n\n".join(lines) + "\n\n"
+        "ℹ️ SDK ❌ zyada = phone par Monetag ki script hi nahi aa rahi (net / ad-blocker / Monetag ka server).\n"
+        "SDK ✅ par 'error' ya 'beech me chhoda' zyada aur 'poora' 0 = script aa rahi hai par Monetag ad nahi de raha — Monetag dashboard dekho (zone / account).\n"
+        "Ginti v48.2 ke baad se shuru hoti hai. Settings badalne ke liye /ads")
+
+
 @router.message(Command("boost"))
 async def cmd_boost(m: Message, command: CommandObject):
     if not is_admin(m.from_user.id):
@@ -8190,6 +8290,8 @@ async def invite_core(uid: int, code: str, preview: bool = False) -> dict:
         ru0 = await users.find_one({"_id": u["ref_by"]}, {"name": 1}) or {}
         if not preview and _c.isdigit() and len(_c) <= 15 and int(_c) not in (uid, int(u["ref_by"])):
             spawn(note_old_user(int(_c), uid, "other_ref"))     # v44: naye referrer ko batao ye pehle se juda hai
+        elif not preview and _c.isdigit() and len(_c) <= 15 and int(_c) == int(u["ref_by"]):
+            spawn(note_same_ref(int(_c), uid, tell_user=False))    # v48.2: apne hi referrer ka code dobara — referrer ko dost ki kamai
         return {"status": "already", "credited": res == "credited", "ref_name": short_name(ru0.get("name"))}
     now = now_utc()
     blk = u.get("inv_block_until")

@@ -4952,6 +4952,30 @@ def create_app(ctx: dict) -> web.Application:
             c["t"] = time.time()
         return web.json_response(c["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
 
+    # v48.2: 📺 ad jaanch — phone batata hai ki Monetag ka SDK aaya ya nahi, aur reward ad ka natija. Sirf ginti (din ke hisaab se),
+    # koi user / phone ki jaankari nahi. Admin /adcheck se dekhta hai. Ad dikhane ka code isse bilkul nahi badalta.
+    ADPING_KEYS = ("tg_sdk_ok", "tg_sdk_no", "web_sdk_ok", "web_sdk_no", "rw_ok", "rw_skip", "rw_nosdk", "rw_err", "auto_try")
+    app["adping_lim"] = RateLimiter(20)
+
+    async def api_adping(request):
+        db = ctx.get("db") or {}
+        cfg_col = db.get("config")
+        if cfg_col is None or not app["adping_lim"].allow(client_ip(request)):
+            return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        k = str((body or {}).get("k") or "")
+        if k not in ADPING_KEYS:
+            return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        day = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y%m%d")
+        try:
+            await cfg_col.update_one({"_id": f"adping:{day}"}, {"$inc": {k: 1}, "$set": {"at": datetime.now(timezone.utc)}}, upsert=True)
+        except Exception:
+            logger.warning("adping save failed")
+        return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
     async def api_webad(_request):
         """v16.1: 🌐 website (browser) ka Monetag zone — admin panel se badalta hai. Telegram / games app isko nahi chalate."""
         a = ctx.get("ads_cfg") or {}
@@ -5270,6 +5294,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/games/code", api_games_code)
     app.router.add_post("/api/games/code/save", api_games_code_save)
     app.router.add_get("/api/webad", api_webad)
+    app.router.add_post("/api/adping", api_adping)
     app.router.add_get("/games/privacy", legal_handler("games-privacy"))
     app.router.add_get("/games/support", legal_handler("games-support"))
     app.router.add_get("/tools/b64", legal_handler("b64-tool"))

@@ -13110,7 +13110,7 @@ document.head.appendChild(st); })();
 
 /* ================= v41: 🎲 Ludo (Computer · ek phone · online code) ================= */
 (function(){
-  try{ GV="48.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="48.2.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="ludo"; }))
     OGAMES.push({k:"ludo",n:"Ludo",sub:"Dice ghumao, gotiyan ghar pahunchao",ban:"ld_ban2",ic:"ld_icon",e:"🎲",cls:"ldw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_ld")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("ludo"); }}); }catch(e){}
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
@@ -13527,6 +13527,21 @@ document.head.appendChild(st); })();
   try{ var MAP={bgx_bhool4:"bgx_bhool5",bgx_bhool4n:"bgx_bhool5n",bgx_jam2:"bgx_jam3",bgx_jam:"bgx_jam4"};
     var _ab=ASBG.art.bg; ASBG.art.bg=function(node,name){ return _ab.call(this,node,MAP[name]||name); }; }catch(e){}
   if(window.__asbTest) window.__g48={P:P,resN:resN};
+})();
+
+/* ================= v48.2: 📺 ad jaanch (sirf ginti) — Monetag SDK phone par aaya ya nahi, reward ad ka natija =================
+   Ad dikhane ka code nahi badla: SDK ko sirf "hai ya nahi" dekha jaata hai. Ginti admin /adcheck me dikhti hai. */
+(function(){
+  try{ if(window.__ASBAPP||window.ASBNative||!document.querySelector('script[src*="libtl.com/sdk.js"]')) return; }catch(e){ return; }
+  function ping(k){ try{ fetch("/api/adping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:k}),keepalive:true}).catch(function(){}); }catch(e){} }
+  var pre=(typeof inTG!=="undefined"&&inTG)?"tg_":"web_", key="asb_adping_"+pre, sent=null;
+  try{ sent=sessionStorage.getItem(key); }catch(e){}
+  if(!sent){ try{ sessionStorage.setItem(key,"1"); }catch(e){}
+    var t0=Date.now(); (function w(){ if(typeof window.show_12395325==="function") return ping(pre+"sdk_ok"); if(Date.now()-t0>20000) return ping(pre+"sdk_no"); setTimeout(w,500); })(); }
+  try{ var _rw=ADS.rewarded; if(typeof _rw==="function") ADS.rewarded=function(){ var p=_rw.apply(this,arguments);
+      if(p&&typeof p.then==="function") p.then(function(){ ping("rw_ok"); },function(e){ var m=String((e&&e.message)||""); ping(m==="nosdk"?"rw_nosdk":(m==="notvalued"||m==="short"?"rw_skip":"rw_err")); });
+      return p; }; }catch(e){}
+  try{ var _sh=ADS.show; if(typeof _sh==="function") ADS.show=function(){ ping("auto_try"); return _sh.apply(this,arguments); }; }catch(e){}
 })();
 
 boot();
