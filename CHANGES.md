@@ -1,3 +1,14 @@
+## v49 — 📱 ek phone = ek free withdraw · ₹40 unlock (QR + UTR → admin) · pakki phone pehchan · security
+- Ek phone par jis account ka withdraw PEHLE hua, wahi free. Usi phone ka doosra account withdraw dabaye to: wajah + ₹40 ka QR (Asad ki UPI) + UTR daalne ki jagah. Request seedhe Asad (ADMIN_ID) ko Approve / Reject buttons ke saath. Kuch apne aap nahi khulta; khulne ke baad bhi normal withdraw rules lagu.
+  - Rok sirf tab dikhti hai jab user sach me withdraw kar sakta tha (balance + shartein poori). Ek baar lagi to rehti hai (data clear se nahi hatti).
+  - Admin: /wdunlock ID (free kholo — jaise ghar ka ek phone). Env: PHONE_WD_LOCK, WD_UNLOCK_FEE_RS (40), WD_UNLOCK_UPI.
+  - Withdraw card me: "🔓 rok khuli (UTR / admin)" + "🤔 Shak: same phone model + same internet".
+- Phone ki pehchan: localStorage + cookie + IndexedDB + Telegram DeviceStorage me; ek mite to baaki se wapas. dev_links collection me har phone par chale saare account hamesha ke liye.
+- Upload site (alag repo) par bhi same rok + ₹40 UTR + admin panel me "📱 ₹40 unlock requests".
+- 🔐 Security: "Telegram se login" link par ab pehle "Haan, main hi login kar raha hoon" (koi aur link bhej kar account na le sake). Upload site admin key ab barabar-time compare.
+- 🔒 Copyright notice ki doosri jaanch web server me bhi (notice hata to website / Mini App band, /health chalta rahe).
+- SW v90.
+
 ## v48.3 — 👥 refer ka design wala card (dono ko) + naya README + copyright / license
 - Galti mili: bot "chup mode" (BOT_SILENT) me tha, isliye refer wala message sirf admin (Asad) tak jaata tha, doosre user tak nahi. Ab ye message "zaroori" maane jaate hain: referrer aur link kholne wala DONO ko bot me + app ke 🔔 inbox me.
 - Referrer ko ab banner wala card: dost ka naam (tap = uski Telegram profile), dost bane kab se, dost ki kamai ab tak, aapki commission ab tak, refer pakka / adhoora. Button: "Poori detail app me" (Dost bulao page) + "Mere dost". Pehle se ASB user ke liye bhi card.

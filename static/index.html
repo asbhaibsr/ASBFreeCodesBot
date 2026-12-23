@@ -13588,6 +13588,86 @@ document.head.appendChild(st); })();
   try{ var _sh=ADS.show; if(typeof _sh==="function") ADS.show=function(){ ping("auto_try"); return _sh.apply(this,arguments); }; }catch(e){}
 })();
 
+/* ================= v49: 📱 ek phone = ek free withdraw · ₹40 unlock (QR + UTR → admin) · phone ki pakki pehchan ================= */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  var S49={devc:"",mute:0};
+  /* 1) phone ki pehchan: localStorage + cookie + IndexedDB + Telegram DeviceStorage — ek mit jaye to baaki se wapas */
+  function setCookie(v){ try{ document.cookie="asb_dev="+v+"; Max-Age=315360000; Path=/; SameSite=Lax"+(location.protocol==="https:"?"; Secure":""); }catch(e){} }
+  function idb(val){ return new Promise(function(res){ try{ var r=indexedDB.open("asb49",1);
+      r.onupgradeneeded=function(){ try{ r.result.createObjectStore("k"); }catch(e){} };
+      r.onsuccess=function(){ try{ var tx=r.result.transaction("k",val?"readwrite":"readonly"), st=tx.objectStore("k"), q=val?st.put(val,"dev"):st.get("dev");
+          q.onsuccess=function(){ res(q.result||null); }; q.onerror=function(){ res(null); }; }catch(e){ res(null); } };
+      r.onerror=function(){ res(null); }; }catch(e){ res(null); } }); }
+  function tds(){ try{ var w=window.Telegram&&Telegram.WebApp; return w&&w.DeviceStorage&&w.isVersionAtLeast&&w.isVersionAtLeast("9.0")?w.DeviceStorage:null; }catch(e){ return null; } }
+  function tdsGet(){ return new Promise(function(res){ var d=tds(); if(!d) return res(null); try{ d.getItem("asb_dev",function(err,v){ res(err?null:(v||null)); }); }catch(e){ res(null); } setTimeout(function(){ res(null); },2500); }); }
+  function saveAll(v){ setCookie(v); idb(v); var d=tds(); if(d){ try{ d.setItem("asb_dev",v,function(){}); }catch(e){} } }
+  var HEX=/^[a-f0-9]{24}$/;
+  try{ var _dev49=devId; devId=function(){
+      if(devId._v) return devId._v;
+      var v=null; try{ v=localStorage.getItem("asb_dev"); }catch(e){}
+      if(!v||!HEX.test(v)){ var m=(document.cookie||"").match(/(?:^|;\s*)asb_dev=([a-f0-9]{24})/); if(m){ v=m[1]; try{ localStorage.setItem("asb_dev",v); }catch(e){} } }
+      if(!v||!HEX.test(v)){ v=_dev49(); devId._fresh=1; }
+      devId._v=v; saveAll(v); return v; }; }catch(e){}
+  try{ var cur=devId(); Promise.all([idb(),tdsGet()]).then(function(r){
+      var old=null; r.forEach(function(x){ if(x&&HEX.test(x)&&x!==cur&&!old) old=x; }); if(!old) return;
+      if(devId._fresh){ try{ localStorage.setItem("asb_dev",old); }catch(e){} devId._v=old; saveAll(old); }   /* data clear hua tha — purani pehchan wapas */
+      else S49.devc=old;                                                                                 /* do alag pehchan mili — dono server ko */
+    }); }catch(e){}
+  try{ var _api49=api; api=function(path,extra){
+      if(path==="/api/app"&&S49.devc){ extra=Object.assign({devc:S49.devc},extra||{}); }
+      return _api49(path,extra).then(function(x){
+        if((path==="/api/wdcheck"||path==="/api/withdraw")&&x&&x.status==="phone_lock"){
+          S49.mute=Date.now(); [].forEach.call(document.querySelectorAll(".sheet-bg"),function(n){ n.remove(); }); lockSheet(x); }
+        return x; }); }; }catch(e){}
+  try{ var _toast49=toast; toast=function(m){ if(Date.now()-S49.mute<2500&&/gadbad|went wrong/i.test(String(m||""))) return; return _toast49.apply(this,arguments); }; }catch(e){}
+
+  /* 2) withdraw band ho to: wajah + ₹40 QR + UTR */
+  function lockSheet(x){
+    sheet(function(sh,close){
+      var fee=x.fee_rs||cfg.wd_unlock_fee||40, upi=x.upi||cfg.wd_unlock_upi||"";
+      var ic=el("div",null,"📱"); ic.style.cssText="font-size:2.4rem;text-align:center"; sh.appendChild(ic);
+      sh.appendChild(el("h3",null,L("Is phone se withdraw ho chuka hai","A withdrawal was already made from this phone")));
+      var p=el("p","small"); p.appendChild(document.createTextNode(L("Ek phone par sirf EK account ka withdraw free hai. Is phone se pehle ","Only ONE account per phone can withdraw for free. This phone already withdrew from ")));
+      p.appendChild(el("b",null,x.other_name||L("doosre account","another account"))); p.appendChild(document.createTextNode(L(" account se withdraw ho chuka hai, isliye is account ka withdraw band hai."," so withdrawals are locked on this account."))); sh.appendChild(p);
+      if(x.req==="pending"){
+        var w=el("div","lk49s",L("⏳ Aapki ₹"+fee+" wali request check ho rahi hai. Approve hote hi message aayega.","⏳ Your ₹"+fee+" request is being checked. You'll get a message once it's approved.")); sh.appendChild(w);
+        var cb=B(L("Theek hai","OK"),"",close); cb.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(cb); return;
+      }
+      sh.appendChild(el("p","small",L("Is account ka withdraw kholna hai? Ek baar ₹"+fee+" bhejo (doosre account ka unlock charge). Uske baad withdraw ke normal rules pehle jaise lagu rahenge.",
+        "Want to unlock this account? Pay a one-time ₹"+fee+" (second-account unlock fee). After that the normal withdraw rules still apply.")));
+      if(x.req==="rejected") sh.appendChild(el("div","lk49s bad",L("❌ Pichli request nahi maani gayi — sahi UTR ke saath dobara bhejo.","❌ Your last request was not accepted — send it again with the correct UTR.")));
+      var q=new Image(); q.src=(x.qr||"/brand/unlock_qr.png")+"?v=49"; q.alt="UPI QR"; q.className="lk49q"; sh.appendChild(q);
+      if(upi){ var ur=el("div","lk49u"); ur.appendChild(el("span",null,"UPI: ")); ur.appendChild(el("code",null,upi));
+        var cpb=el("button","lnk",L("Copy","Copy")); cpb.type="button"; cpb.addEventListener("click",function(){ copy(upi,"✅ "+L("UPI ID copy ho gaya","UPI ID copied")); }); ur.appendChild(cpb); sh.appendChild(ur); }
+      sh.appendChild(el("p","small mut",L("1) QR scan karke ₹"+fee+" bhejo  2) UPI app me payment ka UTR / Ref no. (12 ank) copy karo  3) Neeche daalo","1) Scan the QR and pay ₹"+fee+"  2) Copy the UTR / Ref no. (12 digits) from your UPI app  3) Paste it below")));
+      var inp=el("input","inp"); inp.type="text"; inp.inputMode="numeric"; inp.maxLength=30; inp.placeholder="UTR — 412345678901"; sh.appendChild(inp);
+      var err=el("div","err"); sh.appendChild(err);
+      var sb=B("📨 "+L("Request bhejo","Send request"),"gold",function(btn){
+        var v=(inp.value||"").replace(/[\s-]/g,"").toUpperCase(); if(!/^[A-Z0-9]{10,30}$/.test(v)){ err.textContent=L("UTR sahi daalo (UPI app me payment ke andar 12 ank)","Enter a valid UTR (12 digits in your UPI app)"); return; }
+        btn.disabled=true; err.textContent="";
+        api("/api/wdunlock",{utr:v}).then(function(r){ btn.disabled=false; var st=r&&r.status;
+          if(st==="ok"){ try{ notify("success"); }catch(e){} toast("📨 "+L("Request admin ko chali gayi — check hote hi message aayega","Request sent — you'll get a message after it's checked")); close(); }
+          else if(st==="pending") err.textContent=L("⏳ Ek request pehle se check ho rahi hai","⏳ A request is already being checked");
+          else if(st==="utr_used") err.textContent=L("Ye UTR pehle hi use ho chuka hai","This UTR was already used");
+          else if(st==="bad_utr") err.textContent=L("UTR sahi daalo (12 ank)","Enter a valid UTR (12 digits)");
+          else if(st==="too_many") err.textContent=L("Aaj bahut request ho gayi — kal try karo","Too many requests today — try tomorrow");
+          else if(st==="not_locked"){ toast("✅ "+L("Withdraw pehle se khula hai","Withdrawals are already open")); close(); try{ load(); }catch(e){} }
+          else err.textContent=L("Kuch gadbad hui, dobara try karein","Something went wrong, try again");
+        }).catch(function(){ btn.disabled=false; err.textContent=L("Network error","Network error"); }); });
+      sb.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(sb);
+      sh.appendChild(el("p","small mut",L("🔒 Paisa sirf isi QR / UPI par bhejo. Koi aur ASB ke naam se paise maange to mat dena. Admin khud UTR check karke kholta hai.",
+        "🔒 Pay only to this QR / UPI. Never pay anyone else asking in ASB's name. The admin checks the UTR before unlocking.")));
+      var cl=B(L("Baad me","Later"),"",close); cl.style.cssText+="width:100%;margin-top:6px"; sh.appendChild(cl);
+    });
+  }
+  var st=document.createElement("style"); st.textContent=
+    ".lk49q{display:block;width:220px;max-width:70vw;margin:10px auto;border-radius:14px;background:#fff}"+
+    ".lk49u{display:flex;gap:6px;align-items:center;justify-content:center;font-size:.85rem;margin:4px 0 8px}.lk49u code{font-weight:800}"+
+    ".lk49s{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.4);font-size:.84rem}.lk49s.bad{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.45)}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 </script>

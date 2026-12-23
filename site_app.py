@@ -1240,6 +1240,32 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
     }
 
 
+# ---------------------------------------------------------------- v49: copyright notice ki doosri jaanch (web server ki taraf se)
+def _notice_ok() -> bool:
+    """bot.py ki startup jaanch jaisi hi, par alag jagah — ek hata diya to bhi ye wali website / Mini App rok deti hai.
+    Ye taala sirf rukawat hai: code ke paas wala koi bhi ise hata sakta hai — asli suraksha private repo + LICENSE hai."""
+    want = "16d0a0202233faf578b8268b5f63a4675fe387f4fcff2c8a89d98ff78ca013db"
+    parts = []
+    for fn in ("bot.py", "site_app.py", "ai_help.py", os.path.join("static", "index.html")):
+        try:
+            with open(BASE_DIR / fn, encoding="utf-8", errors="ignore") as fh:
+                head = fh.read(1500)
+        except OSError:
+            return False
+        if "Copyright by - @asbhaibsr" not in head:
+            return False
+        mm = re.search(r"Ref: 0x([0-9a-f]{2,16})", head)
+        if mm:
+            try:
+                parts.append(bytes.fromhex(mm.group(1)).decode())
+            except ValueError:
+                pass
+    if hashlib.sha256("".join(parts).encode()).hexdigest() == want:
+        return True
+    code = os.getenv("ASB_LICENSE_CODE", "").strip()
+    return bool(code) and hashlib.sha256(code.encode()).hexdigest() == want
+
+
 # ---------------------------------------------------------------- app
 def create_app(ctx: dict) -> web.Application:
     """
@@ -1271,7 +1297,20 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(status=503, text="Server thoda busy hai — kuch second baad dobara kholo 🙏",
                                 headers={"Retry-After": "5"})
 
-    app = web.Application(client_max_size=64 * 1024, middlewares=[db_guard])
+    _nok = _notice_ok()
+
+    @web.middleware
+    async def notice_guard(request, handler):
+        if _nok or request.path == "/health":
+            return await handler(request)
+        msg = "Ye code @asbhaibsr ka hai (All rights reserved) — copyright notice hataya gaya hai. Baat karein: https://t.me/asbhaibsr"
+        if request.path.startswith("/api/"):
+            return web.json_response({"ok": False, "error": "license", "msg": msg}, status=503)
+        return web.Response(status=503, text=msg)
+
+    if not _nok:
+        logger.critical("⛔ Copyright notice hataya / badla gaya — website band (ASB_LICENSE_CODE chahiye).")
+    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
@@ -1665,6 +1704,7 @@ def create_app(ctx: dict) -> web.Application:
         payload = {} if pack is not None else personalize(shared, uid)
         dv, fpv, ipv = (re.sub(r"[^a-zA-Z0-9]", "", str(_body.get("dev") or ""))[:64], clean_fp(_body.get("fp")),
                         client_ip(request))
+        dvc = re.sub(r"[^a-f0-9]", "", str(_body.get("devc") or "").lower())[:24]     # v49: is phone ki purani pehchan (data clear se pehle wali)
         hooks_ = ctx.get("hooks") or {}
 
         # v30.1: ye sab alag-alag DB kaam ek saath chalte hain (pehle ek ke baad ek — app khulne me der lagti thi)
@@ -1677,6 +1717,12 @@ def create_app(ctx: dict) -> web.Application:
                     await note_device(uid, dv, fpv, ipv)
                 except Exception:
                     logger.exception("note device")
+            if dvc and len(dvc) == 24 and dvc != dv and app["dev_seen"].get(("c", uid)) != dvc:
+                app["dev_seen"][("c", uid)] = dvc
+                try:
+                    await note_device(uid, dvc)
+                except Exception:
+                    logger.exception("note device c")
 
         async def _seen():
             seen = hooks_.get("seen")
@@ -1850,6 +1896,11 @@ def create_app(ctx: dict) -> web.Application:
             request, "invite",
             lambda uid, b: (uid, (resolved or str(b.get("code", "")))[:24], bool(b.get("preview"))) if b.get("code") else None,
         )
+
+    async def api_wdunlock(request):
+        """v49: ₹40 bhej kar UTR — Asad ke paas approve ke liye jata hai."""
+        return await action(request, "wdunlock",
+                            lambda uid, b: (uid, str(b.get("utr") or "")[:40]) if b.get("utr") else None)
 
     async def api_withdraw(request):
         def build(uid, b):
@@ -2166,6 +2217,13 @@ def create_app(ctx: dict) -> web.Application:
                 await users_c.update_one({"_id": uid, field: {"$ne": val}},
                                          {"$push": {field: {"$each": [val], "$slice": -10}}})
         if device:
+            dl = ctx["db"].get("dev_links")
+            if dl is not None:      # v49: phone -> accounts ka pakka itihaas (users.devs sirf aakhri 10 rakhta hai)
+                try:
+                    await dl.update_one({"_id": device}, {"$addToSet": {"uids": uid}, "$set": {"last": datetime.now(timezone.utc)},
+                                                          "$setOnInsert": {"at": datetime.now(timezone.utc)}}, upsert=True)
+                except Exception:
+                    logger.exception("dev_links")
             try:
                 await phone_mark(uid, device)
             except Exception:
@@ -3757,6 +3815,7 @@ def create_app(ctx: dict) -> web.Application:
             "{{GCAP}}": f"{int(pub.get('gamer_day_cap_s') or 7200) / 3600:g} hours",
             "{{CGPTS}}": f"{int((ctx.get('chgoal') or {}).get('pts') or 0):,} points",
             "{{CGSTEP}}": f"{int((ctx.get('chgoal') or {}).get('step') or 1000):,}",
+            "{{UNLOCKFEE}}": str(int(pub.get("wd_unlock_fee") or 40)),
             "{{WELCOME}}": " → ".join(f"{int(x):,} pts" for x in (pub.get("spin_welcome_seq") or [])) or "—",
             "{{WINDOW}}": str(int(pub.get("lucky_window") or 10)),
             "{{REF_PTS}}": f"{int(pub.get('ref_reward_p') or 0):,} points",
@@ -5146,6 +5205,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/ad/open", api_ad_open)
     app.router.add_post("/api/ad/done", api_ad_done)
     app.router.add_post("/api/wdcheck", api_wdcheck)
+    app.router.add_post("/api/wdunlock", api_wdunlock)
     app.router.add_get("/spin/{name}", spin_asset)
     app.router.add_get("/brand/{name}", brand_asset)
     app.router.add_get("/brand/{sub}/{name}", brand_sub_asset)

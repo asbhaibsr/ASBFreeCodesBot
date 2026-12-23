@@ -679,6 +679,7 @@ mongo: AsyncMongoClient = None  # type: ignore
 users = entries = states = config = winners = sponsors = sponsor_joins = None
 drops = drop_codes = drop_claims = rewards = withdrawals = None
 ledger = referrals = deleted_users = None
+dev_links = wd_unlocks = None   # v49: phone ki pehchan ka itihaas (kis phone par kaun) + ₹40 withdraw unlock requests
 ref_notes = None          # v44: purane user ne kisi ka refer link / code dabaya — referrer ko naam ke saath bataya
 spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = None
 posts = post_views = post_reports = None          # v12: creator posts
@@ -1260,7 +1261,7 @@ def _env_int(k: str, d: int) -> int:
 
 async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
-    global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes
+    global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes, dev_links, wd_unlocks
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
     global posts, post_views, post_reports
     # v47: free tier ke hisaab se: thoda lamba wait (Atlas M0 ka primary badalna / Koyeb network ka jhatka ~5-10 sec),
@@ -1290,6 +1291,7 @@ async def init_db() -> None:
     withdrawals = db["withdrawals"]
     ledger, referrals = db["ledger"], db["referrals"]
     ref_notes = db["ref_notes"]
+    dev_links, wd_unlocks = db["dev_links"], db["wd_unlocks"]
     spin_log, spin_grants = db["spin_log"], db["spin_grants"]
     ads, ad_done = db["ads"], db["ad_done"]
     deleted_users = db["deleted_users"]
@@ -1320,6 +1322,11 @@ async def init_db() -> None:
         withdrawals.create_index([("uid", 1), ("created_at", -1)]),
         ledger.create_index([("uid", 1), ("at", -1)]),
         ref_notes.create_index([("ref", 1), ("at", -1)]),
+        dev_links.create_index("uids"),
+        users.create_index("fps", sparse=True),
+        wd_unlocks.create_index("utr", unique=True),
+        wd_unlocks.create_index([("uid", 1), ("at", -1)]),
+        wd_unlocks.create_index([("status", 1), ("at", -1)]),
         users.create_index("dup_of", sparse=True),
         referrals.create_index([("ref", 1), ("qualified_at", -1)]),
         referrals.create_index([("status", 1), ("mature_at", 1)]),
@@ -1398,7 +1405,7 @@ async def init_db() -> None:
     site_ctx["db"].update(
         users=users, entries=entries, config=config, winners=winners, sponsors=sponsors,
         drops=drops, drop_claims=drop_claims, rewards=rewards, withdrawals=withdrawals,
-        ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done, ref_notes=ref_notes,
+        ledger=ledger, referrals=referrals, spin_log=spin_log, ads=ads, ad_done=ad_done, ref_notes=ref_notes, dev_links=dev_links,
         app_accounts=db["app_accounts"], inbox=db["inbox"], tg_logins=db["tg_logins"],
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"], ad_requests=db["ad_requests"],
@@ -3196,19 +3203,49 @@ async def cmd_dlink(m: Message, command: CommandObject):
 
 
 async def tg_login_confirm(m: Message, token: str) -> None:
-    """App ke 'Telegram se login' ka link: user Start dabata hai to app ko uska login mil jata hai."""
+    """v49: App ke 'Telegram se login' ka link — pehle user se pakka karo. (Koi aur apna login link bhej kar
+    aapse Start dabwa le to uske phone par AAPKA account khul jata tha.)"""
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{10,40}", token or ""):
+        await m.answer("⚠️ Ye login link sahi nahi hai. App me dobara <b>Telegram se Login</b> dabayein.")
+        return
+    await m.answer(
+        "🔐 <b>Kya aap abhi khud ASB Rewards app / website me login kar rahe ho?</b>\n\n"
+        "Haan dabate hi us app me <b>aapka account</b> khul jayega.\n"
+        "⚠️ Agar ye link kisi aur ne bheja hai to <b>Nahi</b> dabao — warna wo aapka account (points, withdraw) le lega.",
+        reply_markup=kb([btn("✅ Haan, main hi login kar raha hoon", f"lgok:{token}")], [btn("❌ Nahi", "lgno")]))
+
+
+@router.callback_query(F.data == "lgno")
+async def cb_login_no(cb: CallbackQuery):
+    _ALLOW_CID.set(cb.from_user.id)
+    await cb.answer("Theek hai, login nahi hua")
+    try:
+        await cb.message.edit_text("👍 Login nahi kiya. Aapka account safe hai.")
+    except TelegramAPIError:
+        pass
+
+
+@router.callback_query(F.data.startswith("lgok:"))
+async def cb_login_ok(cb: CallbackQuery):
+    _ALLOW_CID.set(cb.from_user.id)
+    await cb.answer()
+    m = cb.message
+    token = (cb.data or "")[5:]
     d = None
     if tg_logins is not None and re.fullmatch(r"[A-Za-z0-9_\-]{10,40}", token or ""):
         d = await tg_logins.find_one_and_update(
             {"_id": token, "uid": None, "exp": {"$gt": now_utc()}},
-            {"$set": {"uid": m.from_user.id, "at": now_utc()}},
+            {"$set": {"uid": cb.from_user.id, "at": now_utc()}},
         )
-    if d:
-        await users.update_one({"_id": m.from_user.id}, {"$set": {"verified": True}})
-        invalidate_user(m.from_user.id)
-        await m.answer("✅ <b>Login ho gaya!</b>\n\nAb ASB Rewards app par wapas jao — wo apne aap khul jayegi. 📲")
-    else:
-        await m.answer("⚠️ Ye login link expire ho gaya. App me dobara <b>Telegram se Login</b> dabayein.")
+    try:
+        if d:
+            await users.update_one({"_id": cb.from_user.id}, {"$set": {"verified": True}})
+            invalidate_user(cb.from_user.id)
+            await m.edit_text("✅ <b>Login ho gaya!</b>\n\nAb ASB Rewards app par wapas jao — wo apne aap khul jayegi. 📲")
+        else:
+            await m.edit_text("⚠️ Ye login link expire ho gaya. App me dobara <b>Telegram se Login</b> dabayein.")
+    except TelegramAPIError:
+        pass
 
 
 async def start_ref_link(u: User, args: str, is_new: bool) -> None:
@@ -3450,6 +3487,7 @@ STAFF_COMMANDS = [
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),
     ("user", "👑 User dekho: /user ID"),
+    ("wdunlock", "👑 Ek-phone withdraw rok hatao (free): /wdunlock ID"),
     ("givespin", "👑 Spin do: /givespin ID 5"),
     ("ban", "👑 Ban: /ban ID"),
     ("unban", "👑 Unban: /unban ID"),
@@ -8888,6 +8926,9 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
     gate = await wd_gate(uid)   # rule: pakke dost (refer loop)
     if gate:
         return gate
+    lock = await phone_wd_lock(uid)      # v49: is phone se doosre account ka withdraw pehle ho chuka
+    if lock:
+        return lock
     clean, err = clean_payout(method, detail, holder)
     if not clean:
         return {"status": "invalid", "field": err}
@@ -8953,6 +8994,9 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
         return {"status": "starter_used"}
     if not st["ready"]:
         return {"status": "starter_need", **st}
+    lock = await phone_wd_lock(uid)      # v49
+    if lock:
+        return lock
     clean, err = clean_payout(method, detail, holder)
     if not clean:
         return {"status": "invalid", "field": err}
@@ -9277,6 +9321,11 @@ async def cb_wd_confirm(cb: CallbackQuery):
         await safe_edit(cb, "⏳ Aapki ek request pehle se pending hai.", back)
     elif s == "payout_taken":
         await safe_edit(cb, "🚫 Ye UPI / account kisi aur ASB account se juda hai. Ek UPI sirf ek account me chalti hai — apni UPI daalo.", back)
+    elif s == "phone_lock":       # v49
+        await safe_edit(cb, f"📱 Ek phone par sirf ek account ka withdraw free hai. Is phone se pehle <b>{esc(res.get('other_name') or 'doosre account')}</b> "
+                            f"ka withdraw ho chuka hai.\n\nKholna ho to Mini App me Withdraw dabao — wahan ₹{res.get('fee_rs', WD_UNLOCK_FEE_RS)} "
+                            "ka QR aur UTR daalne ki jagah hai.",
+                        kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL)], [btn("⬅️ " + sc("back"), "refer")]))
     elif s == "low":
         await safe_edit(cb, f"💼 Balance kam hai ({rs(res.get('balance_p', 0))}). Min {rs(MIN_WITHDRAW_PAISE)} chahiye.", back)
     elif s == "banned":
@@ -11324,6 +11373,11 @@ def spin_btn_row() -> list:
 
 # ---------------------------------------------------------------- withdraw gate (chhupa rule)
 WD_COUNT_STATUS = ["pending", "paid", "confirmed", "disputed"]     # reject wale gine nahi jate
+# v49: 📱 ek phone se sirf ek account ka withdraw free. Doosra account ₹40 (Asad ki UPI) + UTR + admin approve se khulta hai.
+PHONE_WD_LOCK = os.getenv("PHONE_WD_LOCK", "1") != "0"
+WD_UNLOCK_FEE_RS = int(os.getenv("WD_UNLOCK_FEE_RS", "40") or 40)
+WD_UNLOCK_UPI = os.getenv("WD_UNLOCK_UPI", "8272866881@fam").strip()
+WD_UNLOCK_DAY_MAX = 5        # ek din me itni hi UTR request
 
 
 async def starter_info(uid: int, u: Optional[dict] = None) -> dict:
@@ -11442,6 +11496,169 @@ def gplay_bill(bal_p: int, level_idx: int) -> Optional[dict]:
     return best
 
 
+async def phone_siblings(uid: int) -> set:
+    """v49: is account ke saath kabhi bhi EK hi phone (install ID) par chale doosre accounts."""
+    devs: set = set()
+    u = await users.find_one({"_id": uid}, {"devs": 1}) or {}
+    devs |= {d for d in (u.get("devs") or []) if d}
+    if dev_links is not None:
+        async for d in dev_links.find({"uids": uid}, {"_id": 1}).limit(60):
+            devs.add(d["_id"])
+    col = (site_ctx.get("db") or {}).get("app_accounts")
+    if col is not None and uid >= APP_UID_BASE:
+        acc = await col.find_one({"_id": uid}, {"device": 1})
+        if acc and acc.get("device"):
+            devs.add(acc["device"])
+    if not devs:
+        return set()
+    dl = list(devs)[:80]
+    sib: set = set()
+    if dev_links is not None:
+        async for d in dev_links.find({"_id": {"$in": dl}}, {"uids": 1}):
+            sib |= {int(x) for x in (d.get("uids") or []) if isinstance(x, int)}
+    async for d in users.find({"devs": {"$in": dl}}, {"_id": 1}).limit(60):
+        sib.add(int(d["_id"]))
+    if col is not None:
+        async for d in col.find({"device": {"$in": dl}}, {"_id": 1}).limit(30):
+            if isinstance(d.get("_id"), int):
+                sib.add(int(d["_id"]))
+    sib.discard(uid)
+    return sib
+
+
+async def phone_wd_lock(uid: int) -> Optional[dict]:
+    """v49: is phone se pehle kisi DOOSRE account ka withdraw ho chuka hai -> is account ka withdraw band
+    (ek baar patti lagi to rehti hai — data clear karke bhi nahi hatti). Khulta hai: ₹40 + UTR -> admin approve, ya /wdunlock."""
+    if not PHONE_WD_LOCK:
+        return None
+    u = await users.find_one({"_id": uid}, {"wd_unlock": 1, "wd_lock": 1, "dup_ok": 1, "name": 1}) or {}
+    if u.get("wd_unlock") or u.get("dup_ok"):
+        return None
+    lock = u.get("wd_lock")
+    if not lock:
+        sibs = await phone_siblings(uid)
+        if not sibs:
+            return None
+        other = await withdrawals.find_one({"uid": {"$in": list(sibs)}, "status": {"$in": WD_COUNT_STATUS}},
+                                           {"uid": 1, "name": 1, "created_at": 1}, sort=[("created_at", 1)])
+        if not other:
+            return None
+        mine = await withdrawals.find_one({"uid": uid, "status": {"$in": WD_COUNT_STATUS}}, {"created_at": 1},
+                                          sort=[("created_at", 1)])
+        if mine and mine.get("created_at") and other.get("created_at") and mine["created_at"] <= other["created_at"]:
+            return None          # is phone par pehla withdraw isi account ka tha — ye free wala hai
+        lock = {"at": now_utc(), "other": int(other["uid"]), "other_name": (other.get("name") or "")[:40]}
+        await users.update_one({"_id": uid, "wd_lock": {"$exists": False}}, {"$set": {"wd_lock": lock}})
+        invalidate_user(uid)
+        spawn(alert_admin(f"wdlock:{uid}",
+                          f"📱 <b>Ek phone, doosra withdraw roka</b>: {mention(uid, u.get('name'))} (<code>{uid}</code>) — is phone se "
+                          f"pehle {mention(lock['other'], lock['other_name'])} (<code>{lock['other']}</code>) ka withdraw ho chuka hai.\n"
+                          f"User ₹{WD_UNLOCK_FEE_RS} bhej kar UTR daal sakta hai. Free kholna ho to: <code>/wdunlock {uid}</code>",
+                          cooldown=86400))
+    req = await wd_unlocks.find_one({"uid": uid}, {"status": 1, "utr": 1, "note": 1}, sort=[("at", -1)]) if wd_unlocks is not None else None
+    return {"status": "phone_lock", "other_name": short_name(lock.get("other_name")), "fee_rs": WD_UNLOCK_FEE_RS,
+            "upi": WD_UNLOCK_UPI, "qr": "/brand/unlock_qr.png",
+            "req": (req or {}).get("status") or "", "req_note": (req or {}).get("note") or ""}
+
+
+async def wd_unlock_core(uid: int, utr: str) -> dict:
+    """v49: user ne ₹40 bhej kar UTR daala -> seedha Asad (ADMIN_ID) ke paas Approve / Reject. Kuch bhi apne aap nahi khulta."""
+    utr = re.sub(r"[\s\-]", "", str(utr or "")).upper()[:40]
+    if not re.fullmatch(r"[A-Z0-9]{10,30}", utr):
+        return {"status": "bad_utr"}
+    u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "wd_lock": 1, "wd_unlock": 1, "banned": 1}) or {}
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    if u.get("wd_unlock") or not u.get("wd_lock"):
+        return {"status": "not_locked"}
+    if await wd_unlocks.find_one({"uid": uid, "status": "pending"}, {"_id": 1}):
+        return {"status": "pending"}
+    if await wd_unlocks.count_documents({"uid": uid, "at": {"$gte": now_utc() - timedelta(days=1)}}) >= WD_UNLOCK_DAY_MAX:
+        return {"status": "too_many"}
+    rid = f"{uid}-{int(time.time() * 1000)}"
+    doc = {"_id": rid, "uid": uid, "name": u.get("name"), "username": u.get("username"), "utr": utr, "fee_rs": WD_UNLOCK_FEE_RS,
+           "upi": WD_UNLOCK_UPI, "other": (u.get("wd_lock") or {}).get("other"), "status": "pending", "at": now_utc()}
+    try:
+        await wd_unlocks.insert_one(doc)
+    except DuplicateKeyError:
+        return {"status": "utr_used"}
+    site_invalidate(uid)
+    spawn(notify_wd_unlock(doc))
+    return {"status": "ok"}
+
+
+async def notify_wd_unlock(d: dict) -> None:
+    lk = d.get("other")
+    text = (f"💳 <b>₹{d.get('fee_rs', WD_UNLOCK_FEE_RS)} withdraw unlock request</b>\n\n"
+            f"👤 {mention(d['uid'], d.get('name'))} (<code>{d['uid']}</code>)\n"
+            f"🧾 UTR: <code>{esc(d['utr'])}</code>\n"
+            f"📱 Is phone ka pehla withdraw wala account: <code>{lk}</code>\n"
+            f"🏦 UPI: <code>{esc(d.get('upi') or '')}</code>\n"
+            f"🕒 {fmt_ist(d['at'])}\n\n"
+            "Apne UPI app me ye UTR aur ₹ ki rakam check karke hi <b>Approve</b> dabayein.")
+    markup = kb([btn("✅ Paisa mila — kholo", f"wu:y:{d['_id']}"), btn("❌ Nahi mila", f"wu:n:{d['_id']}")])
+    await deliver_result(ADMIN_ID, lambda cid: bot.send_message(cid, text, reply_markup=markup))
+
+
+@tx
+async def wd_unlock_tell(uid: int, ok: bool, note: str = "") -> None:
+    if ok:
+        txt = ("✅ <b>Withdraw khul gaya!</b>\n\nAapka ₹" + str(WD_UNLOCK_FEE_RS) + " mil gaya. Ab is account se bhi withdraw kar sakte ho — "
+               "baaki withdraw ke normal rules (dost / kaam / Sunday) pehle jaise lagu hain 🙂")
+    else:
+        txt = ("❌ <b>Unlock request nahi maani gayi</b>\n\nDiye gaye UTR par ₹" + str(WD_UNLOCK_FEE_RS) + " nahi mila."
+               + (f"\n📝 {esc(note)}" if note else "") + "\nSahi UTR ke saath dobara bhejo, ya support se baat karo: " + esc(SUPPORT_USERNAME))
+    await deliver(uid, lambda cid: bot.send_message(cid, txt))
+
+
+@router.callback_query(F.data.startswith("wu:"))
+async def cb_wd_unlock(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("Sirf owner", show_alert=True)
+        return
+    parts = (cb.data or "").split(":", 2)
+    if len(parts) != 3:
+        await cb.answer()
+        return
+    ok = parts[1] == "y"
+    d = await wd_unlocks.find_one_and_update({"_id": parts[2], "status": "pending"},
+                                             {"$set": {"status": "approved" if ok else "rejected", "done_at": now_utc(),
+                                                       "by": cb.from_user.id}})
+    if not d:
+        await cb.answer("Pehle hi ho chuka", show_alert=True)
+        return
+    if ok:
+        await users.update_one({"_id": d["uid"]}, {"$set": {"wd_unlock": True, "wd_unlock_at": now_utc(), "wd_unlock_by": "utr"}})
+    invalidate_user(d["uid"])
+    site_invalidate(d["uid"])
+    spawn(wd_unlock_tell(d["uid"], ok))
+    await cb.answer("✅ Ho gaya")
+    try:
+        await cb.message.edit_text((cb.message.html_text or "") + ("\n\n✅ <b>Approve kiya — withdraw khul gaya</b>" if ok
+                                                                   else "\n\n❌ <b>Reject kiya</b>"))
+    except TelegramAPIError:
+        pass
+
+
+@router.message(Command("wdunlock"))
+async def cmd_wdunlock(m: Message, command: CommandObject):
+    """v49: /wdunlock ID — bina ₹40 ke is account ka withdraw kholo (jaise ghar ka ek phone, asli alag log)."""
+    if not is_admin(m.from_user.id):
+        return
+    uid = parse_uid(command)
+    if uid is None:
+        await m.answer("Use: <code>/wdunlock 123456789</code> — 'ek phone, doosra withdraw' wali rok hatao (free)")
+        return
+    r = await users.update_one({"_id": uid}, {"$set": {"wd_unlock": True, "wd_unlock_at": now_utc(), "wd_unlock_by": "admin"}})
+    invalidate_user(uid)
+    site_invalidate(uid)
+    if r.matched_count:
+        spawn(wd_unlock_tell(uid, True))
+    await m.answer("✅ Is account ka withdraw khol diya." if r.matched_count else "❌ Ye user nahi mila.")
+
+
 async def wd_gate(uid: int) -> Optional[dict]:
     if not await google_ok(uid):
         return {"status": "need_google"}
@@ -11471,6 +11688,9 @@ async def wdcheck_core(uid: int) -> dict:
         st = await starter_info(uid, u)
         if st.get("avail"):                    # 🎁 pehla ₹10 — normal rule se pehle
             if st["ready"]:
+                lock = await phone_wd_lock(uid)      # v49: tabhi dikhe jab withdraw sach me ho sakta tha
+                if lock:
+                    return lock
                 b = starter_bill(STARTER_WD_P)
                 return {"status": "ok", "starter": True, "bill": b, "gplay": b, "level": 0, "free_left": 0, "every": WD_REF_EVERY}
             if not st["google"]:
@@ -12178,9 +12398,20 @@ async def same_phone(a: int, b: int) -> str:
 
 async def risk_note(uid: int) -> str:
     """Withdraw ke waqt admin ke liye: isi phone par aur kitne account chale."""
-    u = await users.find_one({"_id": uid}, {"devs": 1, "dup_of": 1, "dup_name": 1}) or {}
+    u = await users.find_one({"_id": uid}, {"devs": 1, "dup_of": 1, "dup_name": 1, "fps": 1, "ips": 1, "wd_unlock_by": 1}) or {}
     dup = (f"📱 Ye DOOSRA account hai — is phone ka pehla account: {esc(disp_name(u.get('dup_name'), 20))} "
            f"(<code>{u['dup_of']}</code>). " if u.get("dup_of") else "")
+    if u.get("wd_unlock_by"):
+        dup += f"🔓 Ek-phone rok khuli ({'₹' + str(WD_UNLOCK_FEE_RS) + ' UTR' if u['wd_unlock_by'] == 'utr' else 'admin ne free'}). "
+    try:      # v49: data clear karke naya account? same phone model + same internet (pakka nahi — sirf shak)
+        fps, ips = list(u.get("fps") or [])[-5:], list(u.get("ips") or [])[-5:]
+        if fps and ips:
+            sus = [d["_id"] async for d in users.find({"fps": {"$in": fps}, "ips": {"$in": ips}, "_id": {"$ne": uid},
+                                                       "devs": {"$nin": list(u.get("devs") or [])}}, {"_id": 1}).limit(5)]
+            if sus:
+                dup += "🤔 Shak (same phone model + same internet): " + ", ".join(f"<code>{i}</code>" for i in sus) + ". "
+    except Exception:
+        logger.exception("risk fp")
     devs = list(u.get("devs") or [])
     col = (site_ctx.get("db") or {}).get("app_accounts")
     if col is not None and uid >= APP_UID_BASE:
@@ -15461,7 +15692,7 @@ async def main() -> None:
     site_ctx["actions"] = {
         "claim": claim_drop_core, "daily": daily_core, "remind": remind_core,
         "redeem": redeem_reward_core, "settings": settings_core,
-        "invite": invite_core, "withdraw": withdraw_core,
+        "invite": invite_core, "withdraw": withdraw_core, "wdunlock": wd_unlock_core,
         "spin": spin_core, "adopen": ad_open_core, "addone": ad_done_core, "wdcheck": wdcheck_core,
         "mis_share": mis_share_core, "mis_claim": mis_claim_core,
         "entercode": entry_web_core, "buyticket": buy_ticket_core, "lvclaim": level_core, "weekly": weekly_core,
@@ -15511,7 +15742,8 @@ async def main() -> None:
     site_ctx["hooks"]["wd_info"] = wd_info
     site_ctx["hooks"]["ref_check"] = maybe_credit_referral
     site_ctx["hooks"]["ref_joined"] = notify_ref_joined
-    site_ctx["hooks"]["phone_dup"] = on_phone_dup       # v44: ek phone par doosra account
+    site_ctx["hooks"]["phone_dup"] = on_phone_dup
+    site_ctx["public"].update(wd_unlock_fee=WD_UNLOCK_FEE_RS, wd_unlock_upi=WD_UNLOCK_UPI)       # v44: ek phone par doosra account
 
     # Mini App + health server pehle start (Koyeb health check pass ho)
     runner = await site_app.start_server(site_ctx, PORT)
