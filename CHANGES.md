@@ -1,3 +1,9 @@
+## v60 — Google search (SEO)
+- Naye search pages: /earn-money-online, /free-redeem-code, /about (Hinglish + English, FAQ, schema). Sitemap me jode.
+- Home ka title / schema (Organization, ASB Games app, FAQ). Website footer me in pages aur ASB Links ke links.
+- Koyeb wala address Google me nahi aayega (robots "Disallow" + noindex), sirf asbrewards.online. Cloudflare Worker ka X-Forwarded-Host / CF-Worker header se asli domain pehchana jaata hai.
+- SW v100.
+
 ## v59 — Google login sabse upar
 - Google login ka token ab site ke andar hi jaancha jaata hai (Google ki public keys cache me). Har login par Google ke "tokeninfo" address ko call nahi, isliye bheed me bhi dheema nahi.
 - Website login: "Google se login" sabse upar, phir Telegram; email / password wala button neeche.

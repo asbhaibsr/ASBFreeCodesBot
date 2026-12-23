@@ -1382,7 +1382,33 @@ def create_app(ctx: dict) -> web.Application:
 
     if not _nok:
         logger.critical("⛔ Copyright notice hataya / badla gaya — copy wali site par log asli ASB Rewards par bheje jaayenge (ASB_LICENSE_CODE se band).")
-    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, db_guard])
+    # v60: 🔎 Google ke liye — sirf asli domain index ho. Koyeb / doosre address, API aur admin pages "noindex" (duplicate nahi).
+    _seo_hosts = {h.strip().lower() for h in os.getenv("SEO_HOSTS", "asbrewards.online,www.asbrewards.online").split(",") if h.strip()}
+    _noidx = re.compile(r"^/(api/|admin|m/|av/|tg/|cp|link|view|go/|b64)")
+
+    def _seo_host(request) -> str:
+        """Cloudflare Worker origin par Koyeb address bhejta hai, asli domain X-Forwarded-Host me hota hai.
+        Purane Worker me ye header na ho to bhi Cloudflare khud "CF-Worker: <domain>" lagata hai — use bhi asli domain maano."""
+        h = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().split(":")[0].lower()
+        if h in _seo_hosts:
+            return h
+        cw = (request.headers.get("CF-Worker") or "").strip().lower()
+        if cw and any(cw == x or cw.endswith("." + x) or x.endswith("." + cw) or x == cw for x in _seo_hosts):
+            return next(iter(sorted(_seo_hosts, key=len)))
+        return (request.host or "").split(":")[0].lower()
+
+    @web.middleware
+    async def seo_guard(request, handler):
+        resp = await handler(request)
+        try:
+            host = _seo_host(request)
+            if (host not in _seo_hosts or _noidx.match(request.path)) and not resp.prepared:
+                resp.headers.setdefault("X-Robots-Tag", "noindex, nofollow" if host not in _seo_hosts else "noindex")
+        except Exception:
+            pass
+        return resp
+
+    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, seo_guard, db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
@@ -1439,7 +1465,9 @@ def create_app(ctx: dict) -> web.Application:
         # v14: 🎮 ASB Games app (/tn/games) = wahi page, games mode me — bina Monetag / Telegram script (offline + ad-free)
         games_page = (page.replace('<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>', "")
                       .replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>', "")
-                      .replace("<title>ASB Rewards</title>", '<title>ASB Games</title><link rel="manifest" href="/tn/manifest.webmanifest">')
+                      .replace("<title>ASB Rewards — Earn Money Online, Free Redeem Code & Games | India</title>", '<title>ASB Games — Free Offline Games, Har Level Par Points | ASB Rewards</title><link rel="manifest" href="/tn/manifest.webmanifest">')
+                      .replace('<link rel="canonical" href="https://asbrewards.online/">', '<link rel="canonical" href="https://asbrewards.online/tn/games">')
+                      .replace('<meta property="og:url" content="https://asbrewards.online/">', '<meta property="og:url" content="https://asbrewards.online/tn/games">')
                       .replace('<meta name="theme-color" content="#0b0f1f">', '<meta name="theme-color" content="#0c0a20">'))
         games_bytes = games_page.encode("utf-8")
         PG.update(page=page, page_bytes=page_bytes, page_gz=gzip.compress(page_bytes, 9),
@@ -5488,12 +5516,17 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/profile", api_profile)
     # v15.4: Google search ke liye
     async def robots_txt(_request):
-        return web.Response(text="User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: https://asbrewards.online/sitemap.xml\n",
+        host = _seo_host(_request)
+        if host not in _seo_hosts:              # v60: Koyeb wala address Google me na aaye (asli domain hi aaye)
+            return web.Response(text="User-agent: *\nDisallow: /\n", content_type="text/plain", headers={"Cache-Control": "public, max-age=3600"})
+        return web.Response(text="User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /m/\nDisallow: /av/\nDisallow: /tg/\n"
+                                 "Sitemap: https://asbrewards.online/sitemap.xml\nSitemap: https://up.asbrewards.online/sitemap.xml\n",
                             content_type="text/plain", headers={"Cache-Control": "public, max-age=86400"})
 
     async def sitemap_xml(_request):
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        urls = [("/", "daily", "1.0"), ("/games", "weekly", "0.7"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
+        urls = [("/", "daily", "1.0"), ("/earn-money-online", "weekly", "0.9"), ("/free-redeem-code", "weekly", "0.9"), ("/about", "monthly", "0.6"),
+                ("/tn/games", "weekly", "0.8"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
                 ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4")]
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
             f"<url><loc>https://asbrewards.online{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>" for u, c, p in urls) + "</urlset>"
@@ -5504,6 +5537,25 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
+    # v60: 🔎 search ke liye asli HTML pages (earn money online, free redeem code, about)
+    _seo_pages = {}
+    for _slug in ("earn-money-online", "free-redeem-code", "about"):
+        _f = static_dir / ("seo-" + _slug + ".html")
+        if _f.exists():
+            _b = _f.read_bytes()
+            _seo_pages["/" + _slug] = (_b, gzip.compress(_b, 9))
+
+    def _seo_page(path):
+        async def h(request):
+            b, gz = _seo_pages[path]
+            hd = {"Cache-Control": "public, max-age=3600", "Content-Type": "text/html; charset=utf-8", "Vary": "Accept-Encoding"}
+            if "gzip" in request.headers.get("Accept-Encoding", ""):
+                hd["Content-Encoding"] = "gzip"
+                return web.Response(body=gz, headers=hd)
+            return web.Response(body=b, headers=hd)
+        return h
+    for _pth in list(_seo_pages):
+        app.router.add_get(_pth, _seo_page(_pth))
     app.router.add_get("/walk", walk_page)
     app.router.add_get("/api/mgpb", mg_postback)
     app.router.add_post("/api/mgpb", mg_postback)
