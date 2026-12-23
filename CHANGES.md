@@ -1,3 +1,10 @@
+## v53 — 🔗 ASB Links ab Mini App aur website ke andar · pakki security
+- Mini App + website: purana v50 link system (bahar ki site kholna, "Sabke links" patti aur list) hataya. Naya: home par ASB Links card (balance, link chipkao, Short karo, Copy / Share), aur poora ASB Links page: Banao, Mere links (dhoondho, copy, share), Withdraw (tareeka + rakam, pichli requests), Aur (stats, API key, support, profile, rules, bot). Wahi account jo ASB Links bot / website par hai.
+- Login: Mini App /api/links/pass se 2 min ka ek-baar wala pass leti hai (Telegram initData ya app login se), upload site use /api/links/check se puchhti hai. Alag chaabi (view pass se mel nahi). ASB Links token sirf sessionStorage me, 12 ghante.
+- Security: HSTS, Permissions-Policy, X-Permitted-Cross-Domain-Policies, HTML par frame-ancestors (sirf Telegram + apni site), base-uri / object-src band; aage ki tareekh wala initData nahi chalta; pass par rate limit, band user ko pass nahi.
+- Creator / Publisher / "Create link" buttons, khoj aur kamai guide sab naye ASB Links page par. Post dekho (+pts) waise hi.
+- SW v93.
+
 ## v50.1 — 🗄 DB bharne se pehle purana data Telegram me · ASB Links naqli click rok
 - Bot: har 6 ghante MongoDB ka size dekhta hai. DB_ARCHIVE_AT_MB (400 MB) se upar: sirf itihaas wala data (90 din purana bonus spin log — 4000+ wale nahi, 90 din purane post view record, 120 din purane drop claim, 180 din purani ledger lines) .jsonl.gz file bana kar LOG_CHANNEL_ID me, phir DB se hatta hai. Ledger me har user ki ek "archived" line, jod wahi rehta hai. Balance, user, withdraw, referral, pending KABHI nahi hatte.
 - Admin: /dbsize (DB kitna bhara, kaunsi collection kitni badi, kaunsi file gayi) · /dbsize run (abhi bhejo).

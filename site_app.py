@@ -213,7 +213,8 @@ def verify_init_data(init_data: str, bot_token: str, max_age: int = 7 * 86400): 
     if not (hmac.compare_digest(calc(()), received) or hmac.compare_digest(calc(("signature",)), received)):
         return None
     try:
-        if time.time() - int(pairs.get("auth_date", "0")) > max_age:
+        age = time.time() - int(pairs.get("auth_date", "0"))
+        if age > max_age or age < -300:        # v53: aage ki tareekh wala initData bhi nahi
             return None
         return json.loads(pairs["user"])
     except (ValueError, KeyError):
@@ -4576,6 +4577,56 @@ def create_app(ctx: dict) -> web.Application:
             pass
         return web.json_response({"ok": True, "u": str(obj.get("u")), "p": str(obj.get("p"))}, headers={"Cache-Control": "no-store"})
 
+    # v53: 🔗 ASB Links pass — Mini App / main website user ka ASB Links account (upload site) isi se khulta hai.
+    # Pass 2 min chalta hai, ek hi baar; upload site ise /api/links/check par server se server puchhti hai. Alag chaabi (view pass se mel nahi).
+    def _lp_key() -> bytes:
+        return hashlib.sha256(("asb-linkpass|" + str(ctx.get("bot_token") or "")).encode()).digest()
+
+    def _lp_sign(obj: dict) -> str:
+        raw = base64.urlsafe_b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode().rstrip("=")
+        return raw + "." + hmac.new(_lp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]
+
+    lp_used: dict = {}
+    app["lpass_limiter"] = RateLimiter(10)
+
+    async def api_links_pass(request):
+        uid, tg_user, _b, err = await authed(request, app["lpass_limiter"])
+        if err:
+            return err
+        u = await ctx["db"]["users"].find_one({"_id": uid}, {"banned": 1, "name": 1, "username": 1}) or {}
+        if u.get("banned"):
+            return web.json_response({"ok": False, "error": "blocked"})
+        name = str(u.get("name") or (tg_user or {}).get("first_name") or (tg_user or {}).get("name") or "User")[:40]
+        uname = str(u.get("username") or (tg_user or {}).get("username") or "")[:40]
+        return web.json_response({"ok": True, "api": VIEW_API_URL if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", VIEW_API_URL) else "",
+                                  "pass": _lp_sign({"u": int(uid), "n": name, "un": uname, "r": secrets.token_urlsafe(9), "e": int(time.time()) + 120})},
+                                 headers={"Cache-Control": "no-store"})
+
+    async def api_links_check(request):
+        if not app["vcheck_limiter"].allow(client_ip(request)):
+            return jerr("slow down", 429)
+        try:
+            b = await request.json()
+            raw, sig = str((b or {}).get("pass") or "").split(".", 1)
+        except Exception:
+            return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        no = web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
+        if len(raw) > 400 or not hmac.compare_digest(sig, hmac.new(_lp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]):
+            return no
+        try:
+            obj = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        except Exception:
+            return no
+        now = time.time()
+        if not isinstance(obj, dict) or float(obj.get("e") or 0) < now or raw in lp_used:
+            return no
+        lp_used[raw] = now
+        if len(lp_used) > 5000:
+            for k in [k for k, t in lp_used.items() if now - t > 300]:
+                lp_used.pop(k, None)
+        return web.json_response({"ok": True, "u": str(obj.get("u")), "name": str(obj.get("n") or ""), "uname": str(obj.get("un") or "")},
+                                 headers={"Cache-Control": "no-store"})
+
     def _vu_args(uid, b):
         vid = str(b.get("view") or "")
         return (uid, vid) if re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid) else None
@@ -5187,6 +5238,12 @@ def create_app(ctx: dict) -> web.Application:
     async def on_prepare(_request, response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # v53: pakki security — HTTPS hi, camera / mic / jagah band, page ko sirf Telegram ya apni site frame kar sake
+        response.headers.setdefault("Strict-Transport-Security", "max-age=15552000")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        if (response.content_type or "").startswith("text/html") and "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + VIEW_API_URL) if VIEW_API_URL.startswith("https://") else "") + "; base-uri 'self'; object-src 'none'"
 
     app.on_response_prepare.append(on_prepare)
     app.router.add_get("/", index)
@@ -5282,6 +5339,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/api/view/cfg", api_view_cfg)
     app.router.add_post("/api/view/pass", api_view_pass)
     app.router.add_post("/api/view/check", api_view_check)
+    app.router.add_post("/api/links/pass", api_links_pass)
+    app.router.add_post("/api/links/check", api_links_check)
     app.router.add_post("/api/view/open", api_view_open)
     app.router.add_post("/api/view/reward", api_view_reward)
     app.router.add_post("/api/vid/me", api_vid_me)
