@@ -5180,6 +5180,7 @@ function contactSheet(){
   sheet(function(sh,close){
     sh.appendChild(el("h3",null,t("Support se baat karo")));
     sh.appendChild(el("p","mut",t("Apni dikkat likho — hum jaldi jawab dete hain. Hum kabhi OTP, UPI PIN ya paise nahi maangte.")));
+    if(window.tickets56){ var tkb=B("🎫 "+t("Support ticket kholo (jawab yahin)"),"gold",function(){ close(); window.tickets56(); }); tkb.style.cssText+="width:100%;margin-bottom:10px"; sh.appendChild(tkb); }   /* v56 */
     sh.appendChild(contactRow());
     var c=B(t("Band karo"),"",close); c.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(c);
   });
@@ -13853,13 +13854,73 @@ document.head.appendChild(st); })();
       rows.slice(0,10).forEach(function(w){ var r=el("div","l53r"); var tx=el("div","l53rt2"); tx.appendChild(el("b",null,usd(w.usd)+" · "+(w.method||""))); tx.appendChild(el("small",null,(ST[w.status]||w.status)+(w.at?" · "+new Date(w.at).toLocaleDateString("en-IN"):""))); r.appendChild(tx); hl.appendChild(r); }); });
   }
 
+  /* v56: 🔑 apni API key Mini App me hi — dekho + copy */
+  function keyBox(pane){
+    var c=el("div","l53f"); c.appendChild(el("h4","l53h4","🔑 "+t("Aapki API key")));
+    c.appendChild(el("p","l53n",t("API key ek gupt chaabi hai: isse aapka movies / file bot ya website apne aap aapke account par short link banata hai, kamai aapko. Kisi ko mat do.")));
+    var ki=el("input","l53in"); ki.readOnly=true; ki.value="…"; c.appendChild(ki);
+    var r2=el("div","row2"), K="";
+    var sh=B("👁 "+t("Dikhao"),"sm",function(){ if(K&&ki.value===K){ ki.value=mask; sh.textContent="👁 "+t("Dikhao"); return; } get().then(function(k){ if(k){ ki.value=k; sh.textContent="🙈 "+t("Chhupao"); } }); });
+    var cp=B("📋 "+t("Copy"),"sm vio",function(){ if(K){ copy(K,"🔑 "+t("Key copy ho gayi")); return; } get().then(function(k){ if(k){ ki.value=k; copy(k,"🔑 "+t("Key copy ho gayi")); } }); });
+    var nw=B("♻️ "+t("Nayi key"),"sm",function(){ if(!confirm(t("Nayi key banayein? Purani turant band — bot me nayi daalni hogi."))) return; up("/api/me/apikey/new",{method:"POST"}).then(function(j){ if(j&&j.ok&&/^[a-f0-9]{40}$/.test(j.key)){ K=j.key; ki.value=K; toast("✅ "+t("Nayi key ban gayi")); } else toast("⚠️ "+emsg(j&&j.error)); }); });
+    r2.appendChild(sh); r2.appendChild(cp); c.appendChild(r2); c.appendChild(nw);
+    var mask="••••••••";
+    function get(){ if(K) return Promise.resolve(K); return up("/api/me/apikey/show",{method:"POST"}).then(function(j){ if(j&&j.ok&&/^[a-f0-9]{40}$/.test(j.key)){ K=j.key; return K; } toast("⚠️ "+t(j&&j.error==="old_key"?"Purani key dikh nahi sakti — Nayi key banao":j&&j.error==="no_key"?"Abhi key nahi — Nayi key banao":"Kuch gadbad hui — dobara try karo")); return ""; }); }
+    up("/api/me/apikey").then(function(j){ if(j&&j.ok){ mask=j.has?"•••••••••••••••••••••"+(j.last4||""):t("Abhi koi key nahi"); ki.value=mask; nw.textContent=j.has?"♻️ "+t("Nayi key"):"🔑 "+t("Key banao"); if(!j.has){ sh.disabled=true; cp.disabled=true; } } });
+    pane.appendChild(c);
+  }
+
+  /* v56: 🎫 Support ticket — Mini App / website se, jawab yahin aur Telegram par */
+  function tickets(){
+    var old=document.querySelector(".l53tk"); if(old) old.remove();
+    var w=el("div","cpw l53w l53tk"); document.body.classList.add("cplock");
+    var bar=el("div","cr15bar"); var bk=el("button","cr15bk","←"); bk.type="button"; bk.setAttribute("aria-label",t("Wapas"));
+    function shut(){ w.remove(); if(!document.querySelector(".cr15,.l53w")) document.body.classList.remove("cplock"); }
+    bk.addEventListener("click",function(){ haptic(); shut(); }); bar.appendChild(bk); bar.appendChild(el("b",null,"🎫 "+t("Support"))); w.appendChild(bar);
+    var body=el("div","l53b"); w.appendChild(body); document.body.appendChild(w);
+    try{ history.pushState({l53t:1},""); var onp=function(){ window.removeEventListener("popstate",onp); if(w.isConnected) shut(); }; window.addEventListener("popstate",onp); }catch(e){}
+    var hasLogin=(inTG&&tg.initData)||(SESSION&&SESSION.token);
+    if(!hasLogin){ body.appendChild(el("p","l53n",t("Ticket ke liye pehle login karo."))); body.appendChild(B("🔐 "+t("Login"),"gold",function(){ shut(); try{ webLogin(); }catch(e){} })); return; }
+    var ST={open:"🟢 "+t("Khula"),pending:"💬 "+t("Jawab aaya"),resolved:"✅ "+t("Hal ho gaya")};
+    function list(){
+      body.textContent=""; body.appendChild(el("p","l53n",t("Apni dikkat likho — jawab yahin aur Telegram par aata hai. Hum kabhi OTP, UPI PIN ya password nahi maangte.")));
+      var f=el("div","l53f"); var sj=el("input","l53in"); sj.maxLength=80; sj.placeholder=t("Vishay (jaise: withdraw nahi aaya)");
+      var tx=el("textarea","l53in"); tx.rows=4; tx.maxLength=2000; tx.placeholder=t("Poori baat likho…");
+      f.appendChild(sj); f.appendChild(tx);
+      var go=B("📨 "+t("Ticket bhejo"),"gold",function(){ var a=String(tx.value||"").trim(); if(a.length<5){ toast("⚠️ "+t("Thoda aur likho")); return; } go.disabled=true;
+        up("/api/me/tickets",{method:"POST",body:{subject:"📱 "+(String(sj.value||"").trim()||t("Mini App se")),text:a}}).then(function(j){ go.disabled=false; if(j&&j.ok){ toast("✅ "+t("Ticket chala gaya")); list(); } else toast("⚠️ "+emsg(j&&j.error)); },function(e){ go.disabled=false; toast("⚠️ "+emsg(e)); }); });
+      f.appendChild(go); body.appendChild(f);
+      body.appendChild(el("h4","l53h4",t("Mere tickets"))); var L=el("div","l53l"); L.appendChild(el("p","mut small","⏳ …")); body.appendChild(L);
+      up("/api/me/tickets").then(function(j){ L.textContent=""; var rows=(j&&j.rows)||[]; if(!rows.length){ L.appendChild(el("p","mut small",t("Abhi koi ticket nahi"))); return; }
+        rows.forEach(function(tk){ var r=el("button","l53r l53tr"); r.type="button"; var tt=el("div","l53rt2"); tt.appendChild(el("b",null,tk.id+" · "+(tk.subject||""))); tt.appendChild(el("small",null,(ST[tk.status]||tk.status)+" · "+(tk.msgs||[]).length+" "+t("message"))); r.appendChild(tt); r.addEventListener("click",function(){ haptic(); view(tk); }); L.appendChild(r); }); },function(e){ L.textContent=""; L.appendChild(el("p","l53n","⚠️ "+emsg(e))); });
+    }
+    function view(tk){
+      body.textContent=""; body.appendChild(B("← "+t("Sab tickets"),"sm",function(){ list(); }));
+      body.appendChild(el("h4","l53h4",tk.id+" · "+(tk.subject||"")));
+      var L=el("div","l53l"); (tk.msgs||[]).forEach(function(m){ var b=el("div","l53msg "+(m.from==="admin"?"adm":"me")); b.appendChild(el("small",null,(m.from==="admin"?"🛡 Support":"🙋 "+t("Aap"))+(m.at?" · "+new Date(m.at).toLocaleString("en-IN"):""))); b.appendChild(el("p",null,m.text||"")); L.appendChild(b); }); body.appendChild(L);
+      if(tk.status==="resolved"){ body.appendChild(el("p","l53n","✅ "+t("Ye ticket band hai. Nayi dikkat ho to naya ticket kholo."))); return; }
+      var tx=el("textarea","l53in"); tx.rows=3; tx.maxLength=2000; tx.placeholder=t("Jawab likho…"); body.appendChild(tx);
+      var r2=el("div","row2");
+      r2.appendChild(B("📨 "+t("Bhejo"),"sm vio",function(){ var a=String(tx.value||"").trim(); if(!a) return; up("/api/me/tickets/"+encodeURIComponent(tk.id),{method:"POST",body:{text:a}}).then(function(j){ if(j&&j.ok){ toast("✅ "+t("Bhej diya")); up("/api/me/tickets").then(function(x){ var n=((x&&x.rows)||[]).filter(function(y){ return y.id===tk.id; })[0]; view(n||tk); }); } else toast("⚠️ "+emsg(j&&j.error)); }); }));
+      r2.appendChild(B("✅ "+t("Hal ho gaya"),"sm",function(){ up("/api/me/tickets/"+encodeURIComponent(tk.id),{method:"POST",body:{close:true}}).then(function(){ list(); }); }));
+      body.appendChild(r2);
+    }
+    body.appendChild(el("p","mut small","⏳ …")); login().then(list,function(e){ body.textContent=""; body.appendChild(el("p","l53n","⚠️ "+emsg(typeof e==="string"?e:""))); });
+  }
+  window.tickets56=tickets;
+  try{ HELP_FAQ.push(
+    [t("ASB Links kya hai?"),t("Link chhota karne wali hamari site. Lamba link daalo, chhota link share karo — har asli visit par kamai (1000 visits = $2). Mini App ke home par ASB Links card se banao, wahi account bot aur website par.")],
+    [t("API key kis kaam ki hai?"),t("API key ek gupt chaabi hai. Isse aapka movies / file bot ya website apne aap aapke account par short link banata hai aur kamai aapko milti hai. ASB Links → Aur me 👁 Dikhao aur 📋 Copy. Kisi ko mat do.")],
+    [t("Support ticket kaise kholun?"),t("Madad → Support se baat karo → Support ticket kholo. Ya ASB Links → Aur → Support. Jawab wahi aur Telegram par aata hai.")]); }catch(e){}
+
   function morePane(pane){
     var site=L53.api;
     function open(h){ if(/^https:\/\//.test(site)) openLink(site+"/"+h); }
+    keyBox(pane);
     pane.appendChild(el("p","l53n",t("Wahi account bot aur website par bhi hai. API key, poore stats, support aur password website par milte hain.")));
     var g=el("div","l53grid");
-    [["📊",t("Poore stats"),"#/stats"],["🔑",t("API key (bot ke liye)"),"#/api"],["🎫",t("Support"),"#/support"],["🔐",t("Profile & security"),"#/profile"],["📜",t("Rules"),"terms"]].forEach(function(x){
-      var b=el("button","l53gb"); b.type="button"; b.appendChild(el("span",null,x[0])); b.appendChild(el("small",null,x[1])); b.addEventListener("click",function(){ haptic(); open(x[2]); }); g.appendChild(b); });
+    [["🎫",t("Support"),""],["📘",t("Kaise use karein"),"guide"],["📊",t("Poore stats"),"#/stats"],["🔑",t("API page"),"#/api"],["🔐",t("Profile & security"),"#/profile"],["📜",t("Rules"),"terms"]].forEach(function(x){
+      var b=el("button","l53gb"); b.type="button"; b.appendChild(el("span",null,x[0])); b.appendChild(el("small",null,x[1])); b.addEventListener("click",function(){ haptic(); if(!x[2]){ tickets(); return; } open(x[2]); }); g.appendChild(b); });
     if(L53.bot&&/^[A-Za-z0-9_]{5,40}$/.test(L53.bot)){ var b=el("button","l53gb"); b.type="button"; b.appendChild(el("span",null,"🤖")); b.appendChild(el("small",null,"ASB Links bot")); b.addEventListener("click",function(){ haptic(); openLink("https://t.me/"+L53.bot); }); g.appendChild(b); }
     pane.appendChild(g);
     pane.appendChild(el("p","cr15n","⚠️ "+t("Chori ki movie / gaana / app, 18+, scam ya virus wale link mana hain — report hote hi band, kamai cancel.")));
@@ -13893,6 +13954,13 @@ document.head.appendChild(st); })();
       [].forEach.call(g.querySelectorAll(".w4r .btn"),function(b){ if(/Create link/.test(b.textContent||"")&&!b._v53){ b._v53=1; var n=b.cloneNode(true); n._v53=1; n.addEventListener("click",function(){ haptic(); hub(); }); b.parentNode.replaceChild(n,b); } });
     }catch(e){} return r; }; }catch(e){}
 
+  Object.assign(EN,{"Aapki API key":"Your API key","Dikhao":"Show","Chhupao":"Hide","Key copy ho gayi":"Key copied","Nayi key":"New key","Key banao":"Create key","Nayi key ban gayi":"New key created","Abhi koi key nahi":"No key yet",
+    "API key ek gupt chaabi hai: isse aapka movies / file bot ya website apne aap aapke account par short link banata hai, kamai aapko. Kisi ko mat do.":"Your API key is a secret: with it your movie / file bot or website makes short links on your account automatically, and you earn. Never share it.",
+    "Nayi key banayein? Purani turant band — bot me nayi daalni hogi.":"Create a new key? The old one stops at once — put the new one in your bot.","Purani key dikh nahi sakti — Nayi key banao":"The old key can't be shown — create a new one","Abhi key nahi — Nayi key banao":"No key yet — create one",
+    "Khula":"Open","Jawab aaya":"Replied","Hal ho gaya":"Solved","Ticket ke liye pehle login karo.":"Log in first to open a ticket.","Apni dikkat likho — jawab yahin aur Telegram par aata hai. Hum kabhi OTP, UPI PIN ya password nahi maangte.":"Describe your problem — replies come here and on Telegram. We never ask for OTP, UPI PIN or password.",
+    "Vishay (jaise: withdraw nahi aaya)":"Subject (e.g. withdraw not received)","Poori baat likho…":"Describe it fully…","Ticket bhejo":"Send ticket","Thoda aur likho":"Write a bit more","Ticket chala gaya":"Ticket sent","Mere tickets":"My tickets","Abhi koi ticket nahi":"No tickets yet","message":"messages",
+    "Sab tickets":"All tickets","Aap":"You","Ye ticket band hai. Nayi dikkat ho to naya ticket kholo.":"This ticket is closed. Open a new one for a new problem.","Jawab likho…":"Write a reply…","Bhejo":"Send","Bhej diya":"Sent","Mini App se":"From Mini App",
+    "Kaise use karein":"How to use","API page":"API page","Support ticket kholo (jawab yahin)":"Open a support ticket (reply here)"});
   Object.assign(EN,{"Link banao, har visit par kamao":"Create links, earn on every visit","Lamba link yahan chipkao (https://…)":"Paste a long link here (https://…)","Short karo":"Shorten",
     "Main rules maanta hoon: chori ki movie / app, 18+, scam ya virus wale link nahi":"I follow the rules: no pirated movies / apps, 18+, scams or viruses","Ye link pehle se bana tha — wahi short link":"This link already existed — same short link",
     "Copy ho gaya":"Copied","Balance":"Balance","Mere links":"My links","Login ke baad dikhega":"Shows after login","ASB Links khul raha hai…":"Opening ASB Links…","Nikaal sakte ho":"Available",
@@ -13931,7 +13999,9 @@ document.head.appendChild(st); })();
     ".l53rb{display:flex;gap:6px;flex:none}.l53rb .btn{width:auto;min-width:40px;padding:8px 10px;min-height:0;height:auto}.l53q{margin-bottom:4px}.l53f{display:flex;flex-direction:column;gap:8px}.l53f .btn{width:100%}.l53h4{margin:14px 2px 0;font-size:.85rem}"+
     ".l53grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.l53gb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;cursor:pointer}"+
     ".l53gb span{font-size:1.4rem}.l53gb small{font-size:.7rem;text-align:center}.l53w>.l53b>.btn{width:100%;margin-top:8px}"+
-    "html.light .l53in,body.light .l53in{background:#fff;color:#111}";
+    "html.light .l53in,body.light .l53in{background:#fff;color:#111}"+
+    "textarea.l53in{resize:vertical;min-height:80px}.l53tr{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer}.l53msg{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}"+
+    ".l53msg.adm{background:rgba(124,92,255,.16);border-color:rgba(124,92,255,.4)}.l53msg small{display:block;font-size:.68rem;opacity:.75}.l53msg p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word;font-size:.88rem}.l53f>.btn{width:100%}";
   document.head.appendChild(st);
 })();
 

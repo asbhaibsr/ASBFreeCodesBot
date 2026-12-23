@@ -1,3 +1,7 @@
+## v56 — 🎫 Support aur 🔑 API key Mini App me
+- Mini App / website: ASB Links → Aur me apni API key (👁 Dikhao, 📋 Copy, Nayi key) aur 🎫 Support ticket (banao, jawab dekho, jawab do, band karo). "Support se baat karo" me bhi ticket button. Madad me ASB Links / API key / ticket ke sawal.
+- SW v96.
+
 ## v55 — 🛡 copy pakdo, domain band ho to Koyeb, neeche ASB parivaar
 - Copy: koi notice / naam (asbhaibsr) badal kar chalaye to uska bot aur site chalte rahte hain, par har user asli ASB Rewards (website / @ASBFreeCodesBot) par bheja jaata hai. Asad ka apna bot (@ASBFreeCodesBot) aur apne address (domain + Koyeb) par ye kabhi nahi — sirf admin ko khabar. Asli address hex me (dhoondho-badlo se nahi badalte).
 - Domain: har 10 min /api/whoami se check. 3 baar (30 min) domain na khule aur Koyeb address chale to bot ke button, menu button, Mini App ke andar ke link, ASB Links address sab Koyeb par; domain wapas = wapas. Admin ko khabar. Domain khatam hone se 30 din pehle se roz khabar (RDAP).
