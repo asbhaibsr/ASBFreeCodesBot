@@ -1,3 +1,9 @@
+## v63 — adblocker pakdo
+- Jahan ads hain wahan adblocker mile to popup: "Bhai, aapne adblocker laga rakha hai. Ise hata dijiye, tabhi aap ise use kar paoge." + "Maine hata diya, dobara check karo" (page dobara jaanchta hai).
+- Telegram Mini App (Monetag SDK chali ya nahi + chaara div) aur asbrewards.online/games browser me (website ad script). Main website (bina ads) aur ASB Games Android app me nahi.
+- Galti se na ruke: do baar jaanch, net band ho to nahi, apna server jawab de tabhi "script ruki" maana; Mini App me SDK ek baar dobara load karke dekhte hain.
+- SW v101.
+
 ## v60 — Google search (SEO)
 - Naye search pages: /earn-money-online, /free-redeem-code, /about (Hinglish + English, FAQ, schema). Sitemap me jode.
 - Home ka title / schema (Organization, ASB Games app, FAQ). Website footer me in pages aur ASB Links ke links.
