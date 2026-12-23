@@ -1,3 +1,9 @@
+## v50 — 🔗 Create link, earn money (upload site ab link shortener)
+- Upload site (alag repo) ab "ASB Links" shortener: koi bhi user lamba link daal kar short link banata hai, har asli visit par kamai ($2 / 1000 visits, env SHORT_PER_1000_USD). API key bhi (GPLinks jaisa format: /api?api=KEY&url=...) — movies bot me SHORTLINK_URL + SHORTLINK_API.
+- Link kholne wale ka page: captcha code + 10 sec + "Link kholo"; ads Main App ki website zone (/ads) se; report button; /terms.
+- Mini App: Creator page ab "🔗 Create link, earn money" (Create link, API key, Meri kamai, Login, Rules). Purana "Apni Post daalo — Views se kamao" hata. Home par "🔗 Sabke links" patti (doosre users ke links) aur poora list page; purani posts "Purani posts dekho" se. Website ka "Earn Money" hissa bhi shortener wala.
+- SW v91.
+
 ## v49 — 📱 ek phone = ek free withdraw · ₹40 unlock (QR + UTR → admin) · pakki phone pehchan · security
 - Ek phone par jis account ka withdraw PEHLE hua, wahi free. Usi phone ka doosra account withdraw dabaye to: wajah + ₹40 ka QR (Asad ki UPI) + UTR daalne ki jagah. Request seedhe Asad (ADMIN_ID) ko Approve / Reject buttons ke saath. Kuch apne aap nahi khulta; khulne ke baad bhi normal withdraw rules lagu.
   - Rok sirf tab dikhti hai jab user sach me withdraw kar sakta tha (balance + shartein poori). Ek baar lagi to rehti hai (data clear se nahi hatti).

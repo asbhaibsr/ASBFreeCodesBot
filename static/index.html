@@ -13668,6 +13668,128 @@ document.head.appendChild(st); })();
   document.head.appendChild(st);
 })();
 
+/* ===== v50 · 🔗 Create link, earn money — upload site ab link shortener (ASB Links). Mini App me purana "post daalo, views se kamao" hata,
+   uski jagah short link banao + API key. Home / Creator page par "Sabke links" (doosre users ke banaye hue) ki list ===== */
+(function(){
+  var UP="https://up.asbrewards.online/", LN={api:"",links:[],next:null,t:0,busy:null,rate:2,wait:10};
+  function upApi(){
+    if(LN.api) return Promise.resolve(LN.api);
+    return fetch("/api/view/cfg",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(c){ LN.api=String((c&&c.api)||"").replace(/\/+$/,""); return LN.api; }).catch(function(){ return ""; });
+  }
+  function feed(more){
+    if(LN.busy) return LN.busy;
+    if(!more&&LN.t&&Date.now()-LN.t<60000) return Promise.resolve(LN.links);
+    LN.busy=upApi().then(function(api){
+      if(!/^https?:\/\//.test(api)) return LN.links;
+      return fetch(api+"/api/public/links"+(more&&LN.next?"?before="+LN.next:""),{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+        if(!j||!j.ok) return LN.links;
+        if(j.short1000Usd!=null) LN.rate=+j.short1000Usd; if(j.wait) LN.wait=+j.wait;
+        var rows=(j.links||[]).filter(function(x){ return x&&/^[A-Za-z0-9_-]{6,32}$/.test(x.code)&&/^https:\/\//.test(x.url||""); });
+        if(more){ var have={}; LN.links.forEach(function(x){ have[x.code]=1; }); LN.links=LN.links.concat(rows.filter(function(x){ return !have[x.code]; })); } else LN.links=rows;
+        LN.next=j.next||null; LN.t=Date.now(); return LN.links; });
+    }).catch(function(){ return LN.links; }).then(function(x){ LN.busy=null; return x; });
+    return LN.busy;
+  }
+  function openUp(h){ try{ openLink(UP+(h||"#/create")); }catch(e){ location.href=UP+(h||""); } }
+  function note(){ return el("p","ln50n","ℹ️ "+t("Ye links doosre users ne banaye hain. Kholne par ek chhota code (captcha) aur ads aate hain — kisi ad ko dabana zaroori nahi. Galat link dikhe to link ke page par 🚩 Report karo.")); }
+  function row(x){
+    var r=el("div","ln50r"); var tx=el("div","ln50t"); tx.appendChild(el("b",null,"🔗 "+(x.title||t("Link")+" #"+x.code)));
+    tx.appendChild(el("small",null,"👤 "+(x.name||"User")+" · 👆 "+num(x.clicks||0)+(x.at?" · "+ago(new Date(x.at).toISOString()):""))); r.appendChild(tx);
+    r.appendChild(B(t("Kholo")+" ↗","sm",function(){ haptic(); openLink(x.url); })); return r;
+  }
+
+  /* 🔗 sabke links ka poora page */
+  function linksPage(){
+    var old=document.querySelector(".ln50w"); if(old) old.remove();
+    var w=el("div","cpw ln50w"); document.body.classList.add("cplock");
+    var bar=el("div","cr15bar"); var bk=el("button","cr15bk","←"); bk.type="button"; bk.setAttribute("aria-label",t("Wapas"));
+    function shut(){ w.remove(); if(!document.querySelector(".cr15")) document.body.classList.remove("cplock"); }
+    bk.addEventListener("click",function(){ haptic(); shut(); }); bar.appendChild(bk); bar.appendChild(el("b",null,"🔗 "+t("Sabke links"))); w.appendChild(bar);
+    w.appendChild(note());
+    var mk=B("➕ "+t("Apna link banao — kamao"),"gold",function(){ haptic(); hub(); }); w.appendChild(mk);
+    var list=el("div","ln50l"); list.appendChild(el("p","mut small","⏳ …")); w.appendChild(list);
+    var more=B(t("Aur dikhao"),"sm",function(btn){ btn.disabled=true; feed(true).then(function(l){ btn.disabled=false; paint(l); }); }); more.hidden=true; w.appendChild(more);
+    var po=B("🎬 "+t("Purani posts dekho"),"sm wghost",function(){ haptic(); try{ window.reels15(0); }catch(e){} }); w.appendChild(po);
+    function paint(l){ list.textContent=""; if(!l.length){ list.appendChild(el("p","mut small","📭 "+t("Abhi koi link nahi — pehla link aapka ho!"))); more.hidden=true; return; } l.forEach(function(x){ list.appendChild(row(x)); }); more.hidden=!LN.next; }
+    document.body.appendChild(w); feed(false).then(paint);
+    try{ history.pushState({ln50:1},""); var onp=function(){ window.removeEventListener("popstate",onp); if(w.isConnected) shut(); }; window.addEventListener("popstate",onp); }catch(e){}
+  }
+  window.linksPage50=linksPage;
+
+  /* 🔗 chhoti patti — home par (purani posts wali patti ki jagah) */
+  function strip(host){
+    var box=el("div","rs15 ln50s"); var hd=el("div","rs15h"); hd.appendChild(el("b",null,"🔗 "+t("Sabke links")));
+    var all=el("button","rs15a",t("Sab dekho")+" ›"); all.type="button"; all.addEventListener("click",function(){ haptic(); linksPage(); }); hd.appendChild(all); box.appendChild(hd);
+    box.appendChild(el("small","ln50sn",t("Doosre users ke links")));
+    var lst=el("div","ln50l"); box.appendChild(lst); box.hidden=true; host.appendChild(box);
+    feed(false).then(function(l){ if(!l.length||!box.isConnected){ box.remove(); return; } box.hidden=false; lst.textContent=""; l.slice(0,3).forEach(function(x){ lst.appendChild(row(x)); });
+      var o=host.querySelector(".rs15:not(.ln50s)"); if(o) o.remove(); });     /* links hain to purani posts wali patti hatao */
+    return box;
+  }
+
+  /* 📤 Creator page -> 🔗 Create link, earn money */
+  function hub(){
+    var old=document.querySelector(".cr15"); if(old) old.remove();
+    var w=el("div","cpw cr15"); document.body.classList.add("cplock");
+    var bar=el("div","cr15bar"); var bk=el("button","cr15bk","←"); bk.type="button"; bk.setAttribute("aria-label",t("Wapas"));
+    function shut(){ w.remove(); if(!document.querySelector(".ln50w")) document.body.classList.remove("cplock"); }
+    bk.addEventListener("click",function(){ haptic(); shut(); }); bar.appendChild(bk); bar.appendChild(el("b",null,"🔗 "+t("Create link, earn money"))); w.appendChild(bar);
+    var hero=el("div","ln50h"); hero.appendChild(el("span","cr15k",t("ASB Links · sabke liye"))); var h1=el("h2",null,""); h1.appendChild(el("span",null,t("Link banao,")+" ")); h1.appendChild(el("em",null,t("har visit par kamao"))); hero.appendChild(h1);
+    var rt=el("p","ln50rt",""); hero.appendChild(rt); w.appendChild(hero);
+    function rates(){ rt.textContent="1,000 "+t("asli visits")+" = $"+LN.rate+" · "+t("withdraw UPI / Paytm / PayPal"); }
+    rates(); feed(false).then(rates);
+    var st=el("ol","cr15st");
+    [t("Koi bhi lamba link daalo (YouTube, Telegram, file, app) — short link milega"),t("Short link share karo ya apne bot me lagao"),t("Kholne wala code likhta hai, kuch second rukta hai — har asli visit par kamai")].forEach(function(s){ st.appendChild(el("li",null,s)); });
+    w.appendChild(st);
+    w.appendChild(B("🔗 "+t("Create link — earn money"),"gold cr15go",function(){ openUp("#/create"); }));
+    var r2=el("div","row2"); r2.appendChild(B("🔑 "+t("API key (bot ke liye)"),"sm",function(){ openUp("#/api"); })); r2.appendChild(B("📊 "+t("Meri kamai"),"sm",function(){ openUp("#/dash"); })); w.appendChild(r2);
+    var r3=el("div","row2"); r3.appendChild(B("🔐 "+t("Login / Account"),"sm",function(){ openUp("#/login"); })); r3.appendChild(B("📜 "+t("Rules"),"sm",function(){ openUp("terms"); })); w.appendChild(r3);
+    w.appendChild(el("p","cr15n","⚠️ "+t("Chori ki movie / gaana / app, 18+, scam ya virus wale link mana hain — report hote hi band, kamai cancel. Apne hi link khud kholna ya bot se click ginti nahi.")));
+    strip(w);
+    document.body.appendChild(w);
+    try{ history.pushState({cr15:1},""); var onp=function(){ window.removeEventListener("popstate",onp); if(w.isConnected) shut(); }; window.addEventListener("popstate",onp); }catch(e){}
+  }
+  window.creatorHub15=hub; try{ creatorHub15=hub; }catch(e){}
+  try{ cpStudio=function(){ hub(); }; webStudio=function(){ openUp("#/create"); }; }catch(e){}
+
+  /* 🏠 home: "Creator" button = "Link banao", posts patti ki jagah links patti */
+  var _rh50=renderHome; renderHome=function(d){ var r=_rh50.apply(this,arguments);
+    try{ var b=$("#t-home"); if(b){
+      [].forEach.call(b.querySelectorAll(".q15b"),function(bt){ var im=bt.querySelector("img"); if(im&&/ic_creator/.test(im.src||"")){ var sp=bt.querySelector("span"); if(sp) sp.textContent=t("Link · Kamao"); } });
+      var o=b.querySelector(".ln50s"); if(o) o.remove();
+      var s=strip(b), q=b.querySelector(".q15"); if(q&&q.nextSibling) b.insertBefore(s,q.nextSibling);   /* links aaye to purani posts patti hat jaati hai */
+    } }catch(e){}
+    return r; };
+
+  /* 🎬 posts screen: "Apni post" button ab link banata hai */
+  try{ var _rl50=window.reels15; if(_rl50){ window.reels15=function(){ var r=_rl50.apply(this,arguments); try{ var a=document.querySelector(".rl15 .rl15add"); if(a&&!a._v50){ a._v50=1; a.textContent="🔗 "+t("Links"); a.addEventListener("click",function(e){ e.stopImmediatePropagation(); haptic(); linksPage(); },true); } }catch(e){} return r; }; } }catch(e){}
+
+  /* 🌐 website (login se pehle): "Earn Money" hissa + Publisher button = shortener */
+  try{ var _sg50=showGate; showGate=function(){ var r=_sg50.apply(this,arguments); try{
+      var g=$("#mgate"); if(!g) return r;
+      [].forEach.call(g.querySelectorAll(".wpub"),function(a){ a.textContent="🔗 "+t("Create link"); a.href=UP+"#/create"; });
+      [].forEach.call(g.querySelectorAll(".wpub2"),function(a){ a.textContent="🔗 "+t("Create link, earn money — har visit par kamai"); a.href=UP+"#/signup"; });
+      var sec=g.querySelector(".em15"); if(sec&&!sec._v50){ sec._v50=1;
+        var k=sec.querySelector(".em15k"); if(k) k.textContent="🔗 "+t("Naya · ASB Links");
+        var h2=sec.querySelector("h2"); if(h2){ h2.textContent=""; h2.appendChild(el("span",null,t("Link banao,")+" ")); h2.appendChild(el("em",null,t("har visit par kamao"))); }
+        var p=sec.querySelector(".em15t>p"); if(p) p.textContent=t("Koi bhi link short karo, share karo ya apne bot me API se lagao — har asli visit par kamai.");
+        var rr=sec.querySelector(".em15r"); if(rr){ rr.textContent=""; [["$"+LN.rate,"1,000 "+t("visits")],["API",t("movies bot ke liye")],["UPI",t("withdraw")]].forEach(function(x){ var c=el("div"); c.appendChild(el("b",null,x[0])); c.appendChild(el("small",null,x[1])); rr.appendChild(c); }); }
+        var cta=sec.querySelector(".em15c"); if(cta){ cta.textContent=""; cta.appendChild(B("🔗 "+t("Create link"),"gold",function(){ openUp("#/signup"); })); cta.appendChild(B(t("Login"),"wghost",function(){ openUp("#/login"); })); }
+      }
+    }catch(e){} return r; }; }catch(e){}
+
+  var st=document.createElement("style"); st.textContent=
+    ".ln50n{margin:4px 2px 10px;padding:10px 12px;border-radius:12px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.35);font-size:.8rem;line-height:1.4}"+
+    ".ln50l{display:flex;flex-direction:column;gap:8px;margin:10px 0}.ln50r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}"+
+    ".ln50t{flex:1;min-width:0}.ln50t b{display:block;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln50t small{display:block;font-size:.72rem;opacity:.75}"+
+    ".ln50s .ln50l{margin:4px 0 0}.ln50sn{display:block;margin:-4px 2px 4px;font-size:.7rem;opacity:.7}"+
+    ".ln50h{padding:16px;border-radius:20px;margin:4px 0 12px;background:linear-gradient(135deg,rgba(26,115,232,.35),rgba(124,92,255,.3));border:1px solid rgba(255,255,255,.14)}"+
+    ".ln50h h2{margin:6px 0;font-size:1.35rem;line-height:1.2}.ln50h h2 em{font-style:normal;color:#ffd23f}.ln50rt{margin:0;font-size:.82rem;opacity:.9}"+
+    ".ln50w{z-index:81;padding:0 14px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(600px 400px at 100% 0,#123a8a 0,transparent 60%),var(--bg)}"+
+    ".ln50w>.gold,.ln50w>.sm{width:100%;margin-top:8px}.ln50r>button{flex:none;width:auto}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 </script>
