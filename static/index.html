@@ -9931,11 +9931,12 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       function userTab(){
         var c=el("div","w4lc"); c.appendChild(img("/brand/login_banner.webp","w4lbn"));
         c.appendChild(el("b",null,t("User login — points, check-in, redeem")));
-        c.appendChild(el("p",null,t("Telegram wala account hi chalega: wahi points, wahi profile. Post ke views bhi login karke dekhne par hi gine jaate hain.")));
+        /* v59 (Asad): Google se login sabse upar; email / password wala neeche ek click par */
+        var gh=el("div","w4g"); c.appendChild(gh);
         var lb=el("label","w4agree"), cb=document.createElement("input"); cb.type="checkbox"; lb.appendChild(cb);
         var tx=el("span",null,t("Main 18+ hu aur ")); tx.appendChild(a_("/terms",null,"Terms")); tx.appendChild(document.createTextNode(" "+t("maanta hu"))); lb.appendChild(tx); c.appendChild(lb);
+        c.appendChild(el("p","w4note",t("Telegram wala account hi chalega: wahi points, wahi profile.")));
         var err=el("p","w4err");
-        var gh=el("div","w4g"); c.appendChild(gh);
         if(gOn()) gButton(gh,function(cred){ if(!cred) return; if(!cb.checked){ err.textContent=t("Pehle tick karo"); return; }
           postJson("/api/auth/google",{credential:cred,device:devId(),agree:true}).then(function(d){ if(d&&d.ok){ if(saveSession(d,null)) location.reload(); } else err.textContent=(d&&d.error)||t("Google login nahi hua — dobara try karo"); })
           .catch(function(){ err.textContent=t("Internet check karo"); }); });
@@ -9947,7 +9948,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
             tgOpen(x.link); err.classList.add("ok"); err.textContent=t("Telegram me START dabao, phir yahan wapas aao — login apne aap ho jayega"); })
           .catch(function(){ btn.disabled=false; err.textContent=t("Internet check karo"); }); });
         c.appendChild(tb); c.appendChild(err);
-        var em=el("button","lnk w4em",t("📧 Email / password se login")); em.type="button"; em.addEventListener("click",function(){ close(); var g=$("#mgate"); if(g) g.remove(); showAuth(); }); c.appendChild(em);
+        var em=el("button","btn wghost w4em",t("📧 Email / password se login")); em.type="button"; em.addEventListener("click",function(){ close(); var g=$("#mgate"); if(g) g.remove(); showAuth(); }); c.appendChild(em);
         body.appendChild(c); setTimeout(function(){ try{ tgResume(); }catch(e){} },300);
       }
       function pubTab(){
@@ -13988,7 +13989,7 @@ document.head.appendChild(st); })();
       [].forEach.call(g.querySelectorAll(".w4r .btn"),function(b){ if(/Create link/.test(b.textContent||"")&&!b._v53){ b._v53=1; var n=b.cloneNode(true); n._v53=1; n.addEventListener("click",function(){ openSite(""); }); b.parentNode.replaceChild(n,b); } });
     }catch(e){} return r; }; }catch(e){}
 
-  Object.assign(EN,{"Turant":"Instant","short link":"short link","Asli":"Real","sirf asli visit ginti":"only real visits count","bank bhi":"bank too","ASB Links abhi nahi khul raha":"ASB Links can't open right now","ASB Links website kholo":"Open ASB Links website","Aapki API key":"Your API key","Dikhao":"Show","Chhupao":"Hide","Key copy ho gayi":"Key copied","Nayi key":"New key","Key banao":"Create key","Nayi key ban gayi":"New key created","Abhi koi key nahi":"No key yet",
+  Object.assign(EN,{"Telegram wala account hi chalega: wahi points, wahi profile.":"Your Telegram account works here: same points, same profile.","Turant":"Instant","short link":"short link","Asli":"Real","sirf asli visit ginti":"only real visits count","bank bhi":"bank too","ASB Links abhi nahi khul raha":"ASB Links can't open right now","ASB Links website kholo":"Open ASB Links website","Aapki API key":"Your API key","Dikhao":"Show","Chhupao":"Hide","Key copy ho gayi":"Key copied","Nayi key":"New key","Key banao":"Create key","Nayi key ban gayi":"New key created","Abhi koi key nahi":"No key yet",
     "API key ek gupt chaabi hai: isse aapka movies / file bot ya website apne aap aapke account par short link banata hai, kamai aapko. Kisi ko mat do.":"Your API key is a secret: with it your movie / file bot or website makes short links on your account automatically, and you earn. Never share it.",
     "Nayi key banayein? Purani turant band — bot me nayi daalni hogi.":"Create a new key? The old one stops at once — put the new one in your bot.","Purani key dikh nahi sakti — Nayi key banao":"The old key can't be shown — create a new one","Abhi key nahi — Nayi key banao":"No key yet — create one",
     "Khula":"Open","Jawab aaya":"Replied","Hal ho gaya":"Solved","Ticket ke liye pehle login karo.":"Log in first to open a ticket.","Apni dikkat likho — jawab yahin aur Telegram par aata hai. Hum kabhi OTP, UPI PIN ya password nahi maangte.":"Describe your problem — replies come here and on Telegram. We never ask for OTP, UPI PIN or password.",
@@ -14054,7 +14055,7 @@ document.head.appendChild(st); })();
     "#mgate .w4faq summary{cursor:pointer;list-style:none}#mgate .w4faq summary::-webkit-details-marker{display:none}#mgate .w4faq summary:before{content:'＋';display:inline-block;width:1.4em;color:#ffd23f;font-weight:900}#mgate .w4faq details[open] summary:before{content:'－'}"+
     "#mgate .w58b{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(11,8,48,0),rgba(11,8,48,.92) 35%);transform:translateY(110%);transition:transform .3s}"+
     "#mgate .w58b.on{transform:none}#mgate .w58b .btn{flex:1;margin:0}@media(min-width:760px){#mgate .w58b{display:none}}"+
-    "#mgate .wfoot{padding-bottom:90px}";
+    "#mgate .wfoot{padding-bottom:90px}.w4lg .w4g{margin:10px 0 6px;display:flex;justify-content:center;min-height:44px}.w4lg .w4note{opacity:.75;font-size:12px;margin:4px 0}.w4lg .w4em{width:100%;margin-top:10px}";
   document.head.appendChild(st);
   var _sg58=showGate; showGate=function(){ var r=_sg58.apply(this,arguments); try{
     var g=document.getElementById("mgate"); if(!g||g.__v58) return r; g.__v58=1;

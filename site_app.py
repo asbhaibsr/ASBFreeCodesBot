@@ -2378,27 +2378,70 @@ def create_app(ctx: dict) -> web.Application:
         return auth_ok(int(acc["_id"]), acc.get("name") or "", email, have)
 
     # ------------------------------------------------ 🔐 Google login (asli email — fake account kam)
-    async def google_verify(cred: str):
-        """Google ka ID token Google se hi check karwao. Sahi ho to {sub, email, name}, warna None."""
-        cid = str(ctx["public"].get("google_client_id") or "")
-        if not cid or not cred or len(cred) > 4096 or cred.count(".") != 2:
-            return None
+    # v59: Google ka ID token ab site ke andar hi jaancha jaata hai (Google ki public keys, cache me) — har login par
+    # Google ke "tokeninfo" address ko call nahi (Google use bhari bheed ke liye theek nahi maanta). aud / iss / exp / email jaanch wahi.
+    _gkeys = {"keys": {}, "exp": 0.0, "forced": 0.0}
+
+    async def _google_keys(force: bool = False) -> dict:
+        if _gkeys["keys"] and time.time() < _gkeys["exp"]:
+            if not force or time.time() - _gkeys["forced"] < 300:      # nayi key ke liye taaza fetch 5 min me ek hi baar
+                return _gkeys["keys"]
+            _gkeys["forced"] = time.time()
         try:
             import aiohttp as _aiohttp
             if push_http["session"] is None or push_http["session"].closed:
                 push_http["session"] = _aiohttp.ClientSession(timeout=_aiohttp.ClientTimeout(total=15))
-            async with push_http["session"].get("https://oauth2.googleapis.com/tokeninfo",
-                                                params={"id_token": cred}) as r:
+            async with push_http["session"].get("https://www.googleapis.com/oauth2/v3/certs") as r:
                 if r.status != 200:
-                    return None
+                    return _gkeys["keys"]
                 d = await r.json(content_type=None)
+                m = re.search(r"max-age=(\d+)", r.headers.get("Cache-Control", ""))
+                ttl = min(max(int(m.group(1)) if m else 3600, 600), 86400)
+            keys = {}
+            for k in d.get("keys") or []:
+                if k.get("kty") == "RSA" and k.get("kid") and k.get("n") and k.get("e"):
+                    keys[str(k["kid"])] = k
+            if keys:
+                _gkeys.update(keys=keys, exp=time.time() + ttl)
         except Exception:
-            logger.exception("google verify")
+            logger.exception("google certs")
+        return _gkeys["keys"]
+
+    def _b64u(x: str) -> bytes:
+        return base64.urlsafe_b64decode(x + "=" * (-len(x) % 4))
+
+    def _rs256_ok(jwk: dict, signed: bytes, sig: bytes) -> bool:
+        try:
+            from cryptography.hazmat.primitives import hashes
+            from cryptography.hazmat.primitives.asymmetric import padding, rsa
+            n = int.from_bytes(_b64u(jwk["n"]), "big"); e = int.from_bytes(_b64u(jwk["e"]), "big")
+            rsa.RSAPublicNumbers(e, n).public_key().verify(sig, signed, padding.PKCS1v15(), hashes.SHA256())
+            return True
+        except Exception:
+            return False
+
+    async def google_verify(cred: str):
+        """Google ka ID token site ke andar hi check karo (RS256 sign + aud/iss/exp). Sahi ho to {sub, email, name}, warna None."""
+        cid = str(ctx["public"].get("google_client_id") or "")
+        if not cid or not cred or len(cred) > 4096 or cred.count(".") != 2:
+            return None
+        try:
+            h64, p64, s64 = cred.split(".")
+            hd = json.loads(_b64u(h64)); d = json.loads(_b64u(p64)); sig = _b64u(s64)
+        except Exception:
+            return None
+        if hd.get("alg") != "RS256" or not hd.get("kid"):
+            return None
+        keys = await _google_keys()
+        jwk = keys.get(str(hd["kid"]))
+        if jwk is None:                                      # Google ne nayi key lagayi ho to ek baar taaza lo
+            jwk = (await _google_keys(force=True)).get(str(hd["kid"]))
+        if jwk is None or not _rs256_ok(jwk, (h64 + "." + p64).encode(), sig):
             return None
         if str(d.get("aud")) != cid or d.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
             return None
         try:
-            if int(d.get("exp", 0)) < time.time():
+            if int(d.get("exp", 0)) < time.time() - 60:
                 return None
         except (TypeError, ValueError):
             return None
