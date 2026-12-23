@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """Feature reel: har reel me app ka EK feature barik se (Redeem, Entry, Refer, Spin, Daily Bonus, Games, Creator post, Free code drop, Tasks).
 
 Bot: /reelmake -> feature chuno -> GitHub Actions (reel.yml) ye script chalata hai -> video + voice script + caption admin ke Telegram par.

@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """TRUST NOTHING: ChatGPT ki hari (green screen) sheets -> game ke atlas (webp) + assets.js
 
 python tools/tn_assets/build.py SRC_FOLDER

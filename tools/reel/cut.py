@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """Sprite sheet (green bg) -> 10 transparent poses, same scale, feet aligned on one baseline, body centred."""
 import numpy as np, json
 from PIL import Image

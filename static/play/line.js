@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* ✏️ Rang Milao · Ek Line — poori tasveer ek hi line me banao, koi line do baar nahi.
    Pehle 9 level haath se bani tasveerein (machhli, dil, ghar, batakh…), uske baad phone khud unlimited banata hai.
    Data sirf phone me: localStorage "asb_ln" = {lv, wins, words} */

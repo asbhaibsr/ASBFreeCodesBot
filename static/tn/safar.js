@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* ⚔️ TRUST NOTHING (v32.2: ek hi khel — naye level + purane troll level ek raaste me)
    Upar-neeche zameen, seedhi/rassi, talwar ke 3 vaar, dash, jetpack, pets, mini-boss + boss, troll jaal.
    Sab phone me chalta hai (server pe kuch nahi). */

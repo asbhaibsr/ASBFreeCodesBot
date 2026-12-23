@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🛒 Dukaan Jodo — shelf par 3 ek jaise saaman jodo. Saaman dabao, phir kisi shelf ki khaali jagah dabao.
    Ek shelf me 3 same = gayab! Aage wali line khaali hui to peeche wali aage aati hai. Saari dukaan khaali = jeet.
    Har level phone khud banata hai (unlimited). Data sirf phone me: localStorage "asb_sh" = {lv, wins} */

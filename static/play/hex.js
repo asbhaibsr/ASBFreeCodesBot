@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🎨 Rang Milao · Shapes — Rang Milao ke andar naye levels: chhatte (hexagon) wale board par ek rang ke do bindu jodo, poora board bharo.
    Shakal: chhatta, chhalla, 8, dil, gaanth (3 chhalle), do chhalle, batakh, machhli, kachhua, ullu, haathi… har 10va level 👑 BOSS.
    Wahi Rang Milao wali awaaz (Shabash! Zabardast!), wahi rang, wahi dark / light theme. Level phone khud banata hai (unlimited, har level ka hal pakka).

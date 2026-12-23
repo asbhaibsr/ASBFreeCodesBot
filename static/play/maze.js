@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🌀 Bhool Bhulaiya · Maze — ungli se raasta kheencho: Classic (chaukor), Gol, Tikona, Chhatta.
    Har level phone khud banata hai (unlimited, har maze ka ek hi sahi raasta), level ke saath bada hota hai.
    Data sirf phone me: localStorage "asb_mz" = {lv:{sq,circle,tri,hex}, wins, best:{}} */

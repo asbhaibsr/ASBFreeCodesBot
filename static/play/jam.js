@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🚗 Jam Chhudao (v17) — 3D parking lot (dil / gol / heera / plus shape), har gaadi par teer.
    Gaadi par tap karo: teer ki taraf raasta khaali ho to gaadi nikal kar bus-stop par aati hai.
    Line ke bachche apne rang ki gaadi me baithte hain; gaadi bhari = chali gayi. Stop ki jagah bhar gayi

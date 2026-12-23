@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🥷 Chupke Chupke v27 — upar se dikhne wala chhupne-maarne ka game (Asad ki art).
    Kahin bhi tap karo: ninja wahan daudta hai. Pahredaar ki torch ki roshni me mat aao — dekh liya to goli chalayega.
    Kisi pahredaar ke paas pahunch jao (roshni ke bahar se) = chaku se khatam. Sab khatam = level paar.

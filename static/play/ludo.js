@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🎲 Ludo v41 — Asad ki tasveerein (gotiyan) + asli awaaz (dice, chaal, maar).
    3 tarah se khelo: 🤖 Computer ke saath · 📱 Ek phone par 2-4 dost · 🌐 Online dost ke saath (5 akshar ka code).
    Dice dabao → dice board par ludhak kar har baar NAYI jagah girta hai (awaaz ke saath).

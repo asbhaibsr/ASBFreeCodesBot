@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🧱 Dabba Jodo — ASB Rewards ka apna offline block game (v8).
    8x8 board, neeche 3 dabbe. Dabbe board par rakho, poori line (aadi ya khadi) bharo = line toot jati hai.
    🎯 Mission: gems wali line todo aur gems jama karo (level kabhi khatam nahi, har level mushkil).

@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """android/icon.png (koi bhi square tasveer, kam se kam 512x512) se app ke saare icon banata hai."""
 import os
 from PIL import Image

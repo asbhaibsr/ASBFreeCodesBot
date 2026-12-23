@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """ASLI Mini App ke screenshots (reel ke phone ke andar yahi dikhte hain — drawing nahi).
 
 static/index.html ko demo data (appshots/app.json) ke saath local chalata hai, har feature ke steps par screenshot leta hai

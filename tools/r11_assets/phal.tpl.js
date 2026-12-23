@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🍉 Phal Kaato v25 — asli phal ki tasveerein (Asad ki sheets). Ungli ghuma kar udte phal kaato, bomb mat kaato.
    Level kabhi khatam nahi, har level pehle se mushkil. Kuch free nahi: nayi chaku har 20 level jeet kar milti hai.
    Data sirf phone me: localStorage "asb_pk" = {lv, wins, best, blade} */

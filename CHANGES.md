@@ -1,3 +1,11 @@
+## v48.3 — 👥 refer ka design wala card (dono ko) + naya README + copyright / license
+- Galti mili: bot "chup mode" (BOT_SILENT) me tha, isliye refer wala message sirf admin (Asad) tak jaata tha, doosre user tak nahi. Ab ye message "zaroori" maane jaate hain: referrer aur link kholne wala DONO ko bot me + app ke 🔔 inbox me.
+- Referrer ko ab banner wala card: dost ka naam (tap = uski Telegram profile), dost bane kab se, dost ki kamai ab tak, aapki commission ab tak, refer pakka / adhoora. Button: "Poori detail app me" (Dost bulao page) + "Mere dost". Pehle se ASB user ke liye bhi card.
+- Mini App → Dost bulao → Mere dost: kisi bhi dost par tap = design wala card (kamai, commission, kab se, refer ka haal).
+- README.md poora naya: chhota, badges, user + admin commands copy karne wale khane me (tap karke khulte hain), Koyeb / Render / VPS (Docker + systemd) / local deploy steps.
+- LICENSE: All rights reserved — bina likhit permission copy / deploy / bechna mana. Har code file (62) ke upar "Copyright by - @asbhaibsr" + Telegram link. Naam 3 hisson me 3 files me (bot.py, site_app.py, ai_help.py) + index.html: notice hataya / badla to bot start hi nahi hota (saaf message ke saath). Sirf ASB_LICENSE_CODE env sahi ho tab chalega. (sw.js nahi chhua — usme ad ka code hai.)
+- GV 48.3.0, SW v89, TN v55.
+
 ## v48.2 — 📺 ad jaanch (/adcheck) + refer me "pehle se user" dono ko
 - Ads: 21 Dec se pehle aur ab ka saara ad code milaya (Mini App + website + bot + server). v48 wale badlav (v48.1 me hata diye) ke alawa koi ad code nahi badla, kuch hata nahi. Mini App ka Monetag SDK (12395325), website zones, Vignette 12535171 sab pehle jaise.
 - Naya: phone chupchap batata hai ki Monetag ki script aayi ya nahi, aur reward ad poora hua / chhoda / error (sirf din ki ginti, kisi user ki jaankari nahi). Admin bot me /adcheck bheje: settings (auto ad / banner / website ON-OFF) + pichhle 4 din ki ginti + server par kitne reward ad ka inaam mila.

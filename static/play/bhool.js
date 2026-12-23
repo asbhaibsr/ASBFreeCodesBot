@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🏃 Bhool Bhulaiya — ASB Rewards ka apna offline maze game (v8).
    ASB stickman se ungli se raasta khincho — wo us raaste par daudega. Khazane tak pahuncho!
    Aage ke level: bade maze, 👻 ghoomte bhoot (chhu gaye to ❤️ gaya), 🔑 chaabi + 🚪 darwaza, 🌑 andhera, ⏱ timer.

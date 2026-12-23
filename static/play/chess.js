@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* ♟ Chess v41 — Asad ke HD mohre. 🤖 Computer (Aasan / Theek / Mushkil) · 📱 ek phone par dost · 🌐 online code (Ludo wala room).
    Poore niyam: castling, en passant, pyada aakhri ghar par Rani, shah, shah-maat, stalemate (barabari).
    Galat chaal par batata hai. Data phone me: localStorage "asb_cs" = {wins, games, g(chal raha computer game)} */

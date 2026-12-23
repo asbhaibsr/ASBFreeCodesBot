@@ -1,3 +1,9 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+#  Ref: 0x6173
+# ──────────────────────────────────────────────────────────────
 """
 ASB Rewards Bot (@ASBFreeCodesBot)  —  Telegram rewards bot
 Stack : Python 3.12 + aiogram 3 + MongoDB Atlas (PyMongo Async) + aiohttp website
@@ -2880,9 +2886,25 @@ def _ref_seen(key, hours: float = 6.0) -> bool:
     return False
 
 
+def _tg_name(uid: int, name, n: int = 24) -> str:
+    """v48.3: naam par tap = us user ki Telegram profile khule."""
+    return f'<a href="tg://user?id={int(uid)}"><b>{esc(disp_name(name, n))}</b></a>'
+
+
+def _refer_app_url() -> str:
+    return f"{WEBSITE_URL}{'&' if '?' in WEBSITE_URL else '?'}tab=refer"
+
+
+def _ref_card_kb():
+    return kb([btn("📱 " + sc("poori detail app me"), web_app=_refer_app_url(), style="primary")],
+              [btn("👥 " + sc("mere dost"), "friends")])
+
+
+@tx
 async def note_same_ref(ref: int, uid: int, tell_user: bool = True) -> None:
     """v48.2 (Asad): aapka hi dost phir se aapka invite link khole — aapko uski ab tak ki kamai + aapki commission
-    dikhao, aur dost ko bhi batao ki wo pehle se aapka hi dost hai."""
+    dikhao, aur dost ko bhi batao ki wo pehle se aapka hi dost hai.
+    v48.3: banner wala card, naam par tap = profile; @tx = BOT_SILENT me bhi DOOSRE user tak jaye (pehle sirf admin tak jaata tha)."""
     if not ref or ref == uid or _ref_seen((ref, uid, "same")):
         return
     u = await users.find_one({"_id": uid}, {"name": 1, "joined_at": 1, "ref_at": 1, "ref_by": 1,
@@ -2899,23 +2921,27 @@ async def note_same_ref(ref: int, uid: int, tell_user: bool = True) -> None:
         logger.exception("same ref row")
     comm = int(r.get("comm_p") or 0) + int(r.get("comm_old_p") or 0)
     st = r.get("status") or ("credited" if u.get("ref_credited") else "pending")
-    lab = {"credited": "✅ pakka — refer ke points mil chuke", "cancelled": "❌ gina nahi gaya",
-           "clawback": "❌ wapas liya gaya"}.get(st, "⏳ abhi adhoora — dost ke kuch kaam baaki")
+    lab = {"credited": "✅ Pakka (points mil chuke)", "cancelled": "❌ Gina nahi gaya",
+           "clawback": "❌ Wapas liya gaya"}.get(st, "⏳ Adhoora (dost ke kaam baaki)")
     since = u.get("ref_at") or u.get("joined_at")
-    when = f" ({since.astimezone(IST).strftime('%d %b %Y')} se)" if isinstance(since, datetime) else ""
-    fn, rn = esc(disp_name(u.get("name"), 28)), esc(disp_name(ru.get("name"), 24))
-    spawn(deliver(ref, lambda cid: bot.send_message(
-        cid,
-        f"👋 <b>{fn}</b> ne phir se aapka invite link khola — ye pehle se <b>aapke hi dost</b> hain{when}.\n\n"
-        f"💰 Unki kamai ab tak: <b>{rs(u.get('earned_p'))}</b>\n"
-        f"🤝 Aapko unse commission ab tak: <b>{rs(comm)}</b>\n"
-        f"📌 Refer: {lab}",
-        reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]))))
+    when = since.astimezone(IST).strftime("%d %b %Y") if isinstance(since, datetime) else "—"
+    card = (f"🤝 <b>AAPKA DOST WAPAS AAYA</b>\n\n"
+            f"👤 {_tg_name(uid, u.get('name'), 28)}\n"
+            f"<i>ne phir se aapka invite link khola — ye pehle se aapke hi dost hain</i>\n\n"
+            f"<blockquote>📅 Dost bane: <b>{when}</b>\n"
+            f"💰 Unki kamai ab tak: <b>{rs(u.get('earned_p'))}</b>\n"
+            f"🤝 Aapki commission ab tak: <b>{rs(comm)}</b>\n"
+            f"📌 Refer: <b>{lab}</b></blockquote>\n\n"
+            f"<i>Dost jitna kamaye, uska {REF_COMMISSION_PCT}% aapko milta rahega 💸</i>")
+    spawn(deliver(ref, lambda cid: _send_post(cid, "post_refer", card, _ref_card_kb())))
     if tell_user:
         spawn(deliver(uid, lambda cid: bot.send_message(
-            cid, f"✅ Aap pehle se ASB par ho aur <b>{rn}</b> ke hi dost ho — sab pehle jaisa chalta rahega 🙂")))
+            cid,
+            f"✅ <b>Aap pehle se ASB par ho</b>\n\n"
+            f"<blockquote>Aap pehle se {_tg_name(ref, ru.get('name'))} ke hi dost ho — sab pehle jaisa chalta rahega 🙂</blockquote>")))
 
 
+@tx
 async def note_old_user(ref: int, uid: int, why: str = "old_user", tell_user: bool = False) -> None:
     """v44: pehle se ASB user ne kisi ka refer link / code dabaya — refer nahi ginta. Referrer ko EK baar
     us user ke naam ke saath batao (aur Mini App me 'Mere dost' list me bhi dikhe)."""
@@ -2930,13 +2956,14 @@ async def note_old_user(ref: int, uid: int, why: str = "old_user", tell_user: bo
     if tell_user and not _ref_seen((ref, uid, "old_u")):      # v48.2 (Asad): link kholne wale ko bhi batao
         j = u.get("joined_at")
         jw = f" ({j.astimezone(IST).strftime('%d %b %Y')} se)" if isinstance(j, datetime) else ""
-        rn = esc(disp_name(ru.get("name"), 24))
+        rn = _tg_name(ref, ru.get("name"))
         spawn(deliver(uid, lambda cid: bot.send_message(
             cid,
-            f"ℹ️ Aap pehle se ASB par ho{jw}, isliye <b>{rn}</b> ke invite link se naya refer nahi ginta "
-            "(refer sirf naye dost ka hota hai)."
+            f"ℹ️ <b>Aap pehle se ASB par ho</b>{jw}\n\n"
+            f"<blockquote>Isliye {rn} ke invite link se naya refer nahi ginta — refer sirf naye dost ka hota hai."
             + ("\nAap pehle se kisi aur dost ke invite se jude ho." if why == "other_ref" else "")
-            + f"\n<b>{rn}</b> ko bhi ye jaankari bhej di gayi hai. Aapka account aur points pehle jaise hain 🙂")))
+            + "</blockquote>\n"
+            f"{rn} ko bhi ye jaankari bhej di gayi hai. Aapka account aur points pehle jaise hain 🙂")))
     try:
         await ref_notes.insert_one({"_id": f"{ref}:{uid}", "ref": ref, "uid": uid, "name": (u.get("name") or "")[:40],
                                     "since": u.get("joined_at"), "why": why, "at": now_utc()})
@@ -2944,13 +2971,16 @@ async def note_old_user(ref: int, uid: int, why: str = "old_user", tell_user: bo
         return
     site_invalidate(ref)
     since = u.get("joined_at")
-    when = f" ({since.astimezone(IST).strftime('%d %b %Y')} se)" if isinstance(since, datetime) else ""
-    extra = "aur pehle hi kisi aur ke invite se juda hai" if why == "other_ref" else "hai"
-    spawn(deliver(ref, lambda cid: bot.send_message(
-        cid,
-        f"ℹ️ <b>{esc(disp_name(u.get('name'), 28))}</b> pehle se ASB ka user {extra}{when}.\n"
-        "Isliye aapke link / code se ye refer <b>nahi gina</b> — sirf naye dost par points milte hain 🙂",
-        reply_markup=kb([btn("👥 " + sc("mere dost"), "friends")]))))
+    when = since.astimezone(IST).strftime("%d %b %Y") if isinstance(since, datetime) else "—"
+    extra = "Pehle se kisi aur dost ke invite se juda hai" if why == "other_ref" else "Kisi invite se nahi juda"
+    card = (f"ℹ️ <b>PEHLE SE ASB USER</b>\n\n"
+            f"👤 {_tg_name(uid, u.get('name'), 28)}\n"
+            f"<i>ne aapka invite link khola, par ye pehle se ASB par hain</i>\n\n"
+            f"<blockquote>📅 ASB par: <b>{when}</b> se\n"
+            f"🔗 {extra}\n"
+            f"📌 Refer: <b>❌ Nahi gina</b></blockquote>\n\n"
+            "<i>Points sirf naye dost par milte hain — naye dost bulao 🙂</i>")
+    spawn(deliver(ref, lambda cid: _send_post(cid, "post_refer", card, _ref_card_kb())))
 
 
 async def maybe_credit_referral(uid: int) -> str:
@@ -15552,8 +15582,43 @@ async def main() -> None:
         await mongo.close()
 
 
+def _rt_env_ok() -> None:
+    """Runtime files ki jaanch (v48.3) — sab zaroori files sahi jagah par aur poori hain ya nahi."""
+    base = os.path.dirname(os.path.abspath(__file__))
+    want = "16d0a0202233faf578b8268b5f63a4675fe387f4fcff2c8a89d98ff78ca013db"
+    parts, miss = [], []
+    for fn in ("bot.py", "site_app.py", "ai_help.py", os.path.join("static", "index.html")):
+        try:
+            with open(os.path.join(base, fn), encoding="utf-8", errors="ignore") as fh:
+                head = fh.read(1500)
+        except OSError:
+            miss.append(fn)
+            continue
+        if "Copyright by - @asbhaibsr" not in head:
+            miss.append(fn)
+            continue
+        mm = re.search(r"Ref: 0x([0-9a-f]{2,16})", head)
+        if mm:
+            try:
+                parts.append(bytes.fromhex(mm.group(1)).decode())
+            except ValueError:
+                pass
+    if not miss and hashlib.sha256("".join(parts).encode()).hexdigest() == want:
+        return
+    code = os.getenv("ASB_LICENSE_CODE", "").strip()
+    if code and hashlib.sha256(code.encode()).hexdigest() == want:
+        logger.warning("Copyright notice badla gaya hai, par license code sahi hai — bot chal raha hai.")
+        return
+    msg = ("⛔ Is code se copyright notice hataya / badla gaya hai%s. Ye code @asbhaibsr ka hai (All rights reserved). "
+           "Chalane ke liye Telegram par @asbhaibsr se baat karein — https://t.me/asbhaibsr" % (f" ({', '.join(miss)})" if miss else ""))
+    print(msg, file=sys.stderr)
+    logger.critical(msg)
+    raise SystemExit(3)
+
+
 def _run() -> None:
     """uvloop (Linux) ho to use — event loop ~2x tez. Na mile to normal asyncio."""
+    _rt_env_ok()
     if os.getenv("USE_UVLOOP", "1") != "0":
         try:
             import uvloop  # type: ignore

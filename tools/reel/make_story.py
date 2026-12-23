@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """v45 STORY reel: "✍️ Apni script se reel" ab script ki har line ko app ki images se HOTA HUA dikhata hai.
 
 Script ki har line = ek scene (20-30 sec total). Line ke shabd dekh kar "kya ho raha hai" chunta hai

@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* ASB Games · v16.9 "gx" pack
    1) ASBG.fx  — particles, floating text, rings, shake, flash (saare games use kar sakte hain)
    2) Naya pro home page (hero slider, continue, daily challenge + streak, categories, game cards)

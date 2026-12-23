@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """Round 4 (v18): Asad ki ChatGPT images (transparent PNG) -> game atlases (webp) + frame maps.
 
 python tools/r4_assets/build.py SRC_FOLDER

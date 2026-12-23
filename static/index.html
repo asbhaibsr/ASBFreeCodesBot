@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Copyright by - @asbhaibsr · All rights reserved. · Bina likhit permission copy / use / bechna mana hai — LICENSE dekho. · Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr -->
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -13110,7 +13111,7 @@ document.head.appendChild(st); })();
 
 /* ================= v41: 🎲 Ludo (Computer · ek phone · online code) ================= */
 (function(){
-  try{ GV="48.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="48.3.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="ludo"; }))
     OGAMES.push({k:"ludo",n:"Ludo",sub:"Dice ghumao, gotiyan ghar pahunchao",ban:"ld_ban2",ic:"ld_icon",e:"🎲",cls:"ldw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_ld")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("ludo"); }}); }catch(e){}
   try{ Object.assign(EN,{"Ludo":"Ludo","Dice ghumao, gotiyan ghar pahunchao":"Roll the dice, race your pieces home"}); }catch(e){}
@@ -13527,6 +13528,49 @@ document.head.appendChild(st); })();
   try{ var MAP={bgx_bhool4:"bgx_bhool5",bgx_bhool4n:"bgx_bhool5n",bgx_jam2:"bgx_jam3",bgx_jam:"bgx_jam4"};
     var _ab=ASBG.art.bg; ASBG.art.bg=function(node,name){ return _ab.call(this,node,MAP[name]||name); }; }catch(e){}
   if(window.__asbTest) window.__g48={P:P,resN:resN};
+})();
+
+/* ================= v48.3: 👥 Mere dost — kisi dost par tap = uska design wala card (kamai, aapki commission, refer kab se) ================= */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  function rup(p){ p=+p||0; return "₹"+(p%100===0?String(p/100):(p/100).toFixed(2)); }
+  function dt(x){ try{ return x?new Date(x).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"—"; }catch(e){ return "—"; } }
+  function open(f){
+    sheet(function(sh,close){
+      var top=el("div","fd48t"); top.appendChild(avatar(f.name,64)); var nm=el("div",null); nm.appendChild(el("h3",null,f.name||L("Dost","Friend")));
+      var lab=t(FR_LABEL[f.status]||f.status||""); if(f.status==="old_user") lab=L("👤 pehle se ASB user","👤 already on ASB");
+      nm.appendChild(el("span","fd48c"+(f.status==="credited"?" ok":((f.status==="old_user"||f.status==="cancelled"||f.status==="clawback"||f.status==="banned")?" bad":"")),lab)); top.appendChild(nm); sh.appendChild(top);
+      var g=el("div","fd48g");
+      function box(ic,k,v,cls){ var b=el("div","fd48b"+(cls?" "+cls:"")); b.appendChild(el("i",null,ic)); b.appendChild(el("b",null,v)); b.appendChild(el("small",null,k)); g.appendChild(b); }
+      if(f.status!=="old_user"){
+        box("💰",L("Dost ki kamai ab tak","Friend earned so far"),num(f.earn_p||0)+" pts · "+rup(f.earn_p),"gr");
+        box("🤝",L("Aapki commission ab tak","Your commission so far"),"+"+num(f.comm_p||0)+" pts · "+rup(f.comm_p),"gd");
+      }
+      box("📅",f.status==="old_user"?L("ASB par kab se","On ASB since"):L("Dost bane","Joined you"),dt(f.status==="old_user"?(f.since||f.at):f.at));
+      box("📌",L("Refer","Invite"),f.status==="credited"?L("✅ Pakka","✅ Counted"):(f.status==="old_user"?L("❌ Nahi gina","❌ Not counted"):lab));
+      sh.appendChild(g);
+      var note=f.status==="old_user"?L("Ye pehle se ASB par the, isliye refer nahi gina. Naye dost bulao 🙂","They were already on ASB, so this invite doesn't count. Invite new friends 🙂")
+        :L("Dost jitna kamaye, uska "+(cfg.ref_pct||10)+"% aapko milta rahega 💸","You keep getting "+(cfg.ref_pct||10)+"% of what your friend earns 💸");
+      sh.appendChild(el("p","fd48n",note));
+      var b=B("👍 "+L("Theek hai","OK"),"gold",function(){ close(); }); b.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(b);
+    });
+  }
+  try{ var _rr=renderRefer; renderRefer=function(d){ var r=_rr.apply(this,arguments); try{
+      var b=$("#t-refer"), me=(d&&d.me)||(S.data&&S.data.me)||{}, fr=me.friends||[]; if(!b) return r;
+      [].forEach.call(b.querySelectorAll(".rf14f"),function(row,i){ var f=fr[i]; if(!f||row._fd48) return; row._fd48=1; row.classList.add("fd48r");
+        row.setAttribute("role","button"); row.addEventListener("click",function(){ try{ open(f); }catch(e){} }); });
+    }catch(e){} return r; }; }catch(e){}
+  var st=document.createElement("style"); st.textContent=
+    ".fd48r{cursor:pointer}.fd48r:active{opacity:.7}"+
+    ".fd48t{display:flex;gap:14px;align-items:center;margin-bottom:14px}.fd48t h3{margin:0 0 6px;font-size:1.15rem}"+
+    ".fd48c{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.72rem;font-weight:800;background:rgba(255,255,255,.1)}.fd48c.ok{background:rgba(124,252,154,.18);color:#7CFC9A}.fd48c.bad{background:rgba(255,107,107,.16);color:#ff9b9b}"+
+    ".fd48g{display:grid;grid-template-columns:1fr 1fr;gap:10px}"+
+    ".fd48b{padding:12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.12));display:flex;flex-direction:column;gap:3px}"+
+    ".fd48b i{font-style:normal;font-size:1.2rem}.fd48b b{font-size:.92rem}.fd48b small{font-size:.68rem;opacity:.7}"+
+    ".fd48b.gr{background:linear-gradient(135deg,rgba(124,252,154,.16),rgba(124,252,154,.04));border-color:rgba(124,252,154,.35)}"+
+    ".fd48b.gd{background:linear-gradient(135deg,rgba(255,213,77,.18),rgba(255,213,77,.04));border-color:rgba(255,213,77,.4)}"+
+    ".fd48n{font-size:.8rem;opacity:.85;margin:12px 0 0;text-align:center}";
+  document.head.appendChild(st);
 })();
 
 /* ================= v48.2: 📺 ad jaanch (sirf ginti) — Monetag SDK phone par aaya ya nahi, reward ad ka natija =================

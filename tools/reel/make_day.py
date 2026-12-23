@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """#ASB10KChallenge: bot ka data (JSON) -> roz ki reel (MP4) + Hindi voice script + caption -> admin ke Telegram par.
 
 GitHub Actions (.github/workflows/reel.yml) chalata hai. Data env REEL_DATA me aata hai (bot /reelmake bhejta hai).

@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 import sys, atl
 from PIL import Image, ImageDraw, ImageFont
 p=sys.argv[1]; thr=int(sys.argv[3]) if len(sys.argv)>3 else 150; dil=int(sys.argv[4]) if len(sys.argv)>4 else 2

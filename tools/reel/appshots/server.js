@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 // Reel ke liye ASLI Mini App (static/index.html) ko demo data ke saath chalata hai — screenshots isi se bante hain.
 // Koi asli user / token / database nahi. Sirf GitHub Actions / local me: node server.js  (port 8899)
 const http = require('http'), fs = require('fs'), path = require('path');

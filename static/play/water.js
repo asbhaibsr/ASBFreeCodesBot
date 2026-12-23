@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🧪 Rang Bharo — bottle me rang sort karo. Ek bottle ka upar wala rang dusri bottle me daalo (khaali ho ya upar wahi rang ho).
    Har bottle me ek hi rang (4 hisse) = jeet. Har level phone khud banata hai (unlimited) — level ke saath rang aur bottle badhte hain.
    Data sirf phone me: localStorage "asb_wb" = {lv, wins} */

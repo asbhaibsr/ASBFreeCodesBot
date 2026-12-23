@@ -1,3 +1,9 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+#  Ref: 0x62686169
+# ──────────────────────────────────────────────────────────────
 """
 site_app.py — Telegram Mini App server for ASB Rewards Bot (aiohttp)
 
@@ -995,7 +1001,7 @@ async def friend_rows(db: dict, uid: int, limit: int = 15) -> list:
         d async for d in users.find(
             {"ref_by": uid, "$or": [{"ref_at": {"$gte": since}},
                                     {"ref_at": {"$exists": False}, "joined_at": {"$gte": since}}]},
-            {"name": 1, "verified": 1, "ref_credited": 1, "banned": 1, "ref_at": 1, "joined_at": 1}
+            {"name": 1, "verified": 1, "ref_credited": 1, "banned": 1, "ref_at": 1, "joined_at": 1, "earned_p": 1}
         ).sort("ref_at", -1).limit(limit)
     ]
     rmap = {}
@@ -1031,7 +1037,8 @@ async def friend_rows(db: dict, uid: int, limit: int = 15) -> list:
                     # v44: is dost se ab tak kitni commission mili + cancel/rok ki wajah (same phone wagaira)
                     "comm_p": _int((r or {}).get("comm_p"), 0) + _int((r or {}).get("comm_old_p"), 0),
                     "why": why if why in ("same_phone", "phone_old", "same_phone_net", "left") else "",
-                    "old_name": (r or {}).get("old_name") or ""})
+                    "old_name": (r or {}).get("old_name") or "",
+                    "earn_p": _int(d.get("earned_p"), 0)})      # v48.3: dost ki ab tak ki kamai (Asad: referrer ko dikhe)
     # v44: jo pehle se ASB user the aur aapke link / code se aaye — refer nahi gina, par list me naam dikhe
     rn = db.get("ref_notes")
     if rn is not None:

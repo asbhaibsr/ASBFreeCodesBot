@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* 🎯 Carrom v41 — Asad ki gotiyan + asli carrom ki awaaz (strike, takkar, pocket).
    🤖 Computer · 📱 ek phone par 2 dost · 🌐 online code (Ludo wala room — dono phone par bilkul ek jaisi physics).
    Neeche patti se striker sarkao, board par kheench kar chhodo (gulel jaisa). Apni 9 gotiyan pocket karo, Rani (laal) ko cover karo.

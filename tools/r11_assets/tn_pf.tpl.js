@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 /* ================= v25 (Asad round 11): asli duniya — khudai (Terraria jaisa), ladai (combo, hathiyar), dhundh (andhera jungle) ================= */
 (function(){
   var J=__TN25__; for(var k in J){ A4[k]=J[k]; loadImg(k,"/tn/"+J[k].src+"?v=1"); }

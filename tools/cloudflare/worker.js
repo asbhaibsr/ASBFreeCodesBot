@@ -1,3 +1,8 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
 // ASB Rewards — Cloudflare Worker (free). Domain -> free servers + tez loading.
 //   asbrewards.online (+ www) -> MAIN, up.asbrewards.online -> UPLOAD
 // Tez kaise: page / photo / game files Cloudflare ke paas (edge cache) rakhe jaate hain — server so raha ho tab bhi turant khulta hai.

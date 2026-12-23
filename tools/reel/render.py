@@ -1,3 +1,8 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
 """ASB 10K Challenge reel: python3 render.py day1.json stills hook:1.0 ... | scenes | all"""
 import sys, subprocess, os, json, time
 from pathlib import Path
