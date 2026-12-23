@@ -62,6 +62,7 @@ from aiogram.exceptions import (
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
+    BufferedInputFile,
     BotCommandScopeAllPrivateChats,
     BotCommandScopeChat,
     CallbackQuery,
@@ -7530,6 +7531,33 @@ async def cmd_autopost(m: Message, command: CommandObject):
         f"Status: <b>{'ON ✅' if c['enabled'] else 'OFF ⏸'}</b>\nHar: <b>{c['hours']:g} ghante</b>\nPichhla post: {la}\n\n"
         "<code>/autopost on</code> · <code>/autopost off</code>\n<code>/autopost hours 12</code> · <code>/autopost now</code>"
     )
+
+
+@router.message(Command("dbsize"))
+async def cmd_dbsize(m: Message, command: CommandObject):
+    """v50.1 🗄 Database kitna bhara + Telegram me gaye archive. /dbsize run = abhi purana data bhejo."""
+    if not is_admin(m.from_user.id):
+        return
+    if (command.args or "").strip().lower() == "run":
+        await m.answer("⏳ Purana data Telegram log channel me bhej raha hoon…")
+        r = await db_archive_once(force=True)
+        await m.answer(f"✅ {r['files']} file, {r['docs']} purani lines bheji.")
+    mb = await db_size_mb()
+    lines = [f"🗄 <b>Database: {mb:.0f} MB</b> / 512 MB (free)", f"📦 {DBARCH_AT_MB} MB se upar purana data apne aap Telegram me jata hai.", ""]
+    try:
+        raw = mongo[DB_NAME]
+        for c in ("users", "ledger", "spin_log", "post_views", "drop_claims", "referrals", "withdrawals", "inbox"):
+            st = await raw.command({"collStats": c})
+            lines.append(f"• {c}: {int(st.get('count', 0))} · {(st.get('size', 0) + st.get('totalIndexSize', 0)) / 1048576:.1f} MB")
+        lines.append("")
+        async for a in raw["db_archives"].find({}).sort("at", -1).limit(8):
+            lines.append(f"📦 {a['at']:%d %b} · {a['col']} · {a['n']} lines · code <code>{a['_id']}</code>")
+    except Exception as e:
+        lines.append(f"⚠️ {esc(str(e)[:120])}")
+    if DBARCH_STATE.get("err"):
+        lines.append(f"\n⚠️ Pichhli galti: {esc(DBARCH_STATE['err'])}")
+    lines.append("\n<code>/dbsize run</code> — abhi purana data bhejo")
+    await m.answer("\n".join(lines))
 
 
 @router.message()
@@ -15684,6 +15712,83 @@ APP_ADMIN_API.update(posts=aa_posts, post_do=aa_post_do, posts_cfg=aa_posts_cfg)
 # ======================================================================
 #  MAIN
 # ======================================================================
+# ---- v50.1: 📦 MongoDB (free 512 MB) bharne se pehle PURANA log data Telegram log channel me .jsonl.gz file bana kar.
+# Sirf itihaas wala data (bonus spin log, post view record, purane drop claim, 180 din purani ledger lines). Balance, user,
+# withdraw, referral, pending kuch bhi KABHI nahi hatta. Ledger ka jod (ledger_sum) wahi rahe isliye har user ki ek "archived" line.
+DBARCH_AT_MB = _env_int("DB_ARCHIVE_AT_MB", 400)
+DBARCH_RULES = (            # (collection, date field, kitne din se purana, extra filter)
+    ("spin_log", "at", 90, {"p": {"$lt": 4000}}),
+    ("post_views", "at", 90, {}),
+    ("drop_claims", "at", 120, {}),
+    ("ledger", "at", 180, {"type": {"$ne": "archived"}}),
+)
+DBARCH_STATE: dict = {"last": None, "err": "", "mb": -1.0, "at": None}
+
+
+async def db_size_mb() -> float:
+    st = await mongo[DB_NAME].command({"dbStats": 1})
+    return (float(st.get("dataSize", 0)) + float(st.get("indexSize", 0))) / 1048576
+
+
+async def db_archive_once(force: bool = False) -> dict:
+    import gzip
+    from bson import json_util
+    out = {"files": 0, "docs": 0}
+    try:
+        mb = await db_size_mb()
+        DBARCH_STATE.update(mb=mb, at=now_utc())
+        if mb < DBARCH_AT_MB and not force:
+            return out
+        raw = mongo[DB_NAME]
+        for col_name, fld, days, extra in DBARCH_RULES:
+            cut = now_utc() - timedelta(days=days)
+            for _round in range(5):
+                q = {fld: {"$lt": cut}, **extra}
+                docs = [d async for d in raw[col_name].find(q).sort(fld, 1).limit(20000)]
+                if not docs:
+                    break
+                aid = secrets.token_hex(4)
+                body = "\n".join(json_util.dumps(d) for d in docs).encode()
+                gz = gzip.compress(body, 9)
+                name = f"asb-{col_name}-{now_utc():%Y%m%d}-{aid}.jsonl.gz"
+                cap = (f"📦 DB archive · {col_name}\n{len(docs)} purani lines ({days} din se purani)\nDB tha: {mb:.0f} MB\nCode: {aid}")
+                msg = await bot.send_document(LOG_CHANNEL_ID, BufferedInputFile(gz, filename=name), caption=cap)   # pehle Telegram — fail = kuch delete nahi
+                if col_name == "ledger":            # har user ka jod wahi rahe
+                    sums: dict = {}
+                    for d in docs:
+                        sums[d.get("uid")] = sums.get(d.get("uid"), 0) + int(d.get("amount_p") or 0)
+                    rows = [{"_id": f"arch:{aid}:{u}", "uid": u, "amount_p": v, "type": "archived", "ref": aid,
+                             "note": f"{len(docs)} purani lines Telegram archive {aid}", "by": 0, "at": cut, "balance_after": None}
+                            for u, v in sums.items() if u is not None]
+                    if rows:
+                        await raw["ledger"].insert_many(rows, ordered=False)
+                ids = [d["_id"] for d in docs]
+                for i in range(0, len(ids), 1000):
+                    await raw[col_name].delete_many({"_id": {"$in": ids[i:i + 1000]}})
+                await raw["db_archives"].insert_one({"_id": aid, "at": now_utc(), "col": col_name, "n": len(docs), "name": name,
+                                                     "file_id": msg.document.file_id if msg.document else "", "msg_id": msg.message_id, "before": cut})
+                out["files"] += 1
+                out["docs"] += len(docs)
+                DBARCH_STATE["last"] = {"at": now_utc(), "col": col_name, "n": len(docs), "id": aid}
+                if await db_size_mb() < DBARCH_AT_MB - 30 and not force:
+                    break
+        DBARCH_STATE["mb"] = await db_size_mb()
+        if DBARCH_STATE["mb"] >= DBARCH_AT_MB:
+            spawn(alert_admin("dbfull", f"🗄 <b>Database {DBARCH_STATE['mb']:.0f} MB</b> (free limit 512 MB) — purana data Telegram me bhej diya, "
+                                        "phir bhi bhara hai. /dbsize dekho.", cooldown=86400))
+    except Exception as e:
+        DBARCH_STATE["err"] = f"{type(e).__name__}: {str(e)[:160]}"
+        logger.exception("db archive")
+    return out
+
+
+async def db_archive_loop() -> None:
+    await asyncio.sleep(300)
+    while True:
+        await db_archive_once()
+        await asyncio.sleep(6 * 3600)
+
+
 async def main() -> None:
     global bot
     if not BOT_TOKEN or not MONGO_URI:
@@ -15785,6 +15890,7 @@ async def main() -> None:
     spawn(rm_words_load())
     spawn(autopost_loop())
     spawn(newuser_log_loop())
+    spawn(db_archive_loop())            # v50.1: DB bharne se pehle purana data Telegram me
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))
 
     async def _startup_extras() -> None:   # polling ko rokte nahi — background me

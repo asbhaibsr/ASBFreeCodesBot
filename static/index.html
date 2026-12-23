@@ -1873,6 +1873,15 @@ var EN4={"🚪 Logout karna hai?":"🚪 Log out?",
 "Telegram me ASB Rewards kholo ya yahan Login karo.":"Open ASB Rewards in Telegram or log in here.",
 "Roz check-in, tasks, drops aur giveaway.":"Daily check-in, tasks, drops and giveaways.",
 "Apni post daalo, link share karo — views par points.":"Add your post, share the link — points on views.",
+"Apna short link banao, share karo — har asli visit par kamai.":"Make your short link, share it — earn on every real visit.",
+"Sabke liye · ASB Links":"For everyone · ASB Links",
+"Link banao, har visit par kamao":"Create links, earn on every visit",
+"Link banao,":"Create links,","har visit par kamao":"earn on every visit",
+"Koi bhi link short karo, share karo ya apne bot me API se lagao. Har asli visit ginta hai, naqli click nahi. Dashboard me roz ka hisaab.":"Shorten any link, share it or plug it into your bot with the API. Every real visit counts, fake clicks don't. Daily stats in the dashboard.",
+"Create link, earn money":"Create link, earn money","Sabke links":"Everyone's links","Doosre users ke links":"Links by other users",
+"Kholo":"Open","Apna link banao — kamao":"Make your link — earn","Purani posts dekho":"See old posts","Aur dikhao":"Show more",
+"Link · Kamao":"Link · Earn","asli visits":"real visits","Rules":"Rules",
+"Ye links doosre users ne banaye hain. Kholne par ek chhota code (captcha) aur ads aate hain — kisi ad ko dabana zaroori nahi. Galat link dikhe to link ke page par 🚩 Report karo.":"These links were made by other users. Opening one shows a short code (captcha) and ads — you never need to tap an ad. Report a bad link with 🚩 on its page.",
 "Points ko UPI / bank / Google Play code me badlo.":"Turn points into UPI / bank / Google Play code.",
 "Roz check-in, tasks, refer, creator post ke views aur contest se. 100 points = ₹1.":"From daily check-in, tasks, refers, creator post views and contests. 100 points = ₹1.",
 "Publisher / Advertiser kaise banein?":"How to become a Publisher / Advertiser?",
@@ -9969,7 +9978,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var ft=el("section","w4f"); ft.appendChild(el("h2","w4h2",t("Kya-kya milta hai")));
     [["/brand/earn_banner.webp","🔥 "+t("Roz ka inaam"),t("Daily Check-in + Bonus Wheel"),t("Roz aao — har din points, 7 din ka chakkar, din badhne par zyada. Bonus Wheel se free spin."),null],
      ["/brand/drops_banner.webp","⚡ "+t("Har din"),t("Free Code Drops"),t("Fixed time par free redeem codes. Jaldi aao, code pao — channel par yaad dilaate hain."),null],
-     ["/brand/video_banner.webp","📤 "+t("Creators ke liye"),t("Post daalo, views se kamao"),t("Photo, video ya link daalo. Har asli view ginta hai: 1000 views = ")+rateTxt()+t(". Dashboard me roz ka hisaab."),["📤 "+t("Publisher login"),function(){ w4Login("pub"); }]],
+     ["/brand/video_banner.webp","🔗 "+t("Sabke liye · ASB Links"),t("Link banao, har visit par kamao"),t("Koi bhi link short karo, share karo ya apne bot me API se lagao. Har asli visit ginta hai, naqli click nahi. Dashboard me roz ka hisaab."),["🔗 "+t("Create link"),function(){ try{ openLink("https://up.asbrewards.online/#/signup"); }catch(e){ location.href="https://up.asbrewards.online/#/signup"; } }]],
      ["/brand/top_banner.webp","👑 "+t("Contest"),t("Top list + Giveaway"),t("Refer, streak aur weekly contest ki top list. Giveaway me free entry, winner ka naam sabko dikhta hai."),null],
      ["/brand/withdraw_banner.webp","💸 "+t("Redeem"),t("Points se paise"),t("100 points = ₹1. UPI, bank ya Google Play redeem code — saaf hisaab, koi chhupa charge nahi."),null]].forEach(function(x,i){
       var r=el("div","w4r"+(i%2?" rev":"")), im=el("div","w4ri"); im.appendChild(img(x[0])); r.appendChild(im);
@@ -9989,7 +9998,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
     var cr=el("section","w4steps"); cr.id="creators"; cr.appendChild(el("h2","w4h2",t("Shuru kaise karein")));
     var ol=el("ol");
-    [[t("Kholo"),t("Telegram me ASB Rewards kholo ya yahan Login karo.")],[t("Kamao"),t("Roz check-in, tasks, drops aur giveaway.")],[t("Share karo"),t("Apni post daalo, link share karo — views par points.")],[t("Redeem"),t("Points ko UPI / bank / Google Play code me badlo.")]].forEach(function(x){
+    [[t("Kholo"),t("Telegram me ASB Rewards kholo ya yahan Login karo.")],[t("Kamao"),t("Roz check-in, tasks, drops aur giveaway.")],[t("Share karo"),t("Apna short link banao, share karo — har asli visit par kamai.")],[t("Redeem"),t("Points ko UPI / bank / Google Play code me badlo.")]].forEach(function(x){
       var li=el("li"); li.appendChild(el("b",null,x[0])); li.appendChild(el("span",null,x[1])); ol.appendChild(li); });
     cr.appendChild(ol); g.appendChild(cr);
     var fq=el("section","wfaq w4faq"); fq.id="faq"; fq.appendChild(el("h2","w4h2","FAQ"));

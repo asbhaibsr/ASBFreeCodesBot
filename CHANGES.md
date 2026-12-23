@@ -1,3 +1,10 @@
+## v50.1 — 🗄 DB bharne se pehle purana data Telegram me · ASB Links naqli click rok
+- Bot: har 6 ghante MongoDB ka size dekhta hai. DB_ARCHIVE_AT_MB (400 MB) se upar: sirf itihaas wala data (90 din purana bonus spin log — 4000+ wale nahi, 90 din purane post view record, 120 din purane drop claim, 180 din purani ledger lines) .jsonl.gz file bana kar LOG_CHANNEL_ID me, phir DB se hatta hai. Ledger me har user ki ek "archived" line, jod wahi rehta hai. Balance, user, withdraw, referral, pending KABHI nahi hatte.
+- Admin: /dbsize (DB kitna bhara, kaunsi collection kitni badi, kaunsi file gayi) · /dbsize run (abhi bhejo).
+- Website: "Creators ke liye" card ab ASB Links (Create link). "Shuru kaise karein" me bhi.
+- Upload site (alag repo): naqli click rok, 1 lakh+ links, doosra free MongoDB (MONGODB_URI_2), purane links Telegram archive (kholne par wapas).
+- SW v92.
+
 ## v50 — 🔗 Create link, earn money (upload site ab link shortener)
 - Upload site (alag repo) ab "ASB Links" shortener: koi bhi user lamba link daal kar short link banata hai, har asli visit par kamai ($2 / 1000 visits, env SHORT_PER_1000_USD). API key bhi (GPLinks jaisa format: /api?api=KEY&url=...) — movies bot me SHORTLINK_URL + SHORTLINK_API.
 - Link kholne wale ka page: captcha code + 10 sec + "Link kholo"; ads Main App ki website zone (/ads) se; report button; /terms.
