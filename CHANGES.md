@@ -1,3 +1,9 @@
+## v54 — 🔒 asli IP + aur pakki security
+- Asli IP: ab X-Forwarded-For ka AAKHRI hop (jo Koyeb khud jodta hai) maana jaata hai; Cloudflare Worker se aaya ho to uske pehle wala (Worker visitor ka IP likhta hai). Private hop hatte hain. Pehle pehla wala liya jaata tha — koi bhi header badal kar har limit (login, signup, ads, claim) se bach sakta tha.
+- Games admin code: ghante me 20 galat key (kisi bhi IP se) = 1 ghanta sab band.
+- /link wale likhe page ka HTML app me saaf karke dikhta hai (script, iframe, on…=, javascript: link hatte hain).
+- SW v94.
+
 ## v53 — 🔗 ASB Links ab Mini App aur website ke andar · pakki security
 - Mini App + website: purana v50 link system (bahar ki site kholna, "Sabke links" patti aur list) hataya. Naya: home par ASB Links card (balance, link chipkao, Short karo, Copy / Share), aur poora ASB Links page: Banao, Mere links (dhoondho, copy, share), Withdraw (tareeka + rakam, pichli requests), Aur (stats, API key, support, profile, rules, bot). Wahi account jo ASB Links bot / website par hai.
 - Login: Mini App /api/links/pass se 2 min ka ek-baar wala pass leti hai (Telegram initData ya app login se), upload site use /api/links/check se puchhti hai. Alag chaabi (view pass se mel nahi). ASB Links token sirf sessionStorage me, 12 ghante.

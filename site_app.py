@@ -244,9 +244,36 @@ class RateLimiter:
         return True
 
 
+# v54: asli IP — Koyeb X-Forwarded-For ke AAKHIR me jodne wala IP hi pakka maanta hai (pehle wale koi bhi likh sakta hai).
+# Domain par Cloudflare Worker hai: wo visitor ka IP likhta hai, Koyeb uske baad Cloudflare ka IP jodta hai -> Cloudflare ho to ek pehle wala.
+CF_NETS = [ipaddress.ip_network(n) for n in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+    "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32",
+    "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32")]
+
+
+def _ipobj(x: str):
+    try:
+        return ipaddress.ip_address(x.strip().strip("[]"))
+    except ValueError:
+        return None
+
+
+def pick_ip(xff: str, remote: str = "") -> str:
+    ips = [i for i in (_ipobj(x) for x in str(xff or "").split(",")[:30]) if i is not None]
+    while len(ips) > 1 and not ips[-1].is_global:        # andar ke (private) hop hatao
+        ips.pop()
+    if not ips:
+        return remote or "unknown"
+    last = ips[-1]
+    if len(ips) > 1 and any(last in n for n in CF_NETS if n.version == last.version):
+        return str(ips[-2])                                  # Cloudflare Worker ne jo visitor IP likha
+    return str(last)
+
+
 def client_ip(request: web.Request) -> str:
-    fwd = request.headers.get("X-Forwarded-For", "")
-    return (fwd.split(",")[0].strip() if fwd else request.remote) or "unknown"
+    return pick_ip(request.headers.get("X-Forwarded-For", ""), request.remote or "")
 
 
 # ---------------------------------------------------------------- app login (email + password)
@@ -5133,6 +5160,8 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response({"ok": True, "on": on, "html": v["html"] if on else "", "at": v["at"]},
                                  headers={"Cache-Control": "no-store"})
 
+    gcode_bad: list = []
+
     async def api_games_code_save(request):
         key_env = (os.getenv("GAMES_ADMIN_KEY") or "").strip()
         if not key_env:
@@ -5148,7 +5177,12 @@ def create_app(ctx: dict) -> web.Application:
         if not isinstance(body, dict):
             body = {}
         given = str(body.get("key") or "")
+        nowf = time.time()
+        gcode_bad[:] = [t_ for t_ in gcode_bad if nowf - t_ < 3600]
+        if len(gcode_bad) >= 20:            # v54: ghante me 20 galat key (kisi bhi IP se) = 1 ghanta sab band — andaaza lagana bekaar
+            return web.json_response({"ok": False, "error": "locked"}, status=429, headers={"Cache-Control": "no-store"})
         if not hmac.compare_digest(hashlib.sha256(given.encode()).digest(), hashlib.sha256(key_env.encode()).digest()):
+            gcode_bad.append(nowf)
             logger.warning("games_code: galat admin key (ip %s)", client_ip(request))
             return web.json_response({"ok": False, "error": "bad_key"}, status=403, headers={"Cache-Control": "no-store"})
         html_code = body.get("html")

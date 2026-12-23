@@ -7919,6 +7919,10 @@ LIFE.REG=15*60*1000;
 function showChk(on){ var l=el("label","showchk"); var i=document.createElement("input"); i.type="checkbox"; i.checked=!!on&&on!=="0"; l.appendChild(i); l.appendChild(el("span",null,"📺 App me seedha dikhao (button nahi — video/photo/page wahin chalega)")); return l; }
 function confirmTap(btn){ if(btn._ok) return true; btn._ok=1; var o=btn.textContent; btn.textContent="Pakka?"; setTimeout(function(){ btn._ok=0; btn.textContent=o; },2500); return false; }
 /* ---- 📺 link ko app me seedha dikhana: sirf hamara /link wala (video/photo/likha page, file Telegram log channel me) */
+/* v54: bahar se aaya HTML saaf — script / iframe / on…= / javascript: link hatao (sirf b, i, a, code jaisa likha rahe) */
+function safeHtml54(box){ try{ [].forEach.call(box.querySelectorAll("script,iframe,object,embed,style,link,meta,form,input,button,svg,math"),function(n){ n.remove(); });
+  [].forEach.call(box.querySelectorAll("*"),function(n){ [].slice.call(n.attributes).forEach(function(a){ var k=a.name.toLowerCase(); if(/^on/.test(k)||k==="style"||k==="srcset"||((k==="href"||k==="src")&&!/^https?:\/\//i.test(a.value))) n.removeAttribute(a.name); }); });
+}catch(e){ box.textContent=box.textContent; } }
 function embedBox(u,label,onSeen){
   var w=el("div","embx"); if(label) w.appendChild(el("div","embl","📺 "+label));
   var bx=el("div","embb"); w.appendChild(bx); var seen=false; function sn(){ if(!seen&&onSeen){ seen=true; try{ onSeen(); }catch(e){} } }
@@ -7929,10 +7933,10 @@ function embedBox(u,label,onSeen){
     if(!x||!x.ok){ bx.appendChild(B("🔗 "+(label||t("Kholo")),"vio",function(){ sn(); openLink(u); })); return; }
     if(x.kind==="video"){ var v=document.createElement("video"); v.controls=true; v.setAttribute("playsinline",""); v.preload="metadata"; v.src=x.raw; v.addEventListener("play",sn); bx.appendChild(v); }
     else if(x.kind==="photo"){ var im=new Image(); im.loading="lazy"; im.src=x.raw; im.alt=""; im.addEventListener("load",function(){ setTimeout(sn,2500); }); bx.appendChild(im); }
-    else if(x.kind==="text"){ var tx=el("div","embt"); tx.innerHTML=String(x.html||"").replace(/\n/g,"<br>"); [].forEach.call(tx.querySelectorAll("a"),function(a){ a.addEventListener("click",function(e){ e.preventDefault(); openLink(a.href); }); });
+    else if(x.kind==="text"){ var tx=el("div","embt"); tx.innerHTML=String(x.html||"").replace(/\n/g,"<br>"); safeHtml54(tx); [].forEach.call(tx.querySelectorAll("a"),function(a){ a.addEventListener("click",function(e){ e.preventDefault(); openLink(a.href); }); });
       [].forEach.call(tx.querySelectorAll("code,pre"),function(c_){ c_.addEventListener("click",function(){ copy(c_.textContent,"✅ "+t("Copy ho gaya")); }); }); bx.appendChild(tx); setTimeout(sn,3000); }
     else bx.appendChild(B("⬇️ "+(label||t("File kholo")),"vio",function(){ sn(); openLink(u); }));
-    if(x.html&&x.kind!=="text"){ var cp=el("div","embt sm"); cp.innerHTML=String(x.html).replace(/\n/g,"<br>"); bx.appendChild(cp); }
+    if(x.html&&x.kind!=="text"){ var cp=el("div","embt sm"); cp.innerHTML=String(x.html).replace(/\n/g,"<br>"); safeHtml54(cp); bx.appendChild(cp); }
   }).catch(function(){ bx.textContent=""; bx.appendChild(B("🔗 "+(label||t("Kholo")),"vio",function(){ sn(); openLink(u); })); });
   return w;
 }
