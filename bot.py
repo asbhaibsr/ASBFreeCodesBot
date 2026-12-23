@@ -15389,7 +15389,7 @@ async def cmd_kamai(m: Message):
     lines.append(f"🎮 ASB Games: har {GLV_CFG['step']} level = +{GLV_CFG['bonus']} pts")
     if REF_REWARD_PAISE:
         lines.append(f"👥 Dost bulao: +{REF_REWARD_PAISE} pts har dost")
-    lines.append("✍️ Apni post (Creator): upload site par post daalo — har asli view ki kamai wahin jama hoti hai, wahin se nikaalo")
+    lines.append("🔗 ASB Links: link chhota karo, share karo — har asli visit ki kamai ASB Links website par jama hoti hai, wahin se nikaalo")
     lines += ["", f"💸 <b>Withdraw:</b> kam se kam {MIN_WITHDRAW_PAISE} pts (₹{MIN_WITHDRAW_PAISE // 100})"
               + (f", {WD_MIN_ACTIVE_REFS} active dost" if WD_MIN_ACTIVE_REFS else "") + ". UPI, Bank ya Google Play code.",
               "⛔ Fake account, khud ke views ya VPN par points kat jaate hain."]

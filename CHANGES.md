@@ -1,3 +1,10 @@
+## v58 — ads sirf games par, website saaf, "upload" naam hataya
+- Website (browser) ke main pages par ab koi ad / sponsor link nahi. Website ad sirf asbrewards.online/games (games ka page) par, browser me. Telegram Mini App ke ads pehle jaise. ASB Games Android app me ye web ad nahi.
+- Naya loading screen website par nahi dikhta, sirf Telegram Mini App aur ASB Games me.
+- Website: upar numbers ki patti (13+ games, 8 PM drop, 100 pts = ₹1, OTP kabhi nahi), phone par neeche chipki "Telegram me kholo / Games" patti, saaf FAQ, "13 apne games".
+- "Upload site" ka zikr hataya (website login page, FAQ, Creator steps, bot ki kamai guide). Purane post-views wale pts ASB Links card se hataye.
+- SW v98.
+
 ## v57 — 🎮 naya loading screen, Mini App saaf
 - Mini App / website se ASB Links ka link banane wala card aur andar ke ASB Links pages hataye. "ASB Links" button ab seedha ASB Links website kholta hai (link, withdraw, API key wahin). Support ticket "Support se baat karo" me rehta hai.
 - Home ki "Posts · +10 pts" video patti hatayi (home khulte hi posts wali call bhi band). "Aaj ka Khazana" ka post task wahi hai.
