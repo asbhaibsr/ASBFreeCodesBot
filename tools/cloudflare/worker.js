@@ -7,6 +7,7 @@
 //   asbrewards.online (+ www) -> MAIN, up.asbrewards.online -> UPLOAD
 // Tez kaise: page / photo / game files Cloudflare ke paas (edge cache) rakhe jaate hain — server so raha ho tab bhi turant khulta hai.
 // Server jaagta rahe: Settings -> Triggers -> Cron Triggers -> "*/10 * * * *" (har 10 min ping).
+// v55: Settings -> Variables and Secrets -> Add -> Type "Secret", naam EDGE_SECRET (wahi value dono Koyeb service me bhi EDGE_SECRET).
 const MAIN = "https://worrying-theodosia-asbhaibsr-5d8015e1.apps.mistral.run";
 const UPLOAD = "https://weak-marabel-arsadsaifi784-aea37dfa.cloud.mistral.run";
 const APEX = "asbrewards.online";
@@ -29,11 +30,14 @@ function edgeTtl(url) {
   return 0;
 }
 
-async function toOrigin(request, src, origin) {
+async function toOrigin(request, src, origin, env) {
   const dst = new URL(src.pathname + src.search, origin);
   const headers = new Headers(request.headers);
   const ip = request.headers.get("cf-connecting-ip");
   if (ip) headers.set("x-forwarded-for", ip);
+  // v55: Worker ka pehchaan-patra — Koyeb par EDGE_SECRET same ho tabhi ye visitor IP maana jaata hai (koi aur Worker naqli IP nahi bhej sakta)
+  headers.delete("x-asb-edge");
+  if (env && env.EDGE_SECRET) headers.set("x-asb-edge", env.EDGE_SECRET);
   headers.set("x-forwarded-host", src.hostname);
   headers.set("x-forwarded-proto", "https");
   const init = { method: request.method, headers, redirect: "manual" };
@@ -59,7 +63,7 @@ export default {
     const ttl = request.method === "GET" && !src.hostname.startsWith("up.") ? edgeTtl(src) : 0;
     if (!ttl) {
       try {
-        return await toOrigin(request, src, origin);
+        return await toOrigin(request, src, origin, env);
       } catch (e) {
         return new Response("Server abhi so raha hai — 20 second baad dobara kholo 🙏", { status: 503,
           headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "20" } });
@@ -72,7 +76,7 @@ export default {
     const refresh = async () => {
       const h = new Headers(request.headers);
       h.delete("if-none-match"); h.delete("if-modified-since");
-      const r = await toOrigin(new Request(request.url, { method: "GET", headers: h }), src, origin);
+      const r = await toOrigin(new Request(request.url, { method: "GET", headers: h }), src, origin, env);
       if (r.status === 200) {
         const c = new Response(r.clone().body, r);
         c.headers.set("cache-control", "public, max-age=" + Math.max(ttl, 86400));
@@ -88,7 +92,7 @@ export default {
         const timer = setTimeout(() => ac.abort(), 6000);
         const h = new Headers(request.headers);
         h.delete("if-none-match"); h.delete("if-modified-since");
-        const r = await toOrigin(new Request(request.url, { method: "GET", headers: h, signal: ac.signal }), src, origin);
+        const r = await toOrigin(new Request(request.url, { method: "GET", headers: h, signal: ac.signal }), src, origin, env);
         clearTimeout(timer);
         if (r.status === 200) {
           const c = new Response(r.clone().body, r);

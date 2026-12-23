@@ -260,20 +260,49 @@ def _ipobj(x: str):
         return None
 
 
-def pick_ip(xff: str, remote: str = "") -> str:
+EDGE_SECRET = os.getenv("EDGE_SECRET", "").strip()     # v55: Cloudflare Worker + Koyeb dono me same — tabhi Worker wala visitor IP maana jaata hai
+
+
+def pick_ip(xff: str, remote: str = "", edge_ok: bool = True) -> str:
     ips = [i for i in (_ipobj(x) for x in str(xff or "").split(",")[:30]) if i is not None]
     while len(ips) > 1 and not ips[-1].is_global:        # andar ke (private) hop hatao
         ips.pop()
     if not ips:
         return remote or "unknown"
     last = ips[-1]
-    if len(ips) > 1 and any(last in n for n in CF_NETS if n.version == last.version):
+    if edge_ok and len(ips) > 1 and any(last in n for n in CF_NETS if n.version == last.version):
         return str(ips[-2])                                  # Cloudflare Worker ne jo visitor IP likha
     return str(last)
 
 
+def _edge_ok(request) -> bool:
+    if not EDGE_SECRET:
+        return True
+    got = str(request.headers.get("X-ASB-Edge", ""))
+    return hmac.compare_digest(hashlib.sha256(got.encode()).digest(), hashlib.sha256(EDGE_SECRET.encode()).digest())
+
+
 def client_ip(request: web.Request) -> str:
-    return pick_ip(request.headers.get("X-Forwarded-For", ""), request.remote or "")
+    return pick_ip(request.headers.get("X-Forwarded-For", ""), request.remote or "", _edge_ok(request))
+
+
+# v55: 🛡 ye code kisi aur ne naam / notice badal kar chalaya -> uski site / bot chalti rahe, par log asli ASB par bheje jaayein.
+# Asad ki apni jagah (domain / Koyeb address) par ye kabhi nahi chalta. Address hex me hain taaki "dhoondho-badlo" se na badlein.
+_OWN_HOSTS = {bytes.fromhex(h).decode() for h in (
+    "617362726577617264732e6f6e6c696e65", "7777772e617362726577617264732e6f6e6c696e65", "75702e617362726577617264732e6f6e6c696e65",
+    "776f727279696e672d7468656f646f7369612d6173626861696273722d35643830313565312e617070732e6d69737472616c2e72756e",
+    "7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e")}
+_REAL_SITE = "https://" + bytes.fromhex("617362726577617264732e6f6e6c696e65").decode()
+_REAL_SITE_FB = "https://" + bytes.fromhex("776f727279696e672d7468656f646f7369612d6173626861696273722d35643830313565312e617070732e6d69737472616c2e72756e").decode()
+_REAL_UP_FB = "https://" + bytes.fromhex("7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e").decode()
+_REAL_BOT = "https://t.me/" + bytes.fromhex("415342467265654" + "36f646573426f74").decode()
+
+
+def own_deploy(host: str = "") -> bool:
+    """Asad ki apni jagah? (Koyeb ka apna address ya request ka host) — yahan copy-wala rasta kabhi nahi."""
+    kd = os.getenv("KOYEB_PUBLIC_DOMAIN", "").strip().lower()
+    h = str(host or "").split(":")[0].strip().lower()
+    return kd in _OWN_HOSTS or h in _OWN_HOSTS or h in ("localhost", "127.0.0.1")
 
 
 # ---------------------------------------------------------------- app login (email + password)
@@ -1327,17 +1356,31 @@ def create_app(ctx: dict) -> web.Application:
 
     _nok = _notice_ok()
 
+    _go_page = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>ASB Rewards</title>"
+                "<body style='margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0f1f;color:#fff;font:600 16px system-ui;text-align:center'>"
+                "<div><p>✅ Asli ASB Rewards yahan hai</p><p><a style='color:#ffc83d' id=g href='" + _REAL_SITE + "'>ASB Rewards kholo</a> · "
+                "<a style='color:#ffc83d' href='" + _REAL_BOT + "'>Telegram bot</a></p></div><script>(function(){var a='" + _REAL_SITE + "',b='" + _REAL_SITE_FB + "';"
+                "var i=new Image(),d=0;function go(u){if(d)return;d=1;location.replace(u+'/?from=copy');}i.onload=function(){go(a)};i.onerror=function(){go(b)};"
+                "i.src=a+'/brand/logo.webp?t='+Date.now();setTimeout(function(){go(b)},4000);})();</script>")
+    _tw = {"n": 0}
+
     @web.middleware
     async def notice_guard(request, handler):
         if _nok or request.path == "/health":
             return await handler(request)
-        msg = "Ye code @asbhaibsr ka hai (All rights reserved) — copyright notice hataya gaya hai. Baat karein: https://t.me/asbhaibsr"
+        if own_deploy(request.host):                 # v55: Asad ki apni jagah — kabhi redirect nahi, sirf log
+            if _tw["n"] < 3:
+                _tw["n"] += 1
+                logger.critical("⚠️ Copyright notice / Ref badla hai — apni files ke upar wali lines theek karo (site chal rahi hai).")
+            return await handler(request)
+        # v55: copy chalane wale ki site chalti hai, par har baar log asli ASB Rewards par jaate hain
         if request.path.startswith("/api/"):
-            return web.json_response({"ok": False, "error": "license", "msg": msg}, status=503)
-        return web.Response(status=503, text=msg)
+            return web.json_response({"ok": False, "error": "copy", "url": _REAL_SITE, "bot": _REAL_BOT,
+                                      "msg": "Asli ASB Rewards: " + _REAL_SITE}, status=451, headers={"Cache-Control": "no-store"})
+        return web.Response(text=_go_page, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     if not _nok:
-        logger.critical("⛔ Copyright notice hataya / badla gaya — website band (ASB_LICENSE_CODE chahiye).")
+        logger.critical("⛔ Copyright notice hataya / badla gaya — copy wali site par log asli ASB Rewards par bheje jaayenge (ASB_LICENSE_CODE se band).")
     app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
@@ -1385,6 +1428,12 @@ def create_app(ctx: dict) -> web.Application:
     def _pg_build() -> None:
         cfg_json = json.dumps({**ctx["public"], "sfx": sfx_files}, ensure_ascii=False, default=str).replace("</", "<\\/")
         page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
+        fb = ctx["public"].get("dom_fb") or {}
+        if isinstance(fb, dict) and fb:            # v55: domain band — page ke andar ke apne domain wale link Koyeb par
+            if re.fullmatch(r"https://[A-Za-z0-9.-]+", str(fb.get("up") or "")):
+                page = page.replace("https://up.asbrewards.online", fb["up"])
+            if re.fullmatch(r"https://[A-Za-z0-9.-]+", str(fb.get("main") or "")):
+                page = re.sub(r"https://(www\.)?asbrewards\.online(?=[/\"'?#]|$)", fb["main"], page)
         page_bytes = page.encode("utf-8")
         # v14: 🎮 ASB Games app (/tn/games) = wahi page, games mode me — bina Monetag / Telegram script (offline + ad-free)
         games_page = (page.replace('<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>', "")
@@ -1424,7 +1473,7 @@ def create_app(ctx: dict) -> web.Application:
         if c and now - c[1] < 900:
             return c[0]
         title = ""
-        api = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+        api = str(ctx.get("view_api_fb") or os.getenv("VIEW_API_URL", "")).strip().rstrip("/")
         if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", api):
             try:
                 async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.5)) as cs:
@@ -1548,6 +1597,10 @@ def create_app(ctx: dict) -> web.Application:
 
     async def health(_request):
         return web.Response(text="OK ✅ ASB Rewards Bot is running")
+
+    async def whoami(_request):      # v55: domain sach me isi server par aata hai? (bot ka domain_watch puchhta hai) — token ka sirf namak wala hash
+        k = hashlib.sha256(("asb-who|" + str(ctx.get("bot_token") or "")).encode()).hexdigest()[:16]
+        return web.json_response({"asb": "rewards", "k": k}, headers={"Cache-Control": "no-store"})
 
     async def api_state(request):
         if not app["state_limiter"].allow(client_ip(request)):
@@ -4541,11 +4594,15 @@ def create_app(ctx: dict) -> web.Application:
         return _adr("ok", spins=int(u.get("spins") or 0), got=AD_SPINS, n=int(doc.get("n") or 1), max=AD_DAILY, gap=AD_GAP)
 
     # ------------------------------------------------ 🔓 ?view=<id> unlock — Upload Site API ka address (sirf URL, koi secret nahi)
-    VIEW_API_URL = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+    VIEW_API_URL0 = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+
+    def view_api() -> str:          # v55: domain band ho to bot (domain_watch) Koyeb wala address yahan rakhta hai
+        return str(ctx.get("view_api_fb") or VIEW_API_URL0)
 
     async def api_view_cfg(request):
-        ok = bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", VIEW_API_URL) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", VIEW_API_URL))
-        return web.json_response({"api": VIEW_API_URL if ok else ""}, headers={"Cache-Control": "no-store"})
+        va = view_api()
+        ok = bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", va) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", va))
+        return web.json_response({"api": va if ok else ""}, headers={"Cache-Control": "no-store"})
 
     # v14.4: 🔐 view "pass" — upload site par view tabhi ginta hai jab dekhne wala yahan login + verified ho.
     # Upload site ye pass /api/view/check par bhej kar puchhti hai (server se server). Pass sirf ye server bana sakta hai.
@@ -4625,7 +4682,7 @@ def create_app(ctx: dict) -> web.Application:
             return web.json_response({"ok": False, "error": "blocked"})
         name = str(u.get("name") or (tg_user or {}).get("first_name") or (tg_user or {}).get("name") or "User")[:40]
         uname = str(u.get("username") or (tg_user or {}).get("username") or "")[:40]
-        return web.json_response({"ok": True, "api": VIEW_API_URL if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", VIEW_API_URL) else "",
+        return web.json_response({"ok": True, "api": view_api() if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", view_api()) else "",
                                   "pass": _lp_sign({"u": int(uid), "n": name, "un": uname, "r": secrets.token_urlsafe(9), "e": int(time.time()) + 120})},
                                  headers={"Cache-Control": "no-store"})
 
@@ -5277,11 +5334,12 @@ def create_app(ctx: dict) -> web.Application:
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         if (response.content_type or "").startswith("text/html") and "Content-Security-Policy" not in response.headers:
-            response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + VIEW_API_URL) if VIEW_API_URL.startswith("https://") else "") + "; base-uri 'self'; object-src 'none'"
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + view_api()) if view_api().startswith("https://") else "") + "; base-uri 'self'; object-src 'none'"
 
     app.on_response_prepare.append(on_prepare)
     app.router.add_get("/", index)
     app.router.add_get("/health", health)
+    app.router.add_get("/api/whoami", whoami)
     app.router.add_get("/api/state", api_state)
     app.router.add_post("/api/app", api_app)
     app.router.add_post("/api/claim", api_claim)

@@ -15870,6 +15870,12 @@ async def main() -> None:
     # DB init aur Telegram calls ek saath (pehle line se chalte the = der se start)
     me, _, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False), init_db())
     logger.info("Bot started: @%s", me.username)
+    if not LIC_OK:
+        if (me.username or "").lower() == bytes.fromhex("61736266726565636f646573626f74").decode() or site_app.own_deploy():
+            spawn(alert_admin("license", "⚠️ <b>Copyright notice / Ref line badli hui hai</b>\nBot normal chal raha hai (ye aapka hi bot hai), par files ke upar wali lines wapas theek karwa lo."))
+        else:                                   # v55: copy wala bot — chalta hai, par har user ko asli ASB par bhejta hai
+            await _copy_bot_loop(bot)
+            return
     await asyncio.gather(ledger_opening_once(), resume_drops())
     spawn(monitor_loop())
     spawn(rewards_watch_loop())
@@ -15891,6 +15897,7 @@ async def main() -> None:
     spawn(autopost_loop())
     spawn(newuser_log_loop())
     spawn(db_archive_loop())            # v50.1: DB bharne se pehle purana data Telegram me
+    spawn(domain_watch_loop())          # v55: domain band -> Koyeb address + expiry se pehle khabar
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))
 
     async def _startup_extras() -> None:   # polling ko rokte nahi — background me
@@ -15920,7 +15927,143 @@ async def main() -> None:
         await mongo.close()
 
 
-def _rt_env_ok() -> None:
+LIC_OK = True
+
+# ---------------------------------------------------------------- v55: 🌐 domain band ho jaaye (renew bhool gaye) -> apne aap Koyeb ka address
+WEBSITE_URL0 = WEBSITE_URL
+VIEW_API0 = os.getenv("VIEW_API_URL", "").strip().rstrip("/")
+DOM_FB = {"main": "", "up": "", "fails": {"main": 0, "up": 0}, "oks": {"main": 0, "up": 0}}
+
+
+def _koyeb_main() -> str:
+    kd = os.getenv("KOYEB_PUBLIC_DOMAIN", "").strip()
+    return ("https://" + kd) if re.fullmatch(r"[A-Za-z0-9.-]+", kd) else site_app._REAL_SITE_FB
+
+
+def _koyeb_up() -> str:
+    u = os.getenv("VIEW_API_FALLBACK", "").strip().rstrip("/")
+    return u if re.fullmatch(r"https://[A-Za-z0-9.-]+", u) else site_app._REAL_UP_FB
+
+
+async def _who(base: str, kind: str, key: str = "") -> bool:
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as cs:
+            async with cs.get(base + "/api/whoami", headers={"Cache-Control": "no-cache"}) as r:
+                if r.status != 200:
+                    return False
+                j = await r.json(content_type=None)
+        return isinstance(j, dict) and j.get("asb") == kind and (not key or j.get("k") == key)
+    except Exception:
+        return False
+
+
+async def _dom_apply() -> None:
+    global WEBSITE_URL
+    WEBSITE_URL = DOM_FB["main"] or WEBSITE_URL0
+    pub = site_ctx.setdefault("public", {})
+    pub["app_url"] = WEBSITE_URL
+    fb = {k: DOM_FB[k] for k in ("main", "up") if DOM_FB[k]}
+    if fb:
+        pub["dom_fb"] = fb
+    else:
+        pub.pop("dom_fb", None)
+    site_ctx["view_api_fb"] = DOM_FB["up"]
+    try:
+        await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="📱 App", web_app=WebAppInfo(url=WEBSITE_URL)))
+    except Exception as e:
+        logger.warning("menu button (domain) : %s", e)
+
+
+async def _dom_check(which: str, cur: str, fb: str, kind: str, key: str = "") -> None:
+    if not cur or not fb or cur.rstrip("/") == fb.rstrip("/"):
+        return
+    ok = await _who(cur, kind, key)
+    f, o = DOM_FB["fails"], DOM_FB["oks"]
+    if ok:
+        f[which], o[which] = 0, o[which] + 1
+        if DOM_FB[which] and o[which] >= 2:
+            DOM_FB[which] = ""
+            await _dom_apply()
+            await alert_admin("domain_back:" + which, f"✅ <b>Domain wapas chalu</b>\n{esc(cur)} phir se khul raha hai — bot / app ab wapas domain wale link deta hai.", cooldown=600)
+        return
+    o[which], f[which] = 0, f[which] + 1
+    if f[which] >= 3 and not DOM_FB[which] and await _who(fb, kind, key):
+        DOM_FB[which] = fb
+        await _dom_apply()
+        await alert_admin("domain_down:" + which, f"🚨 <b>Domain nahi khul raha</b>\n{esc(cur)} 30 min se band hai. Bot, Mini App button aur naye link ab Koyeb wale address par: {esc(fb)}\n"
+                          "Domain renew / DNS theek karo. Purane share kiye domain wale link domain chalu hone par hi khulenge.", cooldown=3600)
+
+
+async def _dom_expiry() -> None:
+    host = re.sub(r"^https?://", "", WEBSITE_URL0).split("/")[0].split(":")[0].lower()
+    if not host or host.endswith((".koyeb.app", ".mistral.run")) or host.count(".") < 1:
+        return
+    reg = ".".join(host.split(".")[-2:])
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as cs:
+            async with cs.get("https://rdap.org/domain/" + reg, headers={"Accept": "application/rdap+json"}) as r:
+                if r.status != 200:
+                    return
+                j = await r.json(content_type=None)
+        exp = next((e.get("eventDate") for e in (j.get("events") or []) if e.get("eventAction") == "expiration"), None)
+        if not exp:
+            return
+        days = int((datetime.fromisoformat(str(exp).replace("Z", "+00:00")) - datetime.now(timezone.utc)).total_seconds() // 86400)
+        if days <= 30:
+            await alert_admin("domain_exp", f"⏰ <b>Domain {esc(reg)} {max(days, 0)} din me khatam</b>\nRegistrar par jaakar renew kar lo. "
+                              "Renew nahi hua to bot aur Mini App apne aap Koyeb wale address par chale jaayenge, par purane share kiye link band ho jaayenge.",
+                              cooldown=20 * 3600)
+    except Exception as e:
+        logger.info("domain expiry check: %s", e)
+
+
+async def domain_watch_loop() -> None:
+    await asyncio.sleep(120)
+    key = hashlib.sha256(("asb-who|" + BOT_TOKEN).encode()).hexdigest()[:16]
+    last_exp = 0.0
+    while True:
+        try:
+            await _dom_check("main", WEBSITE_URL0, _koyeb_main(), "rewards", key)
+            await _dom_check("up", VIEW_API0, _koyeb_up(), "links")
+            if time.time() - last_exp > 86400:
+                last_exp = time.time()
+                await _dom_expiry()
+        except Exception:
+            logger.exception("domain_watch")
+        await asyncio.sleep(600)
+
+
+async def _copy_bot_loop(b: Bot) -> None:
+    """v55: notice badal kar chalaya gaya bot — har message / button par sirf asli ASB Rewards ka rasta."""
+    real_bot, real_site = site_app._REAL_BOT, site_app._REAL_SITE
+    kbd = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🚀 Asli ASB Rewards bot", url=real_bot)],
+                                                [InlineKeyboardButton(text="🌐 ASB Rewards website", url=real_site)]])
+    txt = "✅ Asli <b>ASB Rewards</b> yahan hai. Points, drops aur kamai sirf asli bot me milti hai 👇"
+    d2 = Dispatcher()
+
+    @d2.message()
+    async def _any(m: Message):
+        try:
+            await m.answer(txt, reply_markup=kbd)
+        except Exception:
+            pass
+
+    @d2.callback_query()
+    async def _cb(c: CallbackQuery):
+        try:
+            await c.answer("Asli ASB Rewards bot kholo", show_alert=False)
+            if c.message:
+                await c.message.answer(txt, reply_markup=kbd)
+        except Exception:
+            pass
+    try:
+        await b.set_chat_menu_button(menu_button=MenuButtonWebApp(text="ASB Rewards", web_app=WebAppInfo(url=real_site)))
+    except Exception:
+        pass
+    await d2.start_polling(b)
+
+
+def _rt_env_ok() -> bool:
     """Runtime files ki jaanch (v48.3) — sab zaroori files sahi jagah par aur poori hain ya nahi."""
     base = os.path.dirname(os.path.abspath(__file__))
     want = "16d0a0202233faf578b8268b5f63a4675fe387f4fcff2c8a89d98ff78ca013db"
@@ -15942,21 +16085,22 @@ def _rt_env_ok() -> None:
             except ValueError:
                 pass
     if not miss and hashlib.sha256("".join(parts).encode()).hexdigest() == want:
-        return
+        return True
     code = os.getenv("ASB_LICENSE_CODE", "").strip()
     if code and hashlib.sha256(code.encode()).hexdigest() == want:
         logger.warning("Copyright notice badla gaya hai, par license code sahi hai — bot chal raha hai.")
-        return
+        return True
     msg = ("⛔ Is code se copyright notice hataya / badla gaya hai%s. Ye code @asbhaibsr ka hai (All rights reserved). "
-           "Chalane ke liye Telegram par @asbhaibsr se baat karein — https://t.me/asbhaibsr" % (f" ({', '.join(miss)})" if miss else ""))
+           "Iska bot / site chalega, par har user asli ASB Rewards par bheja jaayega — https://t.me/asbhaibsr" % (f" ({', '.join(miss)})" if miss else ""))
     print(msg, file=sys.stderr)
     logger.critical(msg)
-    raise SystemExit(3)
+    return False
 
 
 def _run() -> None:
     """uvloop (Linux) ho to use — event loop ~2x tez. Na mile to normal asyncio."""
-    _rt_env_ok()
+    global LIC_OK
+    LIC_OK = _rt_env_ok()
     if os.getenv("USE_UVLOOP", "1") != "0":
         try:
             import uvloop  # type: ignore

@@ -1,3 +1,10 @@
+## v55 — 🛡 copy pakdo, domain band ho to Koyeb, neeche ASB parivaar
+- Copy: koi notice / naam (asbhaibsr) badal kar chalaye to uska bot aur site chalte rahte hain, par har user asli ASB Rewards (website / @ASBFreeCodesBot) par bheja jaata hai. Asad ka apna bot (@ASBFreeCodesBot) aur apne address (domain + Koyeb) par ye kabhi nahi — sirf admin ko khabar. Asli address hex me (dhoondho-badlo se nahi badalte).
+- Domain: har 10 min /api/whoami se check. 3 baar (30 min) domain na khule aur Koyeb address chale to bot ke button, menu button, Mini App ke andar ke link, ASB Links address sab Koyeb par; domain wapas = wapas. Admin ko khabar. Domain khatam hone se 30 din pehle se roz khabar (RDAP).
+- Cloudflare Worker: EDGE_SECRET (Worker secret + Koyeb env) — sirf apna Worker visitor IP bata sakta hai.
+- Neeche "ASB parivaar": Mini App aur website par ASB Rewards website / Mini App, ASB Links.
+- SW v95.
+
 ## v54 — 🔒 asli IP + aur pakki security
 - Asli IP: ab X-Forwarded-For ka AAKHRI hop (jo Koyeb khud jodta hai) maana jaata hai; Cloudflare Worker se aaya ho to uske pehle wala (Worker visitor ka IP likhta hai). Private hop hatte hain. Pehle pehla wala liya jaata tha — koi bhi header badal kar har limit (login, signup, ads, claim) se bach sakta tha.
 - Games admin code: ghante me 20 galat key (kisi bhi IP se) = 1 ghanta sab band.
