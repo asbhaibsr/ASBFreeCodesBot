@@ -1,3 +1,10 @@
+## v57 — 🎮 naya loading screen, Mini App saaf
+- Mini App / website se ASB Links ka link banane wala card aur andar ke ASB Links pages hataye. "ASB Links" button ab seedha ASB Links website kholta hai (link, withdraw, API key wahin). Support ticket "Support se baat karo" me rehta hai.
+- Home ki "Posts · +10 pts" video patti hatayi (home khulte hi posts wali call bhi band). "Aaj ka Khazana" ka post task wahi hai.
+- "ASB parivaar" footer hataya. Copyright + asli ASB ke link ab sirf copy wali jagah ke page par.
+- Naya loading screen: ASB Games me purple + royal blue, beech me chamakta logo, ghoomte game icons, sunehri patti, "Loading Your Gaming World...", "Play More. Enjoy More.", halki intro awaaz (jab phone allow kare). Mini App me wahi style "ASB Rewards". Page ke andar hi hai, net na ho tab bhi. Loading ke baad seedha home ("Andar chalo" wala panel band).
+- SW v97.
+
 ## v56 — 🎫 Support aur 🔑 API key Mini App me
 - Mini App / website: ASB Links → Aur me apni API key (👁 Dikhao, 📋 Copy, Nayi key) aur 🎫 Support ticket (banao, jawab dekho, jawab do, band karo). "Support se baat karo" me bhi ticket button. Madad me ASB Links / API key / ticket ke sawal.
 - SW v96.

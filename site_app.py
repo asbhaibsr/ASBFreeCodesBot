@@ -1359,7 +1359,8 @@ def create_app(ctx: dict) -> web.Application:
     _go_page = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>ASB Rewards</title>"
                 "<body style='margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0f1f;color:#fff;font:600 16px system-ui;text-align:center'>"
                 "<div><p>✅ Asli ASB Rewards yahan hai</p><p><a style='color:#ffc83d' id=g href='" + _REAL_SITE + "'>ASB Rewards kholo</a> · "
-                "<a style='color:#ffc83d' href='" + _REAL_BOT + "'>Telegram bot</a></p></div><script>(function(){var a='" + _REAL_SITE + "',b='" + _REAL_SITE_FB + "';"
+                "<a style='color:#ffc83d' href='" + _REAL_BOT + "'>Telegram bot</a> · <a style='color:#ffc83d' href='" + "https://up." + _REAL_SITE[8:] + "'>ASB Links</a></p>"
+                "<small style='opacity:.7'>© ASB · Copyright by @" + bytes.fromhex("617362686169627372").decode() + " · All rights reserved</small></div><script>(function(){var a='" + _REAL_SITE + "',b='" + _REAL_SITE_FB + "';"
                 "var i=new Image(),d=0;function go(u){if(d)return;d=1;location.replace(u+'/?from=copy');}i.onload=function(){go(a)};i.onerror=function(){go(b)};"
                 "i.src=a+'/brand/logo.webp?t='+Date.now();setTimeout(function(){go(b)},4000);})();</script>")
     _tw = {"n": 0}
