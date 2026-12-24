@@ -1617,10 +1617,10 @@ def create_app(ctx: dict) -> web.Application:
         vm = re.fullmatch(r"([a-z0-9_]+)\.v[0-9]+(?:-[0-9]+)*\.(js|mp3)", name)   # v14: hex.v14-0-0.js -> hex.js (har version ka alag naam = Cloudflare purani copy nahi deta)
         if vm:
             name = vm.group(1) + "." + vm.group(2)
-        m = re.fullmatch(r"[a-z0-9_]+\.(js|mp3)", name)
+        m = re.fullmatch(r"[a-z0-9_]+\.(js|mp3|task)", name)   # v70: .task = Camera War ki AI aankh ka model (MediaPipe, Apache-2.0) — sirf jab Google wala na mile
         if not m or not (play_dir / name).is_file():
             return web.Response(status=404)
-        ct = "application/javascript" if m.group(1) == "js" else "audio/mpeg"
+        ct = {"js": "application/javascript", "mp3": "audio/mpeg", "task": "application/octet-stream"}[m.group(1)]
         return web.Response(body=(play_dir / name).read_bytes(), content_type=ct,
                             headers={"Cache-Control": "public, max-age=604800"})
 

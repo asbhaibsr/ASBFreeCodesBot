@@ -14132,7 +14132,7 @@ document.head.appendChild(st); })();
 
 /* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
 (function(){
-  try{ GV="69.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="70.0.0"; ASBG.v=GV; }catch(e){}
   var st=document.createElement("style"); st.textContent=
     "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
     "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
@@ -14143,12 +14143,12 @@ document.head.appendChild(st); })();
 
 /* ================= v69: 📸 Camera War — phone camera se jung (sabse upar) ================= */
 (function(){
-  try{ GV="69.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="70.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
     OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
   /* dost ka link (?cam=CODE) — games khulte hi seedha Camera War room */
-  try{ if(/[?&]cam=[A-Za-z0-9]{5}/.test(location.search)){ var n=0; (function w(){ if(document.querySelector(".gxhome")||n>40){ try{ ogOpen("cam"); }catch(e){} return; } n++; setTimeout(w,300); })(); } }catch(e){}
+  try{ var cwAuto=false; try{ cwAuto=!!sessionStorage.getItem("cw_auto"); }catch(e){} if(/[?&]cam=[A-Za-z0-9]{5}/.test(location.search)||cwAuto){ var n=0; (function w(){ if(document.querySelector(".gxhome")||n>40){ try{ ogOpen("cam"); }catch(e){} return; } n++; setTimeout(w,300); })(); } }catch(e){}
 })();
 
 boot();

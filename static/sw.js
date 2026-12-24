@@ -6,7 +6,10 @@ self.lary = ""
 importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')
 
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v103";
+const CACHE = "asb-shell-v104";
+// v70: phone me rakhe purane page par purana "camera band" header na rahe — har baar aaj wala header lagao
+const PP = "camera=(self), microphone=(), geolocation=(), payment=()";
+function fixHdr(res) { try { if (!res || res.type === "opaqueredirect" || !res.headers) return res; const h = new Headers(res.headers); h.set("Permissions-Policy", PP); return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); } catch (_) { return res; } }
 // 🎮 Offline games ki tasveerein, files aur awaaz pehle se rakh lo — net band ho to bhi game chale aur sundar dikhe
 const PRE = ["/brand/rm_bg.webp?v=1", "/brand/tn_bg.webp?v=1", "/brand/dj_bg.webp?v=1", "/brand/bb_bg.webp?v=1", "/brand/rm_logo.webp?v=1", "/brand/tn_logo.webp?v=1", "/brand/dj_logo.webp?v=1", "/brand/bb_logo.webp?v=1", "/brand/ui_star.webp?v=1", "/brand/ui_trophy.webp?v=1", "/brand/ui_hand.webp?v=1", "/brand/rm_banner.webp?v=1", "/brand/rm_icon.webp?v=1", "/brand/rm_offline.webp?v=1", "/brand/rm_shapes.webp?v=1", "/brand/tn14_banner.webp?v=1", "/brand/asbgames_banner.webp?v=1", "/brand/rm_hint.webp?v=1", "/brand/rm_timer.webp?v=1",
   "/brand/tn_banner.webp?v=1", "/brand/tn_icon.webp?v=1", "/brand/gm_heart.webp?v=1", "/brand/gm_heart_x.webp?v=1", "/brand/gm_sun.webp?v=1", "/brand/gm_moon.webp?v=1", "/brand/gm_offline.webp?v=1",
@@ -38,8 +41,8 @@ self.addEventListener("fetch", (e) => {
       return res;
     });
     e.respondWith(caches.open(CACHE).then((c) => c.match("/")).then((hit) => {
-      if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
-      return fresh.catch(() => caches.match("/"));
+      if (hit) { e.waitUntil(fresh.catch(() => {})); return fixHdr(hit); }
+      return fresh.catch(() => caches.match("/").then(fixHdr));
     }));
     return;
   }
@@ -50,7 +53,7 @@ self.addEventListener("fetch", (e) => {
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }
       return res;
-    }).catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("/") : Response.error())))   // sirf page khulne par app; /health jaisi cheez par nahi (warna "net aa gaya" galat lagta)
+    }).catch(() => caches.match(req).then((hit) => hit ? (req.mode === "navigate" ? fixHdr(hit) : hit) : (req.mode === "navigate" ? caches.match("/").then(fixHdr) : Response.error())))   // sirf page khulne par app; /health jaisi cheez par nahi (warna "net aa gaya" galat lagta)
   );
 });
 

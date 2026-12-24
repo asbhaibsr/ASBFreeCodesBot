@@ -1,3 +1,16 @@
+## v70 — 📸 Camera War 2.0 + camera permission theek
+- **Naya look:** 12 hathiyar ab HD cartoon tasveer me (code se bane — Pistol pe "ASB", AK lakdi wali, Sniper scope, Laser, Baraf gun, Rocket launcher, chappal, tamatar, gubbara, tawa, bomb) — dastane wala haath, nali hamesha nishane ki taraf, jhatka (recoil), reload me neeche jhukna, khaali kartoos udte hain (tan-tan). Menu aur HUD me bhi yahi tasveerein.
+- **Dost ke sharir par chot ke nishaan** (AI aankh ke points se chipakte hain, dost hile to saath hilein): goli ke chhed, patti 🩹, kaali aankh (headshot), tamatar ka daag tapakta hua, paani ka chhapaak, tawe se sar par gumad, chappal ka nishaan, bomb se kaala chehra + dhuaan, baraf. Jaan kam ho to paseena 💦.
+- **K.O.:** slow-motion, safed chamak, "K.O." thappa, sar ke upar ghoomte taare, aatma (bhoot) udti hai + funny line ("Aatma nikal gayi!"), upar kill feed. Nishane par aaye to laal "lock" kone. COMBO x3/x5…, "AAG LAGA DI!".
+- **Asad ki effect tasveerein** (dhamaka, dhuaan, barf, taare, sikke) bomb / rocket / baraf / robot ke marne par.
+- **Asli bandook ki awaaz:** Pistol, AK, Shotgun, Sniper, reload, khaali trigger — Free Firearm Sound Library (CC0, public domain) se. Baaki ki code wali awaazen jaisi thi.
+- **Naya 4th mode 🥫 Dibba Uchaal** (idea: Tomoya-Matsubara ka AR cans game — unka code / tasveer nahi li): jahan tap wahan goli, "ASB" dibbe hawa me rakho, gire to ❤️ kam; level ke saath zyada dibbe + tez girna. Jeet par sikke, Game Task me ginti.
+- **Naya HUD:** hathiyar chunne ki patti (tap → saare khule hathiyar), goliyon ke daane, MAARO button par reload ka gol ghera, MAARO ab daayein beech me (bandook dikhti rahe), apni jaan neeche baayein.
+- **Camera permission:** pehli baar "📷 Camera chalu karo" (tap se maangte hain — kai phone bina tap ke rok dete hain). Na mile to saaf screen: kyun nahi chala + Telegram / ASB Games app / Chrome / iPhone ke hisaab se steps + 🔄 Dobara, 🌐 Chrome me kholo (Telegram me), 📲 Naya app (purane app par), ya bina camera Dibba / Robot. Phone me rakhe purane page par purana "camera band" header ho to SW ab naya header lagata hai (SW v104) aur game ek baar khud reload karke wahi mode kholta hai.
+- **AI aankh:** jsDelivr na chale to unpkg; Google ka model na mile to apni site se (/play/pose_lite.task, MediaPipe Apache-2.0). AI beech me atke to seedha mode.
+- **ASB Games app (Android):** version 1.1 (camera wala). Har build ab /ASB-Games-beta.apk par aata hai (pehle sirf bina key wala).
+- GV 70.0.0, SW v104.
+
 ## v69 — 📸 Camera War (games me sabse upar) + room code theek
 - Naya game **Camera War** (`static/play/cam.js`), hub me sabse upar (slider ka pehla slide bhi, chahe user ne doosre games zyada khele hon). 3 mode:
   - 📸 **Camera Masti** — ek phone: camera me dost dikhe to AI (MediaPipe Pose, phone par hi chalta hai, video kahin nahi jaata) uska sar/body pehchanta hai. Sar ke upar jaan ki patti, HEADSHOT = 2x, body 1x, haath-pair 0.7x, jaan khatam = K.O. + taare, 4 sec me wapas. 3 log tak ek saath. AI na chale to "seedha mode" (nishana dost par rakh kar maaro).

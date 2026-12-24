@@ -2,7 +2,7 @@
 # Chahiye (Settings -> Secrets and variables -> Actions):
 #   Variables: ADMOB_APP_ID, ADMOB_INTER, ADMOB_REWARDED (zaroori) + ADMOB_BANNER, ADMOB_APPOPEN (marzi)   — sirf Play Store build me; beta me hamesha TEST ads
 #   Secrets (Play Store ke liye): ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-# Key na ho to "beta" APK banta hai aur site par /ASB-Games-beta.apk par aa jaata hai (test ke liye).
+# Har build ka APK site par /ASB-Games-beta.apk par aa jaata hai (test ke liye). Key na ho to "beta" (TEST ads) APK banta hai.
 name: Android app
 on:
   push:
@@ -67,8 +67,8 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
-      - name: Beta APK site par daalo (sirf jab asli key nahi di)
-        if: env.SIGNED != '1'
+      - name: Naya APK site par daalo (/ASB-Games-beta.apk — test ke liye, har build ke baad)
+        # v70: pehle sirf bina key wala build site par aata tha; ab Play Store key wala bhi (camera wala naya app turant phone par)
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk static/ASB-Games-beta.apk
           git config user.name "github-actions"

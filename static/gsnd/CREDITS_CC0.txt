@@ -1,0 +1,4 @@
+gw_*.mp3 (bandook ki asli awaazen) — "Free Firearm Sound Library" by Still North Media / Ben Jaszczak,
+CC0 1.0 (public domain). Source mirror: https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+gw_pistol = Walther PPQ, gw_ak = AK-47, gw_shotgun = Charles Daly pump, gw_sniper = Tikka T3,
+gw_reload = 1911 full rack, gw_dry = 1911 dry fire, gw_akpull = AK-47 pull slide. Trim + mono + loudness by ASB.
