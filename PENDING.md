@@ -128,10 +128,11 @@ Asad ke shabd: inme se kaam ki cheezein lo (3D games, graphics, awaaz). ⚠️ L
 
 ### 🙋 Asad ke jawab chahiye
 1. "Pts nahi" wala game kaunsa hai?
-2. Ludo / Chess: dost ke saath online + ek phone par, dono?
-3. Car Jam me bus me sawari bitana bhi?
-4. 40 games ke 3 faisle (upar likhe).
-5. Games ke liye music chahiye? (ElevenLabs credits lagenge)
+2. Ludo / Chess: dost ke saath online + ek phone par, dono? (abhi dono chalte hain; app me online bhi khula — v71)
+3. ✅ Car Jam bus me sawari — ho gaya (v71).
+4. ✅ 40 games ke 3 faisle — Claude ne liye (24 Dec, Asad: "tum khud kardo"): common layout + har game ki apni theme · 1-3 ⭐ + score · ads jaise pehle (rewarded + kabhi kabhi interstitial, beech level me nahi).
+5. Games ke liye asli music file chahiye? (abhi har naye game me code se bana halka music + awaaz; ElevenLabs credits lagenge)
+6. 🎤 Online game me voice chat chalu karein? (mic sirf games page + app me RECORD_AUDIO — haan bolo to laga denge)
 
 ### 🧑‍🔧 Asad ke apne kaam (checklist)
 - [ ] Har push ke baad dono Koyeb service redeploy (bot + ASB Links).
@@ -144,7 +145,7 @@ Asad ke shabd: inme se kaam ki cheezein lo (3D games, graphics, awaaz). ⚠️ L
 - [ ] MongoDB Atlas: Network Access 0.0.0.0/0, cluster paused na ho (status.mongodb.com).
 - [ ] Telegram login widget ke liye BotFather /setdomain (agar nahi kiya).
 - [ ] GitHub Actions secret GEMINI_API_KEY; GH_TOKEN (reels).
-- [ ] Naya APK 1.1 phone par daalna.
+- [ ] Naya APK **1.2** phone par daalna (/ASB-Games-beta.apk) — sirf games, game notification.
 - [ ] **Sab kuch phone par test** (koi version phone par test nahi hua).
 
 ### 🏪 Play Store / baaki (Asad ke haath me)
