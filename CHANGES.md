@@ -1,3 +1,12 @@
+## v71 (batch 2) — 🎮 9 aur naye games (blueprint ke milte-julte games ek me, bas duniya alag)
+- 🏃 **Bhaago** = Ninja Jump + Sky Runner + Zombie Escape: khud daudta hai, tap = kood, double kood, sikke, 🛡 kavach, 🧲 magnet. 🥷 Ninja (khaai, kaante, dushman ke sar par kood), ☁️ Aasmaan (udte / hilte tapu, ⬆ pad), 🧟 Zombie (peeche bheed, takkar = dheema).
+- 🔩 **Kholo Master** = Screw Master + Rope Master + Pin Rescue: takhte ek ke upar ek, sirf khula pech nikalta hai, rang ke dabbe (3-3), 5 jagah ki patti, khaali takhta girta hai. Har level me ek sahi raasta pakka (computer jaanch kar banata hai). 3 duniya: Pech / Rassi / Pin.
+- ✏️ **Line Se Bachao** = Draw To Save + Bridge Builder: syahi seemit, ▶ Chalo. 🐶 Kutta Bachao (makhkhiyan 10+ sec), 🌉 Pul Banao (gaadi line par chal kar 🏁 tak, bahut khadi line = atak jaati hai).
+- 🛠 **Kaam Wala** = Chef Master + Car Mechanic + House Builder: ⏳ samay me kaam — grahak ka khaana, gaadi me pehle auzaar phir naya hissa, ghar ka naksha (neev → deewar → darwaza → khidki → chhat). 3 ❤️.
+- 🀄 **Tile Master** (tahon wale tile, 7 jagah ki patti, ↩ 🔀 ⬆), 🔢 **Number Merge** (2048, 5x5 + 🪨 patthar aage), 🃏 **Memory Match** (3 → 15 jodi, ⏰ L10 se, COMBO), 🔤 **Word Connect** (201 level, bonus shabd = 🪙), 🧠 **Sudoku** (har level naya, sirf ek sahi jawab, ✏️ notes, 3 galti).
+- Saare games ki tasveerein Asad ki 101 tasveeron se kaati (logo, icon, background, banner, sprite sheet) — koi nayi tasveer nahi banani padi. Har duniya ka apna logo + background home par.
+- Sab offline (ASB Games app me pehli baar me hi phone me aa jaate hain), data sirf phone me, Game Task me gine jaate hain.
+
 ## v71 — 🎮 5 naye games (Asad ki 101 tasveeron se) + 2 server bug theek
 - 🍉 **Phal Dhamaka** — 3 ek jaise milao (8x8): 4 = 🚀 rocket, L/T = 💣 bomb, 5 = 🌈 rainbow; barf (🧊) aur dabbe todo, chaal ginti, 3 duniya (Phal / Mithai / Jungle). Blueprint ke Fruit Blast + Mithai Match + Animal Match ek hi game me (bas skin alag).
 - 🫧 **Bubble Shooter** — ungli se nishana (deewar se takra kar bhi), dotted line, 3+ ek rang = phoot, latke hue gir jaate hain, chhat neeche aati hai, boosters 🌈 🔥 🎯 🔄.

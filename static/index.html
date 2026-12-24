@@ -14180,6 +14180,28 @@ try{
 })();
 
 
+/* ===== v71 (batch 2): 9 aur naye games — milte-julte blueprint games ek me, bas duniya (skin) alag =====
+   🔢 Number Merge · 🧠 Sudoku · 🃏 Memory Match · 🀄 Tile Master · 🔤 Word Connect
+   🔩 Kholo Master (Screw + Rope + Pin) · ✏️ Line Se Bachao (Draw To Save + Bridge Builder) · 🏃 Bhaago (Ninja Jump + Sky Runner + Zombie Escape)
+   🛠 Kaam Wala (Chef Master + Car Mechanic + House Builder) — sab offline, data sirf phone me */
+(function(){
+  function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
+  var NG=[
+    {k:"bh",n:"Bhaago",sub:"Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie",ban:"bn_ban",ic:"bn_icon",e:"🏃",cls:"bhw",isNew:1,st:S_("asb_bh"),go:function(){ ogOpen("bh"); }},
+    {k:"km",n:"Kholo Master",sub:"Pech kholo, takhte girao — Pech, Rassi, Pin",ban:"km_ban",ic:"km_icon",e:"🔩",cls:"kmw",isNew:1,st:S_("asb_km"),go:function(){ ogOpen("km"); }},
+    {k:"ls",n:"Line Se Bachao",sub:"Ek line kheencho — kutta bachao ya pul banao",ban:"ls_ban",ic:"ls_icon",e:"✏️",cls:"lsw",isNew:1,st:S_("asb_ls"),go:function(){ ogOpen("ls"); }},
+    {k:"kw",n:"Kaam Wala",sub:"Chef, Mechanic, Ghar — jaldi kaam karo",ban:"kc_ban",ic:"kc_icon",e:"🛠",cls:"kww",isNew:1,st:S_("asb_kw"),go:function(){ ogOpen("kw"); }},
+    {k:"tm",n:"Tile Master",sub:"3 ek jaise tile jodo, board saaf karo",ban:"tm_ban",ic:"tm_icon",e:"🀄",cls:"tmw",isNew:1,st:S_("asb_tm"),go:function(){ ogOpen("tm"); }},
+    {k:"nm",n:"Number Merge",sub:"Khiskao, jodo, 2048 tak",ban:"nm_ban",ic:"nm_icon",e:"🔢",cls:"nmw",isNew:1,st:S_("asb_nm"),go:function(){ ogOpen("nm"); }},
+    {k:"mm",n:"Memory Match",sub:"Card yaad rakho, jodi milao",ban:"mm_ban",ic:"mm_icon",e:"🃏",cls:"mmw",isNew:1,st:S_("asb_mm"),go:function(){ ogOpen("mm"); }},
+    {k:"wc",n:"Word Connect",sub:"Akshar jodo, English shabd banao",ban:"wc_ban",ic:"wc_icon",e:"🔤",cls:"wcw",isNew:1,st:S_("asb_wc"),go:function(){ ogOpen("wc"); }},
+    {k:"sd",n:"Sudoku",sub:"1-9 ka dimaagi khel — har level naya",ban:"sd_ban",ic:"sd_icon",e:"🧠",cls:"sdw",isNew:1,st:S_("asb_sd"),go:function(){ ogOpen("sd"); }}
+  ];
+  try{ var at=Math.min(8,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}
+  try{ Object.assign(EN,{"Bhaago":"Run!","Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie":"Run, jump, reach the 🏁 — Ninja, Sky, Zombie","Kholo Master":"Unscrew Master","Pech kholo, takhte girao — Pech, Rassi, Pin":"Unscrew bolts, drop planks — Bolt, Rope, Pin","Line Se Bachao":"Draw to Save","Ek line kheencho — kutta bachao ya pul banao":"Draw one line — save the dog or build a bridge","Kaam Wala":"Busy Hands","Chef, Mechanic, Ghar — jaldi kaam karo":"Chef, Mechanic, House — work fast","Tile Master":"Tile Master","3 ek jaise tile jodo, board saaf karo":"Match 3 tiles, clear the board","Number Merge":"Number Merge","Khiskao, jodo, 2048 tak":"Swipe, merge, reach 2048","Memory Match":"Memory Match","Card yaad rakho, jodi milao":"Remember cards, match pairs","Word Connect":"Word Connect","Akshar jodo, English shabd banao":"Connect letters, make words","Sudoku":"Sudoku","1-9 ka dimaagi khel — har level naya":"The 1-9 brain game — a new puzzle every level"}); }catch(e){}
+})();
+
+
 boot();
 })();
 

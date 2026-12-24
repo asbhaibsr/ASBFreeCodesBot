@@ -76,7 +76,7 @@ function make(D){ var G={D:D}, KEY=D.key;
   G.home=function(){ applySet(); SND.music(false); stop(); var w=screen(), s=load(), sk=G.skin();
     bgImg(w,sk.bg||D.bg); var top=el("div","agtop"); top.appendChild(rbtn("close",function(){ SND.music(false); A.hub(); },L("Wapas","Back")));
     var stc=0; for(var k in s.stars) stc+=s.stars[k]|0; top.appendChild(el("div","agpill","⭐ "+stc+"  ·  🏁 L"+s.lv)); top.appendChild(rbtn("help",how,L("Kaise khelein","How to play"))); w.appendChild(top);
-    var lg=el("div","aglogo"); lg.appendChild(A.img(D.logo,"",D.e||"🎮")); w.appendChild(lg);
+    var lg=el("div","aglogo"); lg.appendChild(A.img(sk.logo||D.logo,"",D.e||"🎮")); w.appendChild(lg);
     if(D.tag) w.appendChild(el("p","agtag",D.tag));
     var mid=el("div","agmid");
     mid.appendChild(btn(s.lv>1?L("Continue · Level ","Continue · Level ")+s.lv:L("PLAY","PLAY"),s.lv>1?"cont":"play",function(){ SND.unlock(); G.play(s.lv); },"playp"));

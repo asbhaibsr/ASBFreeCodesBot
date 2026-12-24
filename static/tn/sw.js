@@ -4,7 +4,7 @@
    Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
    ──────────────────────────────────────────────────────────── */
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v57";
+var C = "tn-v58";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -78,3 +78,7 @@ GAMES = GAMES.concat(["/tn/a/t25.webp", "/tn/a/h25.webp", "/tn/a/f25.webp", "/tn
 GAMES = GAMES.concat(["agk", "fb", "bsh", "cn", "st", "pj", "gx", "cam", "water", "jam", "phal", "shelf", "chupke", "carrom", "chess", "ludo", "bhool", "maze", "line", "dabba", "hex"].map(function (n) { return "/play/" + n + ".v71-0-0.js"; }),
   ["ag_ui", "ag_fruit", "ag_bub", "ag_knife"].map(function (n) { return "/brand/" + n + ".webp?v=1"; }),
   [].concat.apply([], ["fb", "bsh", "cn", "st", "pj", "te", "be"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+/* v71 batch 2: 9 aur games (Bhaago, Kholo Master, Line Se Bachao, Kaam Wala, Tile Master, Number Merge, Memory Match, Word Connect, Sudoku) */
+GAMES = GAMES.concat(["bh", "km", "ls", "kw", "tm", "nm", "mm", "wc", "sd"].map(function (n) { return "/play/" + n + ".v71-0-0.js"; }),
+  ["ag_run", "ag_line", "ag_kholo", "ag_mem", "ag_kaam"].map(function (n) { return "/brand/" + n + ".webp?v=1"; }),
+  [].concat.apply([], ["nm", "sd", "mm", "tm", "wc", "km", "kr", "kp", "ls", "lb", "bn", "bs", "bz", "kc", "kx", "kh"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));

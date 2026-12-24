@@ -14,6 +14,7 @@ Saath wale files (folder `pending/`):
 ## ✅ Ho chuka (chhota)
 - Bot + Mini App + website + ASB Games: v16.7 se v70.2 tak sab push (poori list CHANGES.md me).
 - v71 (24 Dec): Phal Dhamaka, Bubble Shooter, Chaku Nishana, Stack Tower, Parking Jam (+Traffic +Lakdi) ban gaye; aggregate bug theek.
+- v71 batch 2: Bhaago (Ninja+Sky+Zombie), Kholo Master (Screw+Rope+Pin), Line Se Bachao (Draw To Save+Bridge), Kaam Wala (Chef+Mechanic+House), Tile Master, Number Merge, Memory Match, Word Connect, Sudoku.
 - v67–v70.2 (24 Dec, Asad ka Claude Code): /join naya design, Asad ki tasveerein games me (v68), Camera War (v69/v70), Seventh Gun + Antariksh Jung 3D games (v70.1), 3D Reel studio + PUBG jaise button (v70.2).
 - ASB Links (repo asbhaibsr/Asbhaibsr-): shortener v50–v65, Google login (v58–v64), tez link banana (v65).
 - 13 purane games ka HD/loader/kamzor phone mode (v48, v48.1). Bhool + Car Jam HD background lag gaye (bgx_bhool5/5n, bgx_jam3/4).

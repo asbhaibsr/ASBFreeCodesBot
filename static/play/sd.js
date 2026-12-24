@@ -1,0 +1,86 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
+/* 🔢 Sudoku (v71) — har level computer khud banata hai (sirf ek hi sahi jawab, jaancha hua). Level badhe = khaane zyada khaali.
+   Khaana chuno → neeche number dabao. ✏️ Notes, ⌫ Mitao, 💡 Hint. 3 galti = haar. Data sirf phone: "asb_sd". */
+(function(){
+"use strict";
+var A=window.ASBG;
+function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+/* ---- solver (bitmask) ---- */
+function BOX(i){ return Math.floor(Math.floor(i/9)/3)*3+Math.floor((i%9)/3); }
+function count(b,lim){ var R=new Array(9).fill(0), C=new Array(9).fill(0), X=new Array(9).fill(0), n=0, emp=[];
+  for(var i=0;i<81;i++){ var v=b[i]; if(v){ var m=1<<v; R[Math.floor(i/9)]|=m; C[i%9]|=m; X[BOX(i)]|=m; } else emp.push(i); }
+  (function go(k){ if(n>=lim) return; if(k===emp.length){ n++; return; }
+    var bi=-1, bm=0, bc=10; for(var j=k;j<emp.length;j++){ var i=emp[j], used=R[Math.floor(i/9)]|C[i%9]|X[BOX(i)], fr=(~used)&1022, c=0, t=fr; while(t){ t&=t-1; c++; } if(c<bc){ bc=c; bi=j; bm=fr; if(c<=1) break; } }
+    if(bc===0) return; var tmp=emp[k]; emp[k]=emp[bi]; emp[bi]=tmp; var i2=emp[k], r=Math.floor(i2/9), cc=i2%9, x=BOX(i2);
+    for(var v=1;v<=9;v++){ var m=1<<v; if(!(bm&m)) continue; R[r]|=m; C[cc]|=m; X[x]|=m; b[i2]=v; go(k+1); b[i2]=0; R[r]&=~m; C[cc]&=~m; X[x]&=~m; if(n>=lim) break; }
+    emp[bi]=emp[k]; emp[k]=tmp; })(0);
+  return n; }
+function full(rng){ var b=new Array(81).fill(0);
+  (function go(i){ if(i===81) return true; var r=Math.floor(i/9), c=i%9, vs=[1,2,3,4,5,6,7,8,9]; for(var k=8;k>0;k--){ var j=Math.floor(rng()*(k+1)), t=vs[k]; vs[k]=vs[j]; vs[j]=t; }
+    for(var q=0;q<9;q++){ var v=vs[q], ok=true; for(var t2=0;t2<9&&ok;t2++){ if(b[r*9+t2]===v||b[t2*9+c]===v) ok=false; }
+      var br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3; for(var y=br;y<br+3&&ok;y++) for(var x=bc;x<bc+3;x++) if(b[y*9+x]===v){ ok=false; break; }
+      if(ok){ b[i]=v; if(go(i+1)) return true; b[i]=0; } } return false; })(0);
+  return b; }
+function puzzle(rng,holes){ var sol=full(rng), p=sol.slice(), idx=[]; for(var i=0;i<81;i++) idx.push(i);
+  for(var k=80;k>0;k--){ var j=Math.floor(rng()*(k+1)), t=idx[k]; idx[k]=idx[j]; idx[j]=t; }
+  var made=0; for(var q=0;q<81&&made<holes;q++){ var i2=idx[q], v=p[i2]; p[i2]=0; if(count(p.slice(),2)!==1) p[i2]=v; else made++; }
+  return {p:p,s:sol}; }
+function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floor(lv*0.6)), P=puzzle(api.rng,holes), sol=P.s, giv=P.p.map(function(v){ return v>0; }), b=P.p.slice(),
+    notes=b.map(function(){ return 0; }), sel=-1, mist=0, hints=0, noteMode=false, done=false, cell, ox, oy, pad, padY, flash={}, t0=performance.now(), BO={hint:3};
+  for(var i=0;i<81;i++) if(!giv[i]){ sel=i; break; }
+  function layout(){ var s=Math.min(api.W-16,(api.H-16)*.72); cell=Math.floor(s/9); ox=(api.W-cell*9)/2; oy=8; padY=oy+cell*9+14; pad=Math.min((api.W-16)/9,(api.H-padY-8)*.9); }
+  layout();
+  function hud(){ api.hud([["Level",lv],[L("Galti","Mistakes"),mist+"/3"],[L("Khaali","Empty"),b.filter(function(v){ return !v; }).length]]);
+    api.boosters([{e:"⌫",n:L("Mitao","Erase"),fn:function(){ if(sel<0||giv[sel]||done) return; b[sel]=0; notes[sel]=0; SND.play("slide"); hud(); }},
+      {e:"✏️",n:"Notes",on:noteMode,fn:function(){ noteMode=!noteMode; hud(); }},{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  function hint(){ if(done||BO.hint<=0) return; var c=sel>=0&&!giv[sel]&&b[sel]!==sol[sel]?sel:-1; if(c<0) for(var i=0;i<81;i++) if(!b[i]||b[i]!==sol[i]){ c=i; break; }
+    if(c<0) return; BO.hint--; hints++; b[c]=sol[c]; giv[c]=true; notes[c]=0; sel=c; flash[c]=performance.now(); SND.play("star"); clearNotes(c,sol[c]); hud(); check(); }
+  function clearNotes(i,v){ var r=Math.floor(i/9), c=i%9, bx=BOX(i); for(var j=0;j<81;j++) if(Math.floor(j/9)===r||j%9===c||BOX(j)===bx) notes[j]&=~(1<<v); }
+  function put(v){ if(done||sel<0||giv[sel]) return;
+    if(noteMode){ if(b[sel]) return; notes[sel]^=(1<<v); SND.play("tick"); return; }
+    if(b[sel]===v){ return; } b[sel]=v; notes[sel]=0;
+    if(v!==sol[sel]){ mist++; flash[sel]=-performance.now(); SND.play("bad"); SND.vib(60); hud(); if(mist>=3){ done=true; setTimeout(function(){ api.lose(L("3 galti ho gayi","3 mistakes")); },500); } return; }
+    SND.play("ok"); flash[sel]=performance.now(); clearNotes(sel,v);
+    var r=Math.floor(sel/9), c=sel%9, bx=BOX(sel), rowDone=true, colDone=true, boxDone=true;
+    for(var j=0;j<81;j++){ var ok=b[j]===sol[j]; if(Math.floor(j/9)===r&&!ok) rowDone=false; if(j%9===c&&!ok) colDone=false; if(BOX(j)===bx&&!ok) boxDone=false; }
+    if(rowDone||colDone||boxDone){ SND.play("combo"); for(var j2=0;j2<81;j2++) if((rowDone&&Math.floor(j2/9)===r)||(colDone&&j2%9===c)||(boxDone&&BOX(j2)===bx)) flash[j2]=performance.now()+((j2%9)+Math.floor(j2/9))*15; }
+    hud(); check(); }
+  function check(){ for(var i=0;i<81;i++) if(b[i]!==sol[i]) return; done=true; var secs=(performance.now()-t0)/1000; setTimeout(function(){ api.win(mist===0&&hints===0?3:mist+hints<=2?2:1,Math.max(50,Math.round(holes*20-secs-mist*50-hints*40)),"⏱ "+Math.floor(secs/60)+":"+("0"+Math.floor(secs%60)).slice(-2)); },400); }
+  api.cv.addEventListener("pointerdown",function(e){ var p=api.pt(e), x=Math.floor((p[0]-ox)/cell), y=Math.floor((p[1]-oy)/cell);
+    if(x>=0&&y>=0&&x<9&&y<9){ sel=y*9+x; SND.play("click"); return; }
+    if(p[1]>=padY&&p[1]<=padY+pad){ var k=Math.floor((p[0]-(api.W-pad*9)/2)/pad); if(k>=0&&k<9) put(k+1); } });
+  function key(e){ if(/^[1-9]$/.test(e.key)) put(+e.key); else if(e.key==="Backspace"&&sel>=0&&!giv[sel]){ b[sel]=0; } else { var m={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key]; if(m!=null&&sel>=0){ e.preventDefault(); sel=Math.max(0,Math.min(80,sel+m)); } } }
+  window.addEventListener("keydown",key);
+  api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
+    c.save(); c.fillStyle="rgba(0,0,0,.25)"; rr(c,ox-6,oy-4,cell*9+12,cell*9+12,14); c.fill(); c.fillStyle="#fffaf0"; rr(c,ox-3,oy-3,cell*9+6,cell*9+6,10); c.fill(); c.restore();
+    var sv=sel>=0?b[sel]:0, sr=Math.floor(sel/9), sc=sel%9, sb=sel>=0?BOX(sel):-1;
+    for(var i=0;i<81;i++){ var x=ox+(i%9)*cell, y=oy+Math.floor(i/9)*cell, r=Math.floor(i/9), cc=i%9;
+      var bg=null; if(sel>=0&&(r===sr||cc===sc||BOX(i)===sb)) bg="#e0ecff"; if(sv&&b[i]===sv) bg="#bcd4ff"; if(i===sel) bg="#7aa7ff";
+      var f=flash[i]; if(f){ var k=(t-Math.abs(f))/500; if(k>=0&&k<1) bg=f<0?"rgba(239,68,68,"+(1-k)+")":"rgba(250,204,21,"+(1-k)+")"; else if(k>=1) delete flash[i]; }
+      if(bg){ c.fillStyle=bg; c.fillRect(x,y,cell,cell); }
+      if(b[i]){ c.font=(giv[i]?"800 ":"700 ")+Math.round(cell*.6)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=giv[i]?"#1e293b":b[i]===sol[i]?"#2563eb":"#dc2626"; c.fillText(String(b[i]),x+cell/2,y+cell/2+2); }
+      else if(notes[i]){ c.font="700 "+Math.round(cell*.24)+"px system-ui"; c.fillStyle="#64748b"; c.textAlign="center"; c.textBaseline="middle"; for(var v=1;v<=9;v++) if(notes[i]&(1<<v)) c.fillText(String(v),x+((v-1)%3+.5)*cell/3,y+(Math.floor((v-1)/3)+.5)*cell/3); } }
+    c.strokeStyle="#94a3b8"; c.lineWidth=1; for(var k=1;k<9;k++){ if(k%3===0) continue; c.beginPath(); c.moveTo(ox+k*cell,oy); c.lineTo(ox+k*cell,oy+cell*9); c.stroke(); c.beginPath(); c.moveTo(ox,oy+k*cell); c.lineTo(ox+cell*9,oy+k*cell); c.stroke(); }
+    c.strokeStyle="#1e293b"; c.lineWidth=3; for(k=0;k<=9;k+=3){ c.beginPath(); c.moveTo(ox+k*cell,oy); c.lineTo(ox+k*cell,oy+cell*9); c.stroke(); c.beginPath(); c.moveTo(ox,oy+k*cell); c.lineTo(ox+cell*9,oy+k*cell); c.stroke(); }
+    /* number pad */ var px0=(api.W-pad*9)/2;
+    for(var n=1;n<=9;n++){ var left=0; for(var j=0;j<81;j++) if(b[j]===n&&b[j]===sol[j]) left++; var x2=px0+(n-1)*pad+3, w=pad-6;
+      var g2=c.createLinearGradient(0,padY,0,padY+pad); g2.addColorStop(0,left>=9?"#9ca3af":noteMode?"#fde68a":"#60a5fa"); g2.addColorStop(1,left>=9?"#4b5563":noteMode?"#f59e0b":"#2563eb");
+      c.fillStyle="rgba(0,0,0,.3)"; rr(c,x2,padY+4,w,pad*.92,12); c.fill(); c.fillStyle=g2; rr(c,x2,padY,w,pad*.92,12); c.fill();
+      c.font="900 "+Math.round(pad*.5)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="#fff"; c.fillText(String(n),x2+w/2,padY+pad*.42);
+      c.font="800 "+Math.round(pad*.18)+"px system-ui"; c.fillStyle="rgba(255,255,255,.85)"; c.fillText(String(9-left),x2+w/2,padY+pad*.78); } });
+  hud();
+  return {hint:hint, resize:layout, wrap:api.w, off:function(){ window.removeEventListener("keydown",key); }};
+}
+var GAME=null;
+A.games.sd={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"sd",key:"asb_sd",n:"Sudoku",cls:"sdw",e:"🔢",color:"#2563eb",logo:"/brand/sd_logo.webp",bg:"/brand/sd_bg.webp",start:start,
+  tag:"🧠 "+K.L("Har line, khana aur dabba me 1-9 ek baar","1-9 once in every row, column and box"),
+  how:[K.L("Har line, har khada khana aur har 3x3 dabbe me 1 se 9 tak har number sirf ek baar.","Each row, column and 3x3 box needs 1-9 exactly once."),
+       K.L("Khaali khaana chuno, phir neeche number dabao. Number ke neeche chhota number = kitne bache.","Pick a cell, then tap a number below. Small digit = how many left."),
+       K.L("✏️ Notes chalu karke chhote number likh sakte ho. ⌫ mitata hai.","Turn on ✏️ Notes to pencil in. ⌫ erases."),
+       K.L("3 galti = haar. 💡 Hint ek sahi number bhar deta hai. Bina galti + bina hint = 3 ⭐.","3 mistakes = fail. 💡 fills one cell. No mistakes, no hints = 3 ⭐.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start,puzzle:puzzle,count:count}};
+})();
