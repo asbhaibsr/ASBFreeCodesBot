@@ -1,3 +1,9 @@
+## v71.1 — 🛠 games ki jaanch + sundar games upar
+- Saare naye games chhote phone (320 x 568 tak) par jaanche: upar ka 💡 button aur neeche ke booster ab kabhi screen se bahar nahi jaate, home ke button bhi poore dikhte hain.
+- ASB Games ki list me ab sabse upar wo games jinki graphic sabse acchi aur tasveerein sabse zyada hain (Camera War, Phal Dhamaka, Bubble Shooter, Chaku Nishana, Kaam Wala, Bhaago, Parking Jam, Jam Chhudao …), code se bane simple games neeche.
+- 🪖 Fauj Badhao: fauj ab daudte ladke (tasveer), dushman zombie, board lakdi ka. 🏍 Bike Daudao: peeche Asad ki pahad / nadi / tapu wali tasveer.
+- Game files ka naya version (71.1) — phone me purani file atki ho to bhi nayi aayegi.
+
 ## v71 (batch 4) — 🎮 blueprint ke aakhri 7 game (5 naye games me)
 - 🚰 **Paani Pahunchao** = Water Connect + Pipe Puzzle (🌱 Bagicha / 🛢 Karkhana): pipe par tap = ghoomta hai, nal se paani har paudhe / tanki tak. Har level me sahi raasta pakka.
 - 📦 **Dabba Dhakelo** (Box Puzzle): godam me dabbe ❌ par dhakelo — computer ulti chaal se level banata hai, isliye har level hal hota hai. Swipe / teer, ↩ Undo, 🔄 Reset.

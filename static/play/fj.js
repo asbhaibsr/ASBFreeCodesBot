@@ -12,7 +12,8 @@
 var A=window.ASBG;
 function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
+var FR={"b_run":[785,344,139,170],"b_idle":[666,344,117,170],"z1":[859,860,155,170],"z3":[172,1032,133,170],"z4":[307,1032,133,170],"crate":[605,1032,163,170]}, FL={"plank":[0,344,200,75],"flag":[0,668,200,177]};
+function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, AR=K.atlas("/brand/ag_run.webp?v=1",FR), AL=K.atlas("/brand/ag_line.webp?v=1",FL);
   var len=2400+lv*260, speed=230+Math.min(120,lv*4), z=0, n=8+Math.min(12,lv), px=0, tx=0, done=false, items=[], bullets=[], parts=[], shootT=0, fight=null, boss=null, maxN=n, BO={x2:1};
   /* raasta banao: har ~320 par kuch */
   for(var d=620;d<len-300;d+=260+R()*120){ var r=R();
@@ -34,9 +35,13 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
   api.cv.addEventListener("pointerdown",function(e){ down=true; var p=api.pt(e); tx=Math.max(-1,Math.min(1,(p[0]-W/2)/(roadW*.42))); });
   api.cv.addEventListener("pointermove",function(e){ if(!down&&e.pointerType!=="mouse") return; var p=api.pt(e); tx=Math.max(-1,Math.min(1,(p[0]-W/2)/(roadW*.42))); });
   api.cv.addEventListener("pointerup",function(){ down=false; });
-  function soldiers(c,x,y,cnt,col,t){ var m=Math.min(cnt,90), rad=Math.min(70,6+Math.sqrt(m)*6.2);
-    for(var i=0;i<m;i++){ var a=i*2.399, r=Math.sqrt(i/m)*rad, xx=x+Math.cos(a)*r, yy=y+Math.sin(a)*r*.6+Math.sin(t/90+i)*1.2;
-      c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(xx,yy+6,6,3,0,0,7); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(xx,yy,6,0,7); c.fill(); c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(xx,yy-2,4.2,Math.PI,0); c.fill(); }
+  /* v71: fauj = Asad ke daudte ladke, dushman = zombie (tasveer); 45 se zyada ho to peeche wale gol nishaan */
+  function soldiers(c,x,y,cnt,col,t){ var m=Math.min(cnt,90), rad=Math.min(70,6+Math.sqrt(m)*6.2), mine=col==="#3b82f6", ord=[];
+    for(var i=0;i<m;i++){ var a=i*2.399, r=Math.sqrt(i/m)*rad; ord.push([x+Math.cos(a)*r, y+Math.sin(a)*r*.6+Math.sin(t/90+i)*1.2, i]); }
+    ord.sort(function(p,q){ return p[1]-q[1]; });
+    ord.forEach(function(o){ var xx=o[0], yy=o[1], i=o[2]; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(xx,yy+8,7,3,0,0,7); c.fill();
+      if(i<45){ var fr=mine?((Math.floor(t/120)+i)%2?"b_run":"b_idle"):(i%3?"z1":(i%2?"z3":"z4")); if(AR.ds(c,fr,xx,yy-6,mine?22:24)) return; }
+      c.fillStyle=col; c.beginPath(); c.arc(xx,yy,6,0,7); c.fill(); c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(xx,yy-2,4.2,Math.PI,0); c.fill(); });
     c.save(); c.font="900 18px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.fillStyle="#fff"; c.strokeText(String(cnt),x,y-rad*.6-14); c.fillText(String(cnt),x,y-rad*.6-14); c.restore(); }
   api.loop(function(dt,t){ var c=api.c; layout(); c.clearRect(0,0,W,H);
     if(!done&&!fight){ z+=speed*dt; px+=(tx-px)*Math.min(1,dt*10); }
@@ -48,7 +53,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
           c.save(); c.globalAlpha=.75; c.fillStyle=good?"#22c55e":"#ef4444"; rr(c,x-w/2,y-34,w,60,10); c.fill(); c.globalAlpha=1; c.strokeStyle=good?"#bbf7d0":"#fecaca"; c.lineWidth=3; rr(c,x-w/2,y-34,w,60,10); c.stroke();
           c.fillStyle="#fff"; c.font="900 28px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText((g.op==="/"?"÷":g.op==="x"?"×":g.op)+g.v,x,y-4); c.restore(); });
         if(!done&&Math.abs(y-cy)<10&&!it.hit){ it.hit=1; apply(px<0?it.l:it.r); } }
-      else if(it.type==="board"){ var x=sx(it.x); c.save(); c.fillStyle="#92400e"; c.fillRect(x-4,y,8,30); c.fillStyle="#fbbf24"; rr(c,x-42,y-40,84,46,8); c.fill(); c.strokeStyle="#78350f"; c.lineWidth=3; rr(c,x-42,y-40,84,46,8); c.stroke();
+      else if(it.type==="board"){ var x=sx(it.x); c.save(); c.fillStyle="#92400e"; c.fillRect(x-4,y,8,30); if(!AL.draw(c,"plank",x,y-17,96,52)){ c.fillStyle="#fbbf24"; rr(c,x-42,y-40,84,46,8); c.fill(); } c.fillStyle="rgba(255,236,160,.75)"; rr(c,x-34,y-34,68,34,6); c.fill();
         c.fillStyle="#78350f"; c.font="900 15px system-ui"; c.textAlign="center"; c.fillText("+"+it.give+" 🪖",x,y-20); c.font="800 12px system-ui"; c.fillText("❤ "+it.hp,x,y-4); c.restore();
         if(!done&&Math.abs(y-cy)<20&&Math.abs(it.x-px)<.3&&!it.hit){ it.hit=1; it.gone=1; n=Math.max(0,n-Math.ceil(it.hp/4)); SND.play("thud"); burst(px,"#f59e0b"); hud(); if(n<=0) end(false,L("Board se takra gaye","Crashed into a board")); } }
       else if(it.type==="enemy"){ var x2=sx(it.x); soldiers(c,x2,y,it.n,"#ef4444",t);
