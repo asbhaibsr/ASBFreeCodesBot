@@ -13012,7 +13012,7 @@ var GS=(function(){
     var c=Math.floor(step/4), ty=TYPES[step%4], big=Math.floor(base*(1+0.2*c)+0.5), n=Math.max(2,Math.floor(big*KF[ty]+0.5));
     return {ty:ty,n:n,pts:Math.min(250,PTS[ty]+15*c),win:ty==="fast"?(base>=30?30:45):0,min:n*25,c:c}; }
   /* game list: OGAMES (jo chhupe nahi) + TRUST NOTHING — naya game OGAMES me aaya to task apne aap */
-  function list(){ var a=[]; try{ OGAMES.forEach(function(g){ if(!g.hide&&g.k&&!PARENT[g.k]) a.push({k:g.k,n:t(g.n),e:g.e||"🎮",ic:g.ic||g.ban,go:g.go}); }); }catch(e){}
+  function list(){ var a=[]; try{ OGAMES.forEach(function(g){ if(!g.hide&&!g.noTask&&g.k&&!PARENT[g.k]) a.push({k:g.k,n:t(g.n),e:g.e||"🎮",ic:g.ic||g.ban,go:g.go}); }); }catch(e){}
     a.push({k:"trust",n:"TRUST NOTHING",e:"😂",ic:"ic2_tn",go:function(){ location.href="/tn/?from=games"; }}); return a; }
   function info(k){ return list().filter(function(x){ return x.k===k; })[0]||null; }
   function today(){ return new Date(Date.now()+19800000).toISOString().slice(0,10); }
@@ -14132,7 +14132,7 @@ document.head.appendChild(st); })();
 
 /* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
 (function(){
-  try{ GV="70.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="70.1.0"; ASBG.v=GV; }catch(e){}
   var st=document.createElement("style"); st.textContent=
     "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
     "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
@@ -14143,13 +14143,25 @@ document.head.appendChild(st); })();
 
 /* ================= v69: 📸 Camera War — phone camera se jung (sabse upar) ================= */
 (function(){
-  try{ GV="70.0.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="70.1.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
     OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
   /* dost ka link (?cam=CODE) — games khulte hi seedha Camera War room */
   try{ var cwAuto=false; try{ cwAuto=!!sessionStorage.getItem("cw_auto"); }catch(e){} if(/[?&]cam=[A-Za-z0-9]{5}/.test(location.search)||cwAuto){ var n=0; (function w(){ if(document.querySelector(".gxhome")||n>40){ try{ ogOpen("cam"); }catch(e){} return; } n++; setTimeout(w,300); })(); } }catch(e){}
 })();
+/* ===== v70: 🎮 2 naye 3D games (MIT license, bahar se — har game apne folder /g/<naam>/ me) =====
+   🔫 Seventh Gun  — 3D FPS, 7 bandook, bhool-bhulaiya (© Guillem Cantallops Ramis, MIT)
+   🚀 Antariksh Jung — 3D space shooter, boss + upgrade shop (© hayato-kishikawa, MIT)
+   Game Task me nahi gine jaate (unki jeet hum tak nahi aati). Iframe me khulte hain; "← ASB Games" se wapas. */
+function ogFrame(url,cls){ var body=ogScreen(cls); body.textContent=""; var f=document.createElement("iframe"); f.src=url; f.className="ogframe"; f.setAttribute("allow","autoplay; fullscreen; gamepad"); f.setAttribute("allowfullscreen",""); body.appendChild(f);
+  function onMsg(e){ if(e.origin!==location.origin) return; if(e.data&&e.data.asbGame==="close"){ window.removeEventListener("message",onMsg); try{ ogHub(); }catch(x){} } } window.addEventListener("message",onMsg);
+  try{ f.focus(); }catch(e){} }
+try{
+  OGAMES.splice(1,0,{k:"sg",sub:"3D FPS — bhool-bhulaiya me bhoot, 7 bandook, 7 map campaign",n:"Seventh Gun",ban:"sg_ban",ic:"sg_icon",e:"🔫",cls:"sgw",isNew:1,noTask:1,st:function(){ return {wins:0}; },go:function(){ ogFrame("/g/sg/","sgw"); }},
+    {k:"space",sub:"3D antariksh jahaaz — dushman, 3 boss, upgrade shop",n:"Antariksh Jung",ban:"sp_ban",ic:"sp_icon",e:"🚀",cls:"spw",isNew:1,noTask:1,st:function(){ return {wins:0}; },go:function(){ ogFrame("/g/space/","spw"); }});
+  var st70=document.createElement("style"); st70.textContent=".rmw.sgw .rmbody,.rmw.spw .rmbody{padding:0}.ogframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#000}"; document.head.appendChild(st70);
+}catch(e){}
 
 boot();
 })();

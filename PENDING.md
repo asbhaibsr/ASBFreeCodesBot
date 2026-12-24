@@ -17,6 +17,14 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - ASB Games app: naya APK (1.1) /ASB-Games-beta.apk par — purana hata kar naya daalna (Play Store wali key se bana hai; jab Play Store par aayega tab bhi yahi key).
 - Hathiyar abhi code se bani tasveer hain — Asad chahe to ChatGPT se weapon sheet banaye, wo laga denge.
 
+## 🎮 Asad ke diye repos (24 Dec) — kya hua, kya baaki
+- ✅ Seventh Gun, Antariksh Jung (MIT) laga diye. ✅ Free Firearm Sound Library (CC0) ki awaaz Camera War me.
+- ⏳ **Browser Shooter** (vkopitsa, MIT, CS jaisa 5v5) — React + bahut saari libraries (npm) chahiye; yahan npm band hai. Next: GitHub Actions me build karke /g/fps/ par lagana.
+- ⏳ **War is War** (fpsoto) — LICENSE nahi hai, code copy nahi kar sakte. Idea (pul par sena, +1 SOLDIER board ko goli maaro) se apna naya game banana baaki.
+- PanderMusubi wali repo me sirf 2 sample hain (PPSh + talwar) — talwar wali awaaz Chupke game me lag sakti hai.
+- Tomoya / ramonsaraiva (Unity, bina license) — sirf idea: Dibba Uchaal ban gaya.
+- 3D games ke banner game ki screen se bane — Asad ChatGPT se acche banner de to badal denge.
+
 ## 📱 Mini App / website
 - 🎤 Online game me awaaz wali baat (voice chat) bani hui hai par lagi nahi — v53 ne website par mic band kiya hai (Permissions-Policy microphone=()). Asad haan bole to mic sirf games page par kholna + Android app me RECORD_AUDIO.
 - 🟦 Google H5 Games Ads ka code bana hua hai (lagaya nahi) — AdSense + H5 approval ke baad lagana.

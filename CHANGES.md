@@ -1,3 +1,10 @@
+## v70.1 — 🎮 2 naye 3D games (Asad ke diye repos se, MIT license)
+- 🔫 **Seventh Gun** (/g/sg/) — 3D FPS: bhool-bhulaiya me bhoot, 7 bandook, 7 map campaign, random maze, map editor. Phone par: baayein stick = chalo, daayein ghasito = dekho, FIRE / USE / MAP button. Sab awaaz / texture code se banta hai. Multiplayer arena band (uska alag server chahiye).
+- 🚀 **Antariksh Jung** (/g/space/) — 3D space shooter: dushman, 3 boss, parts SHOP (upgrade). Humne phone joystick, 🛒 SHOP button aur Hinglish tip joda.
+- Dono games hub me Camera War ke baad (slider + grid), "3D" tag, apna banner (game ki apni screen se). Iframe me khulte hain, "← ASB Games" se wapas. Game Task me nahi gine jaate (inki jeet hum tak nahi aati).
+- Code MIT license ke saath (har folder me LICENSE.txt, static/g/CREDITS.txt). three.js r171 /g/three/ par.
+- Server: naya route /g/... (sirf html/js/css/json/txt/svg/png/webp/mp3/ogg, folder ke bahar kuch nahi).
+
 ## v70 — 📸 Camera War 2.0 + camera permission theek
 - **Naya look:** 12 hathiyar ab HD cartoon tasveer me (code se bane — Pistol pe "ASB", AK lakdi wali, Sniper scope, Laser, Baraf gun, Rocket launcher, chappal, tamatar, gubbara, tawa, bomb) — dastane wala haath, nali hamesha nishane ki taraf, jhatka (recoil), reload me neeche jhukna, khaali kartoos udte hain (tan-tan). Menu aur HUD me bhi yahi tasveerein.
 - **Dost ke sharir par chot ke nishaan** (AI aankh ke points se chipakte hain, dost hile to saath hilein): goli ke chhed, patti 🩹, kaali aankh (headshot), tamatar ka daag tapakta hua, paani ka chhapaak, tawe se sar par gumad, chappal ka nishaan, bomb se kaala chehra + dhuaan, baraf. Jaan kam ho to paseena 💦.

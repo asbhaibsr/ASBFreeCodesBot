@@ -1,0 +1,82 @@
+/* Seventh Gun © 2026 Guillem Cantallops Ramis — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla. */
+export default {
+  "id": "01-foundry",
+  "title": "THE FOUNDRY",
+  "subtitle": "steel remembers the screaming",
+  "themeDefault": "industrial",
+  "cosmeticSeed": 1001,
+  "sealBreak": { "type": "gun", "gun": 2 },
+  "sealBreakMessage": "RIPJAW CHAMBERS — the foundry gate dies.",
+  "intermission": [
+    "The shotgun still smokes.",
+    "Deeper, the walls begin to sweat.",
+    "Something in the pipes is breathing."
+  ],
+  "incomingGuns": [1],
+  "incomingAmmo": { "bullets": 70 },
+  "rooms": [
+    { "id": "start", "x": 6, "z": 40, "w": 7, "h": 7, "kind": "start" },
+    { "id": "castfloor", "x": 18, "z": 39, "w": 34, "h": 9, "kind": "spine" },
+    { "id": "furnace", "x": 22, "z": 26, "w": 9, "h": 8, "kind": "spur" },
+    { "id": "crucible", "x": 40, "z": 28, "w": 8, "h": 7, "kind": "spur" },
+    { "id": "press", "x": 26, "z": 54, "w": 8, "h": 7, "kind": "spur" },
+    { "id": "moldbay", "x": 42, "z": 54, "w": 7, "h": 6, "kind": "spur" },
+    { "id": "throat", "x": 57, "z": 40, "w": 8, "h": 6, "kind": "spine" },
+    { "id": "ante", "x": 58, "z": 28, "w": 7, "h": 7, "kind": "antechamber", "theme": "tech" },
+    { "id": "arena", "x": 54, "z": 10, "w": 15, "h": 13, "kind": "arena", "theme": "tech" },
+    { "id": "s-slag-cache", "x": 32, "z": 33, "w": 6, "h": 5, "kind": "secret" },
+    { "id": "s-throat-cache", "x": 66, "z": 40, "w": 7, "h": 6, "kind": "secret" }
+  ],
+  "links": [
+    { "from": "start", "to": "castfloor" },
+    { "from": "castfloor", "to": "furnace" },
+    { "from": "castfloor", "to": "crucible" },
+    { "from": "castfloor", "to": "press" },
+    { "from": "castfloor", "to": "moldbay" },
+    { "from": "castfloor", "to": "throat" },
+    { "from": "throat", "to": "ante" },
+    { "from": "ante", "to": "arena" },
+    { "from": "castfloor", "to": "s-slag-cache" },
+    { "from": "throat", "to": "s-throat-cache" }
+  ],
+  "secrets": [
+    { "room": "s-slag-cache", "parent": "castfloor", "kind": "plate-shoot" },
+    { "room": "s-throat-cache", "parent": "throat", "kind": "plate-use" }
+  ],
+  "doors": [{ "room": "castfloor" }, { "room": "throat" }],
+  "guns": [{ "gun": 2, "room": "ante", "x": 61, "z": 31 }],
+  "pickups": [
+    { "kind": "medikit", "room": "castfloor" },
+    { "kind": "ammo", "ammoType": "bullets", "room": "castfloor" },
+    { "kind": "medikit", "room": "furnace" },
+    { "kind": "ammo", "ammoType": "bullets", "room": "crucible" },
+    { "kind": "medikit", "room": "press" },
+    { "kind": "ammo", "ammoType": "bullets", "room": "press" },
+    { "kind": "ammo", "ammoType": "bullets", "room": "moldbay" },
+    { "kind": "medikit", "room": "throat" },
+    { "kind": "ammo", "ammoType": "shells", "room": "ante" },
+    { "kind": "medikit", "room": "ante" },
+    { "kind": "powerup", "powerup": "ward", "room": "s-slag-cache" },
+    { "kind": "ammo", "ammoType": "bullets", "room": "s-slag-cache" },
+    { "kind": "medikit", "room": "s-slag-cache" },
+    { "kind": "ammo", "ammoType": "shells", "room": "s-throat-cache" },
+    { "kind": "medikit", "room": "s-throat-cache", "n": 2 }
+  ],
+  "enemies": [
+    { "type": "husk", "room": "castfloor", "n": 5 },
+    { "type": "crawler", "room": "castfloor", "n": 2 },
+    { "type": "husk", "room": "furnace", "n": 3 },
+    { "type": "husk", "room": "crucible", "n": 2 },
+    { "type": "crawler", "room": "crucible", "n": 1 },
+    { "type": "husk", "room": "press", "n": 2 },
+    { "type": "crawler", "room": "press", "n": 2 },
+    { "type": "husk", "room": "moldbay", "n": 2 },
+    { "type": "husk", "room": "throat", "n": 2 },
+    { "type": "crawler", "room": "throat", "n": 2 },
+    { "type": "slab", "room": "arena", "n": 1 },
+    { "type": "husk", "room": "arena", "n": 3 },
+    { "type": "crawler", "room": "arena", "n": 2 },
+    { "type": "husk", "room": "s-slag-cache", "n": 2 },
+    { "type": "crawler", "room": "s-throat-cache", "n": 2 }
+  ]
+};

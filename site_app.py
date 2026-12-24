@@ -1624,6 +1624,22 @@ def create_app(ctx: dict) -> web.Application:
         return web.Response(body=(play_dir / name).read_bytes(), content_type=ct,
                             headers={"Cache-Control": "public, max-age=604800"})
 
+    g_dir = BASE_DIR / "static" / "g"   # v70: bahar ke MIT license wale 3D games (Seventh Gun, Antariksh Jung) — har game apne folder me, three.js /g/three/
+
+    async def g_asset(request):
+        rel = request.match_info.get("path", "")
+        if re.fullmatch(r"[a-z0-9_-]+", rel) and (g_dir / rel / "index.html").is_file():
+            raise web.HTTPFound("/g/" + rel + "/")
+        if rel == "" or rel.endswith("/"):
+            rel += "index.html"
+        if ".." in rel or not re.fullmatch(r"[a-z0-9_-]+(/[A-Za-z0-9_.-]+)*\.(html|js|css|json|txt|svg|png|webp|mp3|ogg)", rel):
+            return web.Response(status=404)
+        f = (g_dir / rel).resolve()
+        if not str(f).startswith(str(g_dir.resolve()) + os.sep) or not f.is_file():
+            return web.Response(status=404)
+        cc = "public, max-age=2592000, immutable" if rel.startswith("three/") else "no-cache"
+        return web.FileResponse(f, headers={"Cache-Control": cc})
+
     async def health(_request):
         return web.Response(text="OK ✅ ASB Rewards Bot is running")
 
@@ -5559,6 +5575,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/play/{name}", play_asset)
     app.router.add_get("/sfx/{name}", sfx_asset)
     app.router.add_get("/gsnd/{name}", gsnd_asset)
+    app.router.add_get("/g/{path:.*}", g_asset)   # v70: 3D games (Seventh Gun, Antariksh Jung)
     app.router.add_get("/icons/{name}", icon_asset)
     app.router.add_post("/api/entercode", api_entercode)
     app.router.add_post("/api/buyticket", api_buyticket)

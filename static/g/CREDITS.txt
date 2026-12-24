@@ -1,0 +1,7 @@
+/g/ = bahar ke open-source (MIT) 3D games, ASB Games me phone + browser par chalane ke liye.
+- sg/    Seventh Gun — © 2026 Guillem Cantallops Ramis, MIT. https://github.com/guillem/seventh-gun
+         Badlav: TypeScript → browser JS, three.js import map, "← ASB Games" button, multiplayer arena band.
+- space/ 3D Shooting Game ("Antariksh Jung") — © 2024 hayato-kishikawa, MIT. https://github.com/hayato-kishikawa/3d-shooting-game
+         Badlav: TypeScript → browser JS, phone joystick + SHOP button + Hinglish tip, "← ASB Games" button.
+- three/ three.js r171 — © 2010-2024 Three.js Authors, MIT. https://github.com/mrdoob/three.js
+In games ka code unke MIT license ke saath hai (har folder me LICENSE.txt) — "Copyright by @asbhaibsr" in par nahi lagta.

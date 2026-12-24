@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- 3D Shooting Game — original © 2024 hayato-kishikawa, MIT License (./LICENSE.txt). https://github.com/hayato-kishikawa/3d-shooting-game
+     ASB Games me phone + browser par chalane ke liye: phone ka joystick, SHOP button, wapas button (ASB ka hissa). -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060f" />
+  <meta name="robots" content="noindex" />
+  <title>Antariksh Jung (3D Space Shooter) · ASB Games</title>
+  <link rel="stylesheet" href="./src/style.css?v=1" />
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;-webkit-user-select:none;user-select:none}
+    #asb-bar{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;font:11px/1.2 system-ui,sans-serif;color:#9fb3d9;pointer-events:none}
+    #asb-bar button{pointer-events:auto;border:0;border-radius:12px;padding:8px 12px;background:rgba(56,189,248,.92);color:#04121f;font-weight:800}
+    #asb-bar a{pointer-events:auto;color:#7dd3fc}
+    /* 📱 phone controls */
+    #pad{position:fixed;left:0;bottom:0;width:46%;height:55%;z-index:40;touch-action:none}
+    #stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(125,211,252,.55);background:radial-gradient(circle,rgba(56,189,248,.18),rgba(56,189,248,.05));display:none;pointer-events:none}
+    #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e0f2fe,#38bdf8 60%,#0369a1);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+    #padHint{position:absolute;left:18px;bottom:64px;color:rgba(186,230,253,.7);font:800 12px system-ui;pointer-events:none}
+    #shopBtn{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:60;border:0;border-radius:14px;padding:10px 14px;background:rgba(250,204,21,.92);color:#1f1400;font:900 13px system-ui}
+    #tip{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:70;max-width:86vw;background:rgba(5,10,30,.88);color:#e0f2fe;font:700 14px/1.45 system-ui;padding:16px 18px;border-radius:18px;border:1px solid rgba(125,211,252,.35);text-align:center}
+    #tip b{color:#fde047}#tip button{margin-top:10px;border:0;border-radius:12px;padding:10px 18px;background:#38bdf8;color:#04121f;font:900 14px system-ui}
+    @media (hover:hover) and (pointer:fine){ #pad{display:none} }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="pad"><div id="stick"><div id="knob"></div></div><div id="padHint">⬅ ungli ghasito = chalo</div></div>
+  <button id="shopBtn" type="button">🛒 SHOP</button>
+  <div id="asb-bar"><button id="asb-back" type="button">← ASB Games</button><a href="./LICENSE.txt" target="_blank" rel="noopener">MIT © hayato-kishikawa</a></div>
+  <div id="tip"><b>🚀 Antariksh Jung</b><br>Baayein ungli ghasito = jahaaz chalao<br>Daayein taraf ungli rakho = us taraf goli<br>Boss ko haraao, 🛒 SHOP me jahaaz ke hisse upgrade karo<br><button type="button" id="tipGo">▶ Shuru karo</button></div>
+  <script type="importmap">{"imports":{"three":"/g/three/three.module.min.js"}}</script>
+  <script>
+  (function(){
+    function back(){ try{ if(window.parent&&window.parent!==window){ window.parent.postMessage({asbGame:"close"},location.origin); return; } }catch(e){} location.href="/tn/games"; }
+    document.getElementById("asb-back").addEventListener("click",back);
+    var tip=document.getElementById("tip"); try{ if(localStorage.getItem("asb_space_tip")) tip.remove(); }catch(e){}
+    document.getElementById("tipGo").addEventListener("click",function(){ tip.remove(); try{ localStorage.setItem("asb_space_tip","1"); }catch(e){} });
+    /* SHOP = 's' (sirf key, chalne wala KeyS nahi) */
+    document.getElementById("shopBtn").addEventListener("click",function(){ window.dispatchEvent(new KeyboardEvent("keydown",{key:"s",code:"ShopKey",bubbles:true})); });
+    /* joystick → WASD (code se; key alag taaki SHOP na khule) */
+    var pad=document.getElementById("pad"), st=document.getElementById("stick"), kn=document.getElementById("knob"), id=null, ox=0, oy=0, down={};
+    var MAP={KeyW:"ArrowUp",KeyA:"ArrowLeft",KeyS:"ArrowDown",KeyD:"ArrowRight"};
+    function set(code,on){ if(!!down[code]===on) return; down[code]=on; window.dispatchEvent(new KeyboardEvent(on?"keydown":"keyup",{code:code,key:MAP[code],bubbles:true})); }
+    function move(x,y){ var dx=x-ox, dy=y-oy, d=Math.hypot(dx,dy), m=48; if(d>m){ dx=dx/d*m; dy=dy/d*m; } kn.style.transform="translate("+dx+"px,"+dy+"px)"; var t=14;
+      set("KeyA",dx<-t); set("KeyD",dx>t); set("KeyW",dy<-t); set("KeyS",dy>t); }
+    function end(){ id=null; st.style.display="none"; kn.style.transform=""; ["KeyW","KeyA","KeyS","KeyD"].forEach(function(c){ set(c,false); }); }
+    pad.addEventListener("pointerdown",function(e){ if(id!==null) return; id=e.pointerId; try{ pad.setPointerCapture(id); }catch(x){} var r=pad.getBoundingClientRect(); ox=e.clientX; oy=e.clientY; st.style.left=(ox-r.left)+"px"; st.style.top=(oy-r.top)+"px"; st.style.display="block"; document.getElementById("padHint").style.display="none"; e.preventDefault(); });
+    pad.addEventListener("pointermove",function(e){ if(e.pointerId===id) move(e.clientX,e.clientY); });
+    pad.addEventListener("pointerup",function(e){ if(e.pointerId===id) end(); }); pad.addEventListener("pointercancel",function(e){ if(e.pointerId===id) end(); });
+  })();
+  </script>
+  <script type="module" src="./src/main.js?v=1"></script>
+</body>
+</html>

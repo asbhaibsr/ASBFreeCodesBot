@@ -1,0 +1,456 @@
+/* Seventh Gun © 2026 Guillem Cantallops Ramis — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla. */
+export class AudioEngine {
+    ctx = null;
+    master = null;
+    compressor = null;
+    ambientNodes = [];
+    chaingunLoop = null;
+    voiceEnds = [];
+    muted = false;
+    volume = 0.8;
+    heartTimer = 0;
+    eventGain = 1;
+    eventPriority = false;
+    async unlock() {
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC({
+                latencyHint: 'interactive'
+            });
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -18;
+            this.compressor.ratio.value = 6;
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : this.volume;
+            this.compressor.connect(this.master);
+            this.master.connect(this.ctx.destination);
+            try {
+                const nav = navigator;
+                if (nav.audioSession) nav.audioSession.type = 'playback';
+            } catch  {}
+        }
+        if (this.ctx.state === 'suspended') {
+            try {
+                await this.ctx.resume();
+            } catch  {}
+        }
+    }
+    setVolume(v) {
+        this.volume = v;
+        if (this.master) this.master.gain.value = this.muted ? 0 : v;
+    }
+    setMuted(m) {
+        this.muted = m;
+        if (this.master) this.master.gain.value = m ? 0 : this.volume;
+    }
+    now() {
+        return this.ctx ? this.ctx.currentTime : 0;
+    }
+    canPlay(duration, count = 1) {
+        if (!this.ctx || this.muted || this.eventGain <= 0) return false;
+        const t = this.now();
+        this.voiceEnds = this.voiceEnds.filter((end)=>end > t);
+        const cap = this.eventPriority ? 34 : 26;
+        if (this.voiceEnds.length + count > cap) return false;
+        for(let i = 0; i < count; i++)this.voiceEnds.push(t + duration + 0.03);
+        return true;
+    }
+    out() {
+        const dest = this.compressor ?? this.ctx.destination;
+        if (this.eventGain >= 0.999 || !this.ctx) return dest;
+        const g = this.ctx.createGain();
+        g.gain.value = this.eventGain;
+        g.connect(dest);
+        return g;
+    }
+    noiseBuffer = null;
+    getNoise() {
+        if (this.noiseBuffer || !this.ctx) return this.noiseBuffer;
+        const len = this.ctx.sampleRate * 1.2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let seed = 1234567;
+        for(let i = 0; i < len; i++){
+            seed = seed * 1103515245 + 12345 & 0x7fffffff;
+            d[i] = seed / 0x3fffffff - 1;
+        }
+        this.noiseBuffer = buf;
+        return buf;
+    }
+    noise(dur, gain, filterType, freq, q = 1, freqEnd) {
+        if (!this.canPlay(dur)) return;
+        const ctx = this.ctx;
+        const src = ctx.createBufferSource();
+        src.buffer = this.getNoise();
+        src.playbackRate.value = 0.8 + Math.random() * 0.4;
+        const f = ctx.createBiquadFilter();
+        f.type = filterType;
+        f.frequency.value = freq;
+        f.Q.value = q;
+        if (freqEnd !== undefined) {
+            f.frequency.setValueAtTime(freq, this.now());
+            f.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), this.now() + dur);
+        }
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(gain, this.now());
+        g.gain.exponentialRampToValueAtTime(0.001, this.now() + dur);
+        src.connect(f);
+        f.connect(g);
+        g.connect(this.out());
+        src.start();
+        src.stop(this.now() + dur + 0.02);
+    }
+    tone(type, f0, f1, dur, gain, harmonics = 0) {
+        if (!this.canPlay(dur, 1 + harmonics)) return;
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, this.now());
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), this.now() + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, this.now());
+        g.gain.exponentialRampToValueAtTime(gain, this.now() + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, this.now() + dur);
+        osc.connect(g);
+        g.connect(this.out());
+        osc.start();
+        osc.stop(this.now() + dur + 0.02);
+        for(let h = 1; h <= harmonics; h++){
+            const o2 = ctx.createOscillator();
+            o2.type = type;
+            o2.frequency.setValueAtTime(f0 * (h * 2), this.now());
+            o2.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * (h * 2)), this.now() + dur);
+            const g2 = ctx.createGain();
+            g2.gain.setValueAtTime(gain / (h * 2.5), this.now());
+            g2.gain.exponentialRampToValueAtTime(0.001, this.now() + dur);
+            o2.connect(g2);
+            g2.connect(this.out());
+            o2.start();
+            o2.stop(this.now() + dur + 0.02);
+        }
+    }
+    gunSound(id) {
+        switch(id){
+            case 1:
+                this.noise(0.09, 0.5, 'bandpass', 2400, 0.8);
+                this.tone('square', 900, 120, 0.07, 0.25);
+                break;
+            case 2:
+                this.noise(0.34, 0.9, 'lowpass', 1800, 0.6, 260);
+                this.tone('sine', 130, 38, 0.28, 0.65, 1);
+                this.noise(0.12, 0.4, 'highpass', 1500, 0.5);
+                break;
+            case 3:
+                this.noise(0.06, 0.42, 'bandpass', 1900, 1.2);
+                this.tone('sawtooth', 480, 140, 0.05, 0.2);
+                break;
+            case 4:
+                this.tone('triangle', 220, 70, 0.08, 0.4);
+                this.noise(0.1, 0.25, 'bandpass', 3400, 2, 5200);
+                break;
+            case 5:
+                this.tone('sine', 180, 50, 0.2, 0.5, 1);
+                this.noise(0.16, 0.3, 'lowpass', 700, 1, 200);
+                break;
+            case 6:
+                this.tone('sawtooth', 2400, 180, 0.34, 0.4, 2);
+                this.tone('sine', 3600, 900, 0.2, 0.22);
+                this.noise(0.08, 0.15, 'highpass', 4000, 1);
+                break;
+            case 7:
+                this.tone('sine', 60, 24, 0.5, 0.7, 2);
+                this.tone('sawtooth', 300, 40, 0.42, 0.3, 1);
+                this.noise(0.4, 0.35, 'lowpass', 900, 0.8, 120);
+                break;
+        }
+    }
+    dryFire() {
+        this.tone('square', 320, 240, 0.03, 0.12);
+        this.noise(0.03, 0.12, 'highpass', 3000, 1);
+    }
+    explosion(radius) {
+        const k = Math.min(1.4, radius / 6);
+        this.noise(0.6 * k, 0.9, 'lowpass', 900, 0.7, 90);
+        this.tone('sine', 110, 28, 0.5 * k, 0.8, 1);
+        this.noise(0.2, 0.3, 'highpass', 2500, 0.6);
+    }
+    voice(type, kind) {
+        const spec = {
+            husk: {
+                f: 210,
+                type: 'sawtooth',
+                grit: 0.3
+            },
+            crawler: {
+                f: 640,
+                type: 'square',
+                grit: 0.5
+            },
+            slab: {
+                f: 90,
+                type: 'sawtooth',
+                grit: 0.35
+            },
+            wisp: {
+                f: 820,
+                type: 'sine',
+                grit: 0.15
+            },
+            hierophant: {
+                f: 130,
+                type: 'square',
+                grit: 0.4
+            },
+            fiend: {
+                f: 70,
+                type: 'sawtooth',
+                grit: 0.45
+            }
+        };
+        const s = spec[type];
+        if (kind === 'alert') {
+            this.tone(s.type, s.f * 0.7, s.f * 1.35, 0.28, 0.3, 1);
+            if (s.grit > 0.25) this.noise(0.18, 0.18 * s.grit, 'bandpass', s.f * 3, 2);
+        } else if (kind === 'pain') {
+            this.tone(s.type, s.f * 1.15, s.f * 0.6, 0.18, 0.26, 1);
+            this.noise(0.1, 0.2, 'bandpass', s.f * 2.4, 2.5);
+        } else {
+            this.tone(s.type, s.f * 1.4, s.f * 0.22, 0.75, 0.34, 2);
+            this.noise(0.55, 0.3, 'lowpass', 1400, 0.8, 180);
+        }
+    }
+    enemyShoot(type) {
+        switch(type){
+            case 'husk':
+                this.tone('triangle', 700, 220, 0.12, 0.2);
+                break;
+            case 'crawler':
+                this.tone('square', 950, 500, 0.07, 0.14);
+                break;
+            case 'slab':
+                this.tone('sine', 160, 60, 0.22, 0.4, 1);
+                this.noise(0.15, 0.2, 'lowpass', 600, 1, 150);
+                break;
+            case 'wisp':
+                this.tone('sine', 1500, 700, 0.09, 0.15);
+                break;
+            case 'hierophant':
+                this.tone('sawtooth', 420, 160, 0.18, 0.25, 1);
+                break;
+            case 'fiend':
+                this.tone('sine', 140, 50, 0.24, 0.42, 1);
+                this.noise(0.18, 0.22, 'lowpass', 500, 1, 140);
+                break;
+        }
+    }
+    pickup(kind) {
+        if (kind === 'gun') {
+            this.tone('square', 420, 420, 0.07, 0.25);
+            setTimeout(()=>this.tone('square', 630, 630, 0.07, 0.25), 70);
+            setTimeout(()=>this.tone('square', 840, 840, 0.12, 0.28), 140);
+        } else if (kind === 'medikit') {
+            this.tone('sine', 520, 780, 0.16, 0.3, 1);
+        } else if (kind === 'key') {
+            this.tone('triangle', 1200, 1600, 0.1, 0.22);
+            setTimeout(()=>this.tone('triangle', 1600, 2100, 0.14, 0.2), 90);
+        } else if (kind === 'powerup') {
+            this.tone('sine', 480, 720, 0.18, 0.32, 1);
+            setTimeout(()=>this.tone('triangle', 720, 1080, 0.22, 0.28, 1), 80);
+        } else {
+            this.tone('square', 260, 380, 0.06, 0.18);
+        }
+    }
+    playerHurt() {
+        this.tone('sawtooth', 300, 110, 0.16, 0.32, 1);
+        this.noise(0.12, 0.28, 'bandpass', 500, 1.5);
+    }
+    door(open) {
+        if (open) {
+            this.noise(0.7, 0.3, 'lowpass', 900, 0.8, 300);
+            this.tone('sine', 90, 140, 0.6, 0.18);
+        } else {
+            this.tone('square', 180, 160, 0.12, 0.2);
+            this.tone('square', 150, 130, 0.12, 0.2);
+        }
+    }
+    sealBreak() {
+        this.tone('sawtooth', 1800, 60, 0.9, 0.45, 2);
+        this.noise(0.8, 0.6, 'bandpass', 2200, 0.7, 200);
+        this.tone('sine', 55, 26, 1.1, 0.7, 1);
+    }
+    roar() {
+        this.tone('sawtooth', 70, 180, 1.1, 0.5, 2);
+        this.noise(0.9, 0.4, 'lowpass', 500, 0.8, 120);
+    }
+    winSting() {
+        const notes = [
+            262,
+            330,
+            392,
+            523,
+            659
+        ];
+        notes.forEach((f, i)=>setTimeout(()=>this.tone('square', f, f, 0.24, 0.22, 1), i * 110));
+        setTimeout(()=>this.tone('sawtooth', 659, 659, 0.7, 0.2, 2), notes.length * 110);
+    }
+    loseSting() {
+        const notes = [
+            330,
+            277,
+            220,
+            165
+        ];
+        notes.forEach((f, i)=>setTimeout(()=>this.tone('sawtooth', f, f * 0.96, 0.34, 0.24, 1), i * 190));
+        setTimeout(()=>this.tone('sine', 82, 40, 1.4, 0.5, 1), 700);
+    }
+    heartbeat() {
+        this.tone('sine', 58, 40, 0.14, 0.5);
+        setTimeout(()=>this.tone('sine', 52, 36, 0.12, 0.4), 180);
+    }
+    startAmbient() {
+        if (!this.ctx || this.ambientNodes.length) return;
+        const g = this.ctx.createGain();
+        g.gain.value = 0.05;
+        g.connect(this.out());
+        for (const [f, det] of [
+            [
+                46,
+                0
+            ],
+            [
+                46.4,
+                3
+            ],
+            [
+                69,
+                -2
+            ]
+        ]){
+            const o = this.ctx.createOscillator();
+            o.type = 'sawtooth';
+            o.frequency.value = f;
+            o.detune.value = det;
+            const og = this.ctx.createGain();
+            og.gain.value = 0.33;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 220;
+            o.connect(og);
+            og.connect(lp);
+            lp.connect(g);
+            o.start();
+            this.ambientNodes.push(o);
+        }
+        const lfo = this.ctx.createOscillator();
+        lfo.frequency.value = 0.08;
+        const lfoGain = this.ctx.createGain();
+        lfoGain.gain.value = 0.02;
+        lfo.connect(lfoGain);
+        lfoGain.connect(g.gain);
+        lfo.start();
+        this.ambientNodes.push(lfo);
+    }
+    stopAmbient() {
+        for (const o of this.ambientNodes){
+            try {
+                o.stop();
+            } catch  {}
+        }
+        this.ambientNodes = [];
+    }
+    stopLoops() {
+        this.stopAmbient();
+        this.stopChaingun();
+    }
+    stopChaingun() {
+        if (this.chaingunLoop) {
+            try {
+                this.chaingunLoop.src.stop();
+            } catch  {}
+            this.chaingunLoop = null;
+        }
+    }
+    update(dt, hpFrac) {
+        if (hpFrac < 0.25 && hpFrac > 0) {
+            this.heartTimer -= dt;
+            if (this.heartTimer <= 0) {
+                this.heartTimer = 1.1;
+                this.heartbeat();
+            }
+        }
+    }
+    handleEvent(e, gain = 1, local = true) {
+        this.eventGain = gain;
+        this.eventPriority = local;
+        switch(e.t){
+            case 'shot':
+                this.gunSound(e.gun);
+                break;
+            case 'dryfire':
+                this.dryFire();
+                break;
+            case 'explosion':
+                this.explosion(e.radius);
+                break;
+            case 'enemyAlert':
+                this.voice(e.type, 'alert');
+                break;
+            case 'enemyPain':
+                this.voice(e.type, 'pain');
+                break;
+            case 'enemyDeath':
+                this.voice(e.type, 'death');
+                break;
+            case 'enemyShoot':
+                this.enemyShoot(e.type);
+                break;
+            case 'pickup':
+                this.pickup(e.kind);
+                break;
+            case 'playerHurt':
+                this.playerHurt();
+                break;
+            case 'playerShielded':
+                this.tone('sine', 880, 1400, 0.08, 0.18, 1);
+                break;
+            case 'secretFound':
+                this.tone('square', 360, 720, 0.2, 0.28);
+                setTimeout(()=>this.tone('square', 720, 1080, 0.22, 0.24), 90);
+                break;
+            case 'powerupStart':
+                this.tone('sine', 420, 980, 0.16, 0.22, 1);
+                break;
+            case 'powerupWarn':
+                this.tone('sine', 880, 440, 0.12, 0.2, 1);
+                break;
+            case 'powerupEnd':
+                this.tone('triangle', 520, 180, 0.18, 0.22, 1);
+                break;
+            case 'doorDenied':
+                this.door(false);
+                break;
+            case 'doorOpen':
+                this.door(true);
+                break;
+            case 'sealBreak':
+                this.sealBreak();
+                break;
+            case 'arenaEnter':
+                this.roar();
+                break;
+            case 'playerDie':
+                this.loseSting();
+                this.stopLoops();
+                break;
+            case 'won':
+                this.winSting();
+                this.stopLoops();
+                break;
+            default:
+                break;
+        }
+        this.eventGain = 1;
+        this.eventPriority = false;
+    }
+}

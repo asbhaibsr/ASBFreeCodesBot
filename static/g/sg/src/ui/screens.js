@@ -1,0 +1,681 @@
+/* Seventh Gun © 2026 Guillem Cantallops Ramis — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla. */
+import { GEN_VERSION } from '../sim/types.js';
+import { DIFFICULTIES, DIFFICULTY_ORDER } from '../sim/difficulty.js';
+import { formatRelativeTime } from '../app/mapLog.js';
+import { CAMPAIGN } from '../campaign/index.js';
+const DEFAULT_SETTINGS = {
+    volume: 0.8,
+    muted: false,
+    sensitivity: 1,
+    difficulty: 'normal'
+};
+export function loadSettings() {
+    try {
+        const raw = localStorage.getItem('seventh-gun.settings');
+        if (raw) return {
+            ...DEFAULT_SETTINGS,
+            ...JSON.parse(raw)
+        };
+    } catch  {}
+    return {
+        ...DEFAULT_SETTINGS
+    };
+}
+export function saveSettings(s) {
+    try {
+        localStorage.setItem('seventh-gun.settings', JSON.stringify(s));
+    } catch  {}
+}
+export class Screens {
+    root;
+    title;
+    pause;
+    victory;
+    mapLog;
+    mapLogList;
+    campaign;
+    campaignContinueBtn;
+    campaignMaps;
+    onPlayCampaignMap = null;
+    intermission;
+    campaignWin;
+    deathNote;
+    mapOverlay;
+    mapLogEntries = [];
+    mapCanvas;
+    miniCanvas;
+    touch;
+    toast;
+    toastTimer = 0;
+    arenaJoin;
+    arenaNameInput;
+    arenaStatus;
+    arenaJoinBtn;
+    seedInput;
+    diffButtons = {};
+    startBtn;
+    retryBtn;
+    newMazeBtn;
+    resumeBtn;
+    pauseRetryBtn;
+    pauseNewBtn;
+    volumeSlider;
+    sensSlider;
+    muteBtn;
+    winRetryBtn;
+    winNewBtn;
+    winCopyBtn;
+    winCopyRow;
+    deathCopyBtn;
+    deathSaveBtn;
+    deathEditorBtn;
+    pauseSaveBtn;
+    pauseEditorBtn;
+    pauseMapRow;
+    winSaveBtn;
+    winEditorBtn;
+    onSettingsChanged = null;
+    constructor(){
+        this.root = document.createElement('div');
+        this.root.id = 'screens';
+        document.body.appendChild(this.root);
+        this.build();
+    }
+    el(html) {
+        const d = document.createElement('div');
+        d.innerHTML = html.trim();
+        return d.firstElementChild;
+    }
+    build() {
+        this.title = this.el(`
+      <div class="screen" id="title-screen">
+        <div class="title-art">
+          <h1>SEVENTH<span class="accent">GUN</span></h1>
+          <div class="subtitle">a nightmare maze of flesh and steel</div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <label>SEED</label>
+            <input id="seed-input" maxlength="24" autocomplete="off" spellcheck="false"/>
+            <button id="seed-random" class="small" title="random seed">RND</button>
+          </div>
+          <div class="row">
+            <label>SKILL</label>
+            <div class="diff-row" id="diff-row"></div>
+          </div>
+          <button id="start-btn" class="big">ENTER THE MAZE</button>
+          <div class="row">
+            <button id="maplog-btn" class="big">MAP LOG</button>
+            <button id="campaign-btn" class="big">CAMPAIGN</button>
+            <button id="editor-btn" class="big">EDITOR</button>
+          </div>
+          <div class="row">
+            <button id="arena-btn" class="big">MULTIPLAYER ARENA</button>
+          </div>
+          <div class="row hidden" id="death-row">
+            <button id="retry-btn">RETRY SEED</button>
+            <button id="new-maze-btn">NEW MAZE</button>
+            <button id="death-copy" class="hidden">COPY LINK</button>
+            <button id="death-save" class="hidden">SAVE TO LIBRARY</button>
+            <button id="death-editor" class="hidden">BACK TO EDITOR</button>
+          </div>
+          <div class="hints">
+            WASD move · mouse look · click fire · E use · 1-7 / wheel guns · TAB map · ESC pause<br/>
+            Find all seven guns. The Seventh unseals the arena. Clear it to win.
+          </div>
+          <!-- Readable pages, mirrored from the pre-boot #intro block in
+               index.html. They are the only crawl path from the game to the
+               text, so keep both lists in sync. -->
+          <div class="title-links">
+            <a href="/about/">ABOUT</a>
+            <a href="/guide/">GUIDE</a>
+            <a href="/faq/">FAQ</a>
+            <a href="/press/">PRESS</a>
+          </div>
+        </div>
+        <div class="volume-row">
+          <button id="mute-btn" class="small">SOUND: ON</button>
+          <input id="volume-slider" type="range" min="0" max="100" value="80"/>
+        </div>
+      </div>
+    `);
+        this.pause = this.el(`
+      <div class="screen hidden" id="pause-screen">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <div class="row"><label>VOLUME</label><input id="p-volume" type="range" min="0" max="100" value="80"/></div>
+          <div class="row"><label>SENSITIVITY</label><input id="p-sens" type="range" min="20" max="300" value="100"/></div>
+          <div class="row">
+            <label>SKILL</label>
+            <div class="diff-row" id="p-diff-row"></div>
+          </div>
+          <button id="resume-btn" class="big">RESUME</button>
+          <div class="row">
+            <button id="p-retry">RESTART SEED</button>
+            <button id="p-new">NEW MAZE</button>
+            <button id="p-quit">QUIT TO TITLE</button>
+            <button id="p-leave-arena" class="hidden">LEAVE ARENA</button>
+          </div>
+          <div class="row hidden" id="p-map-row">
+            <button id="p-save">SAVE TO LIBRARY</button>
+            <button id="p-editor" class="hidden">BACK TO EDITOR</button>
+          </div>
+          <div class="hints" id="pause-hints">TAB map · E use doors · the key opens the vault, never the arena</div>
+        </div>
+      </div>
+    `);
+        this.victory = this.el(`
+      <div class="screen hidden" id="victory-screen">
+        <div class="panel win">
+          <h2 class="gameover">GAME OVER</h2>
+          <div class="won">You won</div>
+          <div class="stats" id="win-stats"></div>
+          <div class="row">
+            <button id="win-retry">SAME SEED AGAIN</button>
+            <button id="win-new">NEW MAZE</button>
+          </div>
+          <div class="row hidden" id="win-copy-row">
+            <button id="win-copy">COPY LINK</button>
+            <button id="win-save">SAVE TO LIBRARY</button>
+            <button id="win-editor" class="hidden">BACK TO EDITOR</button>
+          </div>
+        </div>
+      </div>
+    `);
+        this.mapOverlay = this.el(`
+      <div class="screen hidden" id="map-overlay">
+        <canvas id="fullmap-canvas"></canvas>
+        <div class="map-hint">TAB / M / click to close — combat is paused</div>
+      </div>
+    `);
+        this.miniCanvas = this.mapOverlay.querySelector('#fullmap-canvas');
+        this.touch = this.el(`
+      <div id="touch-ui" class="hidden">
+        <div id="stick-zone"></div>
+        <div id="stick-base" class="hidden"><div id="stick-nub"></div></div>
+        <div class="touch-buttons">
+          <button id="btn-use" class="tbtn">USE</button>
+          <button id="btn-map" class="tbtn">MAP</button>
+          <button id="btn-pause" class="tbtn">| |</button>
+          <button id="btn-fire" class="tbtn fire">FIRE</button>
+        </div>
+      </div>
+    `);
+        this.mapLog = this.el(`
+      <div class="screen hidden" id="maplog-screen">
+        <div class="panel" id="maplog-panel">
+          <h2>MAP LOG</h2>
+          <div id="maplog-list"></div>
+          <button id="maplog-back" class="big">BACK</button>
+        </div>
+      </div>
+    `);
+        this.campaign = this.el(`
+      <div class="screen hidden" id="campaign-screen">
+        <div class="panel" id="campaign-panel">
+          <h2>CAMPAIGN</h2>
+          <div class="hints">Seven maps. The guns stay with you.</div>
+          <div class="row">
+            <label>SKILL</label>
+            <div class="diff-row" id="c-diff-row"></div>
+          </div>
+          <div id="campaign-maps" class="campaign-maps"></div>
+          <button id="campaign-begin" class="big">BEGIN</button>
+          <div class="row hidden" id="campaign-continue-row">
+            <button id="campaign-continue" class="big">CONTINUE</button>
+          </div>
+          <button id="campaign-back" class="big">BACK</button>
+        </div>
+      </div>
+    `);
+        this.intermission = this.el(`
+      <div class="screen hidden" id="intermission-screen">
+        <div class="panel win">
+          <h2 id="intermission-title">THE FOUNDRY</h2>
+          <div class="flavor" id="intermission-flavor"></div>
+          <button id="intermission-continue" class="big">CONTINUE</button>
+        </div>
+      </div>
+    `);
+        this.campaignWin = this.el(`
+      <div class="screen hidden" id="campaign-win-screen">
+        <div class="panel win">
+          <h2 class="gameover" id="campaign-win-title">THE SEVENTH IS SILENT</h2>
+          <div class="won" id="campaign-win-body">You ended it.</div>
+          <div class="stats" id="campaign-win-stats"></div>
+          <button id="campaign-win-title-btn" class="big">TITLE</button>
+        </div>
+      </div>
+    `);
+        this.toast = this.el(`<div id="toast" class="hidden"></div>`);
+        this.arenaJoin = this.el(`
+      <div class="screen hidden" id="arena-join-screen">
+        <div class="panel">
+          <h2>ARENA</h2>
+          <div class="row">
+            <label>NAME</label>
+            <input id="arena-name" maxlength="16" autocomplete="off" spellcheck="false"/>
+          </div>
+          <button id="arena-join-btn" class="big">JOIN</button>
+          <button id="arena-back-btn">BACK</button>
+          <div class="hints" id="arena-status"></div>
+        </div>
+      </div>
+    `);
+        this.root.append(this.title, this.pause, this.victory, this.mapLog, this.campaign, this.intermission, this.campaignWin, this.mapOverlay, this.touch, this.toast, this.arenaJoin);
+        this.campaignContinueBtn = this.campaign.querySelector('#campaign-continue');
+        this.campaignMaps = this.campaign.querySelector('#campaign-maps');
+        this.mapLogList = this.mapLog.querySelector('#maplog-list');
+        this.seedInput = this.title.querySelector('#seed-input');
+        this.startBtn = this.title.querySelector('#start-btn');
+        this.retryBtn = this.title.querySelector('#retry-btn');
+        this.newMazeBtn = this.title.querySelector('#new-maze-btn');
+        this.deathNote = this.title.querySelector('#death-row');
+        this.resumeBtn = this.pause.querySelector('#resume-btn');
+        this.pauseRetryBtn = this.pause.querySelector('#p-retry');
+        this.pauseNewBtn = this.pause.querySelector('#p-new');
+        this.volumeSlider = this.pause.querySelector('#p-volume');
+        this.sensSlider = this.pause.querySelector('#p-sens');
+        this.muteBtn = this.title.querySelector('#mute-btn');
+        this.winRetryBtn = this.victory.querySelector('#win-retry');
+        this.winNewBtn = this.victory.querySelector('#win-new');
+        this.winCopyBtn = this.victory.querySelector('#win-copy');
+        this.winCopyRow = this.victory.querySelector('#win-copy-row');
+        this.deathCopyBtn = this.title.querySelector('#death-copy');
+        this.deathSaveBtn = this.title.querySelector('#death-save');
+        this.deathEditorBtn = this.title.querySelector('#death-editor');
+        this.pauseSaveBtn = this.pause.querySelector('#p-save');
+        this.pauseEditorBtn = this.pause.querySelector('#p-editor');
+        this.pauseMapRow = this.pause.querySelector('#p-map-row');
+        this.winSaveBtn = this.victory.querySelector('#win-save');
+        this.winEditorBtn = this.victory.querySelector('#win-editor');
+        this.mapCanvas = this.miniCanvas;
+        this.arenaNameInput = this.arenaJoin.querySelector('#arena-name');
+        this.arenaStatus = this.arenaJoin.querySelector('#arena-status');
+        this.arenaJoinBtn = this.arenaJoin.querySelector('#arena-join-btn');
+        const diffHosts = [
+            [
+                'diff-row',
+                this.title.querySelector('#diff-row')
+            ],
+            [
+                'p-diff-row',
+                this.pause.querySelector('#p-diff-row')
+            ],
+            [
+                'c-diff-row',
+                this.campaign.querySelector('#c-diff-row')
+            ]
+        ];
+        for (const [hostId, host] of diffHosts){
+            for (const d of DIFFICULTY_ORDER){
+                const b = document.createElement('button');
+                b.className = 'small diff';
+                b.textContent = DIFFICULTIES[d].label;
+                b.dataset.diff = d;
+                host.appendChild(b);
+                this.diffButtons[`${hostId}:${d}`] = b;
+            }
+        }
+        const rnd = this.title.querySelector('#seed-random');
+        rnd.addEventListener('click', ()=>{
+            this.seedInput.value = randomSeed();
+        });
+    }
+    setDifficulties(current, cb) {
+        for (const key of Object.keys(this.diffButtons)){
+            const b = this.diffButtons[key];
+            const on = b.dataset.diff === current;
+            b.classList.toggle('active', on);
+            const host = key.split(':')[0];
+            b.onclick = ()=>cb(b.dataset.diff, host);
+        }
+    }
+    showDeathRow(show) {
+        this.deathNote.classList.toggle('hidden', !show);
+    }
+    showTitle(show) {
+        this.title.classList.toggle('hidden', !show);
+        if (!show) {
+            this.mapLog.classList.add('hidden');
+            this.campaign.classList.add('hidden');
+        }
+        if (show) {
+            this.intermission.classList.add('hidden');
+            this.campaignWin.classList.add('hidden');
+        }
+    }
+    showMapLog(show, entries = []) {
+        if (show) {
+            this.title.classList.add('hidden');
+            this.campaign.classList.add('hidden');
+            this.mapLog.classList.remove('hidden');
+            this.renderMapLog(entries);
+        } else {
+            this.mapLog.classList.add('hidden');
+        }
+    }
+    showPause(show) {
+        this.pause.classList.toggle('hidden', !show);
+    }
+    showVictory(show, stats) {
+        this.victory.classList.toggle('hidden', !show);
+        if (show) this.victory.querySelector('#win-stats').textContent = stats;
+    }
+    showMap(show) {
+        this.mapOverlay.classList.toggle('hidden', !show);
+    }
+    isMapOpen() {
+        return !this.mapOverlay.classList.contains('hidden');
+    }
+    showTouch(show) {
+        this.touch.classList.toggle('hidden', !show);
+    }
+    get fullscreenMapCanvas() {
+        return this.mapCanvas;
+    }
+    setTouchUi(handlers) {
+        const fire = this.touch.querySelector('#btn-fire');
+        const use = this.touch.querySelector('#btn-use');
+        const map = this.touch.querySelector('#btn-map');
+        const pause = this.touch.querySelector('#btn-pause');
+        fire.addEventListener('touchstart', (e)=>{
+            e.preventDefault();
+            handlers.fire(true);
+        }, {
+            passive: false
+        });
+        fire.addEventListener('touchend', (e)=>{
+            e.preventDefault();
+            handlers.fire(false);
+        }, {
+            passive: false
+        });
+        fire.addEventListener('touchcancel', ()=>handlers.fire(false));
+        for (const [b, fn] of [
+            [
+                use,
+                handlers.use
+            ],
+            [
+                map,
+                handlers.map
+            ],
+            [
+                pause,
+                handlers.pause
+            ]
+        ]){
+            b.addEventListener('touchstart', (e)=>{
+                e.preventDefault();
+                fn();
+            }, {
+                passive: false
+            });
+        }
+    }
+    bindTitle(handlers) {
+        this.startBtn.addEventListener('click', handlers.start);
+        this.retryBtn.addEventListener('click', handlers.retry);
+        this.newMazeBtn.addEventListener('click', handlers.newMaze);
+        this.muteBtn.addEventListener('click', handlers.mute);
+        this.title.querySelector('#maplog-btn').addEventListener('click', handlers.openMapLog);
+        this.title.querySelector('#campaign-btn').addEventListener('click', handlers.openCampaign);
+        this.title.querySelector('#arena-btn').addEventListener('click', ()=>handlers.openArena?.());
+        const vs = this.title.querySelector('#volume-slider');
+        vs.addEventListener('input', ()=>handlers.volume(Number(vs.value) / 100));
+    }
+    bindEditor(handler) {
+        const ed = this.title.querySelector('#editor-btn');
+        if (ed) ed.addEventListener('click', handler);
+    }
+    bindMapLog(handlers) {
+        this.mapLog.querySelector('#maplog-back').addEventListener('click', handlers.back);
+        this.mapLogList.addEventListener('click', (e)=>{
+            const t = e.target;
+            const row = t.closest('.maplog-entry');
+            if (!row) return;
+            const i = Number(row.dataset.index);
+            const entry = this.mapLogEntries[i];
+            if (!entry) return;
+            if (t.closest('[data-action="copy"]')) {
+                e.stopPropagation();
+                handlers.copy(entry.seed);
+                return;
+            }
+            handlers.play(entry);
+        });
+    }
+    showToast(msg) {
+        this.toast.textContent = msg;
+        this.toast.classList.remove('hidden');
+        window.clearTimeout(this.toastTimer);
+        this.toastTimer = window.setTimeout(()=>{
+            this.toast.classList.add('hidden');
+        }, 1600);
+    }
+    renderMapLog(entries) {
+        this.mapLogEntries = entries;
+        this.mapLogList.replaceChildren();
+        if (entries.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'maplog-empty';
+            empty.textContent = 'No mazes yet. Enter the maze to start a log.';
+            this.mapLogList.appendChild(empty);
+            return;
+        }
+        for(let i = 0; i < entries.length; i++){
+            this.mapLogList.appendChild(this.mapLogRow(entries[i], i));
+        }
+    }
+    mapLogRow(entry, index) {
+        const row = document.createElement('div');
+        row.className = 'maplog-entry';
+        row.dataset.index = String(index);
+        row.dataset.seed = entry.seed;
+        const meta = document.createElement('div');
+        meta.className = 'maplog-meta';
+        const seed = document.createElement('span');
+        seed.className = 'maplog-seed';
+        seed.textContent = entry.seed;
+        const time = document.createElement('span');
+        time.className = 'maplog-time';
+        time.textContent = formatRelativeTime(entry.startedAt);
+        const skill = document.createElement('span');
+        skill.className = 'maplog-skill';
+        skill.textContent = DIFFICULTIES[entry.difficulty].label;
+        const badge = document.createElement('span');
+        const outcome = entry.outcome ?? '';
+        badge.className = `maplog-badge ${outcome || 'open'}`;
+        badge.textContent = outcome ? outcome.toUpperCase() : '—';
+        meta.append(seed, time, skill, badge);
+        row.appendChild(meta);
+        if (entry.genVersion !== GEN_VERSION) {
+            const warn = document.createElement('div');
+            warn.className = 'maplog-warn';
+            warn.textContent = 'generator changed — layout may differ';
+            row.appendChild(warn);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'row';
+        const play = document.createElement('button');
+        play.textContent = 'PLAY';
+        play.dataset.action = 'play';
+        const copy = document.createElement('button');
+        copy.className = 'small';
+        copy.textContent = 'copy seed';
+        copy.dataset.action = 'copy';
+        actions.append(play, copy);
+        row.appendChild(actions);
+        return row;
+    }
+    bindPause(handlers) {
+        this.resumeBtn.addEventListener('click', handlers.resume);
+        this.pauseRetryBtn.addEventListener('click', handlers.retry);
+        this.pauseNewBtn.addEventListener('click', handlers.newMaze);
+        this.pause.querySelector('#p-quit').addEventListener('click', handlers.quit);
+        this.pause.querySelector('#p-leave-arena').addEventListener('click', ()=>handlers.leaveArena?.());
+        this.volumeSlider.addEventListener('input', ()=>handlers.volume(Number(this.volumeSlider.value) / 100));
+        this.sensSlider.addEventListener('input', ()=>handlers.sens(Number(this.sensSlider.value) / 100));
+    }
+    bindVictory(handlers) {
+        this.winRetryBtn.addEventListener('click', handlers.retry);
+        this.winNewBtn.addEventListener('click', handlers.newMaze);
+    }
+    bindCopyLink(handler) {
+        this.deathCopyBtn.addEventListener('click', handler);
+        this.winCopyBtn.addEventListener('click', handler);
+    }
+    bindSaveLibrary(handler) {
+        this.deathSaveBtn.addEventListener('click', handler);
+        this.pauseSaveBtn.addEventListener('click', handler);
+        this.winSaveBtn.addEventListener('click', handler);
+    }
+    bindBackToEditor(handler) {
+        this.deathEditorBtn.addEventListener('click', handler);
+        this.pauseEditorBtn.addEventListener('click', handler);
+        this.winEditorBtn.addEventListener('click', handler);
+    }
+    setRunKind(kind) {
+        const authored = kind === 'map' || kind === 'campaign';
+        const arena = kind === 'arena';
+        this.retryBtn.textContent = authored ? 'RETRY MAP' : 'RETRY SEED';
+        this.newMazeBtn.textContent = kind === 'map' ? 'TITLE' : kind === 'campaign' ? 'QUIT TO TITLE' : 'NEW MAZE';
+        this.pauseRetryBtn.textContent = authored ? 'RETRY MAP' : 'RESTART SEED';
+        this.pauseNewBtn.classList.toggle('hidden', authored || arena);
+        this.pauseRetryBtn.classList.toggle('hidden', arena);
+        this.pause.querySelector('#p-quit').classList.toggle('hidden', arena);
+        this.pause.querySelector('#p-leave-arena').classList.toggle('hidden', !arena);
+        this.pause.querySelector('#p-diff-row').parentElement?.classList.toggle('hidden', arena);
+        this.winRetryBtn.textContent = authored ? 'RETRY MAP' : 'SAME SEED AGAIN';
+        this.winNewBtn.textContent = kind === 'map' ? 'TITLE' : kind === 'campaign' ? 'TITLE' : 'NEW MAZE';
+        this.deathCopyBtn.classList.toggle('hidden', kind !== 'map');
+        this.deathSaveBtn.classList.toggle('hidden', kind !== 'map');
+        this.winCopyRow.classList.toggle('hidden', kind !== 'map');
+        this.pauseMapRow.classList.toggle('hidden', kind !== 'map');
+        const hints = this.pause.querySelector('#pause-hints');
+        if (hints) {
+            hints.textContent = arena ? 'TAB scoreboard · M map · ESC menu · you stay in the fight' : kind === 'maze' ? 'TAB map · E use doors · the key opens the vault, never the arena' : 'TAB map · E use doors';
+        }
+    }
+    showArenaJoin(show, status = '') {
+        this.arenaJoin.classList.toggle('hidden', !show);
+        if (show) {
+            this.title.classList.add('hidden');
+            this.arenaStatus.textContent = status;
+        }
+    }
+    setArenaStatus(text) {
+        this.arenaStatus.textContent = text;
+    }
+    setArenaJoining(joining) {
+        this.arenaJoinBtn.disabled = joining;
+        this.arenaNameInput.disabled = joining;
+    }
+    bindArenaJoin(handlers) {
+        this.arenaJoinBtn.addEventListener('click', ()=>{
+            handlers.join(this.arenaNameInput.value);
+        });
+        this.arenaJoin.querySelector('#arena-back-btn').addEventListener('click', handlers.back);
+    }
+    setPlaytestMode(on) {
+        this.pauseEditorBtn.classList.toggle('hidden', !on);
+        this.winEditorBtn.classList.toggle('hidden', !on);
+        this.deathEditorBtn.classList.toggle('hidden', !on);
+    }
+    showCampaign(show, opts) {
+        if (show) {
+            this.title.classList.add('hidden');
+            this.mapLog.classList.add('hidden');
+            this.campaign.classList.remove('hidden');
+            const row = this.campaign.querySelector('#campaign-continue-row');
+            row.classList.toggle('hidden', !opts?.canContinue);
+            if (opts?.canContinue && opts.nextTitle) {
+                this.campaignContinueBtn.textContent = `CONTINUE — ${opts.nextTitle}`;
+            } else {
+                this.campaignContinueBtn.textContent = 'CONTINUE';
+            }
+            this.renderCampaignMaps(opts?.unlockedThrough ?? 1);
+        } else {
+            this.campaign.classList.add('hidden');
+        }
+    }
+    renderCampaignMaps(unlocked) {
+        this.campaignMaps.replaceChildren();
+        for (const m of CAMPAIGN){
+            const open = m.index <= unlocked;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'campaign-map';
+            b.dataset.map = String(m.index);
+            b.disabled = !open;
+            const name = document.createElement('span');
+            name.className = 'campaign-map-name';
+            name.textContent = `${m.index} ${m.title}`;
+            b.appendChild(name);
+            if (!open) {
+                const lock = document.createElement('span');
+                lock.className = 'campaign-map-lock';
+                lock.textContent = 'LOCKED';
+                b.appendChild(lock);
+            }
+            b.addEventListener('click', ()=>{
+                if (b.disabled) return;
+                this.onPlayCampaignMap?.(m.index);
+            });
+            this.campaignMaps.appendChild(b);
+        }
+    }
+    bindCampaign(handlers) {
+        this.campaign.querySelector('#campaign-begin').addEventListener('click', handlers.begin);
+        this.campaignContinueBtn.addEventListener('click', handlers.continue);
+        this.campaign.querySelector('#campaign-back').addEventListener('click', handlers.back);
+        this.onPlayCampaignMap = handlers.playMap;
+    }
+    showIntermission(show, title = '', lines = []) {
+        this.intermission.classList.toggle('hidden', !show);
+        if (show) {
+            this.intermission.querySelector('#intermission-title').textContent = title;
+            const flavor = this.intermission.querySelector('#intermission-flavor');
+            flavor.replaceChildren();
+            for (const line of lines){
+                const p = document.createElement('div');
+                p.textContent = line;
+                flavor.appendChild(p);
+            }
+        }
+    }
+    bindIntermission(handler) {
+        this.intermission.querySelector('#intermission-continue').addEventListener('click', handler);
+    }
+    showCampaignWin(show, opts) {
+        this.campaignWin.classList.toggle('hidden', !show);
+        if (show) {
+            this.campaignWin.querySelector('#campaign-win-title').textContent = opts?.title ?? 'THE SEVENTH IS SILENT';
+            this.campaignWin.querySelector('#campaign-win-body').textContent = opts?.body ?? 'You ended it.';
+            this.campaignWin.querySelector('#campaign-win-stats').textContent = opts?.stats ?? '';
+        }
+    }
+    bindCampaignWin(handler) {
+        this.campaignWin.querySelector('#campaign-win-title-btn').addEventListener('click', handler);
+    }
+    bindMapClose(handler) {
+        this.mapOverlay.addEventListener('click', handler);
+    }
+    setMuteLabel(muted) {
+        this.muteBtn.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+    }
+    setVolumeSlider(v) {
+        this.volumeSlider.value = String(Math.round(v * 100));
+        this.title.querySelector('#volume-slider').value = String(Math.round(v * 100));
+    }
+    setSensSlider(v) {
+        this.sensSlider.value = String(Math.round(v * 100));
+    }
+}
+export function randomSeed() {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let s = '';
+    for(let i = 0; i < 8; i++)s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+}
