@@ -12,6 +12,11 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - 57 prompt baaki: 19 ⭐ "Agle" pehle, 35 "Baaki sab", 3 💤 mat banao (CHS-01, CHS-02, LUDO-03).
 - Sheet: https://claude.ai/artifact/3hVHHSRaGK2kRkca2vKXeZ
 
+## 📸 Camera War (v69) — asli phone par jaanch
+- AI (MediaPipe) internet se aata hai (cdn.jsdelivr.net + storage.googleapis.com) — yahan test me ye site band thi, isliye nakli camera + nakli pose se jaancha. Asli phone par pehli baar khol kar dekhna: sar ke upar jaan ki patti aati hai ya nahi.
+- Telegram ke andar kuch phones camera nahi dete — tab "Browser me kholo" ya ASB Games app (naya APK) se khelo.
+- Asad ne kisi aur ki repo ki baat ki (3D awaaz / graphics + "40 games" system) — repo ka link chahiye, aur uska license dekh kar hi kuch lagayenge.
+
 ## 📱 Mini App / website
 - 🎤 Online game me awaaz wali baat (voice chat) bani hui hai par lagi nahi — v53 ne website par mic band kiya hai (Permissions-Policy microphone=()). Asad haan bole to mic sirf games page par kholna + Android app me RECORD_AUDIO.
 - 🟦 Google H5 Games Ads ka code bana hua hai (lagaya nahi) — AdSense + H5 approval ke baad lagana.

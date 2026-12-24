@@ -1,3 +1,14 @@
+## v69 — 📸 Camera War (games me sabse upar) + room code theek
+- Naya game **Camera War** (`static/play/cam.js`), hub me sabse upar (slider ka pehla slide bhi, chahe user ne doosre games zyada khele hon). 3 mode:
+  - 📸 **Camera Masti** — ek phone: camera me dost dikhe to AI (MediaPipe Pose, phone par hi chalta hai, video kahin nahi jaata) uska sar/body pehchanta hai. Sar ke upar jaan ki patti, HEADSHOT = 2x, body 1x, haath-pair 0.7x, jaan khatam = K.O. + taare, 4 sec me wapas. 3 log tak ek saath. AI na chale to "seedha mode" (nishana dost par rakh kar maaro).
+  - ⚔️ **Dost se Jung** — 2 phone, 5 akshar ka room code (ya link `?cam=CODE`). Jo maaro wo dost ke phone me jaan ghatati hai, 3 me se 2 round, emoji bhejo. Is mode ki jeet Game Task me nahi ginti.
+  - 🤖 **Robot Hamla** — akele: kamre me portal se bhoot, chamgadad, slime, mummy aate hain; har 5th level par boss (mech, gunner, samurai). Phone ghuma kar nishana (sensor na ho to ungli se). Dil, gem, bomb pickup. Level jeeto = sikke + naye hathiyar. Camera band ho to 3D background.
+- 12 hathiyar: Pistol, Chappal, Tamatar (laal daag), AK Rifle, Paani Gubbara, Shotgun, Tawa, Sniper, Baraf Gun (dheema karta hai), Laser, Bomb, Rocket — har ek ki apni awaaz (WebAudio), robot level ya sikkon se khulte hain.
+- 🔴 Reel record (watermark ke saath), camera palto, awaaz band, pehli baar safety sheet ("sirf khel hai, phone mat phenko").
+- Website header: `Permissions-Policy: camera=(self)` (pehle camera band tha). Android app: CAMERA permission + WebView ko sirf asbrewards.online ke liye camera.
+- 🔑 **Room code theek** (Ludo / Chess / Carrom / Camera War): room ab MongoDB me (`rooms`, `room_ev`, TTL), pehle sirf server ki RAM me tha — har deploy / restart par aur Koyeb ke 2 instance hone par code "nahi mila" aata tha. DB na ho to RAM wala purana tareeka. Server busy ho to game "busy" bata kar dobara koshish karta hai.
+- GV 69.0.0, SW v103.
+
 ## v68 — Asad ki tasveerein games aur Mini App me (11Pictures + APP-03)
 - 🍉 Fruit Slice: 2 naye mode — 🧘 Zen (90 sec, koi bomb nahi) aur 🕹 Arcade (60 sec, bomb = -10, 🧊 ⚡ 🌶 power phal). Apna alag record. Game Task me jeet/haar nahi ginte (sirf level wale).
 - 🚗 Car Jam: Asad ke laal "sawari" log (4 pose) har rang me — line me khade, chalte hue gaadi tak; menu par Asad ka banner, khel me mela background (desi skin par purane).

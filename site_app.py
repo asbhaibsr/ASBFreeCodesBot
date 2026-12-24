@@ -3472,7 +3472,7 @@ def create_app(ctx: dict) -> web.Application:
     # 40 min koi hal-chal nahi = room khatam. Server par bas ek list — game ka saara hisaab phone par.
     ROOMS: dict = {}
     RM_MAX, RM_EV, RM_TTL = 1000, 800, 2400
-    RM_GAMES = {"ludo": 4, "chess": 2, "carrom": 2}
+    RM_GAMES = {"ludo": 4, "chess": 2, "carrom": 2, "cam": 4}
 
     def rm_gc():
         now = time.time()
@@ -3496,34 +3496,112 @@ def create_app(ctx: dict) -> web.Application:
     def rm_pub(r: dict) -> dict:
         return {"game": r["g"], "max": r["max"], "seats": [{"n": x["n"]} for x in r["seats"]], "on": r["on"], "n": len(r["ev"]) + r["base"]}
 
+    # v69: rooms ab MongoDB me bhi — deploy / restart / 2 server ek saath chalne par bhi code chale ("code nahi mila" wali dikkat).
+    # DB na mile to purana RAM wala tareeka. Room aur uske event 40 min koi hal-chal na ho to apne aap mit jaate hain (TTL).
+    _rmix = {"ok": False}
+
+    def rm_cols():
+        try:
+            d = ctx.get("db")
+            if not d or d.get("users") is None:
+                return None
+            return dbc("rooms"), dbc("room_ev")
+        except Exception:
+            return None
+
+    async def rm_ready():
+        cols = rm_cols()
+        if not cols:
+            return None
+        if not _rmix["ok"]:
+            _rmix["ok"] = True
+            try:
+                await cols[0].create_index("exp", expireAfterSeconds=0)
+                await cols[1].create_index("exp", expireAfterSeconds=0)
+                await cols[1].create_index([("c", 1), ("i", 1)], unique=True)
+            except Exception as e:
+                logger.warning("room index: %s", e)
+        return cols
+
+    def rm_exp():
+        return datetime.now(timezone.utc) + timedelta(seconds=RM_TTL)
+
+    def rm_pub_d(r: dict) -> dict:
+        return {"game": r["g"], "max": r["max"], "seats": [{"n": x["n"]} for x in r.get("seats") or []], "on": bool(r.get("on")), "n": int(r.get("n") or 0)}
+
     async def api_room_new(request):
         rm_gc()
         b = await rm_body(request)
         g = str(b.get("game") or "")
         if g not in RM_GAMES:
             return jerr("game")
+        mx = max(2, min(RM_GAMES[g], int(b.get("max") or 2)))
+        pid = secrets.token_urlsafe(9)
+        seat0 = {"pid": pid, "n": str(b.get("name") or "Player 1")[:16]}
+        cfg = b.get("cfg") if isinstance(b.get("cfg"), dict) else {}
+        cols = await rm_ready()
+        if cols:
+            try:
+                for _ in range(12):
+                    code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
+                    doc = {"_id": code, "g": g, "max": mx, "seats": [seat0], "on": False, "cfg": cfg, "n": 0, "exp": rm_exp()}
+                    try:
+                        await cols[0].insert_one(doc)
+                    except Exception as e:
+                        if "duplicate" in str(e).lower() or "E11000" in str(e):
+                            continue
+                        raise
+                    return web.json_response({"ok": True, "code": code, "pid": pid, "seat": 0, **rm_pub_d(doc)}, headers={"Cache-Control": "no-store"})
+            except Exception as e:
+                logger.warning("room new (DB) fail, RAM par: %s", e)
         if len(ROOMS) >= RM_MAX:
             return web.json_response({"ok": False, "error": "busy"})
-        mx = max(2, min(RM_GAMES[g], int(b.get("max") or 2)))
         code = ""
         for _ in range(20):
             code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
             if code not in ROOMS:
                 break
-        pid = secrets.token_urlsafe(9)
-        ROOMS[code] = {"g": g, "max": mx, "seats": [{"pid": pid, "n": str(b.get("name") or "Player 1")[:16]}], "ev": [], "base": 0,
-                       "on": False, "at": time.time(), "cfg": b.get("cfg") if isinstance(b.get("cfg"), dict) else {}}
+        ROOMS[code] = {"g": g, "max": mx, "seats": [seat0], "ev": [], "base": 0, "on": False, "at": time.time(), "cfg": cfg}
         return web.json_response({"ok": True, "code": code, "pid": pid, "seat": 0, **rm_pub(ROOMS[code])}, headers={"Cache-Control": "no-store"})
+
+    def rm_code(b) -> str:
+        return re.sub(r"[^A-Z0-9]", "", str(b.get("code") or "").upper())[:8]
 
     async def api_room_join(request):
         if not rm_lim(request):
             return jerr("slow", 429)
         b = await rm_body(request)
-        code = str(b.get("code") or "").upper().strip()[:8]
+        code = rm_code(b)
+        name = str(b.get("name") or "")[:16]
+        pid = str(b.get("pid") or "")
+        if code not in ROOMS:
+            cols = await rm_ready()
+            if cols:
+                try:
+                    r = await cols[0].find_one({"_id": code})
+                    if not r or str(b.get("game") or r["g"]) != r["g"]:
+                        return web.json_response({"ok": False, "error": "nahi_mila"})
+                    for i, x in enumerate(r["seats"]):
+                        if pid and x["pid"] == pid:          # wapas aaya (net gaya tha)
+                            await cols[0].update_one({"_id": code}, {"$set": {"exp": rm_exp()}})
+                            return web.json_response({"ok": True, "code": code, "pid": pid, "seat": i, "cfg": r.get("cfg") or {}, **rm_pub_d(r)},
+                                                     headers={"Cache-Control": "no-store"})
+                    npid = secrets.token_urlsafe(9)
+                    r2 = await cols[0].find_one_and_update(
+                        {"_id": code, "on": False, "seats.%d" % (int(r["max"]) - 1): {"$exists": False}},
+                        {"$push": {"seats": {"pid": npid, "n": name or "Player %d" % (len(r["seats"]) + 1)}}, "$set": {"exp": rm_exp()}},
+                        return_document=ReturnDocument.AFTER)
+                    if not r2:
+                        return web.json_response({"ok": False, "error": "bhara"})
+                    seat = next(i for i, x in enumerate(r2["seats"]) if x["pid"] == npid)
+                    return web.json_response({"ok": True, "code": code, "pid": npid, "seat": seat, "cfg": r2.get("cfg") or {}, **rm_pub_d(r2)},
+                                             headers={"Cache-Control": "no-store"})
+                except Exception as e:
+                    logger.warning("room join (DB): %s", e)
+                    return web.json_response({"ok": False, "error": "busy"})
         r = ROOMS.get(code)
         if not r or str(b.get("game") or r["g"]) != r["g"]:
             return web.json_response({"ok": False, "error": "nahi_mila"})
-        pid = str(b.get("pid") or "")
         for i, x in enumerate(r["seats"]):
             if pid and x["pid"] == pid:          # wapas aaya (net gaya tha)
                 r["at"] = time.time()
@@ -3531,19 +3609,15 @@ def create_app(ctx: dict) -> web.Application:
         if r["on"] or len(r["seats"]) >= r["max"]:
             return web.json_response({"ok": False, "error": "bhara"})
         pid = secrets.token_urlsafe(9)
-        r["seats"].append({"pid": pid, "n": str(b.get("name") or "Player %d" % (len(r["seats"]) + 1))[:16]})
+        r["seats"].append({"pid": pid, "n": name or "Player %d" % (len(r["seats"]) + 1)})
         r["at"] = time.time()
         return web.json_response({"ok": True, "code": code, "pid": pid, "seat": len(r["seats"]) - 1, "cfg": r["cfg"], **rm_pub(r)},
                                  headers={"Cache-Control": "no-store"})
 
     async def api_room_send(request):
         b = await rm_body(request)
-        r = ROOMS.get(str(b.get("code") or "").upper()[:8])
-        if not r:
-            return web.json_response({"ok": False, "error": "nahi_mila"})
-        seat = next((i for i, x in enumerate(r["seats"]) if x["pid"] == str(b.get("pid") or "")), -1)
-        if seat < 0:
-            return web.json_response({"ok": False, "error": "seat"})
+        code = rm_code(b)
+        pid = str(b.get("pid") or "")
         d = b.get("d")
         try:
             raw = json.dumps(d, separators=(",", ":"))
@@ -3551,6 +3625,35 @@ def create_app(ctx: dict) -> web.Application:
             raw = ""
         if not raw or len(raw) > 1500:
             return jerr("bada")
+        if code not in ROOMS:
+            cols = await rm_ready()
+            if cols:
+                try:
+                    r0 = await cols[0].find_one({"_id": code}, {"seats": 1})
+                    if not r0:
+                        return web.json_response({"ok": False, "error": "nahi_mila"})
+                    seat = next((i for i, x in enumerate(r0["seats"]) if x["pid"] == pid), -1)
+                    if seat < 0:
+                        return web.json_response({"ok": False, "error": "seat"})
+                    st = {"exp": rm_exp()}
+                    if isinstance(d, dict) and d.get("t") == "start" and seat == 0:
+                        st["on"] = True
+                    r = await cols[0].find_one_and_update({"_id": code}, {"$inc": {"n": 1}, "$set": st}, {"n": 1},
+                                                          return_document=ReturnDocument.AFTER)
+                    if not r:
+                        return web.json_response({"ok": False, "error": "nahi_mila"})
+                    i = int(r["n"]) - 1
+                    await cols[1].insert_one({"_id": "%s:%d" % (code, i), "c": code, "i": i, "s": seat, "d": d, "at": time.time(), "exp": rm_exp()})
+                    return web.json_response({"ok": True, "n": i + 1})
+                except Exception as e:
+                    logger.warning("room send (DB): %s", e)
+                    return web.json_response({"ok": False, "error": "busy"})
+        r = ROOMS.get(code)
+        if not r:
+            return web.json_response({"ok": False, "error": "nahi_mila"})
+        seat = next((i for i, x in enumerate(r["seats"]) if x["pid"] == pid), -1)
+        if seat < 0:
+            return web.json_response({"ok": False, "error": "seat"})
         if isinstance(d, dict) and d.get("t") == "start" and seat == 0:
             r["on"] = True
         r["ev"].append({"s": seat, "d": d})
@@ -3563,13 +3666,36 @@ def create_app(ctx: dict) -> web.Application:
 
     async def api_room_poll(request):
         b = await rm_body(request)
-        r = ROOMS.get(str(b.get("code") or "").upper()[:8])
-        if not r:
-            return web.json_response({"ok": False, "error": "nahi_mila"})
+        code = rm_code(b)
         try:
             since = max(0, int(b.get("since") or 0))
         except (TypeError, ValueError):
             since = 0
+        if code not in ROOMS:
+            cols = await rm_ready()
+            if cols:
+                try:
+                    r = await cols[0].find_one({"_id": code}, {"seats.pid": 0, "cfg": 0})
+                    if not r:
+                        return web.json_response({"ok": False, "error": "nahi_mila"})
+                    out, frm = [], since
+                    if int(r.get("n") or 0) > since:
+                        evs = await cols[1].find({"c": code, "i": {"$gte": since}}, {"_id": 0, "i": 1, "s": 1, "d": 1, "at": 1}).sort("i", 1).to_list(200)
+                        if evs and evs[0]["i"] > since and time.time() - float(evs[0].get("at") or 0) > 5:
+                            frm = evs[0]["i"]              # purane event mit gaye (40 min) — jo bache hain wahan se
+                        nxt = frm
+                        for e in evs:                      # sirf lagaataar wale — beech ka abhi likha ja raha ho to agli baar
+                            if e["i"] != nxt:
+                                break
+                            out.append({"s": e["s"], "d": e["d"]})
+                            nxt += 1
+                    return web.json_response({"ok": True, "ev": out, "from": frm, **rm_pub_d(r)}, headers={"Cache-Control": "no-store"})
+                except Exception as e:
+                    logger.warning("room poll (DB): %s", e)
+                    return web.json_response({"ok": False, "error": "busy"})
+        r = ROOMS.get(code)
+        if not r:
+            return web.json_response({"ok": False, "error": "nahi_mila"})
         i = max(0, since - r["base"])
         return web.json_response({"ok": True, "ev": r["ev"][i:i + 200], "from": max(since, r["base"]), **rm_pub(r)},
                                  headers={"Cache-Control": "no-store"})
@@ -5403,7 +5529,7 @@ def create_app(ctx: dict) -> web.Application:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         # v53: pakki security — HTTPS hi, camera / mic / jagah band, page ko sirf Telegram ya apni site frame kar sake
         response.headers.setdefault("Strict-Transport-Security", "max-age=15552000")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         if (response.content_type or "").startswith("text/html") and "Content-Security-Policy" not in response.headers:
             response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + view_api()) if view_api().startswith("https://") else "") + "; base-uri 'self'; object-src 'none'"

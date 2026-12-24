@@ -113,7 +113,7 @@ function onlineSheet(){ A.sheet(function(sh,close){ sh.appendChild(el("h3",null,
   c.style.width="100%"; sh.appendChild(c);
   var inp=document.createElement("input"); inp.className="ldcode"; inp.maxLength=5; inp.placeholder="ABCDE"; inp.addEventListener("input",function(){ inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,""); }); sh.appendChild(inp);
   var j=B("🔗 "+L("Code se judo","Join with code"),"vio",function(){ if(inp.value.length<5){ A.toast(L("Poore 5 akshar daalo","Enter all 5 letters")); return; } close(); joinRoom(inp.value); }); j.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(j); }); }
-function joinRoom(code){ NET.post("/api/room/join",{code:code,game:"carrom",name:myName()}).then(function(r){ if(!r||!r.ok){ A.toast("⚠️ "+(r&&r.error==="bhara"?L("Room bhar gaya","Room is full"):L("Ye code nahi mila","Code not found"))); return; }
+function joinRoom(code){ NET.post("/api/room/join",{code:code,game:"carrom",name:myName()}).then(function(r){ if(!r||!r.ok){ A.toast("⚠️ "+(r&&r.error==="bhara"?L("Room bhar gaya","Room is full"):r&&r.error==="busy"?L("Server thoda busy hai — 5 sec baad dobara dabao","Server is busy — try again in 5 sec"):L("Ye code nahi mila — dobara dekho","Code not found — check again"))); return; }
     NET.code=r.code; NET.pid=r.pid; NET.seat=r.seat; NET.n=0; lobby(); }).catch(function(){ A.toast("📶 "+L("Net check karo","Check your internet")); }); }
 function lobby(){ var b=screen(); b.appendChild(A.head("🌐 Carrom",function(){ NET.stopPoll(); menu(); },null,["cr_icon","🎯"]));
   var bx=el("div","ldlob"); b.appendChild(bx); bx.appendChild(el("small",null,L("Room ka code","Room code"))); bx.appendChild(el("b","ldbig",NET.code));

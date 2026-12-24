@@ -22,6 +22,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -99,7 +100,25 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " ASBGamesApp/" + BuildConfig.VERSION_NAME);
         web.setBackgroundColor(Color.parseColor("#120a2e"));
         web.addJavascriptInterface(new Bridge(), "ASBNative");
-        web.setWebChromeClient(new WebChromeClient());
+        /* v69: 📸 Camera War — page camera maange to Android ki ijazat le kar do (sirf apni site ko) */
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                runOnUiThread(() -> {
+                    boolean cam = false;
+                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
+                    String host = req.getOrigin() != null ? String.valueOf(req.getOrigin().getHost()) : "";
+                    if (!cam || !host.endsWith("asbrewards.online")) { req.deny(); return; }
+                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (camReq != null) { try { camReq.deny(); } catch (Exception ignored) {} }
+                        camReq = req;
+                        requestPermissions(new String[]{"android.permission.CAMERA"}, 79);
+                    }
+                });
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -336,6 +355,20 @@ public class MainActivity extends Activity {
                     startActivity(Intent.createChooser(i, "Share"));
                 } catch (Exception ignored) { }
             });
+        }
+    }
+
+    private PermissionRequest camReq;
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 79 && camReq != null) {
+            PermissionRequest r = camReq; camReq = null;
+            try {
+                if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                else r.deny();
+            } catch (Exception ignored) {}
         }
     }
 }

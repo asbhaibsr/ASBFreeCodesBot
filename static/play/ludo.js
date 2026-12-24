@@ -138,7 +138,7 @@ function createRoom(n){ A.toast("⏳ "+L("Room ban raha hai…","Creating room�
     NET.code=r.code; NET.pid=r.pid; NET.seat=0; NET.n=0; try{ localStorage.setItem("asb_ld_room",JSON.stringify({c:r.code,p:r.pid})); }catch(e){} lobby(); }).catch(function(){ A.toast("📶 "+L("Net check karo","Check your internet")); }); }
 function joinRoom(code){ var old={}; try{ old=JSON.parse(localStorage.getItem("asb_ld_room")||"{}")||{}; }catch(e){}
   NET.post("/api/room/join",{code:code,game:"ludo",name:myName(),pid:old.c===code?old.p:""}).then(function(r){
-    if(!r||!r.ok){ A.toast("⚠️ "+(r&&r.error==="bhara"?L("Room bhar gaya / game shuru ho chuka","Room is full / already started"):L("Ye code nahi mila — dobara dekho","Code not found — check again"))); return; }
+    if(!r||!r.ok){ A.toast("⚠️ "+(r&&r.error==="bhara"?L("Room bhar gaya / game shuru ho chuka","Room is full / already started"):r&&r.error==="busy"?L("Server thoda busy hai — 5 sec baad dobara dabao","Server is busy — try again in 5 sec"):L("Ye code nahi mila — dobara dekho","Code not found — check again"))); return; }
     NET.code=r.code; NET.pid=r.pid; NET.seat=r.seat; NET.n=0; try{ localStorage.setItem("asb_ld_room",JSON.stringify({c:r.code,p:r.pid})); }catch(e){} lobby(); }).catch(function(){ A.toast("📶 "+L("Net check karo","Check your internet")); }); }
 function lobby(){ var b=screen(); b.appendChild(A.head("🌐 Ludo Online",function(){ NET.stopPoll(); menu(); },null,["ld_icon","🎲"]));
   var sc=el("div","rmscroll"); b.appendChild(sc); var bx=el("div","ldlob"); sc.appendChild(bx);
