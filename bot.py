@@ -977,6 +977,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("📤 Post Views ka Rate", "adx:prate"), btn("😂 Game Challenge Points", "adx:tnp")],
         [btn("🔥 Daily Check-in Points", "adx:ci")],
         [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
+        [btn("🎬 3D Reel (feature / apna prompt)", "adx:video3d", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -3502,6 +3503,7 @@ OWNER_COMMANDS = [
     ("dlink", "👑 App download link set karo"),
     ("khazana", "👑 Aaj ka Khazana set karo"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
+    ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
     "🎁 ASB Rewards — roz FREE points kamao!\n\n"
@@ -6214,10 +6216,10 @@ def reel_summary(d: dict) -> str:
             f"😊 Mood: {REEL_MOODS.get(d.get('mood'), '—')}")
 
 
-async def gh_dispatch_reel(data: dict) -> tuple:
+async def gh_dispatch_reel(data: dict, workflow: str = "") -> tuple:
     import aiohttp
     import json as _json
-    url = f"https://api.github.com/repos/{GH_REPO}/actions/workflows/{REEL_WORKFLOW}/dispatches"
+    url = f"https://api.github.com/repos/{GH_REPO}/actions/workflows/{workflow or REEL_WORKFLOW}/dispatches"
     hdr = {"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json",
            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "asb-rewards-bot"}
     body = {"ref": "main", "inputs": {"data": _json.dumps(data, ensure_ascii=False)}}
@@ -6288,6 +6290,61 @@ async def cb_reel_feature(cb: CallbackQuery):
     await cb.answer()
 
 
+# ---- v70.2: 🎬 3D REEL — Mini App / website ke har feature ki 3D video (tools/reel3d, GitHub Actions "3D Reel")
+REEL3D_WORKFLOW = os.getenv("REEL3D_WORKFLOW", "reel3d.yml").strip()
+
+
+def reel3d_kb():
+    b = [btn(v, f"r3d:{k}") for k, v in REEL_FEATURES]
+    return kb([btn("🌟 Poora app (sab features)", "r3d:app")], *[b[i:i + 2] for i in range(0, len(b), 2)],
+              [btn("✍️ Apna prompt likho (kuch bhi)", "r3d:prompt")], [btn("❌ Cancel", "r3d:x")])
+
+
+async def start_reel3d(uid: int, prompt: str = "") -> None:
+    if not GH_TOKEN:
+        await bot.send_message(uid, "⚙️ <b>Reel system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
+                                    "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /video3d.")
+        return
+    if prompt:
+        ok, err = await gh_dispatch_reel({"prompt": prompt[:600], "chat": uid}, REEL3D_WORKFLOW)
+        await bot.send_message(uid, "🎬 <b>3D reel ban rahi hai…</b> 4-8 min me yahin aayegi. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        return
+    await bot.send_message(uid, "🎬 <b>3D reel kis cheez ki?</b>\nApp ki asli screen 3D phone me, sikke / gift / wheel, aakhir me JOIN — ~18 sec, 1080x1920.\n"
+                                "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel (GitHub secret <code>GEMINI_API_KEY</code> ho to AI poori script likhega).",
+                           reply_markup=reel3d_kb())
+
+
+@router.callback_query(F.data.startswith("r3d:"))
+async def cb_reel3d(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        return await cb.answer()
+    key = cb.data[4:]
+    if key == "x":
+        await safe_edit(cb, "❌ 3D reel cancel.")
+        return await cb.answer()
+    if key == "prompt":
+        await set_state(cb.from_user.id, "reel_3d", {}, ttl_min=30)
+        await safe_edit(cb, "✍️ <b>Prompt bhejo</b> (Hinglish, ek message):\n\n<code>Roz free code drop — 8 baje sabse pehle claim karo, sikkon ki baarish</code>\n\n"
+                            "• App ka koi bhi feature, offer ya contest likho\n• Cancel: /cancel")
+        return await cb.answer()
+    if key != "app" and key not in dict(REEL_FEATURES):
+        return await cb.answer("?")
+    ok, err = await gh_dispatch_reel({"feature": key, "chat": cb.from_user.id}, REEL3D_WORKFLOW)
+    name = "🌟 Poora app" if key == "app" else dict(REEL_FEATURES)[key]
+    if ok:
+        await safe_edit(cb, f"🎬 <b>{esc(name)}</b> — 3D reel ban rahi hai… 4-8 min me video yahin aayega. ⏳")
+    else:
+        await safe_edit(cb, f"⚠️ GitHub ko request nahi gayi: {esc(err)}", reel3d_kb())
+    await cb.answer()
+
+
+@router.message(Command("video3d"))
+async def cmd_video3d(m: Message, command: CommandObject):
+    if not is_admin(m.from_user.id):
+        return
+    await start_reel3d(m.from_user.id, (command.args or "").strip())
+
+
 @router.message(Command("reelmake"))
 async def cmd_reelmake(m: Message, command: CommandObject):
     if not is_admin(m.from_user.id):
@@ -6304,6 +6361,14 @@ def reel_mood_kb():
 async def handle_reel_state(m: Message, st: dict) -> None:
     uid, d = m.from_user.id, (st.get("data") or {}).get("d") or {}
     txt = (m.text or "").strip()
+    if st["name"] == "reel_3d":
+        if len(txt) < 4 or len(txt) > 600:
+            await m.answer("⚠️ 4 se 600 akshar ka prompt bhejo. Jaise: <code>Giveaway me entry karke iPhone jeeto — sikkon ki baarish</code>")
+            return
+        await clear_state(uid)
+        ok, err = await gh_dispatch_reel({"prompt": txt, "chat": uid}, REEL3D_WORKFLOW)
+        await m.answer("🎬 <b>3D reel ban rahi hai…</b> 4-8 min me video + voice script + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        return
     if st["name"] == "reel_script":
         lines = [x for x in txt.splitlines() if x.strip()]
         if len(lines) < 2 or len(txt) > 1800:
@@ -7298,6 +7363,8 @@ async def cb_adx(cb: CallbackQuery):
         await bot.send_message(cb.from_user.id, f"<pre>{esc(await reel_report_text())}</pre>\n👆 Daba kar copy karo, khaali jagah bharo aur bhej do.")
     elif act == "reelmake":
         await start_reelmake(cb.from_user.id)
+    elif act == "video3d":
+        await start_reel3d(cb.from_user.id)
     elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":

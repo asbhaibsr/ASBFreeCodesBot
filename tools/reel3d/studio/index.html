@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Copyright by - @asbhaibsr · All rights reserved. ASB 3D Studio (reel3d). three.js r171 (MIT) vendor/ me. -->
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASB 3D Studio</title>
+<style>
+@font-face{font-family:Poppins;src:url(./run/Poppins-Bold.ttf) format("truetype");font-weight:800}
+html,body{margin:0;height:100%;overflow:hidden;background:#05020f}
+#stage canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none;font-family:Poppins,"Noto Color Emoji",sans-serif;color:#fff}
+#cap{position:absolute;left:6%;right:6%;top:7.5%;text-align:center;font-weight:800;font-size:6.4vw;line-height:1.22;text-shadow:0 4px 18px rgba(0,0,0,.7),0 0 26px rgba(168,85,247,.55)}
+#cap b{color:#ffd84d}
+#sub{position:absolute;left:8%;right:8%;bottom:15%;text-align:center;font-weight:800;font-size:5vw;line-height:1.3;padding:3.2vw 4vw;border-radius:5vw;background:rgba(20,8,48,.62);border:2px solid rgba(255,200,61,.55);box-shadow:0 0 30px rgba(168,85,247,.35)}
+#sub:empty{display:none}
+#num{position:absolute;left:6%;top:3.2%;width:11vw;height:11vw;border-radius:50%;display:grid;place-items:center;font:800 6vw Poppins;background:linear-gradient(135deg,#ffd84d,#f59e0b);color:#2a1400;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#brand{position:absolute;right:5%;bottom:5.2%;font-weight:800;font-size:3.6vw;color:#bfe9ff;opacity:.9;text-shadow:0 2px 8px #000}
+#logoTag{position:absolute;left:5%;bottom:5%;font-weight:800;font-size:3.6vw;color:#ffd84d;text-shadow:0 2px 8px #000}
+#barw{position:absolute;left:0;right:0;bottom:0;height:.7vw;background:rgba(255,255,255,.12)}#bar{height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22d3ee)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<script src="./run/script.js"></script>
+</head><body>
+<div id="stage"></div>
+<div id="ui"><div id="flash"></div><div id="num"></div><div id="cap"></div><div id="sub"></div><div id="logoTag">ASB Rewards</div><div id="brand"></div><div id="barw"><div id="bar"></div></div></div>
+<script type="module" src="./studio.js"></script>
+</body></html>
