@@ -1,3 +1,12 @@
+## v71 (batch 4) — 🎮 blueprint ke aakhri 7 game (5 naye games me)
+- 🚰 **Paani Pahunchao** = Water Connect + Pipe Puzzle (🌱 Bagicha / 🛢 Karkhana): pipe par tap = ghoomta hai, nal se paani har paudhe / tanki tak. Har level me sahi raasta pakka.
+- 📦 **Dabba Dhakelo** (Box Puzzle): godam me dabbe ❌ par dhakelo — computer ulti chaal se level banata hai, isliye har level hal hota hai. Swipe / teer, ↩ Undo, 🔄 Reset.
+- 🔍 **Dhundo Toh Jaane** (Hidden Object): dukaan / rasoi / garage / tapu / kamre me bikhri cheezon me se list wali dhundo, ⏰ samay, galat tap = −5 sec, 🔍 magnifier.
+- 🏍 **Bike Daudao** (Bike Racing): pahadi raasta, ⛽ GAS / 🛑 BRAKE, hawa me jhukao, ramp se kood, 🔄 FLIP bonus, galat utre = gir gaye.
+- ⛳ **Gend Maaro** = Mini Golf + Pool Master: kheencho-chhodo shot, dotted nishana. Golf me deewar, 💧 paani, ret, par. Pool me 6 pocket, rangeen gend, safed gend andar = +1 shot.
+- In games ki tasveerein (logo / icon / banner) code se bani + background Asad ki tasveeron se (bagicha, workshop, khilona-ghar, khazane ki gufa).
+- Ab blueprint ke saare 40 game ASB Games me hain (kuch milte-julte ek game me alag duniya bankar, kuch purane games me): poori list PENDING.md me.
+
 ## v71 (batch 3) — 📱 ASB Games app sirf games + 🔔 game ki yaad + purane games HD
 - **ASB Games app (Play Store):** upar ka profile / ID / "Invite" / Restore / sikke-shop / 🎯 Game Task card, game card par 🎯 ginti aur jeet par "Game task" patti — app me sab hata diye. Ab sirf games (slider + saare games). App ka apna koi database nahi — sab phone me. Server se sirf **dost ke saath online khel** (Ludo / Chess / Carrom / Camera War ke kamre, jo apne aap mit jaate hain) — pehle app me ye bhi band tha.
 - 🔔 **Game wali notification (app):** 4 alag yaad — aapka pichhla game + level ("🍉 Phal Dhamaka — Level 6 tumhara intezaar…"), naya game jo nahi khela, dost ko challenge, aur 7 din baad "hum aapko miss kar rahe hain". Pehli jeet ke baad ijazat poochta hai (naye games me bhi). Sab phone ke andar se, server nahi. App version 1.2 (naya APK /ASB-Games-beta.apk).

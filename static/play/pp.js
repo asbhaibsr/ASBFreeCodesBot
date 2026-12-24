@@ -1,0 +1,66 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
+/* 🚰 Paani Pahunchao (v71) — blueprint ke Water Connect + Pipe Puzzle ek game me (2 duniya).
+   Pipe par tap = ghoomta hai. Nal se paani har 🌱 paudhe / 🛢 tanki tak pahunchao. Har level computer banata hai (sahi raasta pakka).
+   Kam chaal = zyada ⭐. Data sirf phone: localStorage "asb_pp". */
+(function(){
+"use strict";
+var A=window.ASBG;
+function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+var SK=[{n:"Bagicha",k:"garden",ic:"/brand/pp_icon.webp",bg:"/brand/pp_bg.webp",logo:"/brand/pp_logo.webp"},{n:"Karkhana",k:"factory",ic:"/brand/pq_icon.webp",bg:"/brand/pq_bg.webp",logo:"/brand/pq_logo.webp"}];
+var D=[[0,-1],[1,0],[0,1],[-1,0]];   /* 0 upar 1 daayein 2 neeche 3 baayein */
+function rot(m,r){ var o=0; for(var i=0;i<4;i++) if(m&(1<<i)) o|=1<<((i+r)%4); return o; }
+function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], G=sk.k==="garden";
+  var N=Math.min(8,4+Math.floor(lv/4)), M=Math.min(10,N+1+Math.floor(lv/8)), NT=Math.min(4,1+Math.floor(lv/5)), base=[], cur=[], tg=[], src={x:0,y:0}, moves=0, done=false, wet={}, flowT=0, BO={hint:3};
+  for(var i=0;i<N*M;i++){ base.push(0); cur.push(0); }
+  src={x:Math.floor(R()*N),y:0};
+  /* raasta: nal se har target tak random walk (pehle wale raaste se judkar) */
+  var tree={}; tree[src.y*N+src.x]=1;
+  function link(a,b,d){ base[a]|=1<<d; base[b]|=1<<((d+2)%4); }
+  for(var t=0;t<NT;t++){ var tx, ty, tries=0; do{ tx=Math.floor(R()*N); ty=Math.floor(M*.4+R()*M*.6); tries++; }while((tree[ty*N+tx]||tg.some(function(q){ return q.x===tx&&q.y===ty; }))&&tries<50);
+    tg.push({x:tx,y:ty}); var x=tx, y=ty, seen={}; seen[y*N+x]=1;
+    while(!tree[y*N+x]){ var opts=[]; for(var d=0;d<4;d++){ var nx=x+D[d][0], ny=y+D[d][1]; if(nx<0||ny<0||nx>=N||ny>=M||seen[ny*N+nx]) continue; var w=tree[ny*N+nx]?6:1; w+=(ny<y?2:0); for(var k=0;k<w;k++) opts.push(d); }
+      if(!opts.length){ /* phans gaye — seedha nal ki taraf jodo */ while(!tree[y*N+x]){ var gd=y>src.y?0:x<src.x?1:x>src.x?3:2; var gx=x+D[gd][0], gy=y+D[gd][1]; link(y*N+x,gy*N+gx,gd); x=gx; y=gy; seen[y*N+x]=1; } break; }
+      var dd=opts[Math.floor(R()*opts.length)], nx2=x+D[dd][0], ny2=y+D[dd][1]; link(y*N+x,ny2*N+nx2,dd); x=nx2; y=ny2; seen[y*N+x]=1; }
+    Object.keys(seen).forEach(function(k){ tree[k]=1; }); }
+  base[src.y*N+src.x]|=1;   /* nal upar se */
+  /* khaali khaane: random pipe (bhatkane ke liye) */
+  for(i=0;i<N*M;i++){ if(!base[i]&&R()<.55){ var ty2=[5,3,7,15][Math.floor(R()*(lv>8?4:3))]; base[i]=rot(ty2,Math.floor(R()*4)); } }
+  for(i=0;i<N*M;i++){ var r0=Math.floor(R()*4); cur[i]=rot(base[i],r0); if(base[i]===15) cur[i]=15; }
+  function flow(){ wet={}; var q=[[src.x,src.y]], s=src.y*N+src.x; if(!(cur[s]&1)) return; wet[s]=0;
+    while(q.length){ var p=q.shift(), m=cur[p[1]*N+p[0]]; for(var d=0;d<4;d++){ if(!(m&(1<<d))) continue; var nx=p[0]+D[d][0], ny=p[1]+D[d][1]; if(nx<0||ny<0||nx>=N||ny>=M) continue; var j=ny*N+nx; if(j in wet) continue; if(!(cur[j]&(1<<((d+2)%4)))) continue; wet[j]=wet[p[1]*N+p[0]]+1; q.push([nx,ny]); } } }
+  flow();
+  var cell, ox, oy; function layout(){ cell=Math.floor(Math.min((api.W-16)/N,(api.H-40)/M)); ox=(api.W-cell*N)/2; oy=30+(api.H-30-cell*M)/2; } layout();
+  var par=0; for(i=0;i<N*M;i++) if(tree[i]) par++;
+  function hud(){ api.hud([["Level",lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]]); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<N*M;i++){ if(tree[i]&&cur[i]!==base[i]){ cur[i]=base[i]; BO.hint--; moves++; SND.play("star"); flow(); hud(); chk(); return; } } }
+  function chk(){ if(tg.every(function(q){ return q.y*N+q.x in wet; })){ done=true; flowT=performance.now(); SND.play("combo"); setTimeout(function(){ api.win(moves<=par*1.2?3:moves<=par*2?2:1,Math.max(50,500-moves*5)); },900); } }
+  api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), x=Math.floor((p[0]-ox)/cell), y=Math.floor((p[1]-oy)/cell); if(x<0||y<0||x>=N||y>=M) return; var i=y*N+x; if(!cur[i]||cur[i]===15) return;
+    cur[i]=rot(cur[i],1); moves++; SND.play("click"); SND.vib(6); var before=Object.keys(wet).length; flow(); if(Object.keys(wet).length>before) SND.play("pop"); hud(); chk(); });
+  api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
+    c.save(); c.fillStyle=G?"rgba(20,60,20,.55)":"rgba(30,30,40,.6)"; rr(c,ox-8,oy-8,cell*N+16,cell*M+16,16); c.fill(); c.restore();
+    for(var i=0;i<N*M;i++){ var x=ox+(i%N)*cell, y=oy+Math.floor(i/N)*cell, m=cur[i], w=i in wet;
+      c.fillStyle=G?"rgba(134,239,172,.18)":"rgba(148,163,184,.16)"; rr(c,x+2,y+2,cell-4,cell-4,8); c.fill(); if(!m) continue;
+      var cx=x+cell/2, cy=y+cell/2, lw=cell*.28;
+      for(var pass=0;pass<2;pass++){ c.strokeStyle=pass?(w?(G?"#38bdf8":"#22d3ee"):(G?"#a16207":"#64748b")):"rgba(0,0,0,.45)"; c.lineWidth=pass?lw*.62:lw; c.lineCap="round"; c.beginPath();
+        for(var d=0;d<4;d++) if(m&(1<<d)){ c.moveTo(cx,cy); c.lineTo(cx+D[d][0]*cell/2,cy+D[d][1]*cell/2); } c.stroke(); }
+      if(w){ c.fillStyle="rgba(255,255,255,"+(.3+.3*Math.sin(t/150-wet[i]))+")"; c.beginPath(); c.arc(cx,cy,lw*.22,0,7); c.fill(); }
+      c.fillStyle=G?"#854d0e":"#475569"; c.beginPath(); c.arc(cx,cy,lw*.38,0,7); c.fill(); }
+    /* nal */ var sx=ox+src.x*cell+cell/2; c.save(); c.fillStyle=G?"#0ea5e9":"#94a3b8"; rr(c,sx-cell*.25,oy-28,cell*.5,26,6); c.fill(); c.fillStyle="#fff"; c.font="900 16px system-ui"; c.textAlign="center"; c.fillText("🚰",sx,oy-8); c.restore();
+    tg.forEach(function(q){ var x=ox+q.x*cell+cell/2, y=oy+q.y*cell+cell/2, ok=q.y*N+q.x in wet; c.save(); c.font=Math.round(cell*.6)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle";
+      c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(x,y,cell*.36,0,7); c.fill(); c.fillText(G?(ok?"🌻":"🌱"):(ok?"💧":"🛢"),x,y+2); c.restore(); }); });
+  hud();
+  return {hint:hint, resize:layout, wrap:api.w};
+}
+var GAME=null;
+A.games.pp={open:function(){ kit().then(function(){ var K=window.AGK; SK[0].n=K.L("Bagicha","Garden"); SK[1].n=K.L("Karkhana","Factory"); GAME=GAME||K.make({k:"pp",key:"asb_pp",n:"Paani Pahunchao",cls:"ppw",e:"🚰",color:"#0ea5e9",logo:"/brand/pp_logo.webp",bg:"/brand/pp_bg.webp",skins:SK,start:start,
+  tag:"🚰 "+K.L("Pipe ghumao, paani pahunchao","Rotate pipes, deliver water"),
+  how:[K.L("Pipe par tap = 90° ghoomta hai.","Tap a pipe to rotate it 90°."),
+       K.L("🚰 nal se paani jude hue pipe me behta hai (neela).","Water from the 🚰 flows through connected pipes (blue)."),
+       K.L("Saare 🌱 paudhe / 🛢 tanki tak paani = level paar. Kam chaal = zyada ⭐.","Reach every 🌱 / 🛢 to clear. Fewer moves = more ⭐."),
+       K.L("Home par Bagicha (Water Connect) ya Karkhana (Pipe Puzzle) chuno.","Pick Garden or Factory on the home screen.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
+})();

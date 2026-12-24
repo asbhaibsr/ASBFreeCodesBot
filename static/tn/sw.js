@@ -4,7 +4,7 @@
    Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
    ──────────────────────────────────────────────────────────── */
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v60";
+var C = "tn-v61";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -87,3 +87,4 @@ GAMES = GAMES.concat(["teer", "rangmilao", "rangshapes", "ekline", "maze", "dabb
   ["tube", "cork", "ban", "red", "orange", "yellow", "lime", "green", "sky", "blue", "purple", "pink", "brown", "white", "black"].map(function (n) { return "/brand/bs2_" + n + ".webp?v=1"; }),
   [].concat.apply([], ["red", "blue", "green", "yellow", "purple"].map(function (c) { return ["/brand/bw_bus_" + c + ".webp?v=1", "/brand/bw_kid_" + c + ".webp?v=1"]; })));
 GAMES = GAMES.concat(["/play/fj.v71-0-0.js", "/play/kz.v71-0-0.js", "/brand/ag_kz.webp?v=1"], [].concat.apply([], ["fj", "kz", "cm"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+GAMES = GAMES.concat(["br", "gp", "pp", "bx", "ho"].map(function (n) { return "/play/" + n + ".v71-0-0.js"; }), [].concat.apply([], ["br", "gp", "gq", "pp", "pq", "bx", "ho"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));

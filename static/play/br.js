@@ -1,0 +1,69 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
+/* 🏍 Bike Daudao (v71) — blueprint ka Bike Racing. Pahadi raasta, ⛽ GAS daayein, 🛑 BRAKE baayein. Hawa me GAS = peeche jhuko, BRAKE = aage jhuko.
+   Ulti zameen par utre = gir gaye. 🏁 tak pahuncho — jaldi = zyada ⭐. Flip (poora ghoomna) = bonus. Bike sab code se bani. Data: "asb_br". */
+(function(){
+"use strict";
+var A=window.ASBG;
+function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
+  var len=3000+lv*400, amp=40+Math.min(140,lv*7), ph=[R()*6,R()*6,R()*6], fr=[.004+R()*.002,.011+R()*.004,.023+R()*.006];
+  var ramps=[]; for(var x0=900;x0<len-400;x0+=600+R()*700) if(R()<.4+lv*.02) ramps.push({x:x0,w:90+R()*60,h:40+R()*Math.min(90,lv*5)});
+  function gy(x){ if(x<300) return 0; var k=Math.min(1,(x-300)/400), y=k*(Math.sin(x*fr[0]+ph[0])*amp+Math.sin(x*fr[1]+ph[1])*amp*.45+Math.sin(x*fr[2]+ph[2])*amp*.15*Math.min(1,lv/6));
+    ramps.forEach(function(r){ if(x>r.x&&x<r.x+r.w) y-=(x-r.x)/r.w*r.h; }); return y; }
+  var b={x:120,y:0,vx:0,vy:0,a:0,va:0,ground:true}, gas=false, brk=false, done=false, t0=performance.now(), flips=0, spin=0, crashT=0, W, H, base;
+  b.y=gy(b.x);
+  function slope(x){ return Math.atan2(gy(x+12)-gy(x-12),24); }
+  function hud(){ var s=(performance.now()-t0)/1000; api.hud([["Level",lv],["🏁",Math.max(0,Math.round((len-b.x)/10))+"m"],["⏱",s.toFixed(1)],["🔄",flips]]);
+    api.boosters([]); }
+  var bt=[];
+  function mkBtns(){ var w=api.w; bt.forEach(function(e){ e.remove(); }); bt=[];
+    [["🛑 BRAKE","left","#ef4444","#7f1d1d",function(v){ brk=v; }],["⛽ GAS","right","#22c55e","#14532d",function(v){ gas=v; }]].forEach(function(o){ var e=document.createElement("button"); e.type="button"; e.textContent=o[0];
+      e.style.cssText="position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));"+o[1]+":12px;z-index:5;width:42%;height:78px;border-radius:22px;border:4px solid "+o[3]+";background:linear-gradient(180deg,"+o[2]+","+o[3]+");color:#fff;font:900 1.3rem system-ui;box-shadow:0 6px 0 "+o[3]+";touch-action:none;user-select:none";
+      var on=function(ev){ ev.preventDefault(); o[4](true); e.style.transform="translateY(4px)"; }, off=function(ev){ ev&&ev.preventDefault(); o[4](false); e.style.transform=""; };
+      e.addEventListener("pointerdown",on); e.addEventListener("pointerup",off); e.addEventListener("pointerleave",off); e.addEventListener("pointercancel",off); w.appendChild(e); bt.push(e); }); }
+  mkBtns();
+  function key(e){ var d=e.type==="keydown"; if(e.key==="ArrowRight"||e.key==="d"){ gas=d; e.preventDefault(); } if(e.key==="ArrowLeft"||e.key==="a"){ brk=d; e.preventDefault(); } }
+  window.addEventListener("keydown",key); window.addEventListener("keyup",key);
+  function crash(){ if(done) return; done=true; crashT=performance.now(); SND.play("thud"); SND.play("bad"); SND.vib(150); setTimeout(function(){ api.lose(L("Bike ulat gayi!","You crashed!")); },900); }
+  var hudT=0, eng=0;
+  api.loop(function(dt,t){ var c=api.c; W=api.W; H=api.H; base=H*.6; c.clearRect(0,0,W,H);
+    if(!done){ var g=900;
+      if(b.ground){ var sl=slope(b.x); b.a+=(sl-b.a)*Math.min(1,dt*12); var acc=(gas?520:0)-(brk?700:0)+g*Math.sin(sl)*0.9; b.vx+=acc*dt*Math.cos(sl); b.vx*=(1-.25*dt); if(brk&&b.vx<0) b.vx=Math.max(b.vx,-60); b.vx=Math.min(b.vx,520+lv*6);
+        var nx=b.x+b.vx*dt, ny=gy(nx), ball=b.y+b.vy*dt+.5*g*dt*dt;
+        if(ny>ball+1.5&&b.vx>120){ b.ground=false; b.x=nx; b.vy+=g*dt; b.y=b.y+b.vy*dt; b.va=0; spin=0; SND.play("whoosh"); }
+        else { b.vy=(ny-b.y)/dt; b.x=nx; b.y=ny; } }
+      else { b.vy+=g*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.va+=((gas?-4.5:0)+(brk?4.5:0))*dt; b.va*=(1-.6*dt); b.a+=b.va*dt; spin+=b.va*dt;
+        if(b.y>=gy(b.x)){ var sl2=slope(b.x), diff=Math.atan2(Math.sin(b.a-sl2),Math.cos(b.a-sl2)); if(Math.abs(diff)>1.0) crash(); else { b.ground=true; b.y=gy(b.x); b.vx*=Math.cos(diff)*.95; SND.play("thud");
+            if(Math.abs(spin)>5.6){ var f=Math.floor(Math.abs(spin)/6.28+.12); flips+=f; SND.play("combo"); A.toast("🔄 FLIP x"+f+"!"); } } } }
+      if(b.x>=len){ done=true; var s=(performance.now()-t0)/1000, par=len/300; SND.play("win"); setTimeout(function(){ api.win(s<=par*1.15?3:s<=par*1.6?2:1,Math.round(len/10+flips*100+Math.max(0,par*2-s)*20),flips?"🔄 "+flips:""); },400); }
+      if(t-hudT>200){ hudT=t; hud(); }
+      eng+=dt; if(gas&&eng>.14){ eng=0; SND.play("tick"); } }
+    var cam=b.x-W*.3;
+    /* aasmaan + pahad */ var sg=c.createLinearGradient(0,0,0,H); sg.addColorStop(0,"#38bdf8"); sg.addColorStop(1,"#fde68a"); c.fillStyle=sg; c.fillRect(0,0,W,H);
+    [[.2,"#93c5fd",80],[.45,"#60a5fa",50]].forEach(function(L2){ c.fillStyle=L2[1]; c.beginPath(); c.moveTo(0,H); for(var x=0;x<=W;x+=20){ var wx=x+cam*L2[0]; c.lineTo(x,base-L2[2]-Math.sin(wx*.006)*40-Math.sin(wx*.017)*15); } c.lineTo(W,H); c.fill(); });
+    /* zameen */ c.fillStyle="#65a30d"; c.beginPath(); c.moveTo(0,H); for(var x=0;x<=W+10;x+=8) c.lineTo(x,base+gy(x+cam)); c.lineTo(W,H); c.fill();
+    c.strokeStyle="#3f6212"; c.lineWidth=6; c.beginPath(); for(x=0;x<=W+10;x+=8){ var yy=base+gy(x+cam); if(x) c.lineTo(x,yy); else c.moveTo(x,yy); } c.stroke();
+    c.fillStyle="#a16207"; c.beginPath(); c.moveTo(0,H); for(x=0;x<=W+10;x+=8) c.lineTo(x,base+gy(x+cam)+18); c.lineTo(W,H); c.fill();
+    /* 🏁 */ var fx=len-cam; if(fx<W+40){ var fy=base+gy(len); c.fillStyle="#111"; c.fillRect(fx,fy-90,5,90); for(var i=0;i<4;i++) for(var j=0;j<3;j++){ c.fillStyle=(i+j)%2?"#fff":"#111"; c.fillRect(fx+5+i*10,fy-90+j*10,10,10); } }
+    /* bike */ var bx=b.x-cam, by=base+b.y; c.save(); c.translate(bx,by); c.rotate(b.a); if(done&&crashT){ c.rotate((t-crashT)/150); }
+    function wheel(x){ c.fillStyle="#111827"; c.beginPath(); c.arc(x,-12,13,0,7); c.fill(); c.fillStyle="#9ca3af"; c.beginPath(); c.arc(x,-12,6,0,7); c.fill(); c.strokeStyle="#d1d5db"; c.lineWidth=2; c.beginPath(); var r=(b.x/13); c.moveTo(x+Math.cos(r)*11,-12+Math.sin(r)*11); c.lineTo(x-Math.cos(r)*11,-12-Math.sin(r)*11); c.stroke(); }
+    wheel(-20); wheel(22); c.strokeStyle="#ef4444"; c.lineWidth=6; c.lineCap="round"; c.beginPath(); c.moveTo(-20,-12); c.lineTo(-2,-28); c.lineTo(22,-12); c.moveTo(-2,-28); c.lineTo(16,-34); c.stroke();
+    c.fillStyle="#dc2626"; c.beginPath(); c.ellipse(0,-30,16,7,0,0,7); c.fill();
+    /* sawar */ c.strokeStyle="#1e3a8a"; c.lineWidth=6; c.beginPath(); c.moveTo(-4,-34); c.lineTo(4,-54); c.lineTo(16,-40); c.stroke(); c.fillStyle="#facc15"; c.beginPath(); c.arc(6,-62,9,0,7); c.fill(); c.fillStyle="#111"; c.fillRect(8,-66,7,4);
+    c.restore();
+    var pr=Math.min(1,b.x/len); c.fillStyle="rgba(0,0,0,.4)"; c.fillRect(W*.15,8,W*.7,10); c.fillStyle="#facc15"; c.fillRect(W*.15,8,W*.7*pr,10); });
+  hud();
+  return {hint:function(){ A.toast(L("💡 Chadhai par GAS, utraai par halka BRAKE · hawa me seedha rakho","💡 Gas uphill, light brake downhill · stay level in the air")); }, resize:function(){}, wrap:api.w, off:function(){ window.removeEventListener("keydown",key); window.removeEventListener("keyup",key); bt.forEach(function(e){ e.remove(); }); }};
+}
+var GAME=null;
+A.games.br={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"br",key:"asb_br",n:"Bike Daudao",cls:"brw",e:"🏍",color:"#dc2626",logo:"/brand/br_logo.webp",bg:"/brand/br_bg.webp",start:start,
+  tag:"🏍 "+K.L("Pahadon par bike daudao","Ride the hills"),
+  how:[K.L("⛽ GAS (daayein) = aage · 🛑 BRAKE (baayein) = ruko / peeche.","⛽ GAS (right) to go · 🛑 BRAKE (left) to slow."),
+       K.L("Hawa me GAS = bike peeche jhukti hai, BRAKE = aage.","In the air GAS tilts back, BRAKE tilts forward."),
+       K.L("Ulti ya bahut tedhi utri = gir gaye. Poora ghoom ke seedhe utre = 🔄 FLIP bonus.","Land at a bad angle and you crash. Full spins = 🔄 FLIP bonus."),
+       K.L("🏁 tak pahuncho — jaldi = zyada ⭐.","Reach the 🏁 — faster = more ⭐.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
+})();

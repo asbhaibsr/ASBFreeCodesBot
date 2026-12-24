@@ -25,25 +25,18 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
-### 🎮 ASB Games — 40 naye games (Asad Claude Code me banayega)
-- Blueprint: `pending/blueprint_40_games.md`. Har game alag, naya game (home page nahi). 6 phase me:
-  1 Puzzle: Parking Jam, Traffic Escape, Ball Sort, Fruit Blast, Block Escape.
-  2 Brain: Sudoku, Chess Master, Memory Match, Word Connect, Tile Master.
-  3 Physics: Bridge Builder, Rope Master, Screw Master, Pin Rescue, Draw To Save.
-  4 Arcade: Bubble Shooter, Knife Hit, Stack Tower, Ninja Jump, Sky Runner.
-  5 Adventure: Treasure Hunt, House Builder, Car Mechanic, Chef Master, Zombie Escape.
-  6 Baaki sab + testing + publish.
-- Apne naam (kisi aur game ka naam nahi): Parking Nikalo, Raasta Do, Gend Jamao, Phal Dhamaka, Lakdi Nikalo, Mithai Match (Candy Crush nahi), ASB Ludo (Ludo King nahi), Chaku Nishana (Knife Hit), Line Se Bachao (Draw To Save). Chess Master / ASB Ludo = purane chess.js / ludo.js ko upgrade.
-- Image name prefix (batch 1–8): pj te bs fb be | sd cm mm wc tm | bb2 rm2 sm pr ls | bsh cn st nj sr | th hb cmk cf ze | bwb nm wcn pp am | mt ho me cmt bp | ms2 br mg pm al. Common: ui6_sheet, lvl_sheet.
-- 134 prompt: `pending/prompts_40_naye_games_aur_hd.md`. 24 Dec ko inme se ek bhi naam repo me nahi mila (Asad ne kuch bana li ho to abhi chat/phone me hain, repo me daalni hain).
-- Batch-batch banana, har batch ki tasveer aane par ek push.
-- ✅ Games app (Play Store) me ab sirf games (v71): Rewards / ID / Game Task / restore / shop upar se hata diye; online sirf dost wala khel.
-- Har game ki checklist (blueprint #6): logo, home bg, Play, Continue, level select (lock/unlock), How to Play, Pause, Restart, Sound/Music alag, Vibration, Hint, Boosters, Stars, auto Save, jeet/haar screen, animation, kamzor Android par smooth.
-- Awaaz: blueprint ke hisaab se har game ki apni (click pop, start tune, sahi/galat, level complete, star, coin, game over). Music abhi repo me nahi — ElevenLabs se music ka idea (Asad ke credits) Asad se poochna.
-- 🙋 3 faisle Asad se baaki (Claude ki salah bracket me):
-  1. Har game ka home: (common layout + har game ki apni theme)
-  2. Level complete: (1–3 star + score)
-  3. Ads: (rewarded + kabhi kabhi interstitial, beech level me kabhi nahi)
+### 🎮 ASB Games — 40 games ✅ (v71, 24 Dec) — sab ban gaye
+- 01 Parking Jam, 02 Traffic Escape, 12 Block Escape → **Parking Jam** (3 duniya) · 03 Bus Wale Bhaiya → **Jam Chhudao** (nayi bus + sawari)
+- 04 Screw, 05 Rope, 22 Pin Rescue → **Kholo Master** · 06 Fruit Blast, 16 Animal Match, 17 Mithai match-3 → **Phal Dhamaka**
+- 07 **Tile Master** · 08 Ball Sort → **Rang Bharo** (🔴 Ball Sort mode) · 09 **Number Merge** · 10 Water Connect + 11 Pipe Puzzle → **Paani Pahunchao**
+- 13 Car Mechanic, 23 House Builder, 28 Chef Master → **Kaam Wala** · 14 Bridge Builder + 21 Draw To Save → **Line Se Bachao**
+- 15 Hidden Object → **Dhundo Toh Jaane** · 18 **Bubble Shooter** · 19 Knife Hit → **Chaku Nishana** · 20 **Stack Tower**
+- 24 Treasure Hunt → **Khazana Khojo** · 25 Maze Escape → **Bhool Maze** (purana) · 26 Color Match → **Rang Milao** (purana) · 27 Box Puzzle → **Dabba Dhakelo**
+- 29 Zombie Escape, 31 Ninja Jump, 32 Sky Runner → **Bhaago** · 30 Monster Shooter → **Camera War** (Robot) + **Antariksh Jung**
+- 33 Bike Racing → **Bike Daudao** · 34 Mini Golf + 35 Pool Master → **Gend Maaro** · 36 Chess Master → **Chess** (naya logo) · 37 Ludo → **Ludo** (HD background)
+- 38 **Sudoku** · 39 **Word Connect** · 40 **Memory Match** · upar se apna naya: **Fauj Badhao** (War-is-War jaisa idea)
+- ⚠️ Sab browser me test hue (mock server), asli phone par abhi nahi.
+- Baaki ho sakta hai (Asad chahe to): har game ki apni awaaz file (abhi code se bani awaaz), Bike / Golf / Pool / Pipe / Dabba / Dhundo ke liye ChatGPT se HD logo (abhi code se bane logo).
 
 ### 🎮 Purane 13 games
 - ✅ 13 HD background lag gaye (v71) — Phal Kaato aur Chupke me sirf menu par (khel ka background canvas me khud banta hai).

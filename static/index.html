@@ -14259,6 +14259,22 @@ try{
 })();
 
 
+/* ===== v71 (batch 4): blueprint ke aakhri games — 🚰 Paani Pahunchao (Water Connect + Pipe Puzzle), 📦 Dabba Dhakelo (Box Puzzle),
+   🔍 Dhundo Toh Jaane (Hidden Object), 🏍 Bike Daudao (Bike Racing), ⛳ Gend Maaro (Mini Golf + Pool Master) — sab offline ===== */
+(function(){
+  function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
+  var NG=[
+    {k:"br",n:"Bike Daudao",sub:"Pahadon par bike, flip aur 🏁",ban:"br_ban",ic:"br_icon",e:"🏍",cls:"brw",isNew:1,st:S_("asb_br"),go:function(){ ogOpen("br"); }},
+    {k:"gp",n:"Gend Maaro",sub:"Mini Golf aur Pool — kheencho, chhodo",ban:"gp_ban",ic:"gp_icon",e:"⛳",cls:"gpw",isNew:1,st:S_("asb_gp"),go:function(){ ogOpen("gp"); }},
+    {k:"pp",n:"Paani Pahunchao",sub:"Pipe ghumao, paani paudhon tak",ban:"pp_ban",ic:"pp_icon",e:"🚰",cls:"ppw",isNew:1,st:S_("asb_pp"),go:function(){ ogOpen("pp"); }},
+    {k:"bx",n:"Dabba Dhakelo",sub:"Dabbe ❌ par dhakelo — har level hal",ban:"bx_ban",ic:"bx_icon",e:"📦",cls:"bxw",isNew:1,st:S_("asb_bx"),go:function(){ ogOpen("bx"); }},
+    {k:"ho",n:"Dhundo Toh Jaane",sub:"Chhupi cheezein dhundo, samay se pehle",ban:"ho_ban",ic:"ho_icon",e:"🔍",cls:"hobw",isNew:1,st:S_("asb_ho"),go:function(){ ogOpen("ho"); }}
+  ];
+  try{ var at=Math.min(10,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}
+  try{ Object.assign(EN,{"Bike Daudao":"Hill Bike","Pahadon par bike, flip aur 🏁":"Ride the hills, flip, reach the 🏁","Gend Maaro":"Ball Shot","Mini Golf aur Pool — kheencho, chhodo":"Mini Golf and Pool — pull back, release","Paani Pahunchao":"Water Connect","Pipe ghumao, paani paudhon tak":"Rotate pipes, water the plants","Dabba Dhakelo":"Box Push","Dabbe ❌ par dhakelo — har level hal":"Push boxes onto ❌ — every level solvable","Dhundo Toh Jaane":"Hidden Objects","Chhupi cheezein dhundo, samay se pehle":"Find hidden items before time runs out"}); }catch(e){}
+})();
+
+
 boot();
 })();
 
