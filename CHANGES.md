@@ -1,3 +1,10 @@
+## v72.2 — 🌍 TRUST NOTHING: Khula Sansaar (open world)
+- Home par naya button "🌍 Khula Sansaar": 5 se 9 duniya (Gaon, Qila, Shehar, Gufa, Badal...) ek hi lambe raaste me — beech me koi "level khatam" screen nahi.
+- Do duniya ke milne par dhalaan (seedha chal ke paar) + 🏮 checkpoint; marne par wahi se shuru.
+- Duniya badalte hi "📍 naam · 3/5" dikhta hai, zameen/rang/dushman us duniya ke.
+- Tez chale isliye door wale dushman ruk jaate hain (sirf paas wale chalte hain).
+- Jeet par zyada 🪙 (har duniya ka 30). Normal levels ka unlock isse nahi badalta.
+
 ## v72.1 — har game me naya khatra (net par har game ka design padh ke)
 - 🏍 Bike Daudao: Hill Climb jaisa ⛽ petrol (level 3 se) — raste ke dabbe uthao, warna bike ruk jayegi. 3⭐ ke liye ab tez chalana padega.
 - 🧱 Stack Tower: level 4 se har block ki speed alag, level 5/8+ me block beech me tez-dheema hota hai.
