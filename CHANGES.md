@@ -4,6 +4,9 @@
 - 🖼 **Purane 13 games ke HD background** (Asad ki tasveerein): Teer Nikalo, Rang Milao, Rang Shapes, Ek Line, Maze, Dabba Jodo, Rang Bharo, Dukaan Jodo, Phal Kaato, Chupke Chupke, Ludo, Chess, Carrom.
 - 🔴 **Ball Sort** ab Rang Bharo ke andar: menu me "🧪 Paani / 🔴 Ball Sort" — wahi levels, kaanch ki nali + rangeen gend.
 - 🚌 **Bus Wale Bhaiya** Car Jam ke andar: badi bus ab Asad wali rangeen bus (seat ke saath) aur line ke log nayi sawari tasveer se.
+- 🏴‍☠️ **Khazana Khojo** (blueprint ka Treasure Hunt): tapu par khudai, ⛏ seemit, har khudi jagah batati hai khazana kitna door (🔥 / 🙂 / ❄️ + ginti), 💀 jaal, 🗺 naksha, 🔍 doorbeen. Asad ki Treasure Hunt tasveerein.
+- 🪖 **Fauj Badhao** — apna naya game (War-is-War wala idea, code / naam / look apna): ungli se fauj chalao, hare darwaze (+ / ×) se fauj badhao, laal (− / ÷) se bacho, fauj khud goli chala kar "+N" board todti hai, laal dushman se ladai, aakhir me 🏰 qila.
+- ♟ Chess ka naya logo / banner (Chess Master, Asad ki tasveer).
 
 ## v71 (batch 2) — 🎮 9 aur naye games (blueprint ke milte-julte games ek me, bas duniya alag)
 - 🏃 **Bhaago** = Ninja Jump + Sky Runner + Zombie Escape: khud daudta hai, tap = kood, double kood, sikke, 🛡 kavach, 🧲 magnet. 🥷 Ninja (khaai, kaante, dushman ke sar par kood), ☁️ Aasmaan (udte / hilte tapu, ⬆ pad), 🧟 Zombie (peeche bheed, takkar = dheema).

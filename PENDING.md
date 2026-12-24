@@ -86,7 +86,7 @@ Asad ke shabd: inme se kaam ki cheezein lo (3D games, graphics, awaaz). ⚠️ L
 ### 🎮 Asad ke diye repos (24 Dec) — kya hua, kya baaki
 - ✅ Seventh Gun, Antariksh Jung (MIT) laga diye. ✅ Free Firearm Sound Library (CC0) ki awaaz Camera War me.
 - ⏳ **Browser Shooter** (vkopitsa, MIT, CS jaisa 5v5) — React + bahut saari libraries (npm) chahiye; yahan npm band hai. Next: GitHub Actions me build karke /g/fps/ par lagana.
-- ⏳ **War is War** (fpsoto) — LICENSE nahi hai, code copy nahi kar sakte. Idea (pul par sena, +1 SOLDIER board ko goli maaro) se apna naya game banana baaki.
+- ✅ **War is War** (fpsoto) ka idea se apna game **Fauj Badhao** ban gaya (v71) — unka code / naam / look nahi liya.
 - PanderMusubi wali repo me sirf 2 sample hain (PPSh + talwar) — talwar wali awaaz Chupke game me lag sakti hai.
 - Tomoya / ramonsaraiva (Unity, bina license) — sirf idea: Dibba Uchaal ban gaya.
 - 3D games ke banner game ki screen se bane — Asad ChatGPT se acche banner de to badal denge.
