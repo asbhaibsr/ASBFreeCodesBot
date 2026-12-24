@@ -344,6 +344,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void remind(int hours, String title, String text) {
             Remind.schedule(MainActivity.this, Math.max(1, Math.min(72, hours)), title, text);
         }
+        /* v72: game ko ghuma ke (landscape) khelna — game band hote hi wapas seedha */
+        @JavascriptInterface public void setLandscape(final boolean on) {
+            runOnUiThread(() -> setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+        }
         /* v71: ek se zyada game wali yaad (slot 0-3, 1 ghante se 7 din tak) */
         @JavascriptInterface public void remindAt(int slot, int hours, String title, String text) {
             Remind.schedule(MainActivity.this, slot, Math.max(1, Math.min(168, hours)), title, text);

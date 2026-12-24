@@ -33,7 +33,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
   var sx, sy, sw, cols, rows;
   function layout(){ cols=sk.k==="house"?6:5; rows=Math.ceil(shelf.length/cols); sw=Math.min((api.W-20)/cols,(api.H*.3)/rows); sx=(api.W-sw*cols)/2; sy=api.H-sw*rows-6; }
   layout();
-  function hud(){ api.hud([["Level",lv],[L("Kaam","Jobs"),served+"/"+M],["❤️",lives],["Score",score]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Kaam","Jobs"),served+"/"+M],["❤️",lives],["Score",score]]);
     api.boosters([{e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }}]); }
   function tap(it){ if(done||!ord||wait>0) return; var need=ord.need[0];
     if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }

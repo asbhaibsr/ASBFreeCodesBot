@@ -23,7 +23,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
     var avail=cy-rad-30, rows=words.length, maxL=words[words.length-1].length; box=Math.min(40,avail/(rows*1.18),(api.W/2-20)/maxL); gy=Math.max(10,(avail-rows*box*1.18)/2); }
   layout();
   function lpos(i){ var a=-Math.PI/2+i*Math.PI*2/letters.length; return [cx+Math.cos(a)*rad*.68,cy+Math.sin(a)*rad*.68]; }
-  function hud(){ api.hud([["Level",lv],[L("Shabd","Words"),Object.keys(found).length+"/"+words.length],["🪙",Object.keys(bonus).length]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Shabd","Words"),Object.keys(found).length+"/"+words.length],["🪙",Object.keys(bonus).length]]);
     api.boosters([{e:"🔀",n:L("Ghumao","Shuffle"),fn:function(){ for(var k2=letters.length-1;k2>0;k2--){ var j2=Math.floor(Math.random()*(k2+1)), t2=letters[k2]; letters[k2]=letters[j2]; letters[j2]=t2; } SND.play("whoosh"); }},
       {e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<words.length;i++){ var w=words[i]; if(found[w]) continue; for(var p=0;p<w.length;p++) if(shown[w].indexOf(p)<0){ shown[w].push(p); BO.hint--; hints++; SND.play("star"); if(shown[w].length===w.length){ found[w]=performance.now(); SND.play("ok"); fin(); } hud(); return; } } }

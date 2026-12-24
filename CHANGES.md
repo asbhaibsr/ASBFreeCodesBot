@@ -1,3 +1,12 @@
+## v72 — 🔥 games mushkil + mazedaar (Play Store jaisa mushkil-pan)
+- Net par search karke (Candy Crush, Knife Hit, Bubble Shooter, Subway Surfers, Screw Jam, Parking Jam ke design) sab 21 naye games me: har 5th level 🔥 **HARD**, har 10th 👑 **BOSS**, uske baad ek aasaan "saans" level. Asli mushkil level number ke 1.6 guna se badhti hai (pehle bahut aasaan tha).
+- Level shuru hote hi bada banner: LEVEL N + 🔥 HARD / 👑 BOSS + 🆕 naya khatra kya hai.
+- Juice: combo par "Badhiya! / Shandaar! / Kamaal!" uthte shabd + jhatka + chamak, galti par laal chamak + jhatka, takkar par halka jhatka — har game me apne aap.
+- 🏃 Bhaago: ab bade ⬆ KOOD aur ⬇ SLIDE button (screen par kahin bhi tap nahi). Level 4 se sar ki oonchai par udte khatre (shuriken / hawa / kutta) — slide se niklo.
+- 🪖 Fauj Badhao: ◀ ▶ button (dabaye rakho) + ungli se kheenchna bhi.
+- 🔄 Bhaago aur Bike Daudao ab "Ghuma ke khelo (bada screen)" — app me phone khud landscape, game band = wapas seedha (app 1.3).
+- Parking Jam ke level phone par atakte nahi (0.4 sec me sabse mushkil level chunta hai). Tile Master / Number Merge / Fauj ke boss level had se zyada lambe nahi.
+
 ## v71.1 — 🛠 games ki jaanch + sundar games upar
 - Saare naye games chhote phone (320 x 568 tak) par jaanche: upar ka 💡 button aur neeche ke booster ab kabhi screen se bahar nahi jaate, home ke button bhi poore dikhte hain.
 - ASB Games ki list me ab sabse upar wo games jinki graphic sabse acchi aur tasveerein sabse zyada hain (Camera War, Phal Dhamaka, Bubble Shooter, Chaku Nishana, Kaam Wala, Bhaago, Parking Jam, Jam Chhudao …), code se bane simple games neeche.

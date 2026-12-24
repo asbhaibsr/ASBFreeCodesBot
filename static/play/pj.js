@@ -24,7 +24,7 @@ function solve(v,lim){ lim=lim||40000; var q=[v], prev={}, k0=key(v); prev[k0]=n
   while(qi<q.length&&qi<lim){ var s=q[qi++], ks=key(s); if(s[0].x+s[0].l===N){ var path=[], k=ks; while(prev[k]!=null){ path.unshift(mv[k]); k=prev[k]; } return path; }
     var ms=moves(s); for(var i=0;i<ms.length;i++){ var n=apply(s,ms[i]), kn=key(n); if(kn in prev) continue; prev[kn]=ks; mv[kn]=ms[i]; q.push(n); } } return null; }
 function gen(lv,R){ var want=Math.min(28,4+Math.floor(lv*.55)), cnt=Math.min(13,6+Math.floor(lv/5)), best=null, bestL=-1;
-  for(var tries=0;tries<70;tries++){ var v=[{h:1,l:2,x:Math.floor(R()*2),y:EXR}], g=occ(v);
+  var T0=Date.now(); for(var tries=0;tries<70&&(tries<6||Date.now()-T0<380);tries++){   /* v72: phone par atke nahi — 0.4 sec me sabse mushkil chuno */ var v=[{h:1,l:2,x:Math.floor(R()*2),y:EXR}], g=occ(v);
     for(var a=0;a<cnt*6&&v.length<cnt;a++){ var h=R()<.5?1:0, l=R()<(lv>10?.35:.22)?3:2, x=Math.floor(R()*(h?N-l+1:N)), y=Math.floor(R()*(h?N:N-l+1));
       if(h&&y===EXR) continue; var okp=true; for(var j=0;j<l;j++){ if(g[(y+(h?0:j))*N+x+(h?j:0)]>=0){ okp=false; break; } } if(!okp) continue;
       v.push({h:h,l:l,x:x,y:y}); g=occ(v); }
@@ -35,7 +35,7 @@ function start(api,lv){ var K=window.AGK, SND=api.SND, L=api.L, sk=SK.indexOf(ap
   var cell, ox, oy, drag=null;
   function layout(){ cell=Math.max(12,Math.floor(Math.min((api.W-40)/N,(api.H-40)/N))); ox=(api.W-cell*N)/2-8; oy=(api.H-cell*N)/2; }
   layout();
-  function hud(){ api.hud([["Level",lv],[L("Chaal","Moves"),mv],["⭐ "+L("Best","Best"),opt]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),mv],["⭐ "+L("Best","Best"),opt]]);
     api.boosters([{e:"↩",n:"Undo",fn:function(){ if(!hist.length||done) return; v=hist.pop(); mv++; SND.play("slide"); hint=null; hud(); }},{e:"💡",n:"Hint",fn:showHint},{e:"🔄",n:"Reset",fn:function(){ if(done) return; v=G0.v; hist=[]; mv=0; hint=null; SND.play("click"); hud(); }}]); }
   function showHint(){ if(done) return; var p=solve(v,40000); if(p&&p.length){ hint={m:p[0],t:performance.now()}; SND.play("tick"); } }
   function at(px,py){ var x=Math.floor((px-ox)/cell), y=Math.floor((py-oy)/cell); if(x<0||y<0||x>=N||y>=N) return -1; return occ(v)[y*N+x]; }

@@ -24,7 +24,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kz.webp?v=1",F),
   var cell, ox, oy;
   function layout(){ cell=Math.floor(Math.min((api.W-16)/C,(api.H-16)/RW)); ox=(api.W-cell*C)/2; oy=(api.H-cell*RW)/2; }
   layout();
-  function hud(){ api.hud([["Level",lv],["⛏",dig],["🏴‍☠️",found+"/"+NT],["🪙",score]]);
+  function hud(){ api.hud([["Level",api.lv],["⛏",dig],["🏴‍☠️",found+"/"+NT],["🪙",score]]);
     api.boosters([{e:"🔍",n:L("Doorbeen","Spyglass"),c:BO.glass,fn:function(){ if(done||BO.glass<=0) return; BO.glass--; var t=tre.filter(function(q){ return !q.dug; })[0]; if(!t) return;
       cells.forEach(function(c){ if(Math.abs(c.x-t.x)<=1&&Math.abs(c.y-t.y)<=1) c.glow=performance.now(); }); SND.play("star"); hud(); }}]); }
   function digAt(c){ if(done||c.dug||c.rock) return; if(dig<=0) return; c.dug=performance.now(); dig--; SND.play("thud"); SND.vib(15);

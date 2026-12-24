@@ -30,7 +30,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
       while(k<need){ for(var j=0;j<rows&&k<need;j++){ balls.push({x:cx+(j-(rows-1)/2)*r*2.05,y:cy-(rows-1)*r*1.8,vx:0,vy:0,r:r,c:BC[k%BC.length],n:k+1}); k++; } rows++; }
       maxShots=need+3+Math.max(0,6-Math.floor(lv/3)); par=Math.ceil(need*.7)+1; } }
   setup();
-  function hud(){ api.hud(GOLF?[["Level",lv],["⛳ Shot",shots+"/"+maxShots],["Par",par]]:[["Level",lv],["🎱",potted+"/"+need],[L("Shot","Shots"),shots+"/"+maxShots]]); api.boosters([]); }
+  function hud(){ api.hud(GOLF?[["Level",api.lv],["⛳ Shot",shots+"/"+maxShots],["Par",par]]:[["Level",api.lv],["🎱",potted+"/"+need],[L("Shot","Shots"),shots+"/"+maxShots]]); api.boosters([]); }
   api.cv.addEventListener("pointerdown",function(e){ if(done||moving) return; var p=api.pt(e); aim={x0:p[0],y0:p[1],x:p[0],y:p[1]}; });
   api.cv.addEventListener("pointermove",function(e){ if(!aim) return; var p=api.pt(e); aim.x=p[0]; aim.y=p[1]; });
   api.cv.addEventListener("pointerup",function(){ if(!aim) return; var dx=aim.x0-aim.x, dy=aim.y0-aim.y, d=Math.hypot(dx,dy); aim=null; if(d<12||done||moving) return;

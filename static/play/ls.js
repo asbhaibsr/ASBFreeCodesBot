@@ -29,7 +29,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_line.webp?v=1",F
     ink=inkMax; }
   setup();
   function used(){ var s=0; strokes.forEach(function(st){ for(var i=1;i<st.length;i++) s+=Math.hypot(st[i][0]-st[i-1][0],st[i][1]-st[i-1][1]); }); return s; }
-  function hud(){ api.hud([["Level",lv],[L("Syahi","Ink"),Math.max(0,Math.round(ink/inkMax*100))+"%"],dogM?["⏱",phase==="run"?Math.max(0,Math.ceil(survive-(performance.now()-t0)/1000)):survive]:["🏁",L("Paar karo","Cross")]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Syahi","Ink"),Math.max(0,Math.round(ink/inkMax*100))+"%"],dogM?["⏱",phase==="run"?Math.max(0,Math.ceil(survive-(performance.now()-t0)/1000)):survive]:["🏁",L("Paar karo","Cross")]]);
     api.boosters(phase==="draw"?[{e:"🧽",n:L("Mitao","Erase"),fn:function(){ strokes=[]; ink=inkMax; SND.play("slide"); hud(); }},{e:"▶",n:L("Chalo!","GO!"),fn:go}]:[]); }
   function go(){ if(phase!=="draw"||done) return; if(!strokes.length){ A.toast(L("✏️ Pehle ungli se line kheencho","✏️ Draw a line first")); return; } phase="run"; t0=performance.now(); SND.play("start"); hud(); if(!dogM) car.go=1; }
   function okPt(x,y){ if(dogM&&Math.hypot(x-dog.x,y-dog.y)<dog.r+8) return false; if(y<4||y>H-4||x<2||x>W-2) return false; return true; }

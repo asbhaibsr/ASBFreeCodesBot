@@ -29,7 +29,7 @@ function gen(lv,R){ var W=Math.min(9,6+Math.floor(lv/6)), H=Math.min(11,7+Math.f
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F), SND=api.SND, L=api.L, G0=gen(lv,api.rng), W=G0.W, H=G0.H, wall=G0.wall, goals=G0.goals;
   var boxes=G0.boxes.slice(), pl=G0.pl, hist=[], moves=0, done=false, anim={}, face=1;
   var cell, ox, oy; function layout(){ cell=Math.floor(Math.min((api.W-12)/W,(api.H-12)/H)); ox=(api.W-cell*W)/2; oy=(api.H-cell*H)/2; } layout();
-  function hud(){ api.hud([["Level",lv],[L("Chaal","Moves"),moves],["📦",boxes.filter(function(b){ return goals.indexOf(b)>=0; }).length+"/"+goals.length]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],["📦",boxes.filter(function(b){ return goals.indexOf(b)>=0; }).length+"/"+goals.length]]);
     api.boosters([{e:"↩",n:"Undo",fn:function(){ if(done||!hist.length) return; var h=hist.pop(); boxes=h.b; pl=h.p; moves++; SND.play("slide"); hud(); }},{e:"🔄",n:"Reset",fn:function(){ if(done) return; boxes=G0.boxes.slice(); pl=G0.pl; hist=[]; moves=0; SND.play("click"); hud(); }},
       {e:"⬅",n:"",fn:function(){ mv(3); }},{e:"⬆",n:"",fn:function(){ mv(0); }},{e:"⬇",n:"",fn:function(){ mv(2); }},{e:"➡",n:"",fn:function(){ mv(1); }}]); }
   function mv(d){ if(done) return; var x=pl%W+D[d][0], y=Math.floor(pl/W)+D[d][1], p=y*W+x; if(wall[p]){ SND.play("tick"); return; } if(d===1) face=1; if(d===3) face=-1;

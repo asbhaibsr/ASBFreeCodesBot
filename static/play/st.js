@@ -16,7 +16,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), spe
   tower.push({x:api.W/2-W0*base0/2,w:W0*base0,h:hue});
   function next(){ var top=tower[tower.length-1], dir=tower.length%2?1:-1; cur={x:dir>0?-top.w:api.W,w:top.w,dir:dir,h:(hue+tower.length*9)%360,v:(160+lv*6)*speed*(api.W/400)}; }
   next();
-  function hud(){ api.hud([["Level",lv],[L("Oonchai","Height"),(tower.length-1)+" / "+goal],["⭐ PERFECT",perf],["Score",score]]); api.boosters([]); }
+  function hud(){ api.hud([["Level",api.lv],[L("Oonchai","Height"),(tower.length-1)+" / "+goal],["⭐ PERFECT",perf],["Score",score]]); api.boosters([]); }
   function drop(){ if(done||!cur) return; var top=tower[tower.length-1], x0=Math.max(cur.x,top.x), x1=Math.min(cur.x+cur.w,top.x+top.w), ov=x1-x0;
     if(ov<=2){ done=true; cut.push({x:cur.x,w:cur.w,y:tower.length,h:cur.h,vy:0,vx:cur.dir*40}); cur=null; SND.play("bad"); SND.vib(100); setTimeout(function(){ api.lose(L("Dabba gir gaya","The block fell")); },700); return; }
     var off=Math.abs(cur.x-top.x);

@@ -25,7 +25,7 @@ function start(api,lv){ var K=window.AGK, AT={k:K.atlas("/brand/ag_kaam.webp?v=1
       if(items.some(function(o){ return Math.hypot(o.x-x,o.y-y)<(o.s+s)*.42; })) continue; items.push({a:it[0],n:it[1],x:x,y:y,s:s,r:(R()-.5)*1.2,fl:R()<.4,al:.82+R()*.18,id:k}); k++; }
     targets=items.slice(0,NT).map(function(o){ return o; }); }
   place();
-  function hud(){ api.hud([["Level",lv],["🔍",found+"/"+targets.length],["⏰",Math.ceil(left)]]); api.boosters([{e:"🔍",n:L("Magnifier","Magnifier"),c:BO.mag,fn:function(){ if(done||BO.mag<=0) return; var t=targets.filter(function(o){ return !o.got; })[0]; if(!t) return; BO.mag--; mag={o:t,t0:performance.now()}; SND.play("star"); hud(); }}]); }
+  function hud(){ api.hud([["Level",api.lv],["🔍",found+"/"+targets.length],["⏰",Math.ceil(left)]]); api.boosters([{e:"🔍",n:L("Magnifier","Magnifier"),c:BO.mag,fn:function(){ if(done||BO.mag<=0) return; var t=targets.filter(function(o){ return !o.got; })[0]; if(!t) return; BO.mag--; mag={o:t,t0:performance.now()}; SND.play("star"); hud(); }}]); }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e); if(p[1]>H-listH-8) return;
     var hit=null; items.forEach(function(o){ if(o.got) return; if(Math.hypot(o.x-p[0],o.y-p[1])<o.s*.55) hit=o; });
     if(hit&&targets.indexOf(hit)>=0){ hit.got=performance.now(); found++; SND.play("ok"); SND.vib(15); fx.push({x:hit.x,y:hit.y,t0:performance.now()}); hud(); if(found>=targets.length){ done=true; setTimeout(function(){ api.win(wrong===0&&BO.mag===2?3:wrong<=2?2:1,Math.round(left*10)+found*50); },600); } }

@@ -25,7 +25,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_bub.webp?v=1",F)
   function colorsLeft(){ var s={}; for(var k in g) if(g[k].t>=0) s[g[k].t]=1; return Object.keys(s).map(Number); }
   function pick(){ var cl=colorsLeft(); return cl.length?cl[Math.floor(Math.random()*cl.length)]:0; }
   cur={t:pick()}; nxt={t:pick()};
-  function hud(){ api.hud([["Level",lv],[L("Shot","Shots"),shots],[L("Chhat","Drop"),drop-(shots%drop)],["Score",score]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Shot","Shots"),shots],[L("Chhat","Drop"),drop-(shots%drop)],["Score",score]]);
     api.boosters([{e:"🌈",n:"Rainbow",c:BO.rb,on:special==="rb",fn:function(){ if(BO.rb>0&&!fly){ special=special==="rb"?null:"rb"; hud(); } }},{e:"🔥",n:L("Aag","Fire"),c:BO.fire,on:special==="fire",fn:function(){ if(BO.fire>0&&!fly){ special=special==="fire"?null:"fire"; hud(); } }},
       {e:"🎯",n:L("Lambi line","Aim"),c:BO.guide,on:guideLong>0,fn:function(){ if(BO.guide>0&&!guideLong){ BO.guide--; guideLong=3; hud(); } }},{e:"🔄",n:L("Badlo","Swap"),fn:function(){ var t=cur; cur=nxt; nxt=t; SND.play("click"); }}]); }
   var gunX=function(){ return api.W/2; }, gunY=function(){ return api.H-r*2.2; };

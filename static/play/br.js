@@ -17,7 +17,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, BGI=K
   var b={x:120,y:0,vx:0,vy:0,a:0,va:0,ground:true}, gas=false, brk=false, done=false, t0=performance.now(), flips=0, spin=0, crashT=0, W, H, base;
   b.y=gy(b.x);
   function slope(x){ return Math.atan2(gy(x+12)-gy(x-12),24); }
-  function hud(){ var s=(performance.now()-t0)/1000; api.hud([["Level",lv],["🏁",Math.max(0,Math.round((len-b.x)/10))+"m"],["⏱",s.toFixed(1)],["🔄",flips]]);
+  function hud(){ var s=(performance.now()-t0)/1000; api.hud([["Level",api.lv],["🏁",Math.max(0,Math.round((len-b.x)/10))+"m"],["⏱",s.toFixed(1)],["🔄",flips]]);
     api.boosters([]); }
   var bt=[];
   function mkBtns(){ var w=api.w; bt.forEach(function(e){ e.remove(); }); bt=[];
@@ -61,7 +61,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, BGI=K
   return {hint:function(){ A.toast(L("💡 Chadhai par GAS, utraai par halka BRAKE · hawa me seedha rakho","💡 Gas uphill, light brake downhill · stay level in the air")); }, resize:function(){}, wrap:api.w, off:function(){ window.removeEventListener("keydown",key); window.removeEventListener("keyup",key); bt.forEach(function(e){ e.remove(); }); }};
 }
 var GAME=null;
-A.games.br={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"br",key:"asb_br",n:"Bike Daudao",cls:"brw",e:"🏍",color:"#dc2626",logo:"/brand/br_logo.webp",bg:"/brand/br_bg.webp",start:start,
+A.games.br={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"br",key:"asb_br",n:"Bike Daudao",cls:"brw",e:"🏍",color:"#dc2626",land:1,news:function(lv){ return lv===3?K.L("Ramp aa gaye — hawa me seedha raho!","Ramps! Stay level in the air!"):""; },logo:"/brand/br_logo.webp",bg:"/brand/br_bg.webp",start:start,
   tag:"🏍 "+K.L("Pahadon par bike daudao","Ride the hills"),
   how:[K.L("⛽ GAS (daayein) = aage · 🛑 BRAKE (baayein) = ruko / peeche.","⛽ GAS (right) to go · 🛑 BRAKE (left) to slow."),
        K.L("Hawa me GAS = bike peeche jhukti hai, BRAKE = aage.","In the air GAS tilts back, BRAKE tilts forward."),

@@ -12,7 +12,7 @@ function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej
 var F={"apple":[0,0,135,150],"mango":[137,0,126,150],"grape":[265,0,136,150],"orange":[403,0,126,150],"kiwi":[531,0,150,148],"straw":[683,0,123,150],"bomb":[808,0,126,150],"rocket":[0,152,105,150],"rainbow":[107,152,139,150],"ice":[248,152,137,150],"box":[387,152,141,150],"boom":[530,152,137,150],"tile":[669,152,150,149],"tile2":[821,152,150,147],"cherry":[0,304,150,145],"leaf":[152,304,150,145],"star":[304,304,150,139],"heart":[456,304,150,125],"diamond":[608,304,150,126],"flower":[760,304,150,140],"mush":[0,451,150,144],"bell":[152,451,143,150],"crown":[297,451,150,123],"fish":[449,451,150,119],"carrot":[601,451,144,150],"cake":[747,451,137,150],"note":[0,603,150,141],"moon":[152,603,148,150],"sun":[302,603,150,143],"shell":[454,603,150,133],"fly":[606,603,150,122]};
 var ICONS=["cherry","leaf","star","heart","diamond","flower","mush","bell","crown","fish","carrot","cake","note","moon","sun","shell","fly","apple","grape","orange","kiwi","straw","mango"];
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng;
-  var types=Math.min(ICONS.length,4+Math.floor(lv/2)), sets=Math.min(4,1+Math.floor(lv/8)), layers=Math.min(5,2+Math.floor(lv/5)), COLS=Math.max(4,Math.min(7,Math.ceil(Math.sqrt(types*sets*3*.8)))), ROWS=COLS+1;
+  var types=Math.min(15,4+Math.floor(lv/2)), sets=Math.min(3,1+Math.floor(lv/9)), layers=Math.min(5,2+Math.floor(lv/5)), COLS=Math.max(4,Math.min(7,Math.ceil(Math.sqrt(types*sets*3*.8)))), ROWS=COLS+1;
   var tiles=[], tray=[], hist=[], done=false, used=0, BO={undo:2,mix:2,back:1}, score=0, fx=[];
   var pool=ICONS.slice(); for(var k=pool.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=pool[k]; pool[k]=pool[j]; pool[j]=t; } pool=pool.slice(0,types);
   var bag=[]; pool.forEach(function(n){ for(var s=0;s<sets*3;s++) bag.push(n); });
@@ -31,7 +31,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
   function layout(){ cell=Math.min((api.W-20)/COLS,(api.H-110)/ROWS); ox=(api.W-cell*COLS)/2; oy=8; trayY=oy+cell*ROWS+14; tsz=Math.min((api.W-24)/7,cell*1.05); }
   layout();
   function covered(tl){ for(var i=0;i<tiles.length;i++){ var o=tiles[i]; if(o===tl||o.z<=tl.z) continue; if(Math.abs(o.x-tl.x)<.98&&Math.abs(o.y-tl.y)<.98) return true; } return false; }
-  function hud(){ api.hud([["Level",lv],[L("Bache","Left"),tiles.length+tray.length],["Score",score]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Bache","Left"),tiles.length+tray.length],["Score",score]]);
     api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); tiles=h.t; tray=h.r; BO.undo--; used++; SND.play("slide"); hud(); }},
       {e:"🔀",n:L("Milao","Shuffle"),c:BO.mix,fn:function(){ if(done||BO.mix<=0) return; var ns=tiles.map(function(t){ return t.n; }); for(var q=ns.length-1;q>0;q--){ var j3=Math.floor(Math.random()*(q+1)), t3=ns[q]; ns[q]=ns[j3]; ns[j3]=t3; } tiles.forEach(function(t,i){ t.n=ns[i]; }); BO.mix--; used++; SND.play("whoosh"); hud(); }},
       {e:"⬆",n:L("3 wapas","Pull 3"),c:BO.back,fn:function(){ if(done||BO.back<=0||!tray.length) return; var top=Math.max.apply(null,tiles.map(function(t){ return t.z; }).concat([0]))+1;

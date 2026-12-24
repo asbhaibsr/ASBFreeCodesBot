@@ -35,7 +35,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floo
   for(var i=0;i<81;i++) if(!giv[i]){ sel=i; break; }
   function layout(){ var s=Math.min(api.W-16,(api.H-16)*.72); cell=Math.floor(s/9); ox=(api.W-cell*9)/2; oy=8; padY=oy+cell*9+14; pad=Math.min((api.W-16)/9,(api.H-padY-8)*.9); }
   layout();
-  function hud(){ api.hud([["Level",lv],[L("Galti","Mistakes"),mist+"/3"],[L("Khaali","Empty"),b.filter(function(v){ return !v; }).length]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Galti","Mistakes"),mist+"/3"],[L("Khaali","Empty"),b.filter(function(v){ return !v; }).length]]);
     api.boosters([{e:"⌫",n:L("Mitao","Erase"),fn:function(){ if(sel<0||giv[sel]||done) return; b[sel]=0; notes[sel]=0; SND.play("slide"); hud(); }},
       {e:"✏️",n:"Notes",on:noteMode,fn:function(){ noteMode=!noteMode; hud(); }},{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; var c=sel>=0&&!giv[sel]&&b[sel]!==sol[sel]?sel:-1; if(c<0) for(var i=0;i<81;i++) if(!b[i]||b[i]!==sol[i]){ c=i; break; }

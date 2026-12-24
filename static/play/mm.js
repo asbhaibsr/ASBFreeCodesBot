@@ -22,7 +22,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F)
   function layout(){ var gap=8, w=(api.W-16-gap*(cols-1))/cols, h=(api.H-16-gap*(rows-1))/rows; cw=Math.min(w,h/1.25); ch=cw*1.25; ox=(api.W-(cw*cols+gap*(cols-1)))/2; oy=(api.H-(ch*rows+gap*(rows-1)))/2; cards.forEach(function(c){ c.x=ox+(c.i%cols)*(cw+gap); c.y=oy+Math.floor(c.i/cols)*(ch+gap); }); }
   layout();
   var prev=Math.max(900,2200-lv*80); setTimeout(function(){ cards.forEach(function(c){ c.up=0; }); SND.play("whoosh"); lock=false; },prev);
-  function hud(){ var it=[["Level",lv],[L("Chaal","Moves"),moves],[L("Jodi","Pairs"),cards.filter(function(c){ return c.gone; }).length/2+"/"+pairs]]; if(time) it.push(["⏰",Math.ceil(left)]); api.hud(it);
+  function hud(){ var it=[["Level",api.lv],[L("Chaal","Moves"),moves],[L("Jodi","Pairs"),cards.filter(function(c){ return c.gone; }).length/2+"/"+pairs]]; if(time) it.push(["⏰",Math.ceil(left)]); api.hud(it);
     api.boosters([{e:"👁",n:L("Jhaanko","Peek"),c:BO.peek,fn:function(){ if(done||lock||BO.peek<=0) return; BO.peek--; peekT=1.2; cards.forEach(function(c){ if(!c.gone) c.up=1; }); lock=true; SND.play("whoosh");
       setTimeout(function(){ cards.forEach(function(c){ if(!c.gone&&open.indexOf(c)<0) c.up=0; }); lock=false; },1200); hud(); }}]); }
   function tap(c){ if(lock||done||c.gone||c.up) return; c.up=1; open.push(c); SND.play("click");

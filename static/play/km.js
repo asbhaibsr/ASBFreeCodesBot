@@ -41,7 +41,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
   function layout(){ bs=Math.min(46,(api.W-30)/(BUF+1.2)); by=6; bw=Math.min(api.W*.42,170); bx0=(api.W-bw*2-14)/2; bufY=by+bw*.42+14; BW=Math.min(api.W-20,(api.H-bufY-bs-30)*.9); BH=Math.min(api.H-bufY-bs-24,BW*1.1); ox=(api.W-BW)/2; oy=bufY+bs+16; }
   layout();
   function S(x,y){ return [ox+x*BW,oy+y*BH]; }
-  function hud(){ api.hud([["Level",lv],[L("Bache","Left"),screws.filter(function(s){ return s.st==="on"; }).length],[L("Patti","Tray"),buf.length+"/"+BUF]]);
+  function hud(){ api.hud([["Level",api.lv],[L("Bache","Left"),screws.filter(function(s){ return s.st==="on"; }).length],[L("Patti","Tray"),buf.length+"/"+BUF]]);
     api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:undo},{e:"➕",n:L("Jagah","Slot"),c:BO.slot,fn:function(){ if(done||BO.slot<=0) return; BO.slot--; BUF++; used++; SND.play("coin"); layout(); hud(); }},
       {e:"🧲",n:"Magnet",c:BO.mag,fn:function(){ if(done||BO.mag<=0) return; BO.mag--; used++; var bxx=box[0]; var need=3-bxx.n; screws.filter(function(s){ return s.st==="on"&&s.c===bxx.c; }).slice(0,need).forEach(function(s){ take(s,true); }); SND.play("combo"); hud(); }}]); }
   function snap(){ return {s:screws.map(function(s){ return s.st; }),buf:buf.map(function(s){ return s.id; }),box:box.map(function(b){ return {c:b.c,n:b.n}; }),qi:qi,pl:plates.map(function(p){ return p.fall; })}; }

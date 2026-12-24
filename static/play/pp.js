@@ -36,7 +36,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   flow();
   var cell, ox, oy; function layout(){ cell=Math.floor(Math.min((api.W-16)/N,(api.H-40)/M)); ox=(api.W-cell*N)/2; oy=30+(api.H-30-cell*M)/2; } layout();
   var par=0; for(i=0;i<N*M;i++) if(tree[i]) par++;
-  function hud(){ api.hud([["Level",lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]]); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]]); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<N*M;i++){ if(tree[i]&&cur[i]!==base[i]){ cur[i]=base[i]; BO.hint--; moves++; SND.play("star"); flow(); hud(); chk(); return; } } }
   function chk(){ if(tg.every(function(q){ return q.y*N+q.x in wet; })){ done=true; flowT=performance.now(); SND.play("combo"); setTimeout(function(){ api.win(moves<=par*1.2?3:moves<=par*2?2:1,Math.max(50,500-moves*5)); },900); } }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), x=Math.floor((p[0]-ox)/cell), y=Math.floor((p[1]-oy)/cell); if(x<0||y<0||x>=N||y>=M) return; var i=y*N+x; if(!cur[i]||cur[i]===15) return;

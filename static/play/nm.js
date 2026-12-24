@@ -13,7 +13,7 @@ function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej
 var CL={2:["#fde68a","#f59e0b"],4:["#fdba74","#ea580c"],8:["#fca5a5","#dc2626"],16:["#f9a8d4","#db2777"],32:["#d8b4fe","#9333ea"],64:["#a5b4fc","#4f46e5"],128:["#93c5fd","#2563eb"],256:["#67e8f9","#0891b2"],512:["#6ee7b7","#059669"],1024:["#bef264","#65a30d"],2048:["#fde047","#ca8a04"],4096:["#f0abfc","#a21caf"]};
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
-  var N=lv>24?5:4, e=Math.min(11,6+Math.floor((lv-1)/3)), target=Math.pow(2,e), stones=lv>12?Math.min(3,Math.floor((lv-10)/6)):0;
+  var N=lv>24?5:4, e=Math.min(lv>40?11:10,6+Math.floor((lv-1)/4)), target=Math.pow(2,e), stones=lv>12?Math.min(3,Math.floor((lv-10)/6)):0;
   var g=[], id=1, hist=[], score=0, moves=0, used=0, BO={undo:3,ham:2}, ham=false, done=false, anim=0, cell, gap, ox, oy, best=0;
   for(var i=0;i<N*N;i++) g.push(null);
   for(i=0;i<stones;i++){ var p=Math.floor(R()*N*N); if(!g[p]) g[p]={v:0,s:1,id:id++}; }
@@ -23,7 +23,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
   function layout(){ var s=Math.min(api.W-24,api.H-30); cell=s/N; gap=Math.max(4,cell*.08); ox=(api.W-s)/2; oy=(api.H-s)/2; }
   layout();
   function snap(){ return {g:g.map(function(t){ return t?{v:t.v,s:t.s,id:t.id}:null; }),score:score}; }
-  function hud(){ api.hud([["Level",lv],["🎯",target],[L("Chaal","Moves"),moves],["Score",score]]);
+  function hud(){ api.hud([["Level",api.lv],["🎯",target],[L("Chaal","Moves"),moves],["Score",score]]);
     api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); g=h.g; score=h.score; BO.undo--; used++; SND.play("slide"); hud(); }},
       {e:"🔨",n:L("Hathoda","Hammer"),c:BO.ham,on:ham,fn:function(){ if(done||BO.ham<=0) return; ham=!ham; hud(); if(ham) A.toast(L("🔨 Jis dabbe ko hatana hai us par tap karo","🔨 Tap a tile to smash it")); }}]); }
   function move(dir){ if(done||ham) return; var dx=[0,1,0,-1][dir], dy=[-1,0,1,0][dir], before=snap(), moved=false, gain=0;
