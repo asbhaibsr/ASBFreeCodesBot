@@ -26,6 +26,12 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### 🔥 v74 ke baad bacha (25 Dec raat)
+- TRUST NOTHING me Shadow Fight jaisi ladai + Minecraft jaisa banana/todna + Rambo jaisa action + Vector jaisa parkour — abhi NAHI bana (bahut bada kaam, hisson me banega).
+- Mini Jung online (dosto ke saath) — Koyeb free par real-time server nahi; abhi sirf computer ke saath.
+- Ludo / Carrom ki tasveer (2 prompt) + Fauj Control / Mini Jung / TRUST NOTHING ladaku ki tasveer aani baaki.
+- Sab games me auto-rotate + button jaanch, Ludo sudhaar; Mini App: lazy image, skeleton, Top me naye list, support ticket, maintenance notice, Hindi, admin DAU/WAU.
+
 ### 🔥 v72 ke baad bacha (25 Dec)
 - Net search NAHI hua: purane 12 game (Rang Bharo/Water Sort, Jam Chhudao, Bhool, Car Jam, Phal Kaato, Chupke, Ludo, Carrom, Chess, Kahaani, Camera War, 3D games) + Khazana Khojo (kz) + Tile Master ka alag search. Inko agli baar search karke naya khatra dena.
 - Naye khatre abhi NAHI dale: Phal Dhamaka, Bubble Shooter, Chaku Nishana, Parking Jam, Kholo Master, Tile Master, Memory, Word Connect, Number Merge, Dabba Dhakelo, Dhundo, Khazana, Line Se Bachao — inme sirf HARD/BOSS mushkil-pan + banner aaya, naya mechanic nahi.
