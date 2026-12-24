@@ -36,12 +36,14 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   flow();
   var cell, ox, oy; function layout(){ cell=Math.floor(Math.min((api.W-16)/N,(api.H-40)/M)); ox=(api.W-cell*N)/2; oy=30+(api.H-30-cell*M)/2; } layout();
   var par=0; for(i=0;i<N*M;i++) if(tree[i]) par++;
-  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]]); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  var TIM=lv>=10, tleft=TIM?Math.max(20,Math.round(par*1.5+8)):0, tshow=-1;   /* v72: paani ka timer (net search: Water Rush / Pipes) */
+  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]].concat(TIM?[["⏱",Math.ceil(tleft)]]:[])); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<N*M;i++){ if(tree[i]&&cur[i]!==base[i]){ cur[i]=base[i]; BO.hint--; moves++; SND.play("star"); flow(); hud(); chk(); return; } } }
   function chk(){ if(tg.every(function(q){ return q.y*N+q.x in wet; })){ done=true; flowT=performance.now(); SND.play("combo"); setTimeout(function(){ api.win(moves<=par*1.2?3:moves<=par*2?2:1,Math.max(50,500-moves*5)); },900); } }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), x=Math.floor((p[0]-ox)/cell), y=Math.floor((p[1]-oy)/cell); if(x<0||y<0||x>=N||y>=M) return; var i=y*N+x; if(!cur[i]||cur[i]===15) return;
     cur[i]=rot(cur[i],1); moves++; SND.play("click"); SND.vib(6); var before=Object.keys(wet).length; flow(); if(Object.keys(wet).length>before) SND.play("pop"); hud(); chk(); });
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
+    if(TIM&&!done){ tleft-=dt; if(Math.ceil(tleft)!==tshow){ tshow=Math.ceil(tleft); hud(); if(tshow<=5&&tshow>0) SND.play("tick"); } if(tleft<=0){ done=true; SND.play("bad"); api.lose(L("Samay khatam! Paani bah gaya","Time up! The water leaked")); } }
     c.save(); c.fillStyle=G?"rgba(20,60,20,.55)":"rgba(30,30,40,.6)"; rr(c,ox-8,oy-8,cell*N+16,cell*M+16,16); c.fill(); c.restore();
     for(var i=0;i<N*M;i++){ var x=ox+(i%N)*cell, y=oy+Math.floor(i/N)*cell, m=cur[i], w=i in wet;
       c.fillStyle=G?"rgba(134,239,172,.18)":"rgba(148,163,184,.16)"; rr(c,x+2,y+2,cell-4,cell-4,8); c.fill(); if(!m) continue;
@@ -57,7 +59,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   return {hint:hint, resize:layout, wrap:api.w};
 }
 var GAME=null;
-A.games.pp={open:function(){ kit().then(function(){ var K=window.AGK; SK[0].n=K.L("Bagicha","Garden"); SK[1].n=K.L("Karkhana","Factory"); GAME=GAME||K.make({k:"pp",key:"asb_pp",n:"Paani Pahunchao",cls:"ppw",e:"🚰",color:"#0ea5e9",logo:"/brand/pp_logo.webp",bg:"/brand/pp_bg.webp",skins:SK,start:start,
+A.games.pp={open:function(){ kit().then(function(){ var K=window.AGK; SK[0].n=K.L("Bagicha","Garden"); SK[1].n=K.L("Karkhana","Factory"); GAME=GAME||K.make({k:"pp",key:"asb_pp",news:function(lv){ return lv===5?K.L("⏱ Ab timer hai — paani aane se pehle jodo!","⏱ Timer now — connect before the water comes!"):""; },n:"Paani Pahunchao",cls:"ppw",e:"🚰",color:"#0ea5e9",logo:"/brand/pp_logo.webp",bg:"/brand/pp_bg.webp",skins:SK,start:start,
   tag:"🚰 "+K.L("Pipe ghumao, paani pahunchao","Rotate pipes, deliver water"),
   how:[K.L("Pipe par tap = 90° ghoomta hai.","Tap a pipe to rotate it 90°."),
        K.L("🚰 nal se paani jude hue pipe me behta hai (neela).","Water from the 🚰 flows through connected pipes (blue)."),

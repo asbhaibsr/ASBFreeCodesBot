@@ -36,8 +36,8 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
   function hud(){ api.hud([["Level",api.lv],[L("Kaam","Jobs"),served+"/"+M],["❤️",lives],["Score",score]]);
     api.boosters([{e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }}]); }
   function tap(it){ if(done||!ord||wait>0) return; var need=ord.need[0];
-    if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }
-    if(it===need){ ord.need.shift(); ord.done.push(it); fx.push({n:it,t0:performance.now()}); SND.play(sk.k==="mech"?"clang":"thud"); SND.vib(10); if(!ord.need.length) ok(); } else bad(); }
+    if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }
+    if(it===need){ ord.need.shift(); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play(sk.k==="mech"?"clang":"thud"); SND.vib(10); if(!ord.need.length) ok(); } else bad(); }
   function ok(){ served++; var bonus=Math.round(ord.left*10); score+=50+bonus; SND.play("coin"); SND.play("ok"); wait=.8; ord.win=performance.now(); hud(); }
   function bad(){ mist++; ord.left=Math.max(0,ord.left-ord.time*.12); ord.bad=performance.now(); SND.play("bad"); SND.vib(50); }
   function fail(){ failed++; lives--; SND.play("lose"); ord.lost=performance.now(); wait=.9; hud(); if(lives<=0){ done=true; setTimeout(function(){ api.lose(L("Saare ❤️ khatam","Out of hearts")); },700); } }

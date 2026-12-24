@@ -30,7 +30,7 @@ function puzzle(rng,holes){ var sol=full(rng), p=sol.slice(), idx=[]; for(var i=
   for(var k=80;k>0;k--){ var j=Math.floor(rng()*(k+1)), t=idx[k]; idx[k]=idx[j]; idx[j]=t; }
   var made=0; for(var q=0;q<81&&made<holes;q++){ var i2=idx[q], v=p[i2]; p[i2]=0; if(count(p.slice(),2)!==1) p[i2]=v; else made++; }
   return {p:p,s:sol}; }
-function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floor(lv*0.6)), P=puzzle(api.rng,holes), sol=P.s, giv=P.p.map(function(v){ return v>0; }), b=P.p.slice(),
+function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floor(lv*0.75)), P=puzzle(api.rng,holes), sol=P.s, giv=P.p.map(function(v){ return v>0; }), b=P.p.slice(),
     notes=b.map(function(){ return 0; }), sel=-1, mist=0, hints=0, noteMode=false, done=false, cell, ox, oy, pad, padY, flash={}, t0=performance.now(), BO={hint:3};
   for(var i=0;i<81;i++) if(!giv[i]){ sel=i; break; }
   function layout(){ var s=Math.min(api.W-16,(api.H-16)*.72); cell=Math.floor(s/9); ox=(api.W-cell*9)/2; oy=8; padY=oy+cell*9+14; pad=Math.min((api.W-16)/9,(api.H-padY-8)*.9); }

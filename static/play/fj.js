@@ -20,7 +20,8 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, AR=K.
     if(r<.42){ var good=Math.ceil(2+R()*(3+lv*.6)), bad=Math.ceil(2+R()*(2+lv*.5)), mul=R()<.3, sideGood=R()<.5;
       items.push({z:d,type:"gate",l:sideGood?(mul?{op:"x",v:2}:{op:"+",v:good}):(R()<.25?{op:"/",v:2}:{op:"-",v:bad}),r:sideGood?(R()<.25?{op:"/",v:2}:{op:"-",v:bad}):(mul?{op:"x",v:2}:{op:"+",v:good})}); }
     else if(r<.7){ items.push({z:d,type:"board",x:R()*1.6-.8,hp:Math.ceil(4+lv*1.2+R()*6),give:Math.ceil(3+lv*.5+R()*4)}); }
-    else items.push({z:d,type:"enemy",x:R()*1.2-.6,n:Math.ceil(3+lv*1.4+R()*lv)}); }
+    else items.push({z:d,type:"enemy",x:R()*1.2-.6,n:Math.ceil(3+lv*1.4+R()*lv)});
+    if(lv>=8&&R()<Math.min(.4,.12+lv*.008)) items.push({z:d+135,type:"saw",x0:R()*1.2-.6,ph:R()*6,sp:1.4+Math.min(1.6,lv*.03)}); }   /* v72: ghoomta aara (net search: Count Masters traps)'+' */
   var bossHP=Math.ceil(15+lv*5); boss={z:len,hp:bossHP};
   var W, H, roadW, cy;
   function layout(){ W=api.W; H=api.H; roadW=Math.min(W*.92,420); cy=H*.78; } layout();
@@ -63,7 +64,12 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, AR=K.
         c.fillStyle="#78350f"; c.font="900 15px system-ui"; c.textAlign="center"; c.fillText("+"+it.give+" 🪖",x,y-20); c.font="800 12px system-ui"; c.fillText("❤ "+it.hp,x,y-4); c.restore();
         if(!done&&Math.abs(y-cy)<20&&Math.abs(it.x-px)<.3&&!it.hit){ it.hit=1; it.gone=1; n=Math.max(0,n-Math.ceil(it.hp/4)); SND.play("thud"); burst(px,"#f59e0b"); hud(); if(n<=0) end(false,L("Board se takra gaye","Crashed into a board")); } }
       else if(it.type==="enemy"){ var x2=sx(it.x); soldiers(c,x2,y,it.n,"#ef4444",t);
-        if(!done&&!fight&&Math.abs(y-cy)<26&&Math.abs(it.x-px)<.55){ fight={it:it,t:0}; SND.play("clang"); } } });
+        if(!done&&!fight&&Math.abs(y-cy)<26&&Math.abs(it.x-px)<.55){ fight={it:it,t:0}; SND.play("clang"); } }
+      else if(it.type==="saw"){ var now=performance.now()/1000, sv=Math.max(-.85,Math.min(.85,it.x0+Math.sin(now*it.sp+it.ph)*.6)), x4=sx(sv), rad=22;
+        c.save(); c.fillStyle="rgba(0,0,0,.35)"; c.fillRect(sx(-.95),y-3,sx(.95)-sx(-.95),6); c.translate(x4,y); c.rotate(now*9); c.fillStyle="#cbd5e1"; c.beginPath();
+        for(var q=0;q<16;q++){ var aa=q/16*Math.PI*2, rq=q%2?rad*.72:rad; c.lineTo(Math.cos(aa)*rq,Math.sin(aa)*rq); } c.closePath(); c.fill(); c.strokeStyle="#475569"; c.lineWidth=2; c.stroke();
+        c.fillStyle="#ef4444"; c.beginPath(); c.arc(0,0,6,0,7); c.fill(); c.restore();
+        if(!done&&!fight&&Math.abs(y-cy)<16&&Math.abs(sv-px)<.3&&!it.hit){ it.hit=1; var kk=Math.ceil(n*.25)+2; n=Math.max(0,n-kk); SND.play("bad"); SND.vib(60); burst(px,"#ef4444"); hud(); if(n<=0) end(false,L("Aare ne fauj kaat di","The saw cut your army")); } } });
     /* ladai */ if(fight&&!done){ fight.t+=dt; var k=Math.max(1,Math.round(dt*40)); for(var q=0;q<k&&fight.it.n>0&&n>0;q++){ fight.it.n--; n--; } if(Math.random()<.3) SND.play("tick");
       if(fight.it.n<=0){ fight.it.gone=1; fight=null; SND.play("ok"); hud(); } else if(n<=0){ end(false,L("Dushman jeet gaya","The enemy won")); } else hud(); }
     /* goli */ shootT-=dt; if(!done&&!fight&&shootT<=0&&n>0){ shootT=Math.max(.06,.22-Math.min(.16,n*.004)); bullets.push({x:px+(Math.random()-.5)*.15,z:z+30}); }
@@ -80,7 +86,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, AR=K.
   return {hint:function(){ A.toast(L("💡 Hare darwaze se niklo, laal se bacho · board par goli chalti rehti hai","💡 Go through green gates, avoid red · keep shooting boards")); }, resize:layout, wrap:api.w, off:function(){ window.removeEventListener("keydown",key); window.removeEventListener("keyup",key); bt.forEach(function(e){ e.remove(); }); }};
 }
 var GAME=null;
-A.games.fj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"fj",key:"asb_fj",n:"Fauj Badhao",cls:"fjw",e:"🪖",color:"#2563eb",logo:"/brand/fj_logo.webp",bg:"/brand/fj_bg.webp",start:start,
+A.games.fj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"fj",key:"asb_fj",news:function(lv){ return lv===5?K.L("🪚 Ghoomte aare aa gaye — unse bacho!","🪚 Spinning saws — dodge them!"):""; },n:"Fauj Badhao",cls:"fjw",e:"🪖",color:"#2563eb",logo:"/brand/fj_logo.webp",bg:"/brand/fj_bg.webp",start:start,
   tag:"🪖 "+K.L("Fauj badhao, qila todo!","Grow your army, break the fort!"),
   how:[K.L("Ungli se fauj ko daayein-baayein le jao.","Drag to move your army left and right."),
        K.L("Hare darwaze (+, ×) se fauj badhti hai, laal (−, ÷) se ghatti hai.","Green gates (+, ×) grow the army, red (−, ÷) shrink it."),

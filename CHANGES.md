@@ -1,3 +1,12 @@
+## v72.1 — har game me naya khatra (net par har game ka design padh ke)
+- 🏍 Bike Daudao: Hill Climb jaisa ⛽ petrol (level 3 se) — raste ke dabbe uthao, warna bike ruk jayegi. 3⭐ ke liye ab tez chalana padega.
+- 🧱 Stack Tower: level 4 se har block ki speed alag, level 5/8+ me block beech me tez-dheema hota hai.
+- 🚰 Paani Pahunchao: level 5 se ⏱ timer — paani aane se pehle pipe jodo.
+- 🪖 Fauj Badhao: level 5 se 🪚 ghoomte aare (fauj ka chautha hissa kaat dete hain).
+- ⛳ Gend Maaro (Golf): level 5 se hilti deewar — sahi waqt par shot.
+- 👨‍🍳 Kaam Wala: lambe order me ek cheez dene par grahak ka sabr thoda wapas (Cooking Fever jaisa).
+- 🔢 Sudoku: hard/boss level me aur kam ank (asli Hard/Expert jaisa).
+
 ## v72 — 🔥 games mushkil + mazedaar (Play Store jaisa mushkil-pan)
 - Net par search karke (Candy Crush, Knife Hit, Bubble Shooter, Subway Surfers, Screw Jam, Parking Jam ke design) sab 21 naye games me: har 5th level 🔥 **HARD**, har 10th 👑 **BOSS**, uske baad ek aasaan "saans" level. Asli mushkil level number ke 1.6 guna se badhti hai (pehle bahut aasaan tha).
 - Level shuru hote hi bada banner: LEVEL N + 🔥 HARD / 👑 BOSS + 🆕 naya khatra kya hai.

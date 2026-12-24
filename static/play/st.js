@@ -14,7 +14,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), spe
   function layout(){ W0=Math.min(api.W*.62,320); BH=Math.max(20,Math.min(34,api.H/22)); D=BH*.9; }
   layout();
   tower.push({x:api.W/2-W0*base0/2,w:W0*base0,h:hue});
-  function next(){ var top=tower[tower.length-1], dir=tower.length%2?1:-1; cur={x:dir>0?-top.w:api.W,w:top.w,dir:dir,h:(hue+tower.length*9)%360,v:(160+lv*6)*speed*(api.W/400)}; }
+  function next(){ var top=tower[tower.length-1], dir=tower.length%2?1:-1; cur={x:dir>0?-top.w:api.W,w:top.w,dir:dir,h:(hue+tower.length*9)%360,v:(160+lv*6)*speed*(api.W/400)}; if(lv>=6) cur.v*=.75+api.rng()*.7; if(lv>=12) cur.wob=1; }   /* v72: speed badalti hai (net search: Stack/Spark Stack) */
   next();
   function hud(){ api.hud([["Level",api.lv],[L("Oonchai","Height"),(tower.length-1)+" / "+goal],["⭐ PERFECT",perf],["Score",score]]); api.boosters([]); }
   function drop(){ if(done||!cur) return; var top=tower[tower.length-1], x0=Math.max(cur.x,top.x), x1=Math.min(cur.x+cur.w,top.x+top.w), ov=x1-x0;
@@ -34,7 +34,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), spe
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
     var baseY=api.H-BH*3, want=Math.max(0,(tower.length-8)*BH); camY+=(want-camY)*Math.min(1,dt*4);
     function Y(i){ return baseY-i*BH+camY; }
-    if(cur){ cur.x+=cur.v*cur.dir*dt; if(cur.x<-cur.w*.2&&cur.dir<0) cur.dir=1; if(cur.x+cur.w>api.W+cur.w*.2&&cur.dir>0) cur.dir=-1; }
+    if(cur){ cur.x+=cur.v*cur.dir*dt*(cur.wob?1+.55*Math.sin(performance.now()*.0035+tower.length):1); if(cur.x<-cur.w*.2&&cur.dir<0) cur.dir=1; if(cur.x+cur.w>api.W+cur.w*.2&&cur.dir>0) cur.dir=-1; }
     /* neev */ c.fillStyle="rgba(0,0,0,.35)"; c.fillRect(api.W/2-W0*.45,Y(0)+BH,W0*.9,api.H);
     for(var i=0;i<tower.length;i++){ var b=tower[i], y=Y(i); if(y>api.H+BH||y<-BH*2) continue; block(c,b.x,y,b.w,b.h); }
     if(cur) block(c,cur.x,Y(tower.length),cur.w,cur.h);
@@ -46,7 +46,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), spe
   return {resize:layout, wrap:api.w};
 }
 var GAME=null;
-A.games.st={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"st",key:"asb_st",n:"Stack Tower",cls:"stw",e:"🗼",color:"#3b82f6",logo:"/brand/st_logo.webp",bg:"/brand/st_bg.webp",start:start,
+A.games.st={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"st",key:"asb_st",news:function(lv){ return lv===4?K.L("Har block ki speed ab alag!","Every block has its own speed now!"):lv===5?K.L("Block beech me tez-dheema hota hai — dhyan se!","Blocks speed up and slow down mid-way!"):""; },n:"Stack Tower",cls:"stw",e:"🗼",color:"#3b82f6",logo:"/brand/st_logo.webp",bg:"/brand/st_bg.webp",start:start,
   tag:"🗼 "+K.L("Tap karo, sabse ooncha minar banao","Tap to build the tallest tower"),
   how:[K.L("Dabba idhar-udhar chalta hai — sahi waqt par tap karo.","The block slides — tap at the right moment."),
        K.L("Neeche wale se bahar nikla hissa kat jaata hai, dabba patla ho jaata hai.","The overhang is cut off and the block gets thinner."),

@@ -23,7 +23,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
       if(lv>3) for(i=0;i<Math.min(3,Math.floor(lv/4));i++) water.push({x:T.x+R()*T.w*.7,y:T.y+T.h*(.3+R()*.4),w:T.w*(.15+R()*.15),h:T.h*(.05+R()*.05)});
       if(lv>2) for(i=0;i<Math.min(3,Math.floor(lv/3));i++) sand.push({x:T.x+R()*T.w*.75,y:T.y+T.h*(.2+R()*.55),w:T.w*(.15+R()*.12),h:T.h*(.06+R()*.06)});
       walls=walls.filter(function(w){ return !(holes[0].x>w.x-20&&holes[0].x<w.x+w.w+20&&holes[0].y>w.y-20&&holes[0].y<w.y+w.h+20)&&!(cue.y>w.y-30&&cue.y<w.y+w.h+30); });
-      par=2+Math.floor(walls.length/2)+water.length; maxShots=par+4; }
+      par=2+Math.floor(walls.length/2)+water.length; if(lv>=8){ walls.filter(function(w){ return w.w>w.h; }).slice(0,lv>=16?2:1).forEach(function(w){ w.mv={a:w.x,amp:T.w*.22,sp:1.1+Math.min(1.2,lv*.03),ph:R()*6}; }); par+=1; }   /* v72: hilti deewar (net search: mini golf moving obstacles) */ maxShots=par+4; }
     else { var pr=r*1.6; holes=[[0,0],[.5,-.01],[1,0],[0,1],[.5,1.01],[1,1]].map(function(q){ return {x:T.x+q[0]*T.w,y:T.y+q[1]*T.h,r:pr}; });
       cue={x:T.x+T.w/2,y:T.y+T.h*.78,vx:0,vy:0,r:r,c:"#fff",cue:1}; balls=[cue]; start0={x:cue.x,y:cue.y};
       need=Math.min(15,3+Math.floor(lv/2)); var rows=1, k=0, cx=T.x+T.w/2, cy=T.y+T.h*.28;
@@ -49,7 +49,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
     for(var i=0;i<balls.length;i++) for(var j=i+1;j<balls.length;j++){ var a=balls[i], b2=balls[j]; if(a.in||b2.in) continue; var dx=b2.x-a.x, dy=b2.y-a.y, d=Math.hypot(dx,dy), mn=a.r+b2.r; if(d<mn&&d>0){ var nx=dx/d, ny=dy/d, ov=(mn-d)/2; a.x-=nx*ov; a.y-=ny*ov; b2.x+=nx*ov; b2.y+=ny*ov;
         var dv=(a.vx-b2.vx)*nx+(a.vy-b2.vy)*ny; if(dv>0){ a.vx-=dv*nx*.96; a.vy-=dv*ny*.96; b2.vx+=dv*nx*.96; b2.vy+=dv*ny*.96; if(dv>60) SND.play("clang"); } } }
     return any; }
-  api.loop(function(dt,t){ var c=api.c; if(api.W!==W||api.H!==H){ /* size badla — level dobara nahi banate */ W=api.W; H=api.H; } c.clearRect(0,0,W,H);
+  api.loop(function(dt,t){ var c=api.c; walls.forEach(function(w){ if(w.mv) w.x=Math.max(T.x,Math.min(T.x+T.w-w.w,w.mv.a+Math.sin(performance.now()/1000*w.mv.sp+w.mv.ph)*w.mv.amp)); }); if(api.W!==W||api.H!==H){ /* size badla — level dobara nahi banate */ W=api.W; H=api.H; } c.clearRect(0,0,W,H);
     if(moving){ var sub=4, any=false; for(var k=0;k<sub;k++) any=step(dt/sub)||any; if(!any){ moving=false; if(start0&&GOLF&&!cue.in){ start0={x:cue.x,y:cue.y}; }
         if(GOLF&&cue.in&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+2?2:1,Math.max(50,(maxShots-shots)*60+100),shots<=par-1?"🦅 Birdie!":shots<=par?"⛳ Par":""); },500); }
         else if(!GOLF&&potted>=need&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+3?2:1,potted*50+(maxShots-shots)*30); },500); }
@@ -72,7 +72,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   return {hint:function(){ A.toast(GOLF?L("💡 Deewar se takra ke bhi chhed tak pahuncha sakte ho · halki taaqat chhed ke paas","💡 Bank off walls · use soft power near the hole"):L("💡 Safed gend se rangeen gend ko pocket ki seedh me maaro","💡 Hit coloured balls in line with a pocket")); }, resize:function(){}, wrap:api.w};
 }
 var GAME=null;
-A.games.gp={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"gp",key:"asb_gp",n:"Gend Maaro",cls:"gpw",e:"⛳",color:"#16a34a",logo:"/brand/gp_logo.webp",bg:"/brand/gp_bg.webp",skins:SK,start:start,
+A.games.gp={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"gp",key:"asb_gp",news:function(lv){ return lv===5?K.L("Ab deewar hilti hai — sahi waqt par maaro!","Moving walls now — time your shot!"):""; },n:"Gend Maaro",cls:"gpw",e:"⛳",color:"#16a34a",logo:"/brand/gp_logo.webp",bg:"/brand/gp_bg.webp",skins:SK,start:start,
   tag:"⛳ "+K.L("Kheencho, chhodo, gend andar!","Pull back, release, sink it!"),
   how:[K.L("Kahin bhi ungli rakho aur peeche kheencho — jitna lamba utni taaqat. Chhodo = shot.","Touch and pull back — longer = stronger. Release to shoot."),
        K.L("⛳ Golf: kam shot me chhed me. Par ya kam = 3 ⭐. 💧 paani = +1 shot, peeli ret = dheemi.","⛳ Golf: sink it in few shots. Par or better = 3 ⭐. 💧 water = +1, sand = slow."),
