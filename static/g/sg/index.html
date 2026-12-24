@@ -271,6 +271,19 @@
       font-size: 16px;
     }
   </style>
+  <link rel="stylesheet" href="/g/ui/pubg.css?v=1" />
+  <style>
+    /* ASB: PUBG / Free Fire jaise controls */
+    .touch-buttons{grid-template-columns:70px 70px;gap:14px;bottom:calc(110px + var(--safe-bottom))}
+    .tbtn{width:70px;height:70px;font-size:0!important;color:transparent!important;border-radius:50%!important;border:2px solid rgba(255,255,255,.6)!important;
+      background:radial-gradient(circle at 50% 40%,rgba(40,44,60,.55),rgba(5,6,12,.55))!important;background-repeat:no-repeat!important;background-position:center!important;background-size:46% 46%!important;
+      box-shadow:0 0 0 4px rgba(0,0,0,.18)!important;backdrop-filter:blur(4px)}
+    .tbtn:active{transform:scale(.92);border-color:#ffd24a!important}
+    .tbtn.fire{grid-column:span 2;justify-self:center;width:104px!important;height:104px!important;border-radius:50%!important;border:3px solid rgba(255,255,255,.8)!important;background-color:rgba(200,20,40,.3)!important;background-size:42% 42%!important}
+    #btn-fire{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M26 58h12V24c0-8-6-18-6-18s-6 10-6 18z%22 fill=%22%23fff%22/%3E%3Crect x=%2224%22 y=%2252%22 width=%2216%22 height=%228%22 rx=%222%22 fill=%22%23ffd24a%22/%3E%3Cpath d=%22M26 30h12%22 stroke=%22%23000%22 stroke-opacity=%22.25%22 stroke-width=%222%22/%3E%3C/svg%3E")!important}#btn-use{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 34V14a4 4 0 0 1 8 0v16M30 28v-4a4 4 0 0 1 8 0v6M38 28a4 4 0 0 1 8 0v4M46 32a4 4 0 0 1 8 0v8c0 10-7 18-17 18h-3c-6 0-10-3-13-8l-7-12a4 4 0 0 1 7-4l4 5%22/%3E%3C/svg%3E")!important}#btn-map{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 14l16-6 20 6 16-6v42l-16 6-20-6-16 6z%22/%3E%3Cpath d=%22M22 8v42M42 14v42%22/%3E%3C/svg%3E")!important}#btn-pause{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22%23fff%22%3E%3Crect x=%2216%22 y=%2212%22 width=%2211%22 height=%2240%22 rx=%223%22/%3E%3Crect x=%2237%22 y=%2212%22 width=%2211%22 height=%2240%22 rx=%223%22/%3E%3C/svg%3E")!important}
+    #stick-base{width:130px;height:130px;margin:-65px 0 0 -65px;border:2px solid rgba(255,255,255,.55);background:radial-gradient(circle,rgba(255,255,255,.12),rgba(0,0,0,.25))}
+    #stick-nub{width:58px;height:58px;margin:-29px 0 0 -29px;background:radial-gradient(circle at 40% 35%,#ffffff,#cfd6e6 60%,#8d97ad);border:0;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  </style>
   <style>
     #asb-bar{position:fixed;left:0;top:0;z-index:50;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 10px 6px;font:12px/1.2 system-ui,sans-serif;color:#c8c4a0;pointer-events:none}
     #asb-bar button{pointer-events:auto;border:0;border-radius:12px;padding:8px 12px;background:rgba(255,200,80,.92);color:#1a1205;font-weight:800}
@@ -301,7 +314,7 @@
   </main>
 
   <div id="asb-bar"><button id="asb-back" type="button" aria-label="Back">← ASB Games</button><span><a href="./LICENSE.txt" target="_blank" rel="noopener">MIT © Guillem Cantallops Ramis</a></span></div>
-  <script type="importmap">{"imports":{"three":"/g/three/three.module.min.js"}}</script>
+  <script type="importmap">{"imports":{"three":"/g/three/three.module.min.js","three/addons/":"/g/three/addons/"}}</script>
   <script>
   /* ASB: wapas ASB Games — iframe me ho to parent ko batao, warna /tn/games */
   (function(){ var b=document.getElementById("asb-back"); function back(){ try{ if(window.parent&&window.parent!==window){ window.parent.postMessage({asbGame:"close"},location.origin); return; } }catch(e){} location.href="/tn/games"; }
@@ -311,6 +324,6 @@
     /* pehle game ki screen dikhe tab bar chhupe (khelte waqt beech me na aaye) */
     setInterval(function(){ var t=document.querySelector("#title-screen,.screen:not(.hidden)"); document.getElementById("asb-bar").style.display=(t&&!t.classList.contains("hidden"))||document.getElementById("intro")?"flex":"none"; },700); })();
   </script>
-  <script type="module" src="./src/main.js?v=1"></script>
+  <script type="module" src="./src/main.js?v=2"></script>
 </body>
 </html>

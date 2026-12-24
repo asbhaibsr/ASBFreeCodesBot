@@ -1,3 +1,10 @@
+## v70.2 — 🎬 3D Reel studio + PUBG / Free Fire jaise button
+- **/video3d** (ya Admin panel → 🎬 3D Reel): Mini App / website ke kisi bhi feature ki 3D video (1080x1920, ~18 sec) — app ki **asli screen ek 3D phone me** ghoomti hai, ungli ka tap, sone ke 3D akshar, chamakta farsh, neon, sikkon ki baarish / gift khulna / bonus wheel / icon, aakhir me JOIN. Music + sound, Hindi voice script + caption saath me Telegram par. Features: Poora app, Redeem, Giveaway, Dost bulao, Wheel, Daily, Games, Creator, Drops, Tasks, ya **✍️ apna prompt** (kuch bhi likho).
+- Apna prompt: GitHub secret `GEMINI_API_KEY` (Google AI Studio, free) ho to Gemini poori 3D script likhta hai; na ho to prompt ke shabd se sabse milta feature + tumhari line.
+- Banta hai GitHub Actions "3D Reel" par (~8 min), Koyeb par kuch nahi. Recording: open-3d-skills (MIT) ka frame-exact recorder. three.js 3D sab code se.
+- **Button:** Camera War, Seventh Gun, Antariksh Jung — PUBG / Free Fire jaise gol, aar-paar dikhne wale button, saaf icon (goli, haath, map, pause, record, camera palto, awaaz, band, shop). Antariksh Jung me naya 🔥 FIRE button.
+- **Graphics:** Seventh Gun ke textures ab saaf (pixel wale nahi) + asli roshni (ACES). Antariksh Jung me chamak (bloom), taaron bhara antariksh, nebula.
+
 ## v70.1 — 🎮 2 naye 3D games (Asad ke diye repos se, MIT license)
 - 🔫 **Seventh Gun** (/g/sg/) — 3D FPS: bhool-bhulaiya me bhoot, 7 bandook, 7 map campaign, random maze, map editor. Phone par: baayein stick = chalo, daayein ghasito = dekho, FIRE / USE / MAP button. Sab awaaz / texture code se banta hai. Multiplayer arena band (uska alag server chahiye).
 - 🚀 **Antariksh Jung** (/g/space/) — 3D space shooter: dushman, 3 boss, parts SHOP (upgrade). Humne phone joystick, 🛒 SHOP button aur Hinglish tip joda.

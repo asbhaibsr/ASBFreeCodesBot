@@ -6307,7 +6307,7 @@ async def start_reel3d(uid: int, prompt: str = "") -> None:
         return
     if prompt:
         ok, err = await gh_dispatch_reel({"prompt": prompt[:600], "chat": uid}, REEL3D_WORKFLOW)
-        await bot.send_message(uid, "🎬 <b>3D reel ban rahi hai…</b> 4-8 min me yahin aayegi. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        await bot.send_message(uid, "🎬 <b>3D reel ban rahi hai…</b> 6-10 min me yahin aayegi. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
         return
     await bot.send_message(uid, "🎬 <b>3D reel kis cheez ki?</b>\nApp ki asli screen 3D phone me, sikke / gift / wheel, aakhir me JOIN — ~18 sec, 1080x1920.\n"
                                 "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel (GitHub secret <code>GEMINI_API_KEY</code> ho to AI poori script likhega).",
@@ -6332,7 +6332,7 @@ async def cb_reel3d(cb: CallbackQuery):
     ok, err = await gh_dispatch_reel({"feature": key, "chat": cb.from_user.id}, REEL3D_WORKFLOW)
     name = "🌟 Poora app" if key == "app" else dict(REEL_FEATURES)[key]
     if ok:
-        await safe_edit(cb, f"🎬 <b>{esc(name)}</b> — 3D reel ban rahi hai… 4-8 min me video yahin aayega. ⏳")
+        await safe_edit(cb, f"🎬 <b>{esc(name)}</b> — 3D reel ban rahi hai… 6-10 min me video yahin aayega. ⏳")
     else:
         await safe_edit(cb, f"⚠️ GitHub ko request nahi gayi: {esc(err)}", reel3d_kb())
     await cb.answer()
@@ -6367,7 +6367,7 @@ async def handle_reel_state(m: Message, st: dict) -> None:
             return
         await clear_state(uid)
         ok, err = await gh_dispatch_reel({"prompt": txt, "chat": uid}, REEL3D_WORKFLOW)
-        await m.answer("🎬 <b>3D reel ban rahi hai…</b> 4-8 min me video + voice script + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+        await m.answer("🎬 <b>3D reel ban rahi hai…</b> 6-10 min me video + voice script + caption yahin aayega. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
         return
     if st["name"] == "reel_script":
         lines = [x for x in txt.splitlines() if x.strip()]

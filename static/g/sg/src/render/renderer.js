@@ -48,6 +48,7 @@ export class GameRenderer {
             preserveDrawingBuffer: e2e
         });
         this.renderer.setPixelRatio(e2e ? 1 : Math.min(window.devicePixelRatio, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.25;   /* ASB: zyada asli roshni */
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.autoClear = false;
         this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 500);

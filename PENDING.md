@@ -25,6 +25,10 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - Tomoya / ramonsaraiva (Unity, bina license) — sirf idea: Dibba Uchaal ban gaya.
 - 3D games ke banner game ki screen se bane — Asad ChatGPT se acche banner de to badal denge.
 
+## 🎬 3D Reel / tasveerein
+- GitHub → Settings → Secrets → Actions me `GEMINI_API_KEY` daalna (aistudio.google.com → Get API key, free) — tab "apna prompt" wali reel AI likhega. Bina key bhi chalti hai (milta feature).
+- Camera War ki asli dikhne wali bandook + button ki tasveer: ElevenLabs par 24 Dec ko "busy" aaya — dobara banana, ya Asad ChatGPT se de (prompt chat me diya).
+
 ## 📱 Mini App / website
 - 🎤 Online game me awaaz wali baat (voice chat) bani hui hai par lagi nahi — v53 ne website par mic band kiya hai (Permissions-Policy microphone=()). Asad haan bole to mic sirf games page par kholna + Android app me RECORD_AUDIO.
 - 🟦 Google H5 Games Ads ka code bana hua hai (lagaya nahi) — AdSense + H5 approval ke baad lagana.

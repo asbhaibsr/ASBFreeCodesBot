@@ -418,19 +418,19 @@ function play(mode,opt){ opt=opt||{};
 
   /* HUD — upar */
   var top=el("div","cwtop"); hud.appendChild(top);
-  var x=el("button","cwb cwx","✕"); x.type="button"; x.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} if(mode==="jung"&&!g.done) NET.send({t:"bye"}); stop(); menu(); }); top.appendChild(x);
+  var x=el("button","cwb cwx pgi pgi-close",""); x.type="button"; x.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} if(mode==="jung"&&!g.done) NET.send({t:"bye"}); stop(); menu(); }); top.appendChild(x);
   var info=el("div","cwinfo"); top.appendChild(info);
   var bs=el("div","cwbs"); top.appendChild(bs);
-  var rb=el("button","cwb cwrec","🔴"); rb.type="button"; rb.title="Record"; rb.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} if(REC.mr){ recStop(false); rb.classList.remove("on"); } else { recStart(cv); if(REC.mr){ rb.classList.add("on"); A.toast("🔴 "+L("Reel record ho rahi hai — dobara dabao to save","Recording — tap again to save")); } } }); bs.appendChild(rb);
-  var fb=el("button","cwb","🔄"); fb.type="button"; fb.title="Flip"; fb.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} startCam(CAMS.face==="user"?"environment":"user"); }); bs.appendChild(fb);
-  var sb=el("button","cwb",SND.mute?"🔇":"🔊"); sb.type="button"; sb.addEventListener("click",function(){ SND.mute=!SND.mute; sb.textContent=SND.mute?"🔇":"🔊"; var s=load(); s.mute=SND.mute?1:0; save(s); }); bs.appendChild(sb);
-  SND.mute=!!st.mute; sb.textContent=SND.mute?"🔇":"🔊";
+  var rb=el("button","cwb cwrec pgi pgi-rec",""); rb.type="button"; rb.title="Record"; rb.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} if(REC.mr){ recStop(false); rb.classList.remove("on"); } else { recStart(cv); if(REC.mr){ rb.classList.add("on"); A.toast("🔴 "+L("Reel record ho rahi hai — dobara dabao to save","Recording — tap again to save")); } } }); bs.appendChild(rb);
+  var fb=el("button","cwb pgi pgi-flip",""); fb.type="button"; fb.title="Flip"; fb.addEventListener("click",function(){ try{ A.haptic(); }catch(e){} startCam(CAMS.face==="user"?"environment":"user"); }); bs.appendChild(fb);
+  var sb=el("button","cwb pgi "+(SND.mute?"pgi-mute":"pgi-snd"),""); sb.type="button"; sb.addEventListener("click",function(){ SND.mute=!SND.mute; sb.classList.toggle("pgi-mute",SND.mute); sb.classList.toggle("pgi-snd",!SND.mute); var s=load(); s.mute=SND.mute?1:0; save(s); }); bs.appendChild(sb);
+  SND.mute=!!st.mute; sb.classList.toggle("pgi-mute",SND.mute); sb.classList.toggle("pgi-snd",!SND.mute);
   var feed=el("div","cwfeed"); hud.appendChild(feed); g.feedEl=feed;
   /* HUD — neeche: hathiyar · goliyan · MAARO */
   var bot=el("div","cwbot"); hud.appendChild(bot);
   var ws=el("button","cwws"); ws.type="button"; bot.appendChild(ws);
   var am=el("div","cwam"); bot.appendChild(am);
-  var fire=el("button","cwfire"); fire.type="button"; var fr=el("span","cwring"); fire.appendChild(fr); fire.appendChild(el("i",null,"🎯")); fire.appendChild(el("small",null,L("MAARO","FIRE"))); bot.appendChild(fire);
+  var fire=el("button","cwfire"); fire.type="button"; var fr=el("span","cwring"); fire.appendChild(fr); fire.appendChild(el("i","pgi pgi-fire cwfi")); fire.appendChild(el("small",null,L("MAARO","FIRE"))); bot.appendChild(fire);
   if(mode==="dibba") fire.style.display="none";
   var pick=el("div","cwpick"); hud.appendChild(pick);
   var msg=el("div","cwmsg"); hud.appendChild(msg);
@@ -917,7 +917,15 @@ function fist(c,gx,gy,rot,s){ c.save(); c.translate(gx,gy); c.rotate(rot+.2);
 ".cwnc{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;background:radial-gradient(circle at 50% 30%,rgba(76,29,149,.96),rgba(10,4,30,.97));color:#fff;overflow:auto}"+
 ".cwncic{font-size:3.4rem;line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}.cwnc h3{margin:10px 0 6px;font-size:1.25rem}.cwncs{text-align:left;margin:6px auto 10px;padding-left:22px;max-width:340px;font-size:.92rem;line-height:1.4}.cwncs li{margin:6px 0}"+
 ".cwncb{display:flex;gap:8px;width:100%;max-width:360px;margin-top:8px}.cwncb>*{flex:1}.cwncf{opacity:.75;margin-top:12px;font-size:.75rem}.cwask p{max-width:330px;line-height:1.4}"+
-".cwbig{width:180px;height:110px;object-fit:contain;display:block;margin:0 auto}";
+".cwbig{width:180px;height:110px;object-fit:contain;display:block;margin:0 auto}"+
+/* v70.2: PUBG / Free Fire jaise button */
+".camw .cwb{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background-color:rgba(14,16,28,.55);background-repeat:no-repeat;background-position:center;background-size:52% 52%;box-shadow:0 0 0 3px rgba(0,0,0,.18),inset 0 0 12px rgba(255,255,255,.08)}"+
+".camw .cwb:active{transform:scale(.92);border-color:#ffd24a}.camw .cwrec.on{background-color:rgba(255,45,85,.55);border-color:#ff2d55}"+
+".camw .cwfire{background:radial-gradient(circle at 50% 40%,rgba(255,60,80,.45),rgba(120,0,20,.55));border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 5px rgba(0,0,0,.2),0 8px 26px rgba(239,35,60,.45);backdrop-filter:blur(4px)}"+
+".camw .cwfire:active{transform:scale(.92);box-shadow:0 0 30px rgba(255,60,60,.85)}"+
+".cwfi{display:block;width:44px;height:44px;background-repeat:no-repeat;background-position:center;background-size:contain}.camw .cwfire small{margin-top:2px;letter-spacing:.12em}"+
+".camw .cwws{border-radius:16px;border:2px solid rgba(255,255,255,.55);background:linear-gradient(180deg,rgba(40,44,60,.6),rgba(5,6,12,.6))}"+
+".camw .pgi-fire{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpath d=%22M26 58h12V24c0-8-6-18-6-18s-6 10-6 18z%22 fill=%22%23fff%22/%3E%3Crect x=%2224%22 y=%2252%22 width=%2216%22 height=%228%22 rx=%222%22 fill=%22%23ffd24a%22/%3E%3Cpath d=%22M26 30h12%22 stroke=%22%23000%22 stroke-opacity=%22.25%22 stroke-width=%222%22/%3E%3C/svg%3E\")}.camw .pgi-rec{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2213%22 fill=%22%23ff2d55%22/%3E%3C/svg%3E\")}.camw .pgi-flip{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M8 20h12l4-6h16l4 6h12v32H8z%22/%3E%3Cpath d=%22M24 36a8 8 0 0 1 14-5M40 38a8 8 0 0 1-14 5M38 26v5h-5M26 48v-5h5%22/%3E%3C/svg%3E\")}.camw .pgi-snd{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M10 24h10l14-12v40L20 40H10z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M42 22a14 14 0 0 1 0 20M48 14a24 24 0 0 1 0 36%22/%3E%3C/svg%3E\")}.camw .pgi-mute{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%224%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M10 24h10l14-12v40L20 40H10z%22 fill=%22%23fff%22/%3E%3Cpath d=%22M42 24l16 16M58 24L42 40%22/%3E%3C/svg%3E\")}.camw .pgi-close{background-image:url(\"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 stroke=%22%23fff%22 stroke-width=%226%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M16 16l32 32M48 16L16 48%22/%3E%3C/svg%3E\")}";
 document.head.appendChild(st); })();
 
 A.games.cam={open:function(){ menu(); try{ var m=/[?&]cam=([A-Z0-9]{5})/i.exec(location.search); if(m&&!A.games.cam._j){ A.games.cam._j=1; safety(function(){ joinRoom(m[1].toUpperCase()); }); return; } }catch(e){}

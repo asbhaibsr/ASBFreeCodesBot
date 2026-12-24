@@ -13,8 +13,9 @@ function canvas(size) {
 }
 function toTexture(c, repeat = 1) {
     const t = new THREE.CanvasTexture(c);
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.NearestMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;   /* ASB: HD — pixel wale nahi, saaf textures */
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 8;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat, repeat);
     t.colorSpace = THREE.SRGBColorSpace;
