@@ -1,3 +1,9 @@
+## v74 — Asad ki 8 tasveerein games me lagi
+- 🏍 Bike Daudao: asli bike + rider, ghoomte pahiye, 🪙 sikke (raste me arc me), ⛽ dabba, 🏁 jhanda, lakdi ka ramp, mitti-ghaas zameen (Hill Climb jaisa look). HUD me 🪙.
+- ⛳ Golf: ghaas, chhed + jhanda, ret, paani, lakdi ki deewar, gend — sab tasveer se. 🎱 Pool: asli table, 1-15 number wali gend, lakdi ka cue.
+- 🚰 Paani Pahunchao: bagicha / karkhana ki pipe tile, nal, gamla (sookha / phool), barrel.
+- 🔢 Number Merge: chamakdaar rang wali tile. 🃏 Memory Match: nayi card (15 chehre + peeche ka design). 🧱 Stack: aasmaan — upar jao to taare. ♟ Chess: nayi mohre.
+
 ## v73 — production-ready (pehla hissa) + blueprint ke naye page
 - 🔒 Naye password Argon2id se; purane password login par apne aap Argon2id me badal jaate hain.
 - 🔒 Har API par: "$" wali chalaki (database injection) ruk jaati hai, security headers (nosniff, HSTS), 45 sec timeout.

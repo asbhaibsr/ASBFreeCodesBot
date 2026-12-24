@@ -9,7 +9,7 @@
 "use strict";
 var A=window.ASBG;
 function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), speed=1+Math.min(1.6,lv*.04), base0=Math.max(.45,.7-lv*.006);
+function start(api,lv){ var AS=window.AGK.atlas("/brand/ag_stack.webp?v=1",{"sky":[0,0,318,1100],"s7":[320,0,240,220],"s5":[562,0,240,216],"s3":[804,0,240,215],"s1":[1046,0,240,214],"s6":[1288,0,240,205],"s4":[1530,0,240,204],"s0":[1772,0,240,203],"s2":[0,1102,240,203]}), SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), speed=1+Math.min(1.6,lv*.04), base0=Math.max(.45,.7-lv*.006);
   var W0, BH, D, tower=[], cur, cut=[], perfect=0, perf=0, score=0, camY=0, done=false, hue=(lv*37)%360, sparks=[], txt=null;
   function layout(){ W0=Math.min(api.W*.62,320); BH=Math.max(20,Math.min(34,api.H/22)); D=BH*.9; }
   layout();
@@ -32,6 +32,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, goal=Math.min(80,10+lv*2), spe
     c.fillStyle="hsl("+h+",75%,42%)"; c.beginPath(); c.moveTo(x+w,sy); c.lineTo(x+w+D*.6,sy-D*.5); c.lineTo(x+w+D*.6,sy+BH-D*.5); c.lineTo(x+w,sy+BH); c.closePath(); c.fill();
     c.fillStyle="rgba(255,255,255,.25)"; c.fillRect(x,sy,w,3); }
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
+    if(window.AGK.ok(AS.img)){ var sf=AS.F.sky, sh=Math.max(api.H,api.W*sf[3]/sf[2]), up=Math.min(sh-api.H,camY*.25); c.save(); c.globalAlpha=.9; c.drawImage(AS.img,sf[0]+4,sf[1]+4,sf[2]-8,sf[3]-8,0,api.H-sh+up,api.W,sh); c.restore(); }   /* v74: aasmaan — upar jao to taare */
     var baseY=api.H-BH*3, want=Math.max(0,(tower.length-8)*BH); camY+=(want-camY)*Math.min(1,dt*4);
     function Y(i){ return baseY-i*BH+camY; }
     if(cur){ cur.x+=cur.v*cur.dir*dt*(cur.wob?1+.55*Math.sin(performance.now()*.0035+tower.length):1); if(cur.x<-cur.w*.2&&cur.dir<0) cur.dir=1; if(cur.x+cur.w>api.W+cur.w*.2&&cur.dir>0) cur.dir=-1; }

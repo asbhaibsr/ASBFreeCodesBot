@@ -15,6 +15,9 @@ var D=[[0,-1],[1,0],[0,1],[-1,0]];   /* 0 upar 1 daayein 2 neeche 3 baayein */
 function rot(m,r){ var o=0; for(var i=0;i<4;i++) if(m&(1<<i)) o|=1<<((i+r)%4); return o; }
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], G=sk.k==="garden";
+  var K=window.AGK, AP=K.atlas("/brand/ag_pipe.webp?v=1",{"g_s":[0,0,147,150],"g_c":[149,0,146,150],"g_t":[297,0,145,150],"g_x":[444,0,142,150],"g_src":[588,0,147,150],"g_dst":[737,0,145,150],"g_ok":[884,0,146,150],"f_s":[1032,0,149,150],"f_c":[1183,0,148,150],"f_t":[1333,0,145,150],"f_x":[1480,0,145,150],"f_src":[1627,0,139,150],"f_dst":[1768,0,139,150],"f_ok":[1909,0,135,150]}), PF=G?"g_":"f_";   /* v74: Asad ki pipe tasveerein */
+  function pipeSprite(c,m,cx,cy,sz){ var B=[[10,"s"],[12,"c"],[11,"t"],[15,"x"]]; for(var bi=0;bi<B.length;bi++) for(var r=0;r<4;r++) if(rot(B[bi][0],r)===m){ var nm=PF+B[bi][1], filt=false;
+      if(!G&&B[bi][1]==="t"){ nm="g_t"; filt=true; } if(filt){ c.save(); try{ c.filter="grayscale(1) brightness(1.12)"; }catch(e){} } var okd=AP.draw(c,nm,cx,cy,sz,sz,1,r*Math.PI/2); if(filt) c.restore(); return okd; } return false; }
   var N=Math.min(8,4+Math.floor(lv/4)), M=Math.min(10,N+1+Math.floor(lv/8)), NT=Math.min(4,1+Math.floor(lv/5)), base=[], cur=[], tg=[], src={x:0,y:0}, moves=0, done=false, wet={}, flowT=0, BO={hint:3};
   for(var i=0;i<N*M;i++){ base.push(0); cur.push(0); }
   src={x:Math.floor(R()*N),y:0};
@@ -48,12 +51,13 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
     for(var i=0;i<N*M;i++){ var x=ox+(i%N)*cell, y=oy+Math.floor(i/N)*cell, m=cur[i], w=i in wet;
       c.fillStyle=G?"rgba(134,239,172,.18)":"rgba(148,163,184,.16)"; rr(c,x+2,y+2,cell-4,cell-4,8); c.fill(); if(!m) continue;
       var cx=x+cell/2, cy=y+cell/2, lw=cell*.28;
+      if(pipeSprite(c,m,cx,cy,cell-2)){ if(w){ c.save(); c.globalAlpha=.55+.25*Math.sin(t/150-wet[i]); c.strokeStyle=G?"#38bdf8":"#22d3ee"; c.lineWidth=lw*.36; c.lineCap="round"; c.beginPath(); for(var d2=0;d2<4;d2++) if(m&(1<<d2)){ c.moveTo(cx,cy); c.lineTo(cx+D[d2][0]*cell*.42,cy+D[d2][1]*cell*.42); } c.stroke(); c.restore(); } continue; }
       for(var pass=0;pass<2;pass++){ c.strokeStyle=pass?(w?(G?"#38bdf8":"#22d3ee"):(G?"#a16207":"#64748b")):"rgba(0,0,0,.45)"; c.lineWidth=pass?lw*.62:lw; c.lineCap="round"; c.beginPath();
         for(var d=0;d<4;d++) if(m&(1<<d)){ c.moveTo(cx,cy); c.lineTo(cx+D[d][0]*cell/2,cy+D[d][1]*cell/2); } c.stroke(); }
       if(w){ c.fillStyle="rgba(255,255,255,"+(.3+.3*Math.sin(t/150-wet[i]))+")"; c.beginPath(); c.arc(cx,cy,lw*.22,0,7); c.fill(); }
       c.fillStyle=G?"#854d0e":"#475569"; c.beginPath(); c.arc(cx,cy,lw*.38,0,7); c.fill(); }
-    /* nal */ var sx=ox+src.x*cell+cell/2; c.save(); c.fillStyle=G?"#0ea5e9":"#94a3b8"; rr(c,sx-cell*.25,oy-28,cell*.5,26,6); c.fill(); c.fillStyle="#fff"; c.font="900 16px system-ui"; c.textAlign="center"; c.fillText("🚰",sx,oy-8); c.restore();
-    tg.forEach(function(q){ var x=ox+q.x*cell+cell/2, y=oy+q.y*cell+cell/2, ok=q.y*N+q.x in wet; c.save(); c.font=Math.round(cell*.6)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle";
+    /* nal */ var sx=ox+src.x*cell+cell/2; if(AP.draw(c,PF+"src",sx,oy-cell*.42,cell*.84,cell*.84)){} else { c.save(); c.fillStyle=G?"#0ea5e9":"#94a3b8"; rr(c,sx-cell*.25,oy-28,cell*.5,26,6); c.fill(); c.fillStyle="#fff"; c.font="900 16px system-ui"; c.textAlign="center"; c.fillText("🚰",sx,oy-8); c.restore(); }
+    tg.forEach(function(q){ var x=ox+q.x*cell+cell/2, y=oy+q.y*cell+cell/2, ok=q.y*N+q.x in wet; if(AP.draw(c,PF+(ok?"ok":"dst"),x,y,cell*.92,cell*.92)) return; c.save(); c.font=Math.round(cell*.6)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle";
       c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(x,y,cell*.36,0,7); c.fill(); c.fillText(G?(ok?"🌻":"🌱"):(ok?"💧":"🛢"),x,y+2); c.restore(); }); });
   hud();
   return {hint:hint, resize:layout, wrap:api.w};

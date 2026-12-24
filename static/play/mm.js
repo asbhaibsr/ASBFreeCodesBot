@@ -10,8 +10,9 @@
 var A=window.ASBG;
 function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 var F={"back":[0,0,132,150],"apple":[134,0,131,150],"cat":[267,0,125,150],"rocket":[394,0,129,150],"sun":[525,0,135,150],"star":[662,0,150,148],"heart":[814,0,150,150],"car":[0,152,147,150],"fish":[149,152,149,150],"flower":[300,152,148,150],"ice":[450,152,144,150],"ball":[596,152,142,150],"guitar":[740,152,138,150],"house":[880,152,141,150],"moon":[0,304,143,150],"tree":[145,304,140,150],"crown":[287,304,137,150],"cake":[426,304,135,150],"umb":[563,304,137,150],"fly":[702,304,140,150],"c_teal":[844,304,150,148],"c_white":[0,456,150,149],"sq_cream":[152,456,149,150],"sq_yel":[303,456,148,150],"shuffle":[453,456,150,117],"bulb":[605,456,142,150],"coin":[749,456,150,146],"spark":[0,608,140,150]};
-var FACES=["apple","cat","rocket","sun","star","heart","car","fish","flower","ice","ball","guitar","house","moon","tree","crown","cake","umb","fly"];
-function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng;
+var FACES=["apple","mango","banana","grapes","melon","cat","dog","panda","lion","rabbit","car","rocket","star","heart","crown"];   /* v74: nayi card tasveerein */
+var F2={"back":[0,0,147,200],"apple":[149,0,146,200],"mango":[297,0,147,200],"banana":[446,0,147,200],"grapes":[595,0,147,200],"melon":[744,0,146,200],"cat":[892,0,146,200],"dog":[1040,0,146,200],"panda":[1188,0,141,200],"lion":[1331,0,141,200],"rabbit":[1474,0,141,200],"car":[1617,0,141,200],"rocket":[1760,0,152,200],"star":[0,202,152,200],"heart":[154,202,152,200],"crown":[308,202,152,200]};
+function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F), a2=K.atlas("/brand/ag_mem2.webp?v=1",F2), SND=api.SND, L=api.L, R=api.rng;
   var pairs=lv<=1?3:lv<=2?4:lv<=4?6:lv<=6?8:lv<=9?10:lv<=20?12:15, cols=pairs<=3?3:pairs<=4?4:pairs<=8?4:pairs<=12?4:5, rows=Math.ceil(pairs*2/cols);
   var time=lv>=10?Math.round(pairs*5.5+20-Math.min(25,(lv-10))):0, left=time, cards=[], open=[], moves=0, combo=0, best=0, done=false, lock=true, BO={peek:2}, peekT=0, score=0;
   var pool=FACES.slice(); for(var k=pool.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=pool[k]; pool[k]=pool[j]; pool[j]=t; }
@@ -35,11 +36,11 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F)
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
     if(time&&!done&&!lock){ left-=dt; if(left<=0){ left=0; done=true; api.lose(L("Samay khatam","Time's up")); } if(Math.floor(left)!==Math.floor(left+dt)) hud(); }
     cards.forEach(function(cd){ var target=cd.up?1:0; cd.flip+=(target-cd.flip)*Math.min(1,dt*12); var sx=Math.abs(cd.flip*2-1), face=cd.flip>.5;
-      if(cd.gone){ var k=(t-cd.gone)/400; if(k>1) return; c.save(); c.globalAlpha=1-k; c.translate(cd.x+cw/2,cd.y+ch/2); c.scale(1+k*.3,1+k*.3); at.draw(c,cd.f,0,0,cw*.98,ch*.98); c.restore();
+      if(cd.gone){ var k=(t-cd.gone)/400; if(k>1) return; c.save(); c.globalAlpha=1-k; c.translate(cd.x+cw/2,cd.y+ch/2); c.scale(1+k*.3,1+k*.3); a2.draw(c,cd.f,0,0,cw*.98,ch*.98); c.restore();
         if(k<.6) at.ds(c,"spark",cd.x+cw/2,cd.y+ch/2,cw*(.6+k),1-k/.6); return; }
       var sh=cd.shake&&t-cd.shake<300?Math.sin((t-cd.shake)/25)*6:0;
       c.save(); c.translate(cd.x+cw/2+sh,cd.y+ch/2); c.scale(Math.max(.04,sx),1); c.fillStyle="rgba(0,0,0,.3)"; c.fillRect(-cw/2+3,-ch/2+6,cw-6,ch-4);
-      at.draw(c,face?cd.f:"back",0,0,cw,ch); c.restore(); }); });
+      a2.draw(c,face?cd.f:"back",0,0,cw,ch); c.restore(); }); });
   hud();
   return {hint:function(){ if(done||lock) return; var up=open[0]; var m=up?cards.filter(function(c){ return c!==up&&!c.gone&&c.f===up.f; })[0]:null;
       if(!m){ var by={}; cards.forEach(function(c){ if(!c.gone){ (by[c.f]=by[c.f]||[]).push(c); } }); var k=Object.keys(by)[0]; if(!k) return; m=by[k][0]; }

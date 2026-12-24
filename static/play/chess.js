@@ -17,7 +17,7 @@ function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{
 function save(s){ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} }
 function body(){ return document.querySelector(".csw .rmbody"); }
 function screen(){ var b=body(); if(!b){ A.screen("csw"); b=body(); } stop(); b.textContent=""; return b; }
-var IMG={}; ["w","b"].forEach(function(c){ "kqrbnp".split("").forEach(function(p){ var im=new Image(); im.src="/brand/cs_"+c+p+".webp?v=1"; IMG[c+p]=im; }); });
+var IMG={}; ["w","b"].forEach(function(c){ "kqrbnp".split("").forEach(function(p){ var im=new Image(); im.src="/brand/cs2_"+c+p+".webp?v=1"; IMG[c+p]=im;   /* v74: nayi mohre (Asad ki tasveer) */ }); });
 var AC=null, BUF={};
 function sOn(){ try{ return !X.sfxOn||X.sfxOn(); }catch(e){ return true; } }
 function warm(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } }catch(e){} if(!AC||!window.fetch) return;
@@ -163,7 +163,7 @@ function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.c
   G.W=W; G.H=H; G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr);
   G.sq=Math.floor((Math.min(W,H)-28)/8); G.ox=(W-G.sq*8)/2; G.oy=(H-G.sq*8)/2; }
 var TT=0; function toastS(m){ if(!G||!G.st) return; G.st.textContent=m; G.st.classList.add("hot"); clearTimeout(TT); TT=setTimeout(function(){ if(G&&G.st){ G.st.classList.remove("hot"); hud(); } },2600); }
-function tray(c){ var d=el("div","cstray"); (G.cap[c]||[]).forEach(function(p){ var im=new Image(); im.src="/brand/cs_"+p+".webp?v=1"; im.alt=""; d.appendChild(im); }); return d; }
+function tray(c){ var d=el("div","cstray"); (G.cap[c]||[]).forEach(function(p){ var im=new Image(); im.src="/brand/cs2_"+p+".webp?v=1"; im.alt=""; d.appendChild(im); }); return d; }
 function hud(){ if(!G||!G.top) return; var top=G.flip?"w":"b", bot_=G.flip?"b":"w";
   [[G.top,top],[G.bot,bot_]].forEach(function(z){ var box=z[0], c=z[1]; box.textContent=""; box.classList.toggle("on",G.s.t===c&&!G.done); var nm=el("b",null,(c==="w"?"⚪ ":"⚫ ")+nameOf(c)); box.appendChild(nm); box.appendChild(tray(c==="w"?"b":"w")); });
   if(!G.st.classList.contains("hot")) G.st.textContent=G.done?"":G.think?"🤖 "+L("Computer soch raha hai…","Computer is thinking…"):myTurn()?(G.mode==="local"?nameOf(G.s.t)+" — ":"")+L("Mohra chuno, phir hara dot","Pick a piece, then a green dot"):"⏳ "+nameOf(G.s.t)+L(" ki baari"," is playing"); }
