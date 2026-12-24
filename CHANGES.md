@@ -1,3 +1,9 @@
+## v74.4 — 🟦 Rang Zameen (Paper.io jaisa, computer ke saath)
+- Ungli rakh ke kheencho = chalo (chhota joystick dikhta hai). Zameen se bahar lakeer, wapas aao = ghera hua hissa tumhara.
+- Khuli lakeer kati = out; tum bot ki lakeer kaato = bot out (bot 2.5 sec baad wapas). Kinare par diwar ke saath fisalte ho.
+- Level = 🎯 % zameen (22% se badhta). Har level zyada aur tez bot; level 5 se bot tumhari lakeer ka peecha karte hain.
+- Apna banner / icon / logo; hub me sabse naye games ke saath upar.
+
 ## v74.3 — 🍉 Phal Dhamaka: Candy Crush jaise combo
 - Do special aapas me ghisao (match ki zaroorat nahi): 🚀+🚀 = ✚ Cross, 💣+💣 = 5×5 Mega, 🚀+💣 = 3 line + 3 column Super.
 - 🌈 + special = us rang ke sab phal special ban ke ek saath phatte hain.
