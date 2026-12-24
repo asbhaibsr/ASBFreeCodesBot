@@ -12,6 +12,7 @@ Saath wale files (folder `pending/`):
 ---
 
 ## ✅ Ho chuka (chhota)
+- v72 / v72.1 / v72.2 (25 Dec): 21 naye games me har 5th level 🔥 HARD, har 10th 👑 BOSS + level banner + jhatka/chamak; Bhaago ⬆⬇ button, Fauj ◀▶ button, landscape (app 1.3); Bike ⛽ petrol, Stack speed badle, Pipe ⏱ timer, Fauj 🪚 aare, Golf hilti deewar, Kaam Wala sabr wapas, Sudoku kam ank; TRUST NOTHING 🌍 Khula Sansaar (open world).
 - Bot + Mini App + website + ASB Games: v16.7 se v70.2 tak sab push (poori list CHANGES.md me).
 - v71 (24 Dec): Phal Dhamaka, Bubble Shooter, Chaku Nishana, Stack Tower, Parking Jam (+Traffic +Lakdi) ban gaye; aggregate bug theek.
 - v71 batch 2: Bhaago (Ninja+Sky+Zombie), Kholo Master (Screw+Rope+Pin), Line Se Bachao (Draw To Save+Bridge), Kaam Wala (Chef+Mechanic+House), Tile Master, Number Merge, Memory Match, Word Connect, Sudoku.
@@ -24,6 +25,12 @@ Saath wale files (folder `pending/`):
 ---
 
 ## ⏳ Baaki hai (poora)
+
+### 🔥 v72 ke baad bacha (25 Dec)
+- Net search NAHI hua: purane 12 game (Rang Bharo/Water Sort, Jam Chhudao, Bhool, Car Jam, Phal Kaato, Chupke, Ludo, Carrom, Chess, Kahaani, Camera War, 3D games) + Khazana Khojo (kz) + Tile Master ka alag search. Inko agli baar search karke naya khatra dena.
+- Naye khatre abhi NAHI dale: Phal Dhamaka, Bubble Shooter, Chaku Nishana, Parking Jam, Kholo Master, Tile Master, Memory, Word Connect, Number Merge, Dabba Dhakelo, Dhundo, Khazana, Line Se Bachao — inme sirf HARD/BOSS mushkil-pan + banner aaya, naya mechanic nahi.
+- TRUST NOTHING Khula Sansaar: pehla version — zone ka rang poori screen par ek saath badalta hai (dheere-dheere blend nahi), naksha (mini-map) nahi, duniya save nahi hoti (har baar shuru se). Asli phone par test baaki.
+- GTA jaisa 3D open world yahan nahi ban sakta (Unity/bada 3D engine chahiye, GTAVClone repo me license bhi nahi).
 
 ### 🎮 ASB Games — 40 games ✅ (v71, 24 Dec) — sab ban gaye
 - 01 Parking Jam, 02 Traffic Escape, 12 Block Escape → **Parking Jam** (3 duniya) · 03 Bus Wale Bhaiya → **Jam Chhudao** (nayi bus + sawari)
