@@ -5525,7 +5525,7 @@ def create_app(ctx: dict) -> web.Application:
 
     async def sitemap_xml(_request):
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        urls = [("/", "daily", "1.0"), ("/earn-money-online", "weekly", "0.9"), ("/free-redeem-code", "weekly", "0.9"), ("/about", "monthly", "0.6"),
+        urls = [("/", "daily", "1.0"), ("/earn-money-online", "weekly", "0.9"), ("/free-redeem-code", "weekly", "0.9"), ("/about", "monthly", "0.6"), ("/join", "weekly", "0.7"),
                 ("/tn/games", "weekly", "0.8"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
                 ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4")]
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
@@ -5556,6 +5556,70 @@ def create_app(ctx: dict) -> web.Application:
         return h
     for _pth in list(_seo_pages):
         app.router.add_get(_pth, _seo_page(_pth))
+
+    # v66: 🔗 Instagram bio ka "saare links ek jagah" page — /join (bina ads). Channel / group / bot ke link
+    # wahi jo bot ki settings (env) me hain; ASB Links bot ka username ASB Links site ke /api/family se (30 min cache).
+    _join_f = static_dir / "join.html"
+    _join_raw = _join_f.read_text(encoding="utf-8") if _join_f.exists() else ""
+    _join_lb: dict = {"u": "", "t": 0.0}
+    _tg_ok = re.compile(r"https://t\.me/[A-Za-z0-9_+/]{3,64}")
+
+    async def _join_lbot(links_base: str) -> str:
+        env_u = os.getenv("ASB_LINKS_BOT", "").strip().lstrip("@")
+        if re.fullmatch(r"[A-Za-z0-9_]{5,32}", env_u):
+            return "https://t.me/" + env_u
+        now = time.time()
+        if now - _join_lb["t"] < (1800 if _join_lb["u"] else 300):
+            return _join_lb["u"]
+        _join_lb["t"] = now
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as cs:
+                async with cs.get(links_base + "/api/family") as r:
+                    if r.status == 200:
+                        u = str((await r.json()).get("lbot") or "")
+                        if _tg_ok.fullmatch(u):
+                            _join_lb["u"] = u
+        except Exception:
+            pass
+        return _join_lb["u"]
+
+    async def join_page(request):
+        if not _join_raw:
+            raise web.HTTPNotFound()
+        pub = ctx["public"]
+        esc = lambda s: htmllib.escape(str(s or ""), quote=True)
+        links = str(view_api() or "").rstrip("/")
+        if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", links):
+            links = "https://up.asbrewards.online"
+        fb = pub.get("dom_fb") or {}
+        if isinstance(fb, dict) and re.fullmatch(r"https://[A-Za-z0-9.-]+", str(fb.get("up") or "")):
+            links = fb["up"]
+        ch = str(pub.get("channel_link") or "")
+        gr = str(pub.get("group_link") or "")
+        lbot = await _join_lbot(links)
+        sup = str(pub.get("support_link") or "")
+        page = _join_raw
+        page = page.replace("{{CHANNEL}}", esc(ch if _tg_ok.fullmatch(ch) else pub.get("bot_link")))
+        page = page.replace("{{GROUP_CARD}}", (
+            f'<a class="c" href="{esc(gr)}" rel="noopener"><span class="ic i2">👥</span><span class="tx"><b>Telegram Group</b>'
+            '<small>Doosre members se baat karo, sawal poocho, tips aur madad pao.</small></span><span class="go">Join karo</span></a>')
+            if _tg_ok.fullmatch(gr) else "")
+        page = page.replace("{{LBOT_CARD}}", (
+            f'<a class="c" href="{esc(lbot)}" rel="noopener"><span class="ic i4">💸</span><span class="tx"><b>ASB Links: Short &amp; Earn Bot</b>'
+            f'<small>@{esc(lbot.rsplit("/", 1)[-1])} — Telegram se hi link chhota karo aur kamai dekho.</small></span><span class="go">Bot kholo</span></a>')
+            if lbot else "")
+        page = page.replace("{{BOT}}", esc(pub.get("bot_link"))).replace("{{BOTNAME}}", esc(pub.get("bot_username")))
+        page = page.replace("{{LINKS}}", esc(links))
+        page = page.replace("{{SUPPORT}}", esc(sup if _tg_ok.fullmatch(sup) else pub.get("bot_link")))
+        page = page.replace("{{SUPPORTNAME}}", esc(pub.get("support_username") or "@" + str(pub.get("bot_username") or "")))
+        return web.Response(text=page, content_type="text/html", charset="utf-8", headers={"Cache-Control": "public, max-age=300"})
+
+    async def join_redirect(_request):
+        raise web.HTTPFound("/join")
+
+    app.router.add_get("/join", join_page)
+    for _jp in ("/bio", "/insta", "/start"):
+        app.router.add_get(_jp, join_redirect)
     app.router.add_get("/walk", walk_page)
     app.router.add_get("/api/mgpb", mg_postback)
     app.router.add_post("/api/mgpb", mg_postback)

@@ -1,3 +1,8 @@
+## v66 — Instagram bio ka links page (/join)
+- Naya page asbrewards.online/join: Telegram channel, Telegram group, ASB Free Codes bot, ASB Links: Short & Earn bot, ASB Links website aur ASB Games, ek jagah. Har card par ek line Hinglish samjhaav + "Shuru kaise karein" 3 steps.
+- Mobile-first (Instagram ka andar wala browser), light/dark dono, bina ads, bina script. /bio, /insta, /start bhi /join par le jaate hain. Sitemap me joda.
+- Channel / group / bot ke link bot ki settings (TASK_CHANNEL_LINK, GROUP_LINK, BOT_LINK) se aate hain. ASB Links bot ka username ASB Links site ke /api/family se (30 min cache), ya env ASB_LINKS_BOT se. Na mile to wo card chhup jaata hai.
+
 ## v63 — adblocker pakdo
 - Jahan ads hain wahan adblocker mile to popup: "Bhai, aapne adblocker laga rakha hai. Ise hata dijiye, tabhi aap ise use kar paoge." + "Maine hata diya, dobara check karo" (page dobara jaanchta hai).
 - Telegram Mini App (Monetag SDK chali ya nahi + chaara div) aur asbrewards.online/games browser me (website ad script). Main website (bina ads) aur ASB Games Android app me nahi.
