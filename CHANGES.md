@@ -1,3 +1,9 @@
+## v74.2 — 🪖 Fauj Control (Mob Control jaisa — Asad ki 5 screenshot dekh kar)
+- Neeche neeli TOP: ungli rakho = fauj nikle, idhar-udhar = top chale. +N / ×N darwaze (L3 se hilte), number wali deewar (L4 se).
+- Upar laal qila (number = jaan), laal fauj neeche aati hai — takkar = dono khatam; lakeer par pahunche = ❤️ kam (10).
+- ⭐ CHAMPION button (asli button, kone me): fauj chalane se bharta hai, bada pehalwan bhejo.
+- 👑 Boss level: peela dev neeche chalta hai — rokna padega. 4 duniya: ghaas, registan, barf, beach.
+
 ## v74.1 — 🛸 Neon Toofan (Antariksh Jung ki jagah) + naye games baari-baari upar
 - Asad ki screenshot jaisa: number wale neon dabbe saanp ki tarah utarte hain, jahaz apne aap goli chalata hai, ungli se idhar-udhar.
   ✈️+ dabba = saathi jahaz (4 tak), 🔫+ = ek aur goli line (5 tak), aakhir me laal BOSS (bada number, goli chalata hai). ❤️ 3.

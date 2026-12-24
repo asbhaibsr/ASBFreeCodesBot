@@ -14250,7 +14250,7 @@ try{
 (function(){
   function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
   var NG=[
-    {k:"fj",n:"Fauj Badhao",sub:"Darwaze se fauj badhao, qila todo",ban:"fj_ban",ic:"fj_icon",e:"🪖",cls:"fjw",isNew:1,st:S_("asb_fj"),go:function(){ ogOpen("fj"); }},
+    {k:"fj",n:"Fauj Control",sub:"Top se fauj chalao — ×darwaze, laal qila, ⭐ champion, 👑 dev",ban:"fj_ban",ic:"fj_icon",e:"🪖",cls:"fjw",isNew:1,st:S_("asb_fj"),go:function(){ ogOpen("fj"); }},
     {k:"kz",n:"Khazana Khojo",sub:"Tapu par khod kar khazana dhundo",ban:"kz_ban",ic:"kz_icon",e:"🏴‍☠️",cls:"kzw",isNew:1,st:S_("asb_kz"),go:function(){ ogOpen("kz"); }}
   ];
   try{ var at=Math.min(3,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}

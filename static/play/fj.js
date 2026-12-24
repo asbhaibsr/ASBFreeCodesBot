@@ -3,93 +3,144 @@
    Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
    Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
    ──────────────────────────────────────────────────────────── */
-/* 🪖 Fauj Badhao (v71) — apna naya game (idea: pul par sena, board ko goli maar kar sipahi badhao — kisi game ka code / naam / look nahi).
-   Ungli se fauj ko daayein-baayein le jao. Hare darwaze (+5, x2) se fauj badhti hai, laal (-4, ÷2) se ghatti hai.
-   Fauj khud goli chalati hai — "+N" board todo to sipahi milte hain. Raaste me dushman ki toli = ladai. Aakhir me 🏰 qila — fauj qile se badi = jeet.
-   Data sirf phone: localStorage "asb_fj". */
+/* 🪖 Fauj Control (v74 — Asad: "Mob Control jaisa banao", 5 screenshot dekh kar; purana "Fauj Badhao" git history me).
+   Neeche apni TOP: ungli rakho = neeli fauj nikalti hai, idhar-udhar = top chalti hai. Fauj +N / ×N darwazon se guzre to badhti hai.
+   Upar laal fauj ka QILA — laal sipahi neeche aate hain, neela-laal takrayein to dono khatam. Qila ka number 0 = jeet.
+   Laal sipahi apni lakeer tak pahunche = ❤️ kam. Fauj chalane se ⭐ bharta hai — ⭐ CHAMPION button = bada neela pehalwan.
+   Har level: kam multiplier, zyada laal fauj, hilte darwaze (L3+), number wale deewar (L4+), 👑 BOSS level par peela dev.
+   Net search: Mob Control = cannon se fauj, multiplier gates, moving gates, enemy base, champions, boss levels. Data sirf phone: "asb_fj". */
 (function(){
 "use strict";
 var A=window.ASBG;
 function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-var FR={"b_run":[785,344,139,170],"b_idle":[666,344,117,170],"z1":[859,860,155,170],"z3":[172,1032,133,170],"z4":[307,1032,133,170],"crate":[605,1032,163,170]}, FL={"plank":[0,344,200,75],"flag":[0,668,200,177]};
-function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, AR=K.atlas("/brand/ag_run.webp?v=1",FR), AL=K.atlas("/brand/ag_line.webp?v=1",FL);
-  var len=2400+lv*260, speed=230+Math.min(120,lv*4), z=0, n=8+Math.min(12,lv), px=0, tx=0, done=false, items=[], bullets=[], parts=[], shootT=0, fight=null, boss=null, maxN=n, BO={x2:1};
-  /* raasta banao: har ~320 par kuch */
-  for(var d=620;d<len-300;d+=260+R()*120){ var r=R();
-    if(r<.42){ var good=Math.ceil(2+R()*(3+lv*.6)), bad=Math.ceil(2+R()*(2+lv*.5)), mul=R()<.3, sideGood=R()<.5;
-      items.push({z:d,type:"gate",l:sideGood?(mul?{op:"x",v:2}:{op:"+",v:good}):(R()<.25?{op:"/",v:2}:{op:"-",v:bad}),r:sideGood?(R()<.25?{op:"/",v:2}:{op:"-",v:bad}):(mul?{op:"x",v:2}:{op:"+",v:good})}); }
-    else if(r<.7){ items.push({z:d,type:"board",x:R()*1.6-.8,hp:Math.ceil(4+lv*1.2+R()*6),give:Math.ceil(3+lv*.5+R()*4)}); }
-    else items.push({z:d,type:"enemy",x:R()*1.2-.6,n:Math.ceil(3+lv*1.4+R()*lv)});
-    if(lv>=8&&R()<Math.min(.4,.12+lv*.008)) items.push({z:d+135,type:"saw",x0:R()*1.2-.6,ph:R()*6,sp:1.4+Math.min(1.6,lv*.03)}); }   /* v72: ghoomta aara (net search: Count Masters traps)'+' */
-  var bossHP=Math.ceil(15+lv*5); boss={z:len,hp:bossHP};
-  var W, H, roadW, cy;
-  function layout(){ W=api.W; H=api.H; roadW=Math.min(W*.92,420); cy=H*.78; } layout();
-  function sx(x){ return W/2+x*roadW*.42; }
-  function sy(zz){ return cy-(zz-z)*0.55; }
-  function hud(){ api.hud([["Level",api.lv],["🪖",n],["🏰",boss.hp]]); api.boosters([{e:"✖2",n:L("Double","Double"),c:BO.x2,fn:function(){ if(done||BO.x2<=0) return; BO.x2--; n*=2; maxN=Math.max(maxN,n); SND.play("combo"); burst(px,"#22c55e"); hud(); }}]); }
-  function burst(x,col){ for(var i=0;i<14;i++) parts.push({x:sx(x),y:cy,vx:(Math.random()-.5)*300,vy:-Math.random()*300,c:col,t0:performance.now()}); }
-  function apply(g){ var o=n; if(g.op==="+") n+=g.v; else if(g.op==="-") n-=g.v; else if(g.op==="x") n*=g.v; else n=Math.floor(n/g.v); n=Math.max(0,n); maxN=Math.max(maxN,n);
-    SND.play(n>o?"coin":"bad"); SND.vib(n>o?10:50); burst(px,n>o?"#22c55e":"#ef4444"); hud(); if(n<=0) end(false,L("Fauj khatam ho gayi","Your army is gone")); }
-  function end(w,why){ if(done) return; done=true; if(w){ SND.play("win"); setTimeout(function(){ api.win(n>=bossHP*0.6?3:n>=bossHP*0.25?2:1,n*10+lv*20,"🪖 "+n); },600); } else { SND.play("lose"); setTimeout(function(){ api.lose(why); },600); } }
-  var down=false;
-  api.cv.addEventListener("pointerdown",function(e){ down=true; var p=api.pt(e); tx=Math.max(-1,Math.min(1,(p[0]-W/2)/(roadW*.42))); });
-  api.cv.addEventListener("pointermove",function(e){ if(!down&&e.pointerType!=="mouse") return; var p=api.pt(e); tx=Math.max(-1,Math.min(1,(p[0]-W/2)/(roadW*.42))); });
-  api.cv.addEventListener("pointerup",function(){ down=false; });
-  /* v72: ◀ ▶ button bhi (dabaye rakho = chalti rahe) */
-  var hold=0, bt=[]; [["◀","left",-1],["▶","right",1]].forEach(function(o){ var e=document.createElement("button"); e.type="button"; e.textContent=o[0];
-    e.style.cssText="position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));"+o[1]+":12px;z-index:5;width:72px;height:72px;border-radius:50%;border:4px solid #1e3a8a;background:linear-gradient(180deg,#60a5fa,#1d4ed8);color:#fff;font:900 1.7rem system-ui;box-shadow:0 5px 0 #1e3a8a;touch-action:none;user-select:none;opacity:.9";
-    e.addEventListener("pointerdown",function(ev){ ev.preventDefault(); hold=o[2]; e.style.transform="translateY(3px)"; }); var up=function(){ if(hold===o[2]) hold=0; e.style.transform=""; }; e.addEventListener("pointerup",up); e.addEventListener("pointerleave",up); e.addEventListener("pointercancel",up); api.w.appendChild(e); bt.push(e); });
-  function key(e){ var d=e.type==="keydown"; if(e.key==="ArrowLeft") hold=d?-1:(hold<0?0:hold); if(e.key==="ArrowRight") hold=d?1:(hold>0?0:hold); } window.addEventListener("keydown",key); window.addEventListener("keyup",key);
-  /* v71: fauj = Asad ke daudte ladke, dushman = zombie (tasveer); 45 se zyada ho to peeche wale gol nishaan */
-  function soldiers(c,x,y,cnt,col,t){ var m=Math.min(cnt,90), rad=Math.min(70,6+Math.sqrt(m)*6.2), mine=col==="#3b82f6", ord=[];
-    for(var i=0;i<m;i++){ var a=i*2.399, r=Math.sqrt(i/m)*rad; ord.push([x+Math.cos(a)*r, y+Math.sin(a)*r*.6+Math.sin(t/90+i)*1.2, i]); }
-    ord.sort(function(p,q){ return p[1]-q[1]; });
-    ord.forEach(function(o){ var xx=o[0], yy=o[1], i=o[2]; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(xx,yy+8,7,3,0,0,7); c.fill();
-      if(i<45){ var fr=mine?((Math.floor(t/120)+i)%2?"b_run":"b_idle"):(i%3?"z1":(i%2?"z3":"z4")); if(AR.ds(c,fr,xx,yy-6,mine?22:24)) return; }
-      c.fillStyle=col; c.beginPath(); c.arc(xx,yy,6,0,7); c.fill(); c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(xx,yy-2,4.2,Math.PI,0); c.fill(); });
-    c.save(); c.font="900 18px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.fillStyle="#fff"; c.strokeText(String(cnt),x,y-rad*.6-14); c.fillText(String(cnt),x,y-rad*.6-14); c.restore(); }
-  api.loop(function(dt,t){ var c=api.c; layout(); c.clearRect(0,0,W,H);
-    if(hold){ tx=Math.max(-1,Math.min(1,tx+hold*dt*2.2)); }
-    if(!done&&!fight){ z+=speed*dt; px+=(tx-px)*Math.min(1,dt*10); }
-    /* sadak */ c.save(); var rx=W/2-roadW/2; c.fillStyle="#3b3f4a"; c.fillRect(rx,0,roadW,H); c.fillStyle="#2b2e36"; c.fillRect(rx-10,0,10,H); c.fillRect(rx+roadW,0,10,H);
-    c.fillStyle="rgba(255,255,255,.5)"; for(var y=-((z*0.55)%60);y<H;y+=60) c.fillRect(W/2-3,y,6,30); c.restore();
-    /* cheezein */
-    items.forEach(function(it){ if(it.gone) return; var y=sy(it.z); if(y<-80||y>H+80) return;
-      if(it.type==="gate"){ [["l",-.5],["r",.5]].forEach(function(sd){ var g=it[sd[0]], good=g.op==="+"||g.op==="x", x=sx(sd[1]), w=roadW*.44;
-          c.save(); c.globalAlpha=.75; c.fillStyle=good?"#22c55e":"#ef4444"; rr(c,x-w/2,y-34,w,60,10); c.fill(); c.globalAlpha=1; c.strokeStyle=good?"#bbf7d0":"#fecaca"; c.lineWidth=3; rr(c,x-w/2,y-34,w,60,10); c.stroke();
-          c.fillStyle="#fff"; c.font="900 28px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText((g.op==="/"?"÷":g.op==="x"?"×":g.op)+g.v,x,y-4); c.restore(); });
-        if(!done&&Math.abs(y-cy)<10&&!it.hit){ it.hit=1; apply(px<0?it.l:it.r); } }
-      else if(it.type==="board"){ var x=sx(it.x); c.save(); c.fillStyle="#92400e"; c.fillRect(x-4,y,8,30); if(!AL.draw(c,"plank",x,y-17,96,52)){ c.fillStyle="#fbbf24"; rr(c,x-42,y-40,84,46,8); c.fill(); } c.fillStyle="rgba(255,236,160,.75)"; rr(c,x-34,y-34,68,34,6); c.fill();
-        c.fillStyle="#78350f"; c.font="900 15px system-ui"; c.textAlign="center"; c.fillText("+"+it.give+" 🪖",x,y-20); c.font="800 12px system-ui"; c.fillText("❤ "+it.hp,x,y-4); c.restore();
-        if(!done&&Math.abs(y-cy)<20&&Math.abs(it.x-px)<.3&&!it.hit){ it.hit=1; it.gone=1; n=Math.max(0,n-Math.ceil(it.hp/4)); SND.play("thud"); burst(px,"#f59e0b"); hud(); if(n<=0) end(false,L("Board se takra gaye","Crashed into a board")); } }
-      else if(it.type==="enemy"){ var x2=sx(it.x); soldiers(c,x2,y,it.n,"#ef4444",t);
-        if(!done&&!fight&&Math.abs(y-cy)<26&&Math.abs(it.x-px)<.55){ fight={it:it,t:0}; SND.play("clang"); } }
-      else if(it.type==="saw"){ var now=performance.now()/1000, sv=Math.max(-.85,Math.min(.85,it.x0+Math.sin(now*it.sp+it.ph)*.6)), x4=sx(sv), rad=22;
-        c.save(); c.fillStyle="rgba(0,0,0,.35)"; c.fillRect(sx(-.95),y-3,sx(.95)-sx(-.95),6); c.translate(x4,y); c.rotate(now*9); c.fillStyle="#cbd5e1"; c.beginPath();
-        for(var q=0;q<16;q++){ var aa=q/16*Math.PI*2, rq=q%2?rad*.72:rad; c.lineTo(Math.cos(aa)*rq,Math.sin(aa)*rq); } c.closePath(); c.fill(); c.strokeStyle="#475569"; c.lineWidth=2; c.stroke();
-        c.fillStyle="#ef4444"; c.beginPath(); c.arc(0,0,6,0,7); c.fill(); c.restore();
-        if(!done&&!fight&&Math.abs(y-cy)<16&&Math.abs(sv-px)<.3&&!it.hit){ it.hit=1; var kk=Math.ceil(n*.25)+2; n=Math.max(0,n-kk); SND.play("bad"); SND.vib(60); burst(px,"#ef4444"); hud(); if(n<=0) end(false,L("Aare ne fauj kaat di","The saw cut your army")); } } });
-    /* ladai */ if(fight&&!done){ fight.t+=dt; var k=Math.max(1,Math.round(dt*40)); for(var q=0;q<k&&fight.it.n>0&&n>0;q++){ fight.it.n--; n--; } if(Math.random()<.3) SND.play("tick");
-      if(fight.it.n<=0){ fight.it.gone=1; fight=null; SND.play("ok"); hud(); } else if(n<=0){ end(false,L("Dushman jeet gaya","The enemy won")); } else hud(); }
-    /* goli */ shootT-=dt; if(!done&&!fight&&shootT<=0&&n>0){ shootT=Math.max(.06,.22-Math.min(.16,n*.004)); bullets.push({x:px+(Math.random()-.5)*.15,z:z+30}); }
-    bullets=bullets.filter(function(b){ b.z+=900*dt; var hit=false; items.forEach(function(it){ if(hit||it.gone||it.type!=="board") return; if(Math.abs(it.z-b.z)<20&&Math.abs(it.x-b.x)<.32){ hit=true; it.hp-=Math.max(1,Math.ceil(n/15)); if(it.hp<=0){ it.gone=1; n+=it.give; maxN=Math.max(maxN,n); SND.play("combo"); burst(it.x,"#fbbf24"); hud(); } } });
-      if(!hit&&Math.abs(boss.z-b.z)<30&&boss.hp>0){ hit=true; }
-      var y=sy(b.z); if(!hit&&y>-20){ c.fillStyle="#fde047"; c.fillRect(sx(b.x)-2,y-8,4,12); } return !hit&&y>-20; });
-    /* qila */ var by=sy(boss.z); if(by>-160){ c.save(); var bx=W/2; c.fillStyle="#78716c"; c.fillRect(bx-roadW*.45,by-120,roadW*.9,120); c.fillStyle="#57534e"; for(var i=0;i<6;i++) c.fillRect(bx-roadW*.45+i*roadW*.18,by-140,roadW*.1,24);
-      c.fillStyle="#292524"; rr(c,bx-40,by-70,80,70,30); c.fill(); c.fillStyle="#fff"; c.font="900 26px system-ui"; c.textAlign="center"; c.lineWidth=5; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText("🏰 "+boss.hp,bx,by-150); c.fillText("🏰 "+boss.hp,bx,by-150); c.restore();
-      if(!done&&by>=cy-30){ var k2=Math.max(1,Math.round(dt*50)); for(var q2=0;q2<k2&&boss.hp>0&&n>0;q2++){ boss.hp--; n--; } hud(); if(boss.hp<=0) end(true); else if(n<=0) end(false,L("Qila nahi toota","The fort held")); } }
-    /* apni fauj */ if(n>0||!done) soldiers(c,sx(px),cy,Math.max(0,n),"#3b82f6",t);
-    parts=parts.filter(function(p){ var k=(t-p.t0)/600; if(k>=1) return false; p.vy+=600*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; c.globalAlpha=1-k; c.fillStyle=p.c; c.fillRect(p.x,p.y,5,5); c.globalAlpha=1; return true; });
-    var pr=Math.min(1,z/len); c.fillStyle="rgba(0,0,0,.45)"; c.fillRect(W*.15,8,W*.7,10); c.fillStyle="#22c55e"; c.fillRect(W*.15,8,W*.7*pr,10); });
+var TH=[{n:"grass",side:"#4caf50",side2:"#2e7d32",road:"#8e9aa8",deco:"#1b5e20"},{n:"desert",side:"#e8b36a",side2:"#c98a3e",road:"#b9a48a",deco:"#2e7d32"},
+        {n:"snow",side:"#eef4fb",side2:"#c7d6e6",road:"#9aa6b4",deco:"#2f6b3a"},{n:"beach",side:"#f3d9a4",side2:"#3ec7e6",road:"#7d8894",deco:"#2e9d4f"}];
+
+function start(api,lv){
+  var SND=api.SND, L=api.L, R=api.rng, W=api.W, H=api.H, th=TH[(api.lv-1)%TH.length];
+  var RW, RX, topY, botY, cannon={x:0,tx:0}, firing=false, fireT=0, rate=Math.max(6,9-lv*.04);
+  var mobs=[], reds=[], gates=[], walls=[], fx=[], done=false, base=10, charge=0, champs=[], boss=null;
+  var eHP=Math.round((90+lv*38)*(api.boss?1.35:api.hard?1.2:1)), eMax=eHP, redT=1.4, redRate=Math.max(.32,1.25-lv*.035), redBurst=Math.min(9,2+Math.floor(lv/3));
+  function layout(){ W=api.W; H=api.H; RW=Math.min(W*.86,420); RX=(W-RW)/2; topY=H*.13; botY=H-110; }
+  layout(); cannon.x=cannon.tx=W/2;
+  /* darwaze: level jitna bada, utne kam aur chhote multiplier */
+  var gid=0;
+  function mkGate(y,x,w,kind,v,mv){ gates.push({id:++gid,y:y,x:x,w:w,x0:x,kind:kind,v:v,mv:mv||0,ph:R()*6}); }
+  (function build(){
+    var rows=Math.min(5,2+Math.floor(lv/3)), span=(botY-140)-(topY+120), rowY=[];
+    for(var r=0;r<rows;r++){ var y=botY-160-r*span/rows, k=R(); rowY.push(y);
+      var mul=k<Math.max(.25,.6-lv*.02), v=mul?(lv<4?2+Math.floor(R()*3):2+Math.floor(R()*2)):(lv<4?5+Math.floor(R()*10):1+Math.floor(R()*6));
+      var w=RW*(lv<5?.42:.34)*(mul?.9:1), x=RX+R()*(RW-w), mv=lv>=3&&R()<Math.min(.7,.25+lv*.04)?(30+R()*50):0;
+      mkGate(y,x,w,mul?"x":"+",v,mv);
+      if(lv>=6&&R()<.5&&!mv){ var w2=RW*.26, x2=x>RX+RW/2?RX+8:RX+RW-w2-8; if(x2+w2<x||x2>x+w) mkGate(y,x2,w2,"+",1+Math.floor(R()*4),0); } }
+    if(lv>=4){ var nw=Math.min(3,1+Math.floor((lv-4)/4)); for(var i=0;i<nw;i++){ var ri=Math.min(rowY.length-1,1+Math.floor(R()*(rowY.length-1))), wy=(rowY[ri]+(rowY[ri-1]!=null?rowY[ri-1]:rowY[ri]+span/rows))/2-17, ww=RW*.24, wx=R()<.5?RX+6:RX+RW-ww-6; walls.push({x:wx,y:wy,w:ww,h:34,hp:Math.round(20+lv*6),max:0}); walls[walls.length-1].max=walls[walls.length-1].hp; } }
+    if(api.boss) boss={x:W/2,y:topY+70,hp:Math.round(120+lv*14),max:0,vy:14+lv*.5,hit:0};
+    if(boss) boss.max=boss.hp;
+  })();
+  var CH=null;
+  function chBtn(){ if(CH) return; CH=document.createElement("button"); CH.type="button"; CH.className="fjch74";
+    CH.style.cssText="position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;width:74px;height:74px;border-radius:50%;border:4px solid #7c2d12;background:linear-gradient(180deg,#fde047,#f59e0b);color:#3b1600;font:900 12px system-ui;box-shadow:0 5px 0 #7c2d12;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:.45";
+    CH.innerHTML='<b style="font-size:24px;line-height:1">⭐</b><span>'+L("CHAMPION","CHAMPION")+'</span>';
+    CH.addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation(); if(charge<1||done) return; charge=0; champs.push({x:cannon.x,y:botY-30,hp:28+lv,big:1}); SND.play("combo"); api.fx.shake(.4); api.fx.text(cannon.x,botY-80,L("💪 CHAMPION!","💪 CHAMPION!"),"#fde047",1); upd(); });
+    api.w.appendChild(CH); }
+  function upd(){ if(CH){ CH.style.opacity=charge>=1?"1":".45"; CH.style.transform=charge>=1?"scale(1.08)":""; } }
+  chBtn();
+  function hud(){ api.hud([["Level",api.lv],["🏰",Math.max(0,Math.ceil(eHP))],["❤️",base],["⭐",Math.floor(charge*100)+"%"]]); api.boosters([]); }
+  /* control: ungli rakho = fire, ghumao = top chale */
+  var drag=null;
+  function pd(e){ if(done) return; var p=api.pt(e); if(p[1]<topY) return; drag={x:p[0],sx:cannon.tx}; firing=true; }
+  function pm(e){ if(!drag) return; var p=api.pt(e); cannon.tx=Math.max(RX+18,Math.min(RX+RW-18,drag.sx+(p[0]-drag.x)*1.2)); }
+  function pu(){ drag=null; firing=false; }
+  api.cv.addEventListener("pointerdown",pd); api.cv.addEventListener("pointermove",pm); window.addEventListener("pointerup",pu); window.addEventListener("pointercancel",pu);
+  function key(e){ if(e.key==="ArrowLeft") cannon.tx=Math.max(RX+18,cannon.tx-30); if(e.key==="ArrowRight") cannon.tx=Math.min(RX+RW-18,cannon.tx+30); if(e.key===" ") firing=e.type==="keydown"; }
+  window.addEventListener("keydown",key); window.addEventListener("keyup",key);
+  function mob(x,y,seen){ if(mobs.length>=420) return; mobs.push({x:x,y:y,vx:(R()-.5)*30,seen:seen||{},ph:R()*6}); }
+  function hitPop(x,y,col){ fx.push({x:x,y:y,t:0,col:col}); }
+  function finish(win){ if(done) return; done=true; firing=false; if(win){ SND.play("win"); api.fx.shake(.8); var st=base>=8?3:base>=4?2:1; setTimeout(function(){ api.win(st,Math.round(eMax*2+base*60)); },800); }
+    else { SND.play("lose"); setTimeout(function(){ api.lose(L("Laal fauj ghus gayi","The red army broke through")); },600); } }
   hud();
-  return {hint:function(){ A.toast(L("💡 Hare darwaze se niklo, laal se bacho · board par goli chalti rehti hai","💡 Go through green gates, avoid red · keep shooting boards")); }, resize:layout, wrap:api.w, off:function(){ window.removeEventListener("keydown",key); window.removeEventListener("keyup",key); bt.forEach(function(e){ e.remove(); }); }};
+  /* chhote sipahi: capsule + aankhein */
+  function guy(c,x,y,col,dark,s,ph){ var b=Math.sin(ph)*1.5; c.fillStyle="rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(x,y+s*.9,s*.8,s*.3,0,0,7); c.fill();
+    c.fillStyle=dark; c.beginPath(); c.arc(x-s*.35,y+s*.75+b,s*.22,0,7); c.arc(x+s*.35,y+s*.75-b,s*.22,0,7); c.fill();
+    c.fillStyle=col; c.beginPath(); c.ellipse(x,y,s*.7,s*.85,0,0,7); c.fill(); c.beginPath(); c.moveTo(x-s*.5,y-s*.55); c.lineTo(x-s*.25,y-s*1.15); c.lineTo(x,y-s*.7); c.lineTo(x+s*.25,y-s*1.15); c.lineTo(x+s*.5,y-s*.55); c.fill();
+    c.fillStyle="rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(x-s*.22,y-s*.3,s*.18,s*.28,0,0,7); c.fill();
+    c.fillStyle="#fff"; c.beginPath(); c.arc(x-s*.22,y-s*.05,s*.14,0,7); c.arc(x+s*.22,y-s*.05,s*.14,0,7); c.fill(); }
+  function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function num(c,t,x,y,sz,col){ c.font="900 "+sz+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.lineWidth=Math.max(3,sz*.16); c.strokeStyle="rgba(0,0,0,.65)"; c.strokeText(t,x,y); c.fillStyle=col||"#fff"; c.fillText(t,x,y); }
+  api.loop(function(dt,t){ var c=api.c; if(api.W!==W||api.H!==H){ var ox=RX; layout(); var dx=RX-ox; cannon.x+=dx; cannon.tx+=dx; gates.forEach(function(g){ g.x+=dx; g.x0+=dx; }); walls.forEach(function(w){ w.x+=dx; }); }
+    dt=Math.min(dt,.05);
+    if(!done){
+      cannon.x+=(cannon.tx-cannon.x)*Math.min(1,dt*16);
+      if(firing){ fireT-=dt; if(fireT<=0){ fireT=1/rate; mob(cannon.x+(R()-.5)*10,botY-34); if(charge<1){ charge=Math.min(1,charge+.012); if(charge>=1){ SND.play("star"); upd(); } } if(R()<.3) SND.play("tick"); } }
+      gates.forEach(function(g){ if(g.mv){ g.ph+=dt*1.3; g.x=Math.max(RX,Math.min(RX+RW-g.w,g.x0+Math.sin(g.ph)*g.mv)); } });
+      /* laal fauj */
+      redT-=dt; if(redT<=0){ redT=redRate*(1+R()*.6); var n=1+Math.floor(R()*redBurst); for(var i=0;i<n;i++) reds.push({x:RX+RW*.2+R()*RW*.6,y:topY+40+R()*10,ph:R()*6}); }
+      if(boss){ boss.y+=boss.vy*dt; if(boss.hit>0) boss.hit-=dt; if(boss.y>botY-40){ base=0; hud(); finish(false); } }
+      /* neeli fauj chalo */
+      var spd=95+Math.min(40,lv*1.5);
+      for(var m=mobs.length-1;m>=0;m--){ var o=mobs[m]; o.y-=spd*dt; o.x+=o.vx*dt; o.vx*=.98; o.ph+=dt*12; if(o.x<RX+8){ o.x=RX+8; o.vx=Math.abs(o.vx); } if(o.x>RX+RW-8){ o.x=RX+RW-8; o.vx=-Math.abs(o.vx); }
+        for(var gi=0;gi<gates.length;gi++){ var g=gates[gi]; if(o.seen[g.id]) continue; if(o.y<g.y+6&&o.y>g.y-10&&o.x>g.x&&o.x<g.x+g.w){ o.seen[g.id]=1; var extra=g.kind==="x"?g.v-1:g.v;
+            for(var e=0;e<extra;e++){ var sc={}; for(var kk in o.seen) sc[kk]=1; mob(o.x+(R()-.5)*26,o.y-6-R()*14,sc); } if(R()<.25) SND.play("pop"); } }
+        var gone=false;
+        for(var wi=0;wi<walls.length;wi++){ var wl=walls[wi]; if(wl.hp>0&&o.x>wl.x&&o.x<wl.x+wl.w&&o.y<wl.y+wl.h&&o.y>wl.y){ wl.hp--; gone=true; if(wl.hp<=0){ hitPop(wl.x+wl.w/2,wl.y+wl.h/2,"#fde047"); SND.play("thud"); api.fx.shake(.3); } break; } }
+        if(!gone&&boss&&boss.hp>0&&Math.abs(o.x-boss.x)<46&&Math.abs(o.y-boss.y)<46){ boss.hp--; boss.hit=.05; gone=true; if(boss.hp<=0){ hitPop(boss.x,boss.y,"#fde047"); SND.play("combo"); api.fx.shake(.7); api.fx.text(boss.x,boss.y,L("Dev gira!","Giant down!"),"#fde047",1); boss=null; } }
+        if(!gone&&o.y<topY+30){ eHP--; gone=true; if(Math.random()<.2) hitPop(o.x,topY+30,"#60a5fa"); if(eHP<=0){ hud(); finish(true); } }
+        if(gone) mobs.splice(m,1); }
+      /* laal chale + takkar */
+      var rs=60+Math.min(50,lv*2);
+      for(var r2=reds.length-1;r2>=0;r2--){ var rd=reds[r2]; rd.y+=rs*dt; rd.ph+=dt*12; var dead=false;
+        for(var m2=mobs.length-1;m2>=0;m2--){ var o2=mobs[m2]; if(Math.abs(o2.x-rd.x)<11&&Math.abs(o2.y-rd.y)<13){ mobs.splice(m2,1); dead=true; break; } }
+        if(!dead){ for(var cI=0;cI<champs.length;cI++){ var ch=champs[cI]; if(Math.abs(ch.x-rd.x)<26&&Math.abs(ch.y-rd.y)<26){ ch.hp--; dead=true; break; } } }
+        if(!dead&&rd.y>botY-14){ dead=true; base--; SND.play("bad"); SND.vib(40); api.fx.shake(.25); hud(); if(base<=0) finish(false); }
+        if(dead){ if(R()<.3) hitPop(rd.x,rd.y,"#ef4444"); reds.splice(r2,1); } }
+      for(var cJ=champs.length-1;cJ>=0;cJ--){ var cp=champs[cJ]; cp.y-=58*dt; if(cp.hp<=0){ hitPop(cp.x,cp.y,"#60a5fa"); champs.splice(cJ,1); continue; }
+        if(boss&&Math.abs(cp.x-boss.x)<60&&Math.abs(cp.y-boss.y)<60){ var dmg=Math.min(cp.hp,boss.hp); boss.hp-=dmg; cp.hp-=dmg; boss.hit=.1; if(boss.hp<=0){ hitPop(boss.x,boss.y,"#fde047"); boss=null; SND.play("combo"); } }
+        if(cp.y<topY+30){ eHP-=Math.max(1,cp.hp); champs.splice(cJ,1); hitPop(cp.x,topY+30,"#fde047"); api.fx.shake(.5); if(eHP<=0){ hud(); finish(true); } } }
+      if(Math.floor(t/300)!==Math.floor((t-dt*1000)/300)) hud();
+    }
+    /* ── dikhao ── */
+    var g0=c.createLinearGradient(0,0,W,0); g0.addColorStop(0,th.side2); g0.addColorStop(.5,th.side); g0.addColorStop(1,th.side2); c.fillStyle=g0; c.fillRect(0,0,W,H);
+    c.fillStyle=th.deco; for(var d=0;d<14;d++){ var dy=(d*97+(d%3)*31)%H, dx2=d%2?RX-26-(d*13)%Math.max(10,RX-30):RX+RW+26+(d*17)%Math.max(10,W-RX-RW-30); c.globalAlpha=.55; c.beginPath(); c.arc(dx2,dy,12+(d%4)*4,0,7); c.fill(); }
+    c.globalAlpha=1; c.fillStyle="rgba(0,0,0,.22)"; c.fillRect(RX-8,0,RW+16,H); c.fillStyle=th.road; c.fillRect(RX,0,RW,H);
+    c.fillStyle="rgba(255,255,255,.55)"; c.fillRect(RX+RW*.33-2,0,4,H); c.fillRect(RX+RW*.66-2,0,4,H);
+    c.fillStyle="#8d5524"; for(var fy=0;fy<H;fy+=26){ c.fillRect(RX-12,fy,6,18); c.fillRect(RX+RW+6,fy,6,18); } c.fillRect(RX-11,0,4,H); c.fillRect(RX+RW+7,0,4,H);
+    /* dushman ka qila (laal fauj ka maidan) */
+    var qg=c.createLinearGradient(0,0,0,topY+30); qg.addColorStop(0,"#7f1d1d"); qg.addColorStop(1,"#dc2626"); c.fillStyle=qg; rr(c,RX+4,4,RW-8,topY+26,14); c.fill();
+    c.fillStyle="rgba(255,255,255,.12)"; for(var qx=RX+16;qx<RX+RW-10;qx+=22) for(var qy=12;qy<topY+20;qy+=20){ c.beginPath(); c.arc(qx+((qy/20)%2)*11,qy,6,0,7); c.fill(); }
+    c.fillStyle="#1e3a8a"; rr(c,W/2-RW*.32,topY+10,RW*.64,28,8); c.fill(); c.fillStyle="#fde047"; rr(c,W/2-RW*.32+3,topY+13,(RW*.64-6)*Math.max(0,eHP/eMax),22,6); c.fill();
+    num(c,String(Math.max(0,Math.ceil(eHP))),W/2,topY+24,20);
+    /* deewar */ walls.forEach(function(wl){ if(wl.hp<=0) return; var g1=c.createLinearGradient(0,wl.y,0,wl.y+wl.h); g1.addColorStop(0,"#fbbf24"); g1.addColorStop(1,"#b45309"); c.fillStyle="rgba(0,0,0,.25)"; rr(c,wl.x+3,wl.y+6,wl.w,wl.h,8); c.fill(); c.fillStyle=g1; rr(c,wl.x,wl.y,wl.w,wl.h,8); c.fill(); num(c,String(wl.hp),wl.x+wl.w/2,wl.y+wl.h/2+1,18); });
+    /* darwaze */ gates.forEach(function(g){ var mul=g.kind==="x", c1=mul?"#a855f7":"#3b82f6", c2=mul?"#6b21a8":"#1e40af", hh=30;
+      c.fillStyle="rgba(0,0,0,.25)"; rr(c,g.x+3,g.y-hh/2+7,g.w,hh,8); c.fill(); var gg=c.createLinearGradient(0,g.y-hh/2,0,g.y+hh/2); gg.addColorStop(0,c1); gg.addColorStop(1,c2); c.fillStyle=gg; rr(c,g.x,g.y-hh/2,g.w,hh,8); c.fill();
+      c.fillStyle="rgba(255,255,255,.28)"; rr(c,g.x+4,g.y-hh/2+3,g.w-8,hh*.36,6); c.fill(); c.fillStyle="#fde047"; c.fillRect(g.x-3,g.y-hh/2-4,7,hh+8); c.fillRect(g.x+g.w-4,g.y-hh/2-4,7,hh+8);
+      num(c,(mul?"×":"+")+g.v,g.x+g.w/2,g.y+1,20); });
+    /* boss dev */ if(boss){ var bs=boss.hit>0?1.06:1, bx=boss.x, by=boss.y; c.save(); c.translate(bx,by); c.scale(bs,bs);
+      c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(0,34,46,14,0,0,7); c.fill(); c.fillStyle="#f59e0b"; c.beginPath(); c.ellipse(-36,8,16,22,-.4,0,7); c.ellipse(36,8,16,22,.4,0,7); c.fill();
+      var bg2=c.createRadialGradient(-10,-12,4,0,0,46); bg2.addColorStop(0,"#fde68a"); bg2.addColorStop(1,"#f59e0b"); c.fillStyle=bg2; c.beginPath(); c.ellipse(0,0,36,34,0,0,7); c.fill();
+      c.fillStyle="#dc2626"; c.fillRect(-46,-2,18,10); c.fillRect(28,-2,18,10); c.beginPath(); c.moveTo(0,-30); c.lineTo(8,-18); c.lineTo(-8,-18); c.fill(); c.fillStyle="#7f1d1d"; c.beginPath(); c.arc(-10,-6,4,0,7); c.arc(10,-6,4,0,7); c.fill(); c.restore();
+      c.fillStyle="rgba(0,0,0,.4)"; c.fillRect(bx-40,by-56,80,9); c.fillStyle="#ef4444"; c.fillRect(bx-40,by-56,80*Math.max(0,boss.hp/boss.max),9); num(c,String(boss.hp),bx,by-68,15); }
+    /* fauj */ reds.forEach(function(rd){ guy(c,rd.x,rd.y,"#ef4444","#991b1b",9,rd.ph); });
+    mobs.forEach(function(o){ guy(c,o.x,o.y,"#3b82f6","#1e3a8a",9,o.ph); });
+    champs.forEach(function(cp){ guy(c,cp.x,cp.y,"#60a5fa","#1e3a8a",22,t/90); num(c,String(cp.hp),cp.x,cp.y-34,14,"#fde047"); });
+    /* top */ var cx=cannon.x, cy=botY; c.fillStyle="rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(cx,cy+22,34,10,0,0,7); c.fill();
+    c.fillStyle="#111827"; [[-22,10],[22,10],[-22,-6],[22,-6]].forEach(function(p){ rr(c,cx+p[0]-7,cy+p[1]-8,14,16,5); c.fill(); });
+    var cg=c.createLinearGradient(cx-18,0,cx+18,0); cg.addColorStop(0,"#1d4ed8"); cg.addColorStop(.5,"#60a5fa"); cg.addColorStop(1,"#1d4ed8"); c.fillStyle=cg; rr(c,cx-20,cy-12,40,30,10); c.fill();
+    var rec=firing?Math.sin(t/40)*2:0; c.fillStyle=cg; rr(c,cx-11,cy-44+rec,22,40,8); c.fill(); c.fillStyle="#1e3a8a"; rr(c,cx-13,cy-48+rec,26,9,4); c.fill();
+    c.fillStyle="rgba(255,255,255,.35)"; c.fillRect(cx-6,cy-40+rec,4,30);
+    if(charge>0){ c.strokeStyle="#fde047"; c.lineWidth=4; c.beginPath(); c.arc(cx,cy+2,30,-Math.PI/2,-Math.PI/2+charge*Math.PI*2); c.stroke(); }
+    /* lakeer */ c.strokeStyle="rgba(239,68,68,.5)"; c.setLineDash([8,8]); c.lineWidth=2; c.beginPath(); c.moveTo(RX,botY-14); c.lineTo(RX+RW,botY-14); c.stroke(); c.setLineDash([]);
+    for(var f2=fx.length-1;f2>=0;f2--){ var p=fx[f2]; p.t+=dt; if(p.t>.35){ fx.splice(f2,1); continue; } c.globalAlpha=1-p.t/.35; c.strokeStyle=p.col; c.lineWidth=3; c.beginPath(); c.arc(p.x,p.y,6+p.t*60,0,7); c.stroke(); } c.globalAlpha=1;
+    if(!firing&&!done&&mobs.length===0&&t<9e9){ c.fillStyle="rgba(0,0,0,.45)"; rr(c,W/2-120,botY-120,240,34,17); c.fill(); num(c,L("👆 Ungli rakho = fauj chalao","👆 Hold to fire your army"),W/2,botY-103,14); }
+  });
+  return {hint:function(){ A.toast(L("💡 ×  wale darwaze me zyada fauj bhejo — fir ⭐ CHAMPION","💡 Send your mob through × gates — then use ⭐ CHAMPION")); },wrap:api.w,
+    off:function(){ window.removeEventListener("pointerup",pu); window.removeEventListener("pointercancel",pu); window.removeEventListener("keydown",key); window.removeEventListener("keyup",key); if(CH&&CH.parentNode) CH.parentNode.removeChild(CH); CH=null; }};
 }
 var GAME=null;
-A.games.fj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"fj",key:"asb_fj",news:function(lv){ return lv===5?K.L("🪚 Ghoomte aare aa gaye — unse bacho!","🪚 Spinning saws — dodge them!"):""; },n:"Fauj Badhao",cls:"fjw",e:"🪖",color:"#2563eb",logo:"/brand/fj_logo.webp",bg:"/brand/fj_bg.webp",start:start,
-  tag:"🪖 "+K.L("Fauj badhao, qila todo!","Grow your army, break the fort!"),
-  how:[K.L("Ungli se fauj ko daayein-baayein le jao.","Drag to move your army left and right."),
-       K.L("Hare darwaze (+, ×) se fauj badhti hai, laal (−, ÷) se ghatti hai.","Green gates (+, ×) grow the army, red (−, ÷) shrink it."),
-       K.L("Fauj khud goli chalati hai — peela board todo to +sipahi. Board se takraye to nuksaan.","Your army shoots — break yellow boards for soldiers. Don't crash into them."),
-       K.L("Laal dushman = ladai (ek-ek kam). Aakhir me 🏰 qila — fauj badi ho to jeet.","Red enemies fight one-for-one. Beat the 🏰 fort at the end.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
+A.games.fj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"fj",key:"asb_fj",n:"Fauj Control",cls:"fjw",e:"🪖",color:"#2563eb",logo:"/brand/fj_logo.webp",bg:"/brand/fj_bg.webp",start:start,
+    news:function(lv){ return lv===3?K.L("Ab darwaze hilte hain — sahi waqt par fauj bhejo!","Gates move now — time your shots!"):lv===4?K.L("Number wali deewar — pehle todo!","Number walls — break them first!"):""; },
+    tag:"🪖 "+K.L("Ungli rakho = fauj · ×darwaze = badhao","Hold to fire · × gates multiply"),
+    how:[K.L("Ungli screen par rakho — top neeli fauj chalati hai. Idhar-udhar karo = top chale.","Hold your finger down to fire blue mobs. Slide to move the cannon."),
+       K.L("+N aur ×N darwazon se guzar kar fauj badhti hai.","Mobs passing +N and ×N gates multiply."),
+       K.L("Laal fauj se takkar = dono khatam. Laal tumhari lakeer tak aaye = ❤️ kam.","Blue meets red = both gone. Red reaching your line = lose a ❤️."),
+       K.L("⭐ bhar jaye to CHAMPION dabao — bada pehalwan. Qila 0 = jeet!","When ⭐ is full press CHAMPION. Bring the castle to 0 to win!")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
 })();
