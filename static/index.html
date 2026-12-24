@@ -14132,7 +14132,7 @@ document.head.appendChild(st); })();
 
 /* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
 (function(){
-  try{ GV="70.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="71.0.0"; ASBG.v=GV; }catch(e){}
   var st=document.createElement("style"); st.textContent=
     "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
     "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
@@ -14143,7 +14143,7 @@ document.head.appendChild(st); })();
 
 /* ================= v69: 📸 Camera War — phone camera se jung (sabse upar) ================= */
 (function(){
-  try{ GV="70.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="71.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
     OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
@@ -14162,6 +14162,23 @@ try{
     {k:"space",sub:"3D antariksh jahaaz — dushman, 3 boss, upgrade shop",n:"Antariksh Jung",ban:"sp_ban",ic:"sp_icon",e:"🚀",cls:"spw",isNew:1,noTask:1,st:function(){ return {wins:0}; },go:function(){ ogFrame("/g/space/","spw"); }});
   var st70=document.createElement("style"); st70.textContent=".rmw.sgw .rmbody,.rmw.spw .rmbody{padding:0}.ogframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:90;background:#000}"; document.head.appendChild(st70);
 }catch(e){}
+
+/* ===== v71: 🎮 Asad ki 101 tasveeron se naye games (blueprint 40 → milte-julte games ek me, bas skin alag) =====
+   🍉 Phal Dhamaka (match-3: Phal / Mithai / Jungle) · 🫧 Bubble Shooter · 🔪 Chaku Nishana · 🗼 Stack Tower
+   🚗 Parking Jam (Parking + Traffic Escape + Lakdi/Block Escape) — sab offline, data sirf phone me (localStorage), shared kit /play/agk.js */
+(function(){
+  try{ GV="71.0.0"; ASBG.v=GV; }catch(e){}
+  function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
+  var NG=[
+    {k:"fb",n:"Phal Dhamaka",sub:"3 ek jaise phal milao — rocket, bomb, rainbow dhamaka",ban:"fb_ban",ic:"fb_icon",e:"🍉",cls:"fbw",isNew:1,st:S_("asb_fb"),go:function(){ ogOpen("fb"); }},
+    {k:"bsh",n:"Bubble Shooter",sub:"Nishana lagao, ek rang ke 3 bubble phodo",ban:"bsh_ban",ic:"bsh_icon",e:"🫧",cls:"bshw",isNew:1,st:S_("asb_bsh"),go:function(){ ogOpen("bsh"); }},
+    {k:"cn",n:"Chaku Nishana",sub:"Ghoomte nishane par chaku — chaku par mat maarna",ban:"cn_ban",ic:"cn_icon",e:"🔪",cls:"cnw",isNew:1,st:S_("asb_cn"),go:function(){ ogOpen("cn"); }},
+    {k:"st",n:"Stack Tower",sub:"Tap karo, dabbe jodo, sabse ooncha minar",ban:"st_ban",ic:"st_icon",e:"🗼",cls:"stw",isNew:1,st:S_("asb_st"),go:function(){ ogOpen("st"); }},
+    {k:"pj",n:"Parking Jam",sub:"Gaadi khiskao, laal gaadi bahar — Parking, Traffic, Lakdi",ban:"pj_ban",ic:"pj_icon",e:"🚗",cls:"pjw",isNew:1,st:S_("asb_pj"),go:function(){ ogOpen("pj"); }}];
+  try{ var at=Math.min(3,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}
+  try{ Object.assign(EN,{"Phal Dhamaka":"Fruit Blast","3 ek jaise phal milao — rocket, bomb, rainbow dhamaka":"Match 3 fruits — rockets, bombs, rainbow blasts","Bubble Shooter":"Bubble Shooter","Nishana lagao, ek rang ke 3 bubble phodo":"Aim and pop 3 bubbles of a colour","Chaku Nishana":"Knife Hit","Ghoomte nishane par chaku — chaku par mat maarna":"Throw knives at the spinning target — miss the others","Stack Tower":"Stack Tower","Tap karo, dabbe jodo, sabse ooncha minar":"Tap to stack the tallest tower","Parking Jam":"Parking Jam","Gaadi khiskao, laal gaadi bahar — Parking, Traffic, Lakdi":"Slide cars, get the red one out — Parking, Traffic, Wood"}); }catch(e){}
+})();
+
 
 boot();
 })();

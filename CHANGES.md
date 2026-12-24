@@ -1,3 +1,14 @@
+## v71 — 🎮 5 naye games (Asad ki 101 tasveeron se) + 2 server bug theek
+- 🍉 **Phal Dhamaka** — 3 ek jaise milao (8x8): 4 = 🚀 rocket, L/T = 💣 bomb, 5 = 🌈 rainbow; barf (🧊) aur dabbe todo, chaal ginti, 3 duniya (Phal / Mithai / Jungle). Blueprint ke Fruit Blast + Mithai Match + Animal Match ek hi game me (bas skin alag).
+- 🫧 **Bubble Shooter** — ungli se nishana (deewar se takra kar bhi), dotted line, 3+ ek rang = phoot, latke hue gir jaate hain, chhat neeche aati hai, boosters 🌈 🔥 🎯 🔄.
+- 🔪 **Chaku Nishana** — ghoomta nishana (lakdi / cheese / tarbooz, har 5th level 👑 patthar BOSS), seb = bonus, chaku par chaku = haar, ghoomna ulta / ruk-ruk ke, naye chaku (sona, laal, lakdi) level se khulte hain.
+- 🗼 **Stack Tower** — tap = dabba girao, bahar wala hissa kat ke girta hai, PERFECT x5 = dabba wapas bada, 🏁 line tak = level paar.
+- 🚗 **Parking Jam** — Parking Jam + Traffic Escape + Block Escape (Lakdi Nikalo) ek game, 3 duniya. Har level computer khud banata hai aur jaanchta hai ki hal hota hai (kam se kam chaal = ⭐ Best), 💡 Hint agli sahi chaal dikhata hai, ↩ Undo, 🔄 Reset — levels kabhi khatam nahi.
+- Sab games: Play Store jaise rangeen button (hara PLAY, peela Continue, neela Levels…), Level chuno (30 per page, lock, star), Kaise khelein, Pause (Resume / Restart / Settings / Home), Awaaz / Music / Vibration alag, jeet = 1-3 ⭐ + score + sikke + "Dost ko challenge" link, haar = phir se. Sab **bina net** chalte hain, data sirf phone me (localStorage). Game Task me gine jaate hain.
+- Nayi common file `/play/agk.js` (ASB Game Kit) — aage ke saare naye games isi se banenge. Awaaz code se (koi file nahi).
+- ASB Games app (/tn/): naye games + 3D games (Seventh Gun, Antariksh Jung) ab ek baar khulne ke baad bina net bhi.
+- 🐞 Theek: TRUST NOTHING leaderboard ka din/hafta tab (site_app.py) aur bot ka /adcheck "ads done" ginti — dono jagah `await` chhuta hua tha.
+
 ## v70.2 — 🎬 3D Reel studio + PUBG / Free Fire jaise button
 - **/video3d** (ya Admin panel → 🎬 3D Reel): Mini App / website ke kisi bhi feature ki 3D video (1080x1920, ~18 sec) — app ki **asli screen ek 3D phone me** ghoomti hai, ungli ka tap, sone ke 3D akshar, chamakta farsh, neon, sikkon ki baarish / gift khulna / bonus wheel / icon, aakhir me JOIN. Music + sound, Hindi voice script + caption saath me Telegram par. Features: Poora app, Redeem, Giveaway, Dost bulao, Wheel, Daily, Games, Creator, Drops, Tasks, ya **✍️ apna prompt** (kuch bhi likho).
 - Apna prompt: GitHub secret `GEMINI_API_KEY` (Google AI Studio, free) ho to Gemini poori 3D script likhta hai; na ho to prompt ke shabd se sabse milta feature + tumhari line.

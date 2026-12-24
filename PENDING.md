@@ -13,6 +13,7 @@ Saath wale files (folder `pending/`):
 
 ## ✅ Ho chuka (chhota)
 - Bot + Mini App + website + ASB Games: v16.7 se v70.2 tak sab push (poori list CHANGES.md me).
+- v71 (24 Dec): Phal Dhamaka, Bubble Shooter, Chaku Nishana, Stack Tower, Parking Jam (+Traffic +Lakdi) ban gaye; aggregate bug theek.
 - v67–v70.2 (24 Dec, Asad ka Claude Code): /join naya design, Asad ki tasveerein games me (v68), Camera War (v69/v70), Seventh Gun + Antariksh Jung 3D games (v70.1), 3D Reel studio + PUBG jaise button (v70.2).
 - ASB Links (repo asbhaibsr/Asbhaibsr-): shortener v50–v65, Google login (v58–v64), tez link banana (v65).
 - 13 purane games ka HD/loader/kamzor phone mode (v48, v48.1). Bhool + Car Jam HD background lag gaye (bgx_bhool5/5n, bgx_jam3/4).
@@ -129,7 +130,6 @@ Asad ke shabd: inme se kaam ki cheezein lo (3D games, graphics, awaaz). ⚠️ L
 - 🧭 Explore task: ad slot me banner code daalna (/explore slot1 …) + Monetag se poochna ki inaam wale (incentive) visit allowed hain.
 - Asad /errors chala kar output bheje — jis command me galti hai wo theek karni hai.
 - BOT-01 tasveer: BotFather → Edit Bot → Edit Description Picture (Asad khud lagayega).
-- 🐞 Shak (Claude Code jaanche): `site_app.py` me ~line 5364 `async for d in col.aggregate(pipe)` aur `bot.py` ~line 7500 `async for x in ar.aggregate(...)` bina `await` ke hain, jabki baaki jagah `await col.aggregate(...)` hai — TN leaderboard din/hafta par TypeError aa sakta hai.
 - Games admin code-paste (/tn/games?admin=1) live server par test nahi hua.
 
 ### 🙋 Asad ke jawab chahiye

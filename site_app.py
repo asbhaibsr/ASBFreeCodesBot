@@ -5361,7 +5361,7 @@ def create_app(ctx: dict) -> web.Application:
                 pipe = [{"$match": {fld + "." + key: val, "banned": {"$ne": True}}},
                         {"$project": {"name": 1, "tn_best": 1, "g": {"$subtract": [{"$ifNull": ["$tn_best", 0]}, {"$ifNull": ["$" + fld + ".lv0", 0]}]}}},
                         {"$match": {"g": {"$gt": 0}}}, {"$sort": {"g": -1, "tn_best": -1}}, {"$limit": 20}]
-                rows = [d async for d in col.aggregate(pipe)]
+                rows = [d async for d in await col.aggregate(pipe)]
                 out = [{"name": disp_name(d.get("name"), 18) or "Player", "lv": int(d.get("tn_best") or 1), "g": int(d.get("g") or 0)} for d in rows]
             c["v"] = {"ok": True, "p": per, "rows": out}
             c["t"] = time.time()

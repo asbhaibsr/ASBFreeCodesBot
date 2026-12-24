@@ -7497,7 +7497,7 @@ async def cmd_adcheck(m: Message):
         done = users_n = 0
         if ar is not None:
             try:
-                async for x in ar.aggregate([{"$match": {"_id": {"$regex": f":{k}$"}}},
+                async for x in await ar.aggregate([{"$match": {"_id": {"$regex": f":{k}$"}}},
                                              {"$group": {"_id": None, "n": {"$sum": "$n"}, "u": {"$sum": 1}}}]):
                     done, users_n = int(x.get("n") or 0), int(x.get("u") or 0)
             except Exception:
