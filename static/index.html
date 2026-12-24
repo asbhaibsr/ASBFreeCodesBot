@@ -14130,6 +14130,17 @@ document.head.appendChild(st); })();
 })();
 /* v57: "ASB parivaar" footer hataya — Asad: copyright / parivaar sirf copy wali jagah par (wahan server asli ASB ka page dikhata hai) */
 
+/* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
+(function(){
+  try{ GV="68.0.0"; ASBG.v=GV; }catch(e){}
+  var st=document.createElement("style"); st.textContent=
+    "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
+    "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
+    "header.top #hdrMenu .dots{opacity:0}header.top #hdrMenu{background-image:url(/brand/a3_gear.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
+    "header.top #hdrMenu:active,header.top .h15t:active,header.top #hdrSearch:active{transform:scale(.9)}";
+  document.head.appendChild(st);
+})();
+
 boot();
 })();
 

@@ -1,12 +1,10 @@
-# ⏳ PENDING — jo kaam abhi baaki hai (20 Dec 2026)
+# ⏳ PENDING — jo kaam abhi baaki hai (24 Dec 2026)
 
 Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 
 ## 🎮 Games (tasveer aa chuki hai — bas banana baaki)
-- 🚗 **Car Jam** — poora naya (Bus Jam / Car Jam jaisa): 4 gaadi, sawari wale log, mela background, banner. *Sawaal: bus me sawari bitane wala bhi chahiye?*
-- 🏃 **TRUST NOTHING Safar** — open world (ghoomo kahin bhi, ghar / building / zameen ke neeche), Shadow Fight jaisi ladai, sabse zyada troll. Ek hi bahut lamba, bahut mushkil Level 1. Tasveer: hero 8 pose, 4 dushman, 12 block, 6 ghar, aasmaan, gufa, banner.
-- 🧭 **Maze** — naya hero (4 taraf) lagana; tiles / darwaza / dushman ki tasveer abhi nahi aayi.
-- 🥷 **Chupke Chupke** — baaki 5 tasveer aate hi lagani: CHK-03 behosh pahredaar, CHK-07 gadget, CHK-08 effects, CHK-09 security jaal, CHK-13 6 ninja (shop).
+- 🚗 **Car Jam** — gaadi, sawari wale log, mela background, banner lag gaye (v43.1, v68). Baaki: bus me sawari bithane wala hissa — *Asad ka jawab chahiye*.
+- 🏃 **TRUST NOTHING Safar** — (v68: Gufa + Hari Ghati duniya aur ninja hero lag gaye) baaki: open world (ghoomo kahin bhi, ghar / building / zameen ke neeche), Shadow Fight jaisi ladai, sabse zyada troll. Ek hi bahut lamba, bahut mushkil Level 1. Tasveer: hero 8 pose, 4 dushman, 12 block, 6 ghar, aasmaan, gufa, banner.
 - ✏️ Ek Line advanced, Rang Bharo me asli paani jaisa, games user ke khel ke hisaab se badlein.
 - Purane games ke text theek karna.
 
@@ -15,13 +13,13 @@ Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
 - Sheet: https://claude.ai/artifact/3hVHHSRaGK2kRkca2vKXeZ
 
 ## 📱 Mini App / website
+- 🎤 Online game me awaaz wali baat (voice chat) bani hui hai par lagi nahi — v53 ne website par mic band kiya hai (Permissions-Policy microphone=()). Asad haan bole to mic sirf games page par kholna + Android app me RECORD_AUDIO.
+- 🟦 Google H5 Games Ads ka code bana hua hai (lagaya nahi) — AdSense + H5 approval ke baad lagana.
 - 🎯 Game Tasks: har game ki apni "jeet" ginti hoti hai. Jin games me haar ka screen alag emoji se aata hai (💔 ⏰ 😵 🚦 🚨 ke alawa), wahan "lagataar jeet" wala task haar par 0 nahi hoga — naya game banate waqt yahi emoji rakhna.
 - 🎯 Game Tasks ka koi admin command abhi nahi (limit env se badalti hai: GT_DAY_MAX, GT_DAY_PTS, GT_GAP, GT_SHARE_PTS, GT_SHARE_DAY).
-- Upar ke search, + aur menu button ke naye icon (APP-03 me hain).
 - Posts par "Dekho = +10 pts" + cover tasveer (APP-05 aani hai).
 - Aadhi khaali tasveerein, home tiles ka overlap dobara check.
 - Channel ke messages naye design me (CH-01…07 background aani hain) + channel chhodne se rokne ke idea.
-- Upload site: UP-01 / UP-02 tasveer lagani (dusri repo asbhaibsr/Asbhaibsr-) — uske baad Koyeb redeploy Asad karega.
 - Website games: Monetag ke "website zone" aur "Direct Link" Admin Panel → Ads me bhare hone chahiye (tabhi website par ads + "ad dekho → sikke" chalega).
 
 ## 🤖 Bot

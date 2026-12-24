@@ -9,7 +9,7 @@
 (function(){
 "use strict";
 if(window.SAFAR) return;
-var BV="?v=32b", B="/tn/b/";
+var BV="?v=44", B="/tn/b/";
 function X(){ return window.TNX||{}; }
 var M=null, IMG={};
 function im(n){ var i=IMG[n]; if(!i){ i=new Image(); i.decoding="async"; i.src=B+n+".webp"+BV; IMG[n]=i; } return i; }
@@ -140,7 +140,10 @@ var WORLDS=[
   {id:"qila",nm:"Qila",en:["skeleton","bat","archer","cannon"],mb:"mb_mummy",bs:"bs_guardian",np:"np_smith",tr:["thwomp","glove","flagm","door"]},
   {id:"khaan",nm:"Khaan",en:["beetle","bat","mushroom","cannon"],mb:"mb_mango",bs:"bs_guardian",np:"np_smith",tr:["thwomp","mouth","coin","laser"]},
   {id:"shehar",nm:"Shehar",en:["drone","rooster","archer","cannon"],mb:"mb_auto",bs:"bs_chef",np:"np_robot",tr:["laser","coin","door","piano"]},
-  {id:"badal",nm:"Badal",en:["drone","bat","snowman","bees"],mb:"mb_frog",bs:"bs_kite",np:"np_goat",tr:["cloud","flagm","glove","thwomp"]}
+  {id:"badal",nm:"Badal",en:["drone","bat","snowman","bees"],mb:"mb_frog",bs:"bs_kite",np:"np_goat",tr:["cloud","flagm","glove","thwomp"]},
+  /* v44 (Asad ki tasveer): zameen ke neeche 🕳️ Gufa (bhoot, chamgadad, slime, mummy) + ⛰️ Hari Ghati (ghar wala gaon) */
+  {id:"gufa",nm:"Gufa",en:["bat","slime","skeleton","mushroom"],mb:"mb_mummy",bs:"bs_guardian",np:"np_smith",tr:["thwomp","laser","coin","door"],ensp:{mushroom:0,bat:1,slime:2,skeleton:3}},
+  {id:"ghati",nm:"Hari Ghati",en:["slime","rooster","monkey","bees"],mb:"mb_mango",bs:"bs_chef",np:"np_chacha",tr:["chicken","banana","sign","cloud"],houses:1}
 ];
 var NPCLINES={
   np_chacha:["Beta, chamakta sikka bhi kabhi kabhi kaat leta hai 😏","Gaon me murga bhi karate jaanta hai!","Jo jhanda pehle dikhe, uspe bharosa mat karna 😈"],
@@ -279,7 +282,7 @@ function loadMap(m){
     else { e={}; for(var k in o) e[k]=o[k]; if(e.k==="troll"){ e.st=0; e.tm=0; e.y0=e.y; } if(e.k==="key") e.bob=0; }
     if(e){ e.id=G.id++; e.uid=uid; G.ents.push(e); } });
   if(S.pet&&PETS[S.pet]) G.pet={t:S.pet,x:G.h.x-1,y:G.h.y-1.5,cd:2,st:0,tm:0,tgt:null,face:1};
-  ["hero","en","it","pet","t_"+W.id,"bg_"+W.id].forEach(im);
+  ["hero","en","it","pet","t_"+W.id,"bg_"+W.id].concat(S.skin==="nj"?["hero_nj"]:[]).concat(W.ensp?["g_en"]:[]).concat(W.houses?["hs44"]:[]).forEach(im);
   G.amb=[]; camSnap(); try{ hudSync(); bossBar(); }catch(e){}
   if(oldMap(G.lv,m)){ G.state="old"; setTimeout(function(){ startOldMap(); },350); }
 }
@@ -736,6 +739,8 @@ function draw(){
   if(ok(bg)){ var asp=bg.width/bg.height, bw=Math.max(W*1.3,H*1.15*asp), bh=bw/asp, vw=W/T, px=G.L.W>vw?clamp(cam.x/(G.L.W-vw),0,1):0, py2=clamp((cam.y+3)/(G.L.H-H/T+3),0,1);
     c.drawImage(bg,-(bw-W)*px,-(bh-H)*(.15+py2*.7),bw,bh); }
   else { var gr=c.createLinearGradient(0,0,0,H); gr.addColorStop(0,"#7ec8ff"); gr.addColorStop(1,"#cfeeff"); c.fillStyle=gr; c.fillRect(0,0,W,H); }
+  if(G.W.houses){ var hsI=im("hs44"); if(ok(hsI)){ var hh=Math.min(H*.3,T*3.2), hw=hh, gap=hw*1.6, off=-(cam.x*T*.35)%(gap*6), hy0=H*.62-hh*.2; c.save(); c.globalAlpha=.92;
+      for(var hi=-1;hi<Math.ceil(W/gap)+2;hi++){ var hx0=off+hi*gap, idx=((hi+Math.floor(cam.x*T*.35/(gap*6))*6)%6+6)%6; c.drawImage(hsI,idx*260,0,260,260,hx0,hy0,hw,hh); } c.restore(); } }
   var sx=0, sy=0; if(G.shake>0){ sx=(Math.random()-.5)*G.shake*T*.55; sy=(Math.random()-.5)*G.shake*T*.55; }
   c.save(); c.translate(Math.round(-cam.x*T+sx),Math.round(-cam.y*T+sy));
   var x0=fl(cam.x)-1, x1=fl(cam.x+W/T)+2, y0=Math.max(0,fl(cam.y)-1), y1=Math.min(G.L.H-1,fl(cam.y+H/T)+1);
@@ -784,7 +789,8 @@ function draw(){
   G.ents.forEach(function(e){ if(e.k!=="en"||e.x<x0-3||e.x>x1+3) return; if(e.dead&&e.deadT>1.2) return;
     var row=EN_ORDER.indexOf(e.t), col=e.dead?3:(e.fr|0), s=EDS[e.t]||1.5;
     var a=e.dead?Math.max(0,1-e.deadT/1.2):1, rot=e.dead?e.deadT*6*(e.vx>0?1:-1):(e.rot||0)+(e.spin?G.t*15:0);
-    drawStrip(c,"en",128,row,col,e.x,e.y+.06,s,e.face>0,e.hitT>0,a,e.t==="beetle"&&e.st==="roll"?rot:(e.dead?rot*.3:0));
+    var gs=G.W.ensp&&G.W.ensp[e.t]; if(gs!=null){ var bb=e.dead?0:Math.sin(G.t*7+e.x)*.06; drawStrip(c,"g_en",128,0,gs,e.x,e.y+.06+bb,s*1.05,e.face<0,e.hitT>0,a,e.dead?rot*.3:Math.sin(G.t*5+e.x)*.06); }
+    else drawStrip(c,"en",128,row,col,e.x,e.y+.06,s,e.face>0,e.hitT>0,a,e.t==="beetle"&&e.st==="roll"?rot:(e.dead?rot*.3:0));
     if(e.frz>0) drawIt(c,"sp_ice",e.x,e.y-e.h*.6,e.h*1.2,{a:.45});
     if(e.stun>0||e.st==="dizzy") for(var q=0;q<3;q++) drawIt(c,"hx2_spark",e.x+Math.cos(G.t*6+q*2.1)*.45,e.y-e.h-.2+Math.sin(G.t*6+q*2.1)*.12,.3);
     if(!e.dead&&e.hp<e.max-.01) hpBar(c,e.x,e.y-e.h-.35,e.hp/e.max,.9);
@@ -802,8 +808,9 @@ function draw(){
   if(!(h.inv>0&&!h.dead&&((G.t*14|0)%2===0)&&h.dashT<=0)){
     var ps=heroPose(h), hx=h.x, hy=h.y+.05, rot=0; if(h.dead){ rot=h.deadT*9*(h.face>0?1:-1); }
     if(!h.dead){ var gy=groundBelow(h); if(gy!=null&&gy-h.y<4){ c.fillStyle="rgba(0,0,0,"+(.28*(1-(gy-h.y)/4))+")"; c.beginPath(); c.ellipse(hx*V.T,gy*V.T,V.T*.42,V.T*.1,0,0,7); c.fill(); } }
-    if(h.dashT>0){ for(var g=1;g<=3;g++) drawStrip(c,"hero",160,ps[0],ps[1],hx-h.face*g*.35,hy,2.15,h.face<0,false,.25/g); }
-    drawStrip(c,"hero",160,ps[0],ps[1],hx,hy,2.15,h.face<0,false,1,rot);
+    var HS=S.skin==="nj"?"hero_nj":"hero";
+    if(h.dashT>0){ for(var g=1;g<=3;g++) drawStrip(c,HS,160,ps[0],ps[1],hx-h.face*g*.35,hy,2.15,h.face<0,false,.25/g); }
+    drawStrip(c,HS,160,ps[0],ps[1],hx,hy,2.15,h.face<0,false,1,rot);
     if(h.shield>0) { c.save(); c.globalAlpha=.35+Math.sin(G.t*6)*.1; c.strokeStyle="#7ff"; c.lineWidth=T*.08; c.beginPath(); c.arc(hx*T,(hy-.75)*T,T*1.05,0,7); c.stroke(); c.restore(); }
   }
   /* goliyan */
@@ -1004,11 +1011,11 @@ function home(){ G=null; scr("sfHome"); var s=$("sfHome"), L=curLv(), x=X(), snd
    '<div class="row" style="justify-content:center;flex-wrap:wrap"><span class="chip" style="flex:none">🪙 <b>'+coins()+'</b></span><span class="chip" style="flex:none">⭐ <b>'+totalStars()+'</b></span><span class="chip" style="flex:none">💀 <b>'+(S.deaths|0)+'</b></span></div>'+
    '<button class="btn gold big" id="sfGo">▶ Level '+L+' '+lvTag(L)+'</button>'+
    '<div class="row"><button class="btn" id="sfMapB">📋 Levels</button><button class="btn green" id="sfShopB">🛒 Dukaan</button><button class="btn" id="sfInv">👥 Dost</button></div>'+
-   '<div class="row"><button class="btn gray" id="sfHelpB">❓</button><button class="btn gray" id="sfSnd">'+(snd?"🔊":"🔇")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div><button class="btn" id="sfChB" style="background:linear-gradient(180deg,#ff5a7a,#d61f4f);box-shadow:0 4px 0 #8a0f2e">⚔️ Dost ka Challenge</button></div>';
+   '<div class="row"><button class="btn gray" id="sfHelpB">❓</button><button class="btn gray" id="sfSnd">'+(snd?"🔊":"🔇")+'</button><button class="btn gray" id="sfMore">🎮 Aur games</button></div><button class="btn" id="sfNj" style="display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,#3b1d6e,#1d0f3d);box-shadow:0 4px 0 #0d0620"><img src="'+B+'tn_ninja.webp'+BV+'" alt="" style="width:34px;height:34px;border-radius:9px;object-fit:cover"> '+(S.skin==="nj"?"🥷 Ninja hero: ON":"🥷 Ninja hero lagao")+'</button><button class="btn" id="sfChB" style="background:linear-gradient(180deg,#ff5a7a,#d61f4f);box-shadow:0 4px 0 #8a0f2e">⚔️ Dost ka Challenge</button></div>';
   $("sfGo").onclick=function(){ startLv(L); }; $("sfMapB").onclick=map; $("sfShopB").onclick=function(){ shop("wp"); }; $("sfHelpB").onclick=function(){ help(home); };
   $("sfInv").onclick=function(){ share("TRUST NOTHING 😈 Main Level "+L+" tak pahunch gaya aur "+(S.deaths|0)+" baar mara 😂 Tum kitni baar maroge?"); };
   $("sfSnd").onclick=function(){ var x2=X(); if(x2.sv){ x2.sv.snd=x2.sv.snd?0:1; try{ x2.save(); if(!x2.sv.snd) x2.musStop&&x2.musStop(); }catch(e){} } home(); };
-  $("sfMore").onclick=function(){ location.href="/tn/games"; }; $("sfChB").onclick=chScreen;
+  $("sfMore").onclick=function(){ location.href="/tn/games"; }; $("sfNj").onclick=function(){ S.skin=S.skin==="nj"?"":"nj"; sv(); im("hero_nj"); home(); }; $("sfChB").onclick=chScreen;
   var q=/[?&]tnch=(TN-\d+-\d+-\d+)/i.exec(location.search)||[0,(function(){ try{ return localStorage.getItem("tn_ch")||""; }catch(e){ return ""; } })()]; if(q[1]&&!home.chShown){ home.chShown=1; try{ localStorage.removeItem("tn_ch"); }catch(e){} chScreen(q[1]); } }
 /* ⚔️ Dost ka challenge: code = TN-level-maut-second. Wahi level khelo, kam maut (ya barabar maut me kam time) = jeet */
 function chParse(c){ var m=/^TN-(\d{1,4})-(\d{1,4})-(\d{1,5})$/i.exec(String(c||"").trim()); return m?{L:+m[1],d:+m[2],t:+m[3],code:m[0].toUpperCase()}:null; }

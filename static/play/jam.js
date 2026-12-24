@@ -92,7 +92,7 @@ function gen(L,seed){
 
 /* ---------- menu */
 function menu(){
-  stop(); var b=body(); if(!b){ A.screen("jmw"); b=body(); } b.textContent=""; if(ART) ART.bg(b,"bgx_jam2");
+  stop(); var b=body(); if(!b){ A.screen("jmw"); b=body(); } b.textContent=""; if(ART) ART.bg(b,desi()?"bgx_jam2":"cj_banner");
   var st=load();
   b.appendChild(A.head(t("Jam Chhudao"),back,null,["ic2_jam","🚗"]));
   var sc=el("div","rmscroll"); b.appendChild(sc);
@@ -123,7 +123,7 @@ function menu(){
 
 /* ---------- khel */
 function play(L,opt){
-  opt=opt||{}; var b=body(); if(!b){ A.screen("jmw"); b=body(); } stop(); b.textContent=""; if(ART) ART.bg(b,"bgx_jam");
+  opt=opt||{}; var b=body(); if(!b){ A.screen("jmw"); b=body(); } stop(); b.textContent=""; if(ART) ART.bg(b,desi()?"bgx_jam":"cj_bg_fair");
   var lv=gen(opt.daily?L:L+2,opt.daily?opt.daily.seed:null);
   G={L:L,daily:opt.daily||null,helps:0,opt:opt,R:lv.R,C:lv.C,mask:lv.mask,deco:lv.deco,vs:lv.vs,q:lv.q.slice(),q0:lv.q.length,slots:[],nslot:lv.slots,extra:0,
      anims:[],t0:Date.now(),live:true,won:false,lost:false,dirty:1,moves:0,lv:lv,pow:0,hintI:-1};
@@ -186,6 +186,16 @@ function cjSprite(v){ var n=v.kind==="bus"?"cj_car4":v.kind==="van"?"cj_car3":((
   var im=cjImg(n); if(!im) return null; try{ var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext("2d"); x.drawImage(im,0,0);
     if(v.col!=="red"){ x.globalCompositeOperation="color"; x.fillStyle=HEX[v.col]||"#888"; x.fillRect(0,0,c.width,c.height); x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0); x.globalCompositeOperation="source-over"; }
     CJT[k]=c; return c; }catch(e){ return null; } }
+/* v44: Asad ke laal "sawari" log (cj_man1-4) — har rang me rang kar line me khade, chalte hue gaadi tak */
+var CJM={};
+function desi(){ return !!(A.skin&&A.skin("jam")==="desi"); }
+function manSp(f,col){ var k=f+":"+col; if(CJM[k]) return CJM[k]; var im=cjImg("cj_man"+f); if(!im) return null;
+  try{ var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext("2d"); x.drawImage(im,0,0);
+    if(col!=="red"){ x.globalCompositeOperation="color"; x.fillStyle=HEX[col]||"#888"; x.fillRect(0,0,c.width,c.height); x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0); x.globalCompositeOperation="source-over"; }
+    CJM[k]=c; return c; }catch(e){ return null; } }
+function kid(cx,col,x,y,h,f){ var sp=desi()?null:manSp(f||1,col);
+  if(sp){ var w=h*sp.width/sp.height; cx.drawImage(sp,x-w/2,y-h/2,w,h); return true; }
+  return !!(ART&&ART.at(cx,"jam","kid_"+col,x,y,h)); }
 function veh(cx,v,x,y,len,rot,dark){
   var sp=(A.skin&&A.skin("jam")==="desi")?null:cjSprite(v);
   if(sp){ var kk2=v.kind, HH2=len*(kk2==="bus"?1.0:(kk2==="van"?0.92:0.86)), WW2=Math.min(HH2*sp.width/sp.height,len*0.64), col2=HEX[v.col]||"#888";
@@ -234,7 +244,7 @@ function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTrans
   var kh=qh*0.8, kw=kh*0.74, pill=58, n=Math.max(1,Math.min(G.q.length,Math.floor((G.W-24-pill)/(kw*0.86))));
   for(var i=n-1;i>=0;i--){ var c=G.q[i], big=i===0, h_=big?kh*1.06:kh*0.86, kx=18+kw*0.5+i*kw*0.86, ky=4+qh/2+(big?Math.sin(now/180)*2.6-1:Math.sin(now/300+i*1.1)*1.2+2);
     if(big){ cx.fillStyle="rgba(255,255,255,.22)"; cx.beginPath(); cx.ellipse(kx,4+qh-6,kw*0.52,5,0,0,7); cx.fill(); }
-    if(!(ART&&ART.at(cx,"jam","kid_"+c,kx,ky,h_))){ cx.fillStyle=HEX[c]; cx.beginPath(); cx.arc(kx,ky,kw*0.34,0,7); cx.fill(); } }
+    if(!kid(cx,c,kx,ky,h_*(desi()?1:1.08),big&&!G.won&&!G.lost&&Math.floor(now/260)%2?4:1)){ cx.fillStyle=HEX[c]; cx.beginPath(); cx.arc(kx,ky,kw*0.34,0,7); cx.fill(); } }
   cx.fillStyle="#ffd54d"; rr(cx,G.W-12-pill,4+qh/2-14,pill-4,28,14); cx.fill(); cx.fillStyle="#3a2400"; cx.font="900 14px system-ui"; cx.textAlign="center"; cx.textBaseline="middle";
   cx.fillText("🧒 "+G.q.length,G.W-14-pill/2,4+qh/2+1);
   /* 🚏 stop */
@@ -299,7 +309,7 @@ function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTrans
       else { var q2=(pr-0.55)/0.45, e2=1-(1-q2)*(1-q2); P={x:a.p1.x+(a.p2.x-a.p1.x)*e2,y:a.p1.y+(a.p2.y-a.p1.y)*e2}; rot=ROT[v.dir]+(Math.PI-ROT[v.dir])*e2; sc=1-(1-a.endS)*e2; }
       cx.fillStyle="rgba(0,0,0,.3)"; cx.beginPath(); cx.ellipse(P.x,P.y+cs*0.12,cs*0.34*sc,cs*0.4*sc,0,0,7); cx.fill();
       veh(cx,v,P.x,P.y,cs*sc,rot,false); }
-    else if(a.k==="kid"){ var x3=a.fx+(a.tx-a.fx)*pr, y3=a.fy+(a.ty-a.fy)*pr-Math.sin(pr*Math.PI)*30, h3=kh*(1-pr*0.45); cx.globalAlpha=1-pr*0.25; if(ART) ART.at(cx,"jam","kid_"+a.col,x3,y3,h3); cx.globalAlpha=1; }
+    else if(a.k==="kid"){ var x3=a.fx+(a.tx-a.fx)*pr, y3=a.fy+(a.ty-a.fy)*pr-Math.sin(pr*Math.PI)*30, h3=kh*(1-pr*0.45); cx.globalAlpha=1-pr*0.25; kid(cx,a.col,x3,y3,h3,Math.floor(now/90)%2?2:3); cx.globalAlpha=1; }
     else if(a.k==="go"){ var sv=G.slots[a.s]; if(!sv) return; var sc2=slotC(a.s), e3=pr*pr; cx.globalAlpha=1-pr*0.7; veh(cx,sv,sc2.x,G.sy+G.sh*0.44-e3*(G.sy+G.sh),Math.min(G.sh*0.8,sc2.w*1.15),Math.PI,false); cx.globalAlpha=1; } });
   if(G.pow){ cx.fillStyle="rgba(255,213,77,.95)"; cx.font="900 13px system-ui"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("💥 "+L2("Kisi bhi gaadi par tap karo","Tap any car"),G.W/2,G.gy-8); }
   G.dirty=0; }

@@ -1,3 +1,12 @@
+## v68 — Asad ki tasveerein games aur Mini App me (11Pictures + APP-03)
+- 🍉 Fruit Slice: 2 naye mode — 🧘 Zen (90 sec, koi bomb nahi) aur 🕹 Arcade (60 sec, bomb = -10, 🧊 ⚡ 🌶 power phal). Apna alag record. Game Task me jeet/haar nahi ginte (sirf level wale).
+- 🚗 Car Jam: Asad ke laal "sawari" log (4 pose) har rang me — line me khade, chalte hue gaadi tak; menu par Asad ka banner, khel me mela background (desi skin par purane).
+- 🧭 Maze: 🔑 chaabi (L4+ jodi level — bina chaabi darwaza band), 💰 khazana (+🪙), 🔦 mashaal (andhere maze me zyada dikhe), ⏳ ghadi (race me +8 sec), 👻 bhoot (L8+, pakde to 6 kadam peeche), 👣 pairon ke nishaan, pathar / jhaadi / candy wali deewar, menu par Maze logo. Hint pehle chaabi tak le jaata hai.
+- 🥷 Chupke: 😵 behosh pahredaar (CHK-03), 💥 effects — talwar, dhamaka, dhuaan (CHK-08), 📹 CCTV camera + laser ki tasveer (CHK-09), 6 naye ninja dukaan me apni tasveer ke saath (CHK-13): Barf Safed, Peela Toofan, Cyber Ninja, Samurai Rani, Kaali Chhaya, Panda Ninja.
+- 🏃 TRUST NOTHING Safar: 2 nayi duniya — 🕳 Gufa (zameen ke neeche: pathar, barf; bhoot, chamgadad, slime, mummy) aur ⛰ Hari Ghati (aasmaan, ghaas ke block, peeche 6 ghar). Home par "🥷 Ninja hero lagao" — Asad ka laal dupatta wala ninja (8 pose).
+- 📱 Mini App: upar ke search, + aur menu (⚙) button ke naye 3D icon (APP-03).
+- GV 68.0.0, SW v102, TN SW v56, safar.js v68.
+
 ## v67 — /join ka naya ek-screen design (Instagram walon ke liye)
 - Ek hi screen me sab, scroll nahi: upar ASB Rewards logo, mascot ladki jo funny Hinglish baatein type karti hai, aaj raat ke free code drop ka live countdown (GOAL_DROP_HOUR, default 8 PM IST).
 - Bada peela 3D button "Telegram Channel join karo" + 6 tile: Codes Bot, ASB Links, ASB Games, Group, Website, Links Bot. Group / Links Bot ka link na ho to tile apne aap chhupta hai, baaki tile jagah bhar lete hain.
