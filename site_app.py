@@ -221,6 +221,52 @@ def verify_init_data(init_data: str, bot_token: str, max_age: int = 7 * 86400): 
         return None
 
 
+# ───────── v73 production guard: speed (p95), JSON log, double-tap rok, gzip, timeout, $-injection rok ─────────
+PERF: deque = deque(maxlen=2000)          # (group, ms, status)
+_IDEM: dict = {}                          # key -> (t, status, body, ctype)
+_IDEM_SAFE = re.compile(r"^/api/(claim|withdraw|wdunlock|reward/redeem|entercode|buyticket|lvclaim|mis/claim|gtask/claim|"
+                        r"vid/claim|gamer/claim|tn/claim|puzzle/claim|adr/claim|weekly|daily)$")
+_PG_NUM = re.compile(r"/(?:[0-9a-f]{8,}|\d+)(?=/|$)")
+
+
+def _has_dollar_key(o, depth=0) -> bool:
+    if depth > 12:
+        return True
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(k, str) and k.startswith("$"):
+                return True
+            if _has_dollar_key(v, depth + 1):
+                return True
+    elif isinstance(o, list):
+        return any(_has_dollar_key(v, depth + 1) for v in o[:500])
+    return False
+
+
+def _pct(xs, p):
+    if not xs:
+        return 0
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(round(p / 100 * (len(xs) - 1))))]
+
+
+def perf_report() -> str:
+    rows = list(PERF)
+    if not rows:
+        return "📈 Abhi koi request nahi aayi."
+    ms = [r[1] for r in rows]
+    err = sum(1 for r in rows if r[2] >= 500)
+    by: dict = {}
+    for g, t, _ in rows:
+        by.setdefault(g, []).append(t)
+    slow = sorted(((g, _pct(v, 95), len(v)) for g, v in by.items() if len(v) >= 5), key=lambda x: -x[1])[:8]
+    out = [f"📈 <b>API speed</b> (pichhli {len(rows)} request)",
+           f"p50 <b>{_pct(ms, 50):.0f} ms</b> · p95 <b>{_pct(ms, 95):.0f} ms</b> · p99 {_pct(ms, 99):.0f} ms",
+           f"5xx error: {err} ({err * 100 / len(rows):.1f}%)", "", "🐢 Sabse dheemi (p95):"]
+    out += [f"• {htmllib.escape(g)} — {p:.0f} ms ({n})" for g, p, n in slow]
+    return "\n".join(out)
+
+
 class RateLimiter:
     def __init__(self, per_minute: int):
         self.limit = per_minute
@@ -327,14 +373,41 @@ def clean_name(v) -> str:
     return re.sub(r"\s+", " ", s)[:30]
 
 
+# v73 SECURE: naye password Argon2id se (OWASP: m=12 MiB, t=3, p=1). Purane pbkdf2 wale chalte rahenge
+# aur login par apne aap Argon2id me badal jaate hain (pw_needs_rehash).
+try:
+    from cryptography.hazmat.primitives.kdf.argon2 import Argon2id as _Argon2id
+except Exception:  # purani cryptography — pbkdf2 hi chalega
+    _Argon2id = None
+_A2_M, _A2_T, _A2_P = 12288, 3, 1
+
+
+def _a2(pw: bytes, salt: bytes, m: int, t: int, p: int) -> bytes:
+    return _Argon2id(salt=salt, length=32, iterations=t, lanes=p, memory_cost=m).derive(pw)
+
+
 def hash_password(pw: str) -> str:
     salt = secrets.token_bytes(16)
+    if _Argon2id is not None:
+        dk = _a2(pw.encode("utf-8"), salt, _A2_M, _A2_T, _A2_P)
+        return "argon2id$m=%d,t=%d,p=%d$%s$%s" % (_A2_M, _A2_T, _A2_P, salt.hex(), dk.hex())
     dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, _PBKDF_ROUNDS)
     return "pbkdf2$" + salt.hex() + "$" + dk.hex()
 
 
+def pw_needs_rehash(stored: str) -> bool:
+    return _Argon2id is not None and not str(stored or "").startswith("argon2id$")
+
+
 def check_password(pw: str, stored: str) -> bool:
     try:
+        if str(stored).startswith("argon2id$"):
+            _, params, salt_hex, dk_hex = str(stored).split("$")
+            kv = dict(x.split("=") for x in params.split(","))
+            m, t, p = int(kv["m"]), int(kv["t"]), int(kv["p"])
+            if _Argon2id is None or not (1024 <= m <= 65536 and 1 <= t <= 10 and 1 <= p <= 4):
+                return False
+            return hmac.compare_digest(_a2(pw.encode("utf-8"), bytes.fromhex(salt_hex), m, t, p).hex(), dk_hex)
         _, salt_hex, dk_hex = str(stored).split("$")
         dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt_hex), _PBKDF_ROUNDS)
         return hmac.compare_digest(dk.hex(), dk_hex)
@@ -1408,7 +1481,84 @@ def create_app(ctx: dict) -> web.Application:
             pass
         return resp
 
-    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, seo_guard, db_guard])
+    @web.middleware
+    async def prod_guard(request, handler):
+        t0 = time.perf_counter()
+        path = request.path
+        is_api = path.startswith("/api/")
+        status, resp = 500, None
+        try:
+            if (is_api and request.method == "POST" and request.can_read_body
+                    and request.content_type in ("application/json", "text/plain", "application/octet-stream", "")
+                    and (request.content_length or 0) <= 64 * 1024 and not path.startswith(("/api/admin/upload", "/api/post/upload", "/api/avatar", "/api/ad/proof"))):
+                raw = await request.read()            # sirf JSON/text — aiohttp body yaad rakhta hai, handler fir se padh sakta hai
+                if raw[:1] in (b"{", b"["):
+                    try:
+                        if _has_dollar_key(json.loads(raw)):
+                            status = 400
+                            return web.json_response({"ok": False, "error": "bad request"}, status=400)
+                    except ValueError:
+                        pass
+                idem = (request.headers.get("X-Idem") or "")[:64]
+                if idem or _IDEM_SAFE.match(path):
+                    key = hashlib.sha256(path.encode() + b"|" + idem.encode() + b"|" + raw).hexdigest()
+                    now = time.time()
+                    hit = _IDEM.get(key)
+                    ttl = 600 if idem else 4          # X-Idem: 10 min · bina key: 4 sec ke double-tap
+                    if hit and now - hit[0] < ttl:
+                        if hit[1] == 0:               # pehli request abhi chal rahi hai
+                            for _ in range(80):
+                                await asyncio.sleep(0.1)
+                                hit = _IDEM.get(key)
+                                if not hit or hit[1]:
+                                    break
+                        if hit and hit[1]:
+                            status = hit[1]
+                            return web.Response(status=hit[1], body=hit[2], content_type=hit[3], headers={"X-Idem-Replay": "1", "Cache-Control": "no-store"})
+                    if len(_IDEM) > 5000:
+                        for k in [k for k, v in _IDEM.items() if now - v[0] > 600]:
+                            _IDEM.pop(k, None)
+                    _IDEM[key] = (now, 0, b"", "")
+                    try:
+                        resp = await asyncio.wait_for(handler(request), 45)
+                    except BaseException:
+                        _IDEM.pop(key, None)
+                        raise
+                    if isinstance(resp, web.Response) and isinstance(resp.body, (bytes, bytearray)) and resp.status < 500:
+                        _IDEM[key] = (now, resp.status, bytes(resp.body), resp.content_type or "application/json")
+                    else:
+                        _IDEM.pop(key, None)
+            if resp is None:
+                resp = await (asyncio.wait_for(handler(request), 45) if is_api and not path.startswith("/api/ai/") else handler(request))
+            status = resp.status
+            try:
+                h = resp.headers
+                h.setdefault("X-Content-Type-Options", "nosniff")
+                h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                if request.secure or request.headers.get("X-Forwarded-Proto", "") == "https":
+                    h.setdefault("Strict-Transport-Security", "max-age=15552000")
+                if (is_api and isinstance(resp, web.Response) and not resp.prepared and isinstance(resp.body, (bytes, bytearray))
+                        and len(resp.body) > 1200 and "Content-Encoding" not in h and "gzip" in request.headers.get("Accept-Encoding", "")):
+                    resp.enable_compression(web.ContentCoding.gzip)
+            except Exception:
+                pass
+            return resp
+        except asyncio.TimeoutError:
+            status = 504
+            logger.warning(json.dumps({"ev": "timeout", "path": path}))
+            return web.json_response({"ok": False, "error": "busy", "code": "timeout"}, status=503, headers={"Retry-After": "3"})
+        except web.HTTPException as e:
+            status = e.status
+            raise
+        finally:
+            ms = (time.perf_counter() - t0) * 1000
+            if is_api:
+                PERF.append((_PG_NUM.sub("/:id", path)[:48], ms, status))
+            if status >= 500 or ms > 2500:
+                logger.warning(json.dumps({"ev": "slow" if status < 500 else "err", "path": path[:80], "ms": round(ms), "st": status,
+                                           "ip": client_ip(request)[-12:]}))
+
+    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, prod_guard, seo_guard, db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
@@ -2407,6 +2557,13 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("Ye account Google se bana hai — 'Google se continue' dabao", 401)
         if not acc or not ok:
             return jerr("email ya password galat hai", 401)
+        if pw_needs_rehash(acc.get("pw")):
+            try:
+                async with app["auth_sem"]:
+                    nh = await asyncio.get_running_loop().run_in_executor(None, hash_password, pw)
+                await ctx["db"]["app_accounts"].update_one({"_id": acc["_id"], "pw": acc.get("pw")}, {"$set": {"pw": nh}})
+            except Exception:
+                logger.warning("pw rehash fail", exc_info=True)
         have = acc.get("role") or "user"
         want = "publisher" if str(body.get("role") or "") == "publisher" else "user"
         if have != want:

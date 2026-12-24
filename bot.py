@@ -3409,6 +3409,27 @@ async def cmd_top(m: Message):
     await _screen(m, cb_top, "top")
 
 
+@router.message(Command("drop"))
+async def cmd_drop(m: Message):
+    """v73: seedha Mini App ke Drops page par (Free Drop claim)."""
+    await touch_user(m.from_user)
+    await m.answer("🎁 <b>Free Drop</b>\nLive drop khud claim karo — ek click 👇",
+                   reply_markup=kb([btn("🎁 " + sc("free drop kholo"), web_app=_tab_url("drops"))]))
+
+
+@router.message(Command("entries"))
+async def cmd_entries(m: Message):
+    """v73: Meri Entries — Active / Results / My Wins."""
+    await touch_user(m.from_user)
+    await m.answer("🎟 <b>Meri Entries</b>\nSab entry, result aur jeet ek jagah 👇",
+                   reply_markup=kb([btn("🎟 " + sc("meri entries"), web_app=_tab_url("myentries"))]))
+
+
+def _tab_url(tab: str) -> str:
+    u = WEBSITE_URL or ""
+    return u + ("&" if "?" in u else "?") + "tab=" + tab
+
+
 @router.message(Command("winners"))
 async def cmd_winners(m: Message):
     await _screen(m, cb_winners, "winners")
@@ -3467,6 +3488,8 @@ USER_COMMANDS = [
     ("squad", "👥 Squad Chest — dosto ke saath roz chest"),
     ("refer", "🤝 Dost bulao — Friend Invite Bonus"),
     ("code", "🔑 Giveaway code daalo"),
+    ("drop", "🎁 Free Drop — abhi claim karo"),
+    ("entries", "🎟 Meri Entries — result aur jeet"),
     ("wallet", "💳 Mere points aur balance"),
     ("app", "📱 Mini App kholo · 🎮 ASB Games"),
     ("top", "🏆 Top players ki list"),
@@ -15849,6 +15872,95 @@ async def db_archive_once(force: bool = False) -> dict:
     return out
 
 
+# ───────── v73 🛟 RELIABLE: hafte me 1 baar poora backup (free, bot khud) — har zaroori collection .jsonl.gz ban ke Telegram me ─────────
+BACKUP_CHAT_ID = int(os.getenv("BACKUP_CHAT_ID", "0") or 0)       # 0 = LOG_CHANNEL_ID (Asad ka private log channel)
+BACKUP_COLS = ("users", "ledger", "withdrawals", "referrals", "entries", "drop_claims", "drops", "winners", "app_accounts",
+               "config", "rewards", "wd_unlocks", "squads", "posts", "spin_grants", "ref_notes", "drop_codes", "sponsors")
+BACKUP_STATE: dict = {"last": None, "err": "", "files": 0, "docs": 0}
+
+
+async def db_backup_once(force: bool = False) -> dict:
+    """Pehle Telegram par file — DB me kuch delete/badalta nahi. 45 MB se badi file hisson me jaati hai."""
+    import gzip, io
+    from bson import json_util
+    out = {"files": 0, "docs": 0}
+    raw = mongo[DB_NAME]
+    try:
+        st = await raw["config"].find_one({"_id": "backup_state"}) or {}
+        at = st.get("at")
+        if at is not None and at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        if not force and at and now_utc() - at < timedelta(days=6, hours=12):
+            BACKUP_STATE["last"] = at
+            return out
+        chat = BACKUP_CHAT_ID or LOG_CHANNEL_ID
+        day = f"{now_utc():%Y%m%d}"
+        for col_name in BACKUP_COLS:
+            part, n, buf = 1, 0, io.BytesIO()
+            gz = gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=6)
+
+            async def flush(last: bool):
+                nonlocal part, n, buf, gz
+                gz.close()
+                data = buf.getvalue()
+                if n or last:
+                    name = f"backup-{col_name}-{day}" + (f"-p{part}" if part > 1 or not last else "") + ".jsonl.gz"
+                    await bot.send_document(chat, BufferedInputFile(data, filename=name),
+                                            caption=f"🛟 Backup · {col_name} · {n} line · {len(data) / 1048576:.1f} MB")
+                    out["files"] += 1
+                    await asyncio.sleep(1.2)
+                part += 1
+                n, buf = 0, io.BytesIO()
+                gz = gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=6)
+
+            async for d in raw[col_name].find({}):
+                gz.write(json_util.dumps(d).encode() + b"\n")
+                n += 1
+                out["docs"] += 1
+                if n % 2000 == 0 and buf.tell() > 44 * 1048576:
+                    await flush(False)
+            await flush(True)
+        await raw["config"].update_one({"_id": "backup_state"}, {"$set": {"at": now_utc(), "files": out["files"], "docs": out["docs"]}}, upsert=True)
+        BACKUP_STATE.update(last=now_utc(), files=out["files"], docs=out["docs"], err="")
+    except Exception as e:
+        BACKUP_STATE["err"] = f"{type(e).__name__}: {str(e)[:160]}"
+        logger.exception("db backup")
+        spawn(alert_admin("backup", "🛟 <b>Backup fail</b>: " + html.escape(BACKUP_STATE["err"]), cooldown=86400))
+    return out
+
+
+async def db_backup_loop() -> None:
+    await asyncio.sleep(900)
+    while True:
+        ist = now_utc() + timedelta(hours=5, minutes=30)          # Itwaar (Sunday) raat 3-5 baje IST — kam log
+        if (ist.weekday() == 6 and 3 <= ist.hour < 5) or BACKUP_STATE["last"] is None:
+            await db_backup_once()
+        await asyncio.sleep(1800)
+
+
+@router.message(Command("backup"))
+async def cmd_backup(m: Message, command: CommandObject):
+    """v73 🛟 /backup = haal · /backup run = abhi poora backup Telegram me (apne aap: hafte me 1 baar)."""
+    if not is_admin(m.from_user.id):
+        return
+    if (command.args or "").strip().lower() == "run":
+        await m.answer("⏳ Poora backup bana raha hoon…")
+        r = await db_backup_once(force=True)
+        await m.answer(f"✅ Backup: {r['files']} file, {r['docs']} line." + (f"\n⚠️ {html.escape(BACKUP_STATE['err'])}" if BACKUP_STATE["err"] else ""))
+        return
+    st = await mongo[DB_NAME]["config"].find_one({"_id": "backup_state"}) or {}
+    await m.answer(f"🛟 <b>Hafte ka backup</b> (har Itwaar raat 3-5 baje IST, bot khud)\nAakhri: {st.get('at') or '—'}\nFiles: {st.get('files', 0)} · Lines: {st.get('docs', 0)}\n"
+                   f"Kahan: {'BACKUP_CHAT_ID' if BACKUP_CHAT_ID else 'log channel'}\n" + (f"⚠️ {html.escape(BACKUP_STATE['err'])}\n" if BACKUP_STATE["err"] else "") + "Abhi: /backup run")
+
+
+@router.message(Command("perf"))
+async def cmd_perf(m: Message):
+    """v73 📈 API ki speed (p50 / p95 / p99) — pichhle ~2000 request."""
+    if not is_admin(m.from_user.id):
+        return
+    await m.answer(site_app.perf_report())
+
+
 async def db_archive_loop() -> None:
     await asyncio.sleep(300)
     while True:
@@ -15963,7 +16075,8 @@ async def main() -> None:
     spawn(rm_words_load())
     spawn(autopost_loop())
     spawn(newuser_log_loop())
-    spawn(db_archive_loop())            # v50.1: DB bharne se pehle purana data Telegram me
+    spawn(db_archive_loop())
+    spawn(db_backup_loop())             # v73: roz ka poora backup            # v50.1: DB bharne se pehle purana data Telegram me
     spawn(domain_watch_loop())          # v55: domain band -> Koyeb address + expiry se pehle khabar
     spawn(alert_admin("startup", "🔄 <b>Bot start/restart hua</b> ✅\nAgar ye baar-baar aaye to Koyeb logs check karein.", cooldown=120))
 

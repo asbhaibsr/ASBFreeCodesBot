@@ -1,3 +1,14 @@
+## v73 — production-ready (pehla hissa) + blueprint ke naye page
+- 🔒 Naye password Argon2id se; purane password login par apne aap Argon2id me badal jaate hain.
+- 🔒 Har API par: "$" wali chalaki (database injection) ruk jaati hai, security headers (nosniff, HSTS), 45 sec timeout.
+- 🔁 Double-tap rok: claim / withdraw / redeem / code daalna 4 sec me do baar dabaya to ek hi baar hota hai (X-Idem key ho to 10 min).
+- ⚡ Badi JSON API gzip me jaati hai (kam data, tez).
+- 📈 Har API ki speed record — bot me /perf (p50 / p95 / p99, sabse dheemi API). Dheemi/fail request JSON log me.
+- 🛟 Hafte me 1 baar (har Itwaar raat 3-5 baje IST) bot khud poora backup bhejta hai — 18 zaroori collection .jsonl.gz ban ke log channel me. /backup = haal, /backup run = abhi. (ASB Links ka backup bhi ab hafte me 1 baar.)
+- 🧪 tests/test_guard.py + GitHub Actions "Server tests" (har push par).
+- 🤖 Bot: /drop (seedha Free Drop) aur /entries (Meri Entries) naye command.
+- 📱 Mini App: loading me tagline + sone ki bar + "Powered by ASB", net dheema ho to 🔄 Retry; 🎟 Meri Entries (Active / Results / Meri Jeet, har entry ka ID); 📜 Drop History; 💸 Withdraw ka haal (Pending → Processing → Paid → Mil gaya); 👤 Profile me "Mera Hisaab"; 🏠 📰 Taaza patti; entries search debounce.
+
 ## v72.2 — 🌍 TRUST NOTHING: Khula Sansaar (open world)
 - Home par naya button "🌍 Khula Sansaar": 5 se 9 duniya (Gaon, Qila, Shehar, Gufa, Badal...) ek hi lambe raaste me — beech me koi "level khatam" screen nahi.
 - Do duniya ke milne par dhalaan (seedha chal ke paar) + 🏮 checkpoint; marne par wahi se shuru.
