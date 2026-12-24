@@ -37,7 +37,7 @@ Saath wale files (folder `pending/`):
 - Image name prefix (batch 1–8): pj te bs fb be | sd cm mm wc tm | bb2 rm2 sm pr ls | bsh cn st nj sr | th hb cmk cf ze | bwb nm wcn pp am | mt ho me cmt bp | ms2 br mg pm al. Common: ui6_sheet, lvl_sheet.
 - 134 prompt: `pending/prompts_40_naye_games_aur_hd.md`. 24 Dec ko inme se ek bhi naam repo me nahi mila (Asad ne kuch bana li ho to abhi chat/phone me hain, repo me daalni hain).
 - Batch-batch banana, har batch ki tasveer aane par ek push.
-- Games app (Play Store) me **bottom nav bar nahi aur Rewards nahi** — wo sirf Mini App + website me.
+- ✅ Games app (Play Store) me ab sirf games (v71): Rewards / ID / Game Task / restore / shop upar se hata diye; online sirf dost wala khel.
 - Har game ki checklist (blueprint #6): logo, home bg, Play, Continue, level select (lock/unlock), How to Play, Pause, Restart, Sound/Music alag, Vibration, Hint, Boosters, Stars, auto Save, jeet/haar screen, animation, kamzor Android par smooth.
 - Awaaz: blueprint ke hisaab se har game ki apni (click pop, start tune, sahi/galat, level complete, star, coin, game over). Music abhi repo me nahi — ElevenLabs se music ka idea (Asad ke credits) Asad se poochna.
 - 🙋 3 faisle Asad se baaki (Claude ki salah bracket me):
@@ -46,14 +46,14 @@ Saath wale files (folder `pending/`):
   3. Ads: (rewarded + kabhi kabhi interstitial, beech level me kabhi nahi)
 
 ### 🎮 Purane 13 games
-- 13 HD background ke prompt (teer_hd, rangmilao_hd, rangshapes_hd, ekline_hd, maze_hd, dabba_hd, rangbharo_hd, dukaan_hd, phalkaato_hd, chupke_hd, ludo_hd, chess_hd, carrom_hd) — tasveer aate hi lagani (abhi wale bg ~466x832 chhote hain). Prompts: `pending/prompts_40_naye_games_aur_hd.md` ka "Purane games HD" hissa.
+- ✅ 13 HD background lag gaye (v71) — Phal Kaato aur Chupke me sirf menu par (khel ka background canvas me khud banta hai).
 - Asli 3D nahi hua (three.js / Godot rewrite chahiye) — skills aur repos neeche.
 - Round 18: `level_ribbon` tasveer nahi aayi (s32cnribbon repo me hai, uski jagah laga sakte). Baaki 4 (jam_play_bg, jam_menu_bg, bhool_bg_day, bhool_bg_night) lag gayi.
 - 63 tasveerein repo me hain par kahin nahi lagi — kahan lagengi: `pending/image_audit_63_unused.md` (level complete stars, gift/chest, boosters, lock, coin, NEW/POPULAR label, Asad mascot ms_* 10 pose, mz_* maze set, ld_d1–6 Ludo dice, cr_board, cj_man1–4, Phal Kaato theme bg, asbgames_feature).
 - Ads sheet (f8b074c9) native app ke liye rakhi hai. 3 Phal Kaato ki milti-julti sheet use nahi hui.
 - Bhool Bhulaiya / Dabba Jodo / Rang Shapes / Ek Line me gehra upgrade nahi hua (sirf common effects).
 - Round 13 se baaki: TRUST NOTHING Shadow-Fight jaisa look (tasveer chahiye), Mini App splash tasveer, guide ki tasveerein, Chupke hero art, Phal Kaato me sikkon se blade, har awaaz ko sahi action se jodna (awaazon par naam chahiye).
-- 🚗 **Car Jam** — gaadi, sawari wale log, mela background, banner lag gaye (v43.1, v68). Baaki: bus me sawari bithane wala hissa — *Asad ka jawab chahiye*.
+- ✅ 🚗 Car Jam: Bus Wale Bhaiya ki bus + sawari lag gayi (v71) — log apne rang ki gaadi/bus me baithte hain.
 - 🏃 **TRUST NOTHING Safar** — (v68: Gufa + Hari Ghati duniya aur ninja hero lag gaye) baaki: open world (ghoomo kahin bhi, ghar / building / zameen ke neeche), Shadow Fight jaisi ladai, sabse zyada troll. Ek hi bahut lamba, bahut mushkil Level 1. Tasveer: hero 8 pose, 4 dushman, 12 block, 6 ghar, aasmaan, gufa, banner.
 - ✏️ Ek Line advanced, Rang Bharo me asli paani jaisa, games user ke khel ke hisaab se badlein.
 - Purane games ke text theek karna.

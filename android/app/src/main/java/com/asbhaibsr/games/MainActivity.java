@@ -344,6 +344,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void remind(int hours, String title, String text) {
             Remind.schedule(MainActivity.this, Math.max(1, Math.min(72, hours)), title, text);
         }
+        /* v71: ek se zyada game wali yaad (slot 0-3, 1 ghante se 7 din tak) */
+        @JavascriptInterface public void remindAt(int slot, int hours, String title, String text) {
+            Remind.schedule(MainActivity.this, slot, Math.max(1, Math.min(168, hours)), title, text);
+        }
         /* games ki list par back = app band (pichhle page par nahi jaata) */
         @JavascriptInterface public void exit() { ui.post(MainActivity.this::finish); }
         @JavascriptInterface public void share(String text) {

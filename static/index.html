@@ -6,7 +6,7 @@
 <script>/* v33.3: ASB Games Android app — pehle pal se app mode: login / wallet / server wala kuch nahi */
 (function(){ try{ if(!/ASBGamesApp\//.test(navigator.userAgent)) return; document.documentElement.classList.add("nat33"); window.__ASBAPP=1;
   try{ localStorage.setItem("asb_glvnag","9999999999999"); localStorage.setItem("asb_gmskip","9999999999999"); }catch(e){}
-  var f=window.fetch; if(f) window.fetch=function(u){ var x=String((u&&u.url)||u||""); if(/\/api\//.test(x)) return Promise.resolve(new Response('{"ok":false,"app":1}',{status:200,headers:{"Content-Type":"application/json"}})); return f.apply(this,arguments); };
+  var f=window.fetch; if(f) window.fetch=function(u){ var x=String((u&&u.url)||u||""); if(/\/api\//.test(x)&&!/\/api\/room\//.test(x)) return Promise.resolve(new Response('{"ok":false,"app":1}',{status:200,headers:{"Content-Type":"application/json"}})); return f.apply(this,arguments); };
 }catch(e){} })();</script>
 <meta name="monetag" content="6b0e2933baa2900be3b2a1406674c059">
 <meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
@@ -14199,6 +14199,50 @@ try{
   ];
   try{ var at=Math.min(8,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}
   try{ Object.assign(EN,{"Bhaago":"Run!","Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie":"Run, jump, reach the 🏁 — Ninja, Sky, Zombie","Kholo Master":"Unscrew Master","Pech kholo, takhte girao — Pech, Rassi, Pin":"Unscrew bolts, drop planks — Bolt, Rope, Pin","Line Se Bachao":"Draw to Save","Ek line kheencho — kutta bachao ya pul banao":"Draw one line — save the dog or build a bridge","Kaam Wala":"Busy Hands","Chef, Mechanic, Ghar — jaldi kaam karo":"Chef, Mechanic, House — work fast","Tile Master":"Tile Master","3 ek jaise tile jodo, board saaf karo":"Match 3 tiles, clear the board","Number Merge":"Number Merge","Khiskao, jodo, 2048 tak":"Swipe, merge, reach 2048","Memory Match":"Memory Match","Card yaad rakho, jodi milao":"Remember cards, match pairs","Word Connect":"Word Connect","Akshar jodo, English shabd banao":"Connect letters, make words","Sudoku":"Sudoku","1-9 ka dimaagi khel — har level naya":"The 1-9 brain game — a new puzzle every level"}); }catch(e){}
+})();
+
+
+/* ===== v71: 📱 ASB Games app (Play Store) — sirf games. Upar ka profile / ID / restore / sikke-shop / Game Task card aur jeet par "Game task" patti app me nahi.
+   App ka apna koi database nahi: sab phone me (localStorage). Server se sirf dost ke saath online khel (/api/room — kamre apne aap mit jaate hain).
+   🔔 Game wali yaad: aapka pichhla game + level, naya game, streak — 4 alag notification (app ke andar se, server nahi). ===== */
+(function(){
+  if(!window.__ASBAPP) return;
+  try{ var st=document.createElement("style"); st.textContent="html.nat33 .gxpl,html.nat33 .gxrest,html.nat33 .gxbag,html.nat33 .gt40c,html.nat33 .gt40o,html.nat33 .gt40t,html.nat33 .gt40cr,html.nat33 .gxday,html.nat33 .gxid33{display:none!important}"; document.head.appendChild(st); }catch(e){}
+  var N=window.ASBNative; if(!N) return;
+  function L(h,e){ try{ return S.lang==="en"?e:h; }catch(x){ return h; } }
+  function info(){ var out=[]; try{ OGAMES.forEach(function(g){ var s={}; try{ s=(g.st&&g.st())||{}; }catch(e){} out.push({g:g,lv:+s.lv||1,w:+s.wins||0}); }); }catch(e){} return out; }
+  function plan(){ try{ var all=info(), played=all.filter(function(x){ return x.w>0||x.lv>1; }).sort(function(a,b){ return b.w-a.w; }), fresh=all.filter(function(x){ return !(x.w>0||x.lv>1)&&x.g.isNew; });
+      var d=Math.floor(Date.now()/864e5), top=played[0], nw=fresh.length?fresh[d%fresh.length]:null, alt=played[1]||all[d%Math.max(1,all.length)];
+      function nm(x){ try{ return t(x.g.n); }catch(e){ return x.g.n; } }
+      var M=[];
+      M.push(top?[(top.g.e||"🎮")+" "+nm(top),L("Level "+top.lv+" tumhara intezaar kar raha hai — aaj paar karoge?","Level "+top.lv+" is waiting for you — can you beat it today?")]:["🎮 ASB Games",L("Aaj ka pehla level khelo — 2 minute ka maza!","Play your first level today — 2 minutes of fun!")]);
+      M.push(nw?["🆕 "+L("Naya game: ","New game: ")+nm(nw),(function(){ try{ return t(nw.g.sub||""); }catch(e){ return nw.g.sub||""; } })()||L("Abhi khol ke dekho!","Open it now!")]:["🔥 "+L("Streak bachao","Keep your streak"),L("Aaj ek level jeeto aur streak mat todo!","Win one level today and keep the streak!")]);
+      M.push(alt?[(alt.g.e||"🎮")+" "+nm(alt),L("Naye mushkil level aa gaye — dost ko challenge bhi karo! 🤝","New harder levels — challenge a friend too! 🤝")]:["🧠 "+L("2 minute ka break","A 2-minute break"),L("Ek chhota puzzle — dimaag taaza!","One quick puzzle — refresh your mind!")]);
+      M.push(["😢 "+L("Hum aapko miss kar rahe hain","We miss you"),L(all.length+" games aapka intezaar kar rahe hain — sab bina net bhi chalte hain","All "+all.length+" games are waiting — they work offline too")]);
+      var H=[20,44,72,168];
+      if(N.remindAt) M.forEach(function(m,i){ try{ N.remindAt(i,H[i],m[0],m[1]); }catch(e){} }); else if(N.remind) N.remind(20,M[0][0],M[0][1]);
+    }catch(e){} }
+  setTimeout(plan,2500);
+  try{ document.addEventListener("visibilitychange",function(){ if(document.hidden) plan(); }); }catch(e){}
+  /* pehli jeet ke baad notification ki ijazat (naye games me bhi) — 6 din me ek baar, kul 3 baar tak */
+  var won=0;
+  try{ var _ov=ASBG.over; ASBG.over=function(wrap,title){ var o=_ov.apply(this,arguments); try{ if(/^🎉/.test(String(title||""))){ won++; if(won===1&&N.notifyAsk&&N.notifyOk&&!N.notifyOk()){ var q={}; try{ q=JSON.parse(localStorage.getItem("asb_ntf")||"{}")||{}; }catch(e){}
+        if((q.n|0)<3&&Date.now()-(q.t|0)>6*864e5){ q.n=(q.n|0)+1; q.t=Date.now(); try{ localStorage.setItem("asb_ntf",JSON.stringify(q)); }catch(e){}
+          setTimeout(function(){ sheet(function(sh,close){ sh.appendChild(el("h3",null,"🔔 "+L("Game ki yaad bhejein?","Get game reminders?"))); sh.appendChild(el("p","mut",L("Aapka agla level, naye games aur streak — din me 1 baar se zyada nahi.","Your next level, new games and streak — never more than once a day.")));
+            var y=B("✅ "+L("Haan, bhejo","Yes, remind me"),"gold",function(){ close(); try{ N.notifyAsk(); }catch(e){} plan(); }); y.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(y);
+            var n=B(L("Abhi nahi","Not now"),"",close); n.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(n); }); },2600); } } } }catch(e){} return o; }; }catch(e){}
+})();
+
+
+/* ===== v71: 🖼 Purane 13 games ke HD background (Asad ki tasveerein, pending ke "13 HD" prompt se bani) =====
+   Teer, Rang Milao, Rang Shapes, Ek Line, Maze, Dabba, Rang Bharo, Dukaan, Phal Kaato, Chupke, Ludo, Chess, Carrom */
+(function(){
+  try{ var _ab71=ASBG.art.bg; ASBG.art.bg=function(node,name){ try{ var inn=function(c){ return node&&node.closest&&node.closest(c); };
+      if(name==="bgx_teer") name="hd_teer"; else if(name==="bgx_rang") name="hd_rangmilao"; else if(name==="bgx_shelf4") name="hd_dukaan";
+      else if(name==="bgx_dabba4") name=inn(".hxw")?"hd_rangshapes":"hd_dabba"; else if(name==="bgx_water4") name=inn(".lnw")?"hd_ekline":inn(".wbw")?"hd_rangbharo":name;
+      else if(name==="bgx_bhool4"&&inn(".mzw")) name="hd_maze"; }catch(e){} return _ab71.call(this,node,name); }; }catch(e){}
+  try{ var st=document.createElement("style"), G=function(c,n){ return ".rmw."+c+">.rmbody{background-image:linear-gradient(180deg,rgba(6,8,24,.35),rgba(6,8,24,.6)),url(/brand/"+n+".webp?v=1)!important;background-size:cover!important;background-position:center!important}"; };
+    st.textContent=G("ldw","hd_ludo")+G("csw","hd_chess")+G("crw","hd_carrom")+G("ccw","hd_chupke")+G("pkw","hd_phal"); document.head.appendChild(st); }catch(e){}
 })();
 
 

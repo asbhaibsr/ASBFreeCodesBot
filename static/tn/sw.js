@@ -4,7 +4,7 @@
    Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
    ──────────────────────────────────────────────────────────── */
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v58";
+var C = "tn-v59";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -82,3 +82,7 @@ GAMES = GAMES.concat(["agk", "fb", "bsh", "cn", "st", "pj", "gx", "cam", "water"
 GAMES = GAMES.concat(["bh", "km", "ls", "kw", "tm", "nm", "mm", "wc", "sd"].map(function (n) { return "/play/" + n + ".v71-0-0.js"; }),
   ["ag_run", "ag_line", "ag_kholo", "ag_mem", "ag_kaam"].map(function (n) { return "/brand/" + n + ".webp?v=1"; }),
   [].concat.apply([], ["nm", "sd", "mm", "tm", "wc", "km", "kr", "kp", "ls", "lb", "bn", "bs", "bz", "kc", "kx", "kh"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+/* v71 batch 3: purane games ke 13 HD background, Ball Sort, Bus Wale Bhaiya ki bus + sawari */
+GAMES = GAMES.concat(["teer", "rangmilao", "rangshapes", "ekline", "maze", "dabba", "rangbharo", "dukaan", "phal", "chupke", "ludo", "chess", "carrom"].map(function (n) { return "/brand/hd_" + n + ".webp?v=1"; }),
+  ["tube", "cork", "ban", "red", "orange", "yellow", "lime", "green", "sky", "blue", "purple", "pink", "brown", "white", "black"].map(function (n) { return "/brand/bs2_" + n + ".webp?v=1"; }),
+  [].concat.apply([], ["red", "blue", "green", "yellow", "purple"].map(function (c) { return ["/brand/bw_bus_" + c + ".webp?v=1", "/brand/bw_kid_" + c + ".webp?v=1"]; })));

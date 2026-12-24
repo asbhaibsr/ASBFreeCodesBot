@@ -182,7 +182,8 @@ function vhImg(v){ try{ if(!(A.skin&&A.skin("jam")==="desi")) return null; var L
 /* v43: Asad ki asli gaadiyan (upar se) — har rang me rangi hui, chhat par sawari ki seat */
 var CJI={}, CJT={};
 function cjImg(n){ var i=CJI[n]; if(!i){ i=new Image(); i.onload=function(){ if(G&&G.live) G.dirty=1; }; i.src="/brand/"+n+".webp?v=1"; CJI[n]=i; } return i.complete&&i.naturalWidth?i:null; }
-function cjSprite(v){ var n=v.kind==="bus"?"cj_car4":v.kind==="van"?"cj_car3":((v.cap+(v.col||"").length)%2?"cj_car2":"cj_car1"), k=n+":"+v.col; if(CJT[k]) return CJT[k];
+var BWC={red:1,blue:1,green:1,yellow:1,purple:1};   /* v71: "Bus Wale Bhaiya" ki asli bus aur sawari (Asad ki tasveer) — inhi 5 rang me */
+function cjSprite(v){ if(v.kind==="bus"&&BWC[v.col]){ var bw=cjImg("bw_bus_"+v.col); if(bw) return bw; } var n=v.kind==="bus"?"cj_car4":v.kind==="van"?"cj_car3":((v.cap+(v.col||"").length)%2?"cj_car2":"cj_car1"), k=n+":"+v.col; if(CJT[k]) return CJT[k];
   var im=cjImg(n); if(!im) return null; try{ var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext("2d"); x.drawImage(im,0,0);
     if(v.col!=="red"){ x.globalCompositeOperation="color"; x.fillStyle=HEX[v.col]||"#888"; x.fillRect(0,0,c.width,c.height); x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0); x.globalCompositeOperation="source-over"; }
     CJT[k]=c; return c; }catch(e){ return null; } }
@@ -193,7 +194,7 @@ function manSp(f,col){ var k=f+":"+col; if(CJM[k]) return CJM[k]; var im=cjImg("
   try{ var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var x=c.getContext("2d"); x.drawImage(im,0,0);
     if(col!=="red"){ x.globalCompositeOperation="color"; x.fillStyle=HEX[col]||"#888"; x.fillRect(0,0,c.width,c.height); x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0); x.globalCompositeOperation="source-over"; }
     CJM[k]=c; return c; }catch(e){ return null; } }
-function kid(cx,col,x,y,h,f){ var sp=desi()?null:manSp(f||1,col);
+function kid(cx,col,x,y,h,f){ var sp=desi()?null:(BWC[col]&&cjImg("bw_kid_"+col))||manSp(f||1,col);
   if(sp){ var w=h*sp.width/sp.height; cx.drawImage(sp,x-w/2,y-h/2,w,h); return true; }
   return !!(ART&&ART.at(cx,"jam","kid_"+col,x,y,h)); }
 function veh(cx,v,x,y,len,rot,dark){

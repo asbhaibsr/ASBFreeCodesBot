@@ -62,7 +62,10 @@ function menu(){
   var st=load();
   b.appendChild(A.head(t("Rang Bharo"),back,null,["wb_icon","🧪"]));
   var sc=el("div","rmscroll"); b.appendChild(sc);
-  var hero=el("div","wbhero"); var hi=new Image(); hi.src="/brand/wb_banner.webp?v=1"; hi.alt=""; hero.appendChild(hi); sc.appendChild(hero);
+  var hero=el("div","wbhero"); var hi=new Image(); hi.src=ballMode()?"/brand/bs2_ban.webp?v=1":"/brand/wb_banner.webp?v=1"; hi.alt=""; hero.appendChild(hi); sc.appendChild(hero);
+  /* v71: 🧪 Paani / 🔴 Ball Sort — ek hi khel, do look */
+  var md=el("div","wbmode"); [["water","🧪 "+t("Paani")],["ball","🔴 Ball Sort"]].forEach(function(m){ var on=(m[0]==="ball")===ballMode(), bb=el("button","wbmb"+(on?" on":""),m[1]); bb.type="button";
+    bb.addEventListener("click",function(){ try{ localStorage.setItem("asb_wb_mode",m[0]); }catch(e){} A.sfx("tap"); menu(); }); md.appendChild(bb); }); sc.appendChild(md);
   var PR=A.pro, dy=PR?PR.daily(KEY):null;
   if(PR){ var sr=el("div","st163"); sr.appendChild(el("span",null,"⭐ "+PR.total(KEY))); sr.appendChild(el("span",null,"🏆 "+st.wins+" "+t("jeet"))); sr.appendChild(el("span",null,"🔥 "+dy.streak+" "+t("din"))); sc.appendChild(sr);
     sc.appendChild(PR.path(KEY,st.lv,function(L){ play(L); })); }
@@ -133,6 +136,7 @@ function drawOne(cx,x,p,i,now,hl){ var p0=p;
   if(true){
     var full=x.length===CAP&&x.every(function(c){ return c===x[0]; });
     if(G.hintAB&&(G.hintAB[0]===i||G.hintAB[1]===i)&&now<G.hintT){ cx.save(); cx.shadowColor="#ffd54d"; cx.shadowBlur=22; cx.fillStyle="rgba(255,213,77,.18)"; cx.fillRect(p.x,p.y+p.h*0.2,p.w,p.h*0.8); cx.restore(); }
+    if(ballMode()){ drawBalls(cx,x,p,i,now,full); return; }   /* v71: 🔴 Ball Sort mode (blueprint ka Ball Sort isi game me) */
     var sk=A.skin&&A.skin("water"), skb=sk?img("s32bo_"+sk):null;   /* v33.1: dukaan se botal skin */
     if(skb&&ok(skb)){ cx.save(); if(G.sel===i){ cx.shadowColor="#ffe066"; cx.shadowBlur=p.w*0.35; } var kh=p.h*1.02, kw=Math.min(p.w*1.25,kh*skb.naturalWidth/skb.naturalHeight); cx.drawImage(skb,p.x+(p.w-kw)/2,p.y-p.h*0.02,kw,kh); cx.restore(); }
     else { var bi=img(G.sel===i?"wb_bottle_glow":"wb_bottle"); if(ok(bi)) cx.drawImage(bi,p.x,p.y,p.w,p.h); else { cx.strokeStyle="#cde"; cx.strokeRect(p.x+p.w*.15,p.y+p.h*.25,p.w*.7,p.h*.7); } }
@@ -152,6 +156,19 @@ function drawOne(cx,x,p,i,now,hl){ var p0=p;
     if(G.fx&&G.fx.i===i&&now<G.fx.t){ var sp=img("wb_sparkle"); if(ok(sp)){ var a=(G.fx.t-now)/700; cx.globalAlpha=a; cx.drawImage(sp,p.x-p.w*0.2,p.y-p.w*0.5,p.w*1.4,p.w*1.4); cx.globalAlpha=1; } }
   }
 }
+/* v71: 🔴 Ball Sort — wahi khel, botal ki jagah kaanch ki nali aur rang ki jagah gend (Asad ki tasveer bs2_*) */
+var BALLC={red:"red",orange:"orange",yellow:"yellow",lime:"lime",green:"green",teal:"black",sky:"sky",blue:"blue",purple:"purple",pink:"pink",brown:"brown",white:"white"};
+function ballMode(){ try{ return localStorage.getItem("asb_wb_mode")==="ball"; }catch(e){ return false; } }
+function drawBalls(cx,x,p,i,now,full){ var tb=img("bs2_tube"), tx=p.x+p.w*0.04, ty=p.y+p.h*0.12, tw=p.w*0.92, th=p.h*0.87, sh_=th*0.9/CAP;
+  cx.save(); if(G.sel===i){ cx.shadowColor="#ffe066"; cx.shadowBlur=p.w*0.35; } if(ok(tb)) cx.drawImage(tb,tx,ty,tw,th); else { cx.strokeStyle="rgba(200,230,255,.8)"; cx.lineWidth=3; cx.strokeRect(tx,ty,tw,th); } cx.restore();
+  var FL=G.fl&&G.fl.b===i?G.fl:null, fk=FL?Math.min(1,(now-FL.t)/FL.dur):1, hd=G.hid&&G.hid[i]||[], lift=G.sel===i&&x.length?p.h*0.12:0;
+  x.forEach(function(c,k){ var d=Math.min(tw*0.84,sh_*0.98), bx=tx+tw/2, by=ty+th*0.965-(k+0.5)*sh_;
+    if(FL&&k>=x.length-FL.n){ var e=1-Math.pow(1-fk,3); by=ty-d+(by-ty+d)*e; }
+    if(k===x.length-1) by-=lift;
+    if(hd[k]){ cx.save(); cx.fillStyle="#4b4763"; cx.beginPath(); cx.arc(bx,by,d*0.46,0,7); cx.fill(); cx.fillStyle="rgba(255,255,255,.85)"; cx.font="900 "+Math.round(d*0.5)+"px system-ui,sans-serif"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("?",bx,by+1); cx.restore(); return; }
+    var bi=img("bs2_"+(BALLC[c]||"white")); if(ok(bi)) cx.drawImage(bi,bx-d/2,by-d/2,d,d); else { cx.fillStyle=HEX[c]||"#fff"; cx.beginPath(); cx.arc(bx,by,d*0.46,0,7); cx.fill(); } });
+  if(full){ var ck=img("bs2_cork"); if(ok(ck)) cx.drawImage(ck,p.x+p.w*0.25,p.y+p.h*0.1,p.w*0.5,p.w*0.42); }
+  if(G.fx&&G.fx.i===i&&now<G.fx.t){ var sp=img("wb_sparkle"); if(ok(sp)){ var a=(G.fx.t-now)/700; cx.globalAlpha=a; cx.drawImage(sp,p.x-p.w*0.2,p.y-p.w*0.5,p.w*1.4,p.w*1.4); cx.globalAlpha=1; } } }
 function loop(){ if(loop._r){ cancelAnimationFrame(loop._r); loop._r=0; } if(!G||!G.live) return; var n_=Date.now(); if(G.anim||G.sel>=0||(G.fl&&n_<G.fl.t+G.fl.dur+30)||(G.fx&&n_<G.fx.t)||(G.pourFx&&n_<G.pourFx.t)||(G.hintAB&&n_<G.hintT)) draw(); loop._r=requestAnimationFrame(loop); }
 function hit(x,y){ for(var i=0;i<G.pos.length;i++){ var p=G.pos[i]; if(x>=p.x-6&&x<=p.x+p.w+6&&y>=p.y-p.h*0.15&&y<=p.y+p.h+6) return i; } return -1; }
 function tap(e){ if(!G||G.won||G.anim) return; var r=G.cv.getBoundingClientRect(), i=hit(e.clientX-r.left,e.clientY-r.top); if(i<0){ G.sel=-1; draw(); return; }
@@ -194,6 +211,7 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 addEventListener("resize",function(){ if(G&&G.live&&document.body.contains(G.cv)){ size(); draw(); } });
 (function(){ var s=document.createElement("style"); s.textContent=
 ".wbw .rmbody{background:linear-gradient(180deg,rgba(14,8,40,.5),rgba(14,8,40,.72)),url(/brand/wb_bg2.webp?v=1) center/cover}"+
+".wbmode{display:flex;gap:8px;margin:0 0 12px}.wbmb{flex:1;padding:11px 8px;border-radius:14px;border:3px solid rgba(255,255,255,.25);background:rgba(10,6,30,.55);color:#fff;font-weight:900;font-size:.95rem}.wbmb.on{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#14532d;box-shadow:0 4px 0 #14532d}"+
 ".wbhero{border-radius:18px;overflow:hidden;margin:4px 0 12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.wbhero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}"+
 ".wblv{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 12px}.wblv b{font-size:2.6rem;line-height:1;background:linear-gradient(180deg,#fff3a0,#ffb300);-webkit-background-clip:text;background-clip:text;color:transparent}.wblv small{opacity:.8}"+
 ".wbhow{margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}.wbhow p{margin:6px 0 0;font-size:.86rem;opacity:.9}"+
