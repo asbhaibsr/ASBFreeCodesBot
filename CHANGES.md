@@ -1,3 +1,9 @@
+## v74.5 — 🪂 Mini Jung (Mini Militia jaisa, thoda alag)
+- 2D maidan, jetpack (peeli patti = fuel), do joystick apni pakki jagah par: baayan CHALO (upar = udo), daayan GOLI (nishana + fire), 💣 grenade button.
+- 5 bandook: Pistol, SMG, Shotgun, Sniper, Rocket (dabba uthao), ➕ jaan. Sar par goli = zyada nuksaan.
+- Free-for-all: sab ek doosre se ladte hain, pehle 🎯 kill tak pahuncho = jeet. Har level zyada aur hoshiyaar dushman. Ghuma ke (landscape) bhi.
+- Abhi computer ke saath (offline). Apna banner / icon / logo.
+
 ## v74.4 — 🟦 Rang Zameen (Paper.io jaisa, computer ke saath)
 - Ungli rakh ke kheencho = chalo (chhota joystick dikhta hai). Zameen se bahar lakeer, wapas aao = ghera hua hissa tumhara.
 - Khuli lakeer kati = out; tum bot ki lakeer kaato = bot out (bot 2.5 sec baad wapas). Kinare par diwar ke saath fisalte ho.

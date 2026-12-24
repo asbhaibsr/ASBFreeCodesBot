@@ -1,0 +1,137 @@
+/* ────────────────────────────────────────────────────────────
+   Copyright by - @asbhaibsr · All rights reserved.
+   Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+   Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+   ──────────────────────────────────────────────────────────── */
+/* 🪂 Mini Jung (v74 — Asad: "Mini Militia jaisa shooting game, thoda alag"). 2D maidan, jetpack, do joystick:
+   baayan = chalo + upar kheencho = jetpack udaan, daayan = nishana + goli. 💣 button = grenade. Bandook ke dabbe uthao.
+   Sab ek doosre se ladte hain (free-for-all). Pehle jo 🎯 kill tak pahunche wo jeeta. Har level zyada aur hoshiyaar dushman.
+   Net search: Mini Militia = dual stick, jetpack (rocket boots), map par bandook/health pickup, 6 khiladi tak.
+   Abhi computer ke saath (offline). Data sirf phone: "asb_mj". */
+(function(){
+"use strict";
+var A=window.ASBG;
+function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+var GUNS={pistol:{n:"Pistol",rate:3.5,dmg:14,spd:1100,sp:.04,ammo:1e9,col:"#e5e7eb"},smg:{n:"SMG",rate:10,dmg:7,spd:1150,sp:.09,ammo:90,col:"#fbbf24"},
+  shot:{n:"Shotgun",rate:1.4,dmg:11,spd:950,sp:.22,pel:6,ammo:14,col:"#fb923c"},snip:{n:"Sniper",rate:.9,dmg:70,spd:2200,sp:.005,ammo:10,col:"#22d3ee"},
+  rock:{n:"Rocket",rate:.8,dmg:60,spd:650,sp:.01,boom:90,ammo:6,col:"#ef4444"}};
+var PK=["smg","shot","snip","rock","hp"];
+var TEAM=[["#2563eb","Aap"],["#dc2626","Sher"],["#16a34a","Cheeta"],["#9333ea","Baaz"],["#ea580c","Toofan"],["#0891b2","Bijli"],["#be185d","Kaala"]];
+
+function start(api,lv){
+  var SND=api.SND, L=api.L, R=api.rng, W=api.W, H=api.H;
+  var WW=Math.max(1800,W*2.4), WH=Math.max(900,H*1.3), GR=1500, plats=[], spawns=[], boxes=[], bullets=[], nades=[], parts=[], feed=[], ppl=[], done=false;
+  var goal=Math.min(15,5+Math.floor(lv/2)), nBots=Math.min(6,2+Math.floor(lv/3)), skill=Math.min(.95,.35+lv*.03);
+  /* naksha */
+  (function map(){ plats.push({x:0,y:WH-40,w:WW,h:60}); plats.push({x:-40,y:0,w:40,h:WH}); plats.push({x:WW,y:0,w:40,h:WH}); plats.push({x:0,y:-40,w:WW,h:40});
+    var cols=Math.floor(WW/260);
+    for(var i=0;i<cols;i++){ var nL=2+Math.floor(R()*2); for(var j=0;j<nL;j++){ var w=120+R()*140, x=i*260+R()*(260-w*.6), y=WH-150-j*(150+R()*60)-R()*40; if(y<120) continue; plats.push({x:x,y:y,w:w,h:22}); spawns.push({x:x+w/2,y:y-40}); } }
+    for(var k=0;k<3;k++){ var bx=200+R()*(WW-400); plats.push({x:bx,y:WH-40-120,w:34,h:120}); }
+    spawns.push({x:120,y:WH-90}); spawns.push({x:WW-120,y:WH-90}); })();
+  function solidAt(x,y){ for(var i=0;i<plats.length;i++){ var p=plats[i]; if(x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h) return p; } return null; }
+  function sightClear(a,b){ var n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/24); for(var i=1;i<n;i++){ var t=i/n; if(solidAt(a.x+(b.x-a.x)*t,a.y-18+(b.y-a.y)*t)) return false; } return true; }
+  function mk(i,bot){ var s=spawns[Math.floor(R()*spawns.length)]; var o=ppl[i]||{i:i,col:TEAM[i%TEAM.length][0],name:TEAM[i%TEAM.length][1],kills:0,deaths:0,bot:bot};
+    o.x=s.x; o.y=s.y; o.vx=0; o.vy=0; o.hp=100; o.fuel=1; o.gun="pistol"; o.ammo=1e9; o.cd=0; o.aim=0; o.alive=true; o.grnd=false; o.nade=2+(bot?0:1); o.inv=1.5; o.dead=0; o.face=1;
+    if(bot){ o.ai={t:null,think:0,jx:0,jet:false,err:(R()-.5)*.5}; } ppl[i]=o; return o; }
+  var me=mk(0,false); for(var b=1;b<=nBots;b++) mk(b,true);
+  for(var q=0;q<5;q++) dropBox();
+  function dropBox(){ var s=spawns[Math.floor(R()*spawns.length)]; boxes.push({x:s.x+(R()-.5)*40,y:s.y,k:PK[Math.floor(R()*PK.length)],vy:0}); }
+  var cam={x:0,y:0}, stL=null, stR=null, BTN={nade:null}, shootHeld=false;
+  function layoutUI(){ var r=Math.max(46,Math.min(64,Math.min(W,H)*.11)); stL={cx:r+26,cy:H-r-30,r:r,id:null,dx:0,dy:0}; stR={cx:W-r-26,cy:H-r-30,r:r,id:null,dx:0,dy:0}; BTN.nade={x:W-r*2-60,y:H-r*2-50,r:28}; }
+  var oldL=null; layoutUI();
+  function hud(){ api.hud([["Level",api.lv],["🎯",me.kills+"/"+goal],["❤️",Math.max(0,Math.ceil(me.hp))],["🔫",GUNS[me.gun].n+(me.gun!=="pistol"?" "+me.ammo:"")]]); api.boosters([]); }
+  hud();
+  /* touch: multi-touch, do joystick + grenade button (apni jagah par, kahin bhi chipke nahi) */
+  function pd(e){ var p=api.pt(e), id=e.pointerId;
+    if(Math.hypot(p[0]-BTN.nade.x,p[1]-BTN.nade.y)<BTN.nade.r+10){ throwNade(me); e.preventDefault(); return; }
+    if(p[0]<W/2&&stL.id===null){ stL.id=id; stL.ox=p[0]; stL.oy=p[1]; stL.dx=stL.dy=0; }
+    else if(p[0]>=W/2&&stR.id===null){ stR.id=id; stR.ox=p[0]; stR.oy=p[1]; stR.dx=stR.dy=0; } e.preventDefault(); }
+  function pm(e){ var p=api.pt(e), id=e.pointerId; [stL,stR].forEach(function(s){ if(s.id!==id) return; var dx=p[0]-s.ox, dy=p[1]-s.oy, d=Math.hypot(dx,dy), m=Math.min(d,s.r); s.dx=d?dx/d*m/s.r:0; s.dy=d?dy/d*m/s.r:0; }); }
+  function pu(e){ var id=e.pointerId; [stL,stR].forEach(function(s){ if(s.id===id){ s.id=null; s.dx=s.dy=0; } }); }
+  api.cv.addEventListener("pointerdown",pd); api.cv.addEventListener("pointermove",pm); window.addEventListener("pointerup",pu); window.addEventListener("pointercancel",pu);
+  var KEYS={}; function kd(e){ KEYS[e.key]=e.type==="keydown"; if(e.key==="g"&&e.type==="keydown") throwNade(me); }
+  window.addEventListener("keydown",kd); window.addEventListener("keyup",kd);
+  function shoot(o){ var g=GUNS[o.gun]; if(o.cd>0||!o.alive) return; o.cd=1/g.rate; var n=g.pel||1;
+    for(var i=0;i<n;i++){ var a=o.aim+(R()-.5)*g.sp*2; bullets.push({x:o.x+Math.cos(o.aim)*24,y:o.y-20+Math.sin(o.aim)*24,vx:Math.cos(a)*g.spd,vy:Math.sin(a)*g.spd,o:o,dmg:g.dmg,boom:g.boom||0,l:1.2,col:g.col}); }
+    if(o.gun!=="pistol"){ o.ammo--; if(o.ammo<=0){ o.gun="pistol"; o.ammo=1e9; } }
+    if(o===me||Math.hypot(o.x-me.x,o.y-me.y)<W*.7) SND.play(g.boom?"thud":"tick"); }
+  function throwNade(o){ if(!o.alive||o.nade<=0||done) return; o.nade--; nades.push({x:o.x,y:o.y-24,vx:Math.cos(o.aim)*520+o.vx*.4,vy:Math.sin(o.aim)*520-180,t:1.5,o:o}); SND.play("whoosh"); }
+  function blast(x,y,r,dmg,by){ for(var i=0;i<26;i++){ var a=R()*6.28, v=60+R()*300; parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c:i%2?"#f97316":"#fde047"}); }
+    SND.play("thud"); if(Math.hypot(x-me.x,y-me.y)<W) api.fx.shake(.5); ppl.forEach(function(p){ if(!p.alive) return; var d=Math.hypot(p.x-x,p.y-20-y); if(d<r) hurt(p,dmg*(1-d/r*.6),by); }); }
+  function hurt(p,d,by){ if(!p.alive||p.inv>0) return; p.hp-=d; if(p===me){ SND.vib(30); } if(p.hp<=0){ p.alive=false; p.dead=performance.now(); p.deaths++; for(var i=0;i<18;i++){ var a=R()*6.28; parts.push({x:p.x,y:p.y-20,vx:Math.cos(a)*200,vy:Math.sin(a)*200-80,l:.7,c:p.col}); }
+      if(by&&by!==p){ by.kills++; feed.unshift({t:performance.now(),s:by.name+" 🔫 "+p.name}); if(by===me){ SND.play("combo"); api.fx.text(W/2,H*.3,L("💀 Kill!","💀 Kill!")+" "+me.kills+"/"+goal,"#fde047",1); } }
+      if(p===me) SND.play("bad"); feed.length=Math.min(feed.length,4); hud(); checkEnd(); } }
+  function checkEnd(){ if(done) return; if(me.kills>=goal){ done=true; SND.play("win"); var st=me.deaths<=1?3:me.deaths<=4?2:1; setTimeout(function(){ api.win(st,me.kills*100-me.deaths*30+200); },700); return; }
+    var top=ppl.filter(function(p){ return p.bot&&p.kills>=goal; })[0]; if(top){ done=true; setTimeout(function(){ api.lose(top.name+L(" pehle "+goal+" kill tak pahuncha"," reached "+goal+" kills first")); },600); } }
+  function phys(o,dt,mx,jet){ var g=GR; o.vx+=(mx*260-o.vx)*Math.min(1,dt*(o.grnd?12:4));
+    if(jet&&o.fuel>0){ o.vy-=2300*dt; o.fuel=Math.max(0,o.fuel-dt*.45); if(R()<.6) parts.push({x:o.x-o.face*6,y:o.y-4,vx:(R()-.5)*40,vy:120+R()*80,l:.25,c:R()<.5?"#fde047":"#f97316"}); }
+    else if(o.grnd) o.fuel=Math.min(1,o.fuel+dt*.6); else o.fuel=Math.min(1,o.fuel+dt*.12);
+    o.vy+=g*dt; o.vy=Math.max(-520,Math.min(900,o.vy));
+    o.x+=o.vx*dt; var hw=12, hh=38; plats.forEach(function(p){ if(o.x+hw>p.x&&o.x-hw<p.x+p.w&&o.y>p.y+4&&o.y-hh<p.y+p.h){ if(o.vx>0&&o.x-hw<p.x) o.x=p.x-hw; else if(o.vx<0&&o.x+hw>p.x+p.w) o.x=p.x+p.w+hw; o.vx=0; } });
+    o.y+=o.vy*dt; o.grnd=false; plats.forEach(function(p){ if(o.x+hw>p.x&&o.x-hw<p.x+p.w&&o.y>p.y&&o.y-hh<p.y+p.h){ if(o.vy>=0&&o.y-o.vy*dt<=p.y+2){ o.y=p.y; o.vy=0; o.grnd=true; } else if(o.vy<0&&o.y-hh-o.vy*dt>=p.y+p.h-2){ o.y=p.y+p.h+hh; o.vy=0; } } });
+    if(o.inv>0) o.inv-=dt; if(o.cd>0) o.cd-=dt; }
+  function botAI(o,dt){ var A2=o.ai; A2.think-=dt;
+    if(A2.think<=0){ A2.think=.25+R()*.3; var best=null, bd=1e9; ppl.forEach(function(p){ if(p===o||!p.alive) return; var d=Math.hypot(p.x-o.x,p.y-o.y)*(p===me?.85:1); if(d<bd){ bd=d; best=p; } });
+      A2.t=best; var bx=null; if(o.gun==="pistol"||o.hp<45){ boxes.forEach(function(bo){ var d=Math.hypot(bo.x-o.x,bo.y-o.y); if(d<500&&(!bx||d<bx.d)&&(o.hp<45?bo.k==="hp":bo.k!=="hp")) bx={b:bo,d:d}; }); }
+      A2.goal=bx?bx.b:best; A2.err=(R()-.5)*(1-skill)*.9; }
+    var t=A2.t, gl=A2.goal, mx=0, jet=false;
+    if(gl){ var dx=gl.x-o.x, dy=gl.y-o.y; var keep=gl===t?160+R()*40:0; mx=Math.abs(dx)>keep?(dx>0?1:-1):(dx>0?-.4:.4); if(dy<-60||solidAt(o.x+mx*30,o.y-20)) jet=o.fuel>.2; if(o.fuel<.15&&!o.grnd) jet=false; }
+    if(t&&t.alive){ var ta=Math.atan2((t.y-20)-(o.y-20),t.x-o.x)+A2.err; o.aim+=Math.atan2(Math.sin(ta-o.aim),Math.cos(ta-o.aim))*Math.min(1,dt*(3+skill*8)); o.face=Math.cos(o.aim)>=0?1:-1;
+      var d2=Math.hypot(t.x-o.x,t.y-o.y); if(d2<W*.75&&sightClear(o,t)&&R()<.5+skill*.5) shoot(o); if(d2<260&&o.nade>0&&R()<.004*skill*10) throwNade(o); }
+    phys(o,dt,mx,jet); }
+  api.loop(function(dt,t){ var c=api.c; if(api.W!==W||api.H!==H){ W=api.W; H=api.H; layoutUI(); } dt=Math.min(dt,.033);
+    if(!done){
+      if(me.alive){ var mx=stL.dx, jet=stL.dy<-.45; if(KEYS.ArrowLeft||KEYS.a) mx=-1; if(KEYS.ArrowRight||KEYS.d) mx=1; if(KEYS.ArrowUp||KEYS.w||KEYS[" "]) jet=true;
+        if(stR.id!==null&&(Math.abs(stR.dx)>.15||Math.abs(stR.dy)>.15)){ me.aim=Math.atan2(stR.dy,stR.dx); me.face=Math.cos(me.aim)>=0?1:-1; if(Math.hypot(stR.dx,stR.dy)>.4) shoot(me); }
+        else if(KEYS.f){ shoot(me); } else if(Math.abs(mx)>.1){ me.aim=mx>0?0:Math.PI; me.face=mx>0?1:-1; }
+        phys(me,dt,Math.abs(mx)<.15?0:mx,jet); }
+      ppl.forEach(function(o){ if(o.bot&&o.alive) botAI(o,dt); if(!o.alive&&performance.now()-o.dead>2200&&!done){ mk(o.i,o.bot); if(o===me) hud(); } });
+      for(var i=bullets.length-1;i>=0;i--){ var u=bullets[i]; u.x+=u.vx*dt; u.y+=u.vy*dt; u.l-=dt; var kill=u.l<=0||u.x<0||u.x>WW||u.y<0||u.y>WH;
+        if(!kill&&solidAt(u.x,u.y)){ kill=true; if(u.boom) blast(u.x,u.y,u.boom,u.dmg,u.o); else parts.push({x:u.x,y:u.y,vx:0,vy:-30,l:.15,c:"#fff"}); }
+        if(!kill){ for(var j=0;j<ppl.length;j++){ var p=ppl[j]; if(p===u.o||!p.alive) continue; if(Math.abs(u.x-p.x)<13&&u.y>p.y-44&&u.y<p.y){ kill=true; if(u.boom) blast(u.x,u.y,u.boom,u.dmg,u.o); else hurt(p,u.y<p.y-32?u.dmg*1.6:u.dmg,u.o); break; } } }
+        if(kill) bullets.splice(i,1); }
+      for(var n=nades.length-1;n>=0;n--){ var gn=nades[n]; gn.vy+=GR*dt; gn.x+=gn.vx*dt; if(solidAt(gn.x,gn.y)){ gn.x-=gn.vx*dt; gn.vx*=-.5; } gn.y+=gn.vy*dt; if(solidAt(gn.x,gn.y)){ gn.y-=gn.vy*dt; gn.vy*=-.4; gn.vx*=.7; } gn.t-=dt; if(gn.t<=0){ blast(gn.x,gn.y,110,75,gn.o); nades.splice(n,1); } }
+      boxes.forEach(function(bo){ bo.vy+=GR*dt*.5; bo.y+=bo.vy*dt; var s=solidAt(bo.x,bo.y+10); if(s){ bo.y=s.y-10; bo.vy=0; } });
+      for(var k2=boxes.length-1;k2>=0;k2--){ var bo=boxes[k2]; for(var j2=0;j2<ppl.length;j2++){ var p2=ppl[j2]; if(p2.alive&&Math.abs(p2.x-bo.x)<22&&Math.abs(p2.y-10-bo.y)<34){ if(bo.k==="hp") p2.hp=Math.min(100,p2.hp+50); else { p2.gun=bo.k; p2.ammo=GUNS[bo.k].ammo; } if(p2===me){ SND.play("coin"); hud(); } boxes.splice(k2,1); setTimeout(dropBox,4000+R()*3000); break; } } }
+      if(Math.floor(t/400)!==Math.floor((t-dt*1000)/400)) hud();
+    }
+    cam.x+=((me.x-W/2)-cam.x)*Math.min(1,dt*6); cam.y+=((me.y-H*.55)-cam.y)*Math.min(1,dt*6); cam.x=Math.max(-20,Math.min(WW-W+20,cam.x)); cam.y=Math.max(-60,Math.min(WH-H+40,cam.y));
+    var sk=c.createLinearGradient(0,0,0,H); sk.addColorStop(0,"#7dd3fc"); sk.addColorStop(1,"#fef3c7"); c.fillStyle=sk; c.fillRect(0,0,W,H);
+    c.fillStyle="#a7c4a0"; c.beginPath(); c.moveTo(0,H); for(var hx=0;hx<=W+20;hx+=20) c.lineTo(hx,H*.62+Math.sin((hx+cam.x*.3)*.006)*40); c.lineTo(W,H); c.fill();
+    c.save(); c.translate(-Math.round(cam.x),-Math.round(cam.y));
+    plats.forEach(function(p){ if(p.x>cam.x+W+50||p.x+p.w<cam.x-50||p.y>cam.y+H+50||p.y+p.h<cam.y-50) return; c.fillStyle="#8b5a2b"; c.fillRect(p.x,p.y,p.w,p.h); c.fillStyle="#65a30d"; c.fillRect(p.x,p.y,p.w,Math.min(8,p.h)); c.fillStyle="rgba(0,0,0,.15)"; c.fillRect(p.x,p.y+p.h-4,p.w,4); });
+    boxes.forEach(function(bo){ c.fillStyle=bo.k==="hp"?"#f8fafc":"#a16207"; c.fillRect(bo.x-12,bo.y-10,24,20); c.strokeStyle="#422006"; c.lineWidth=2; c.strokeRect(bo.x-12,bo.y-10,24,20); c.font="14px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(bo.k==="hp"?"➕":"🔫",bo.x,bo.y+1); });
+    nades.forEach(function(gn){ c.fillStyle="#365314"; c.beginPath(); c.arc(gn.x,gn.y,6,0,7); c.fill(); });
+    bullets.forEach(function(u){ c.strokeStyle=u.col; c.lineWidth=u.boom?5:2.5; c.beginPath(); c.moveTo(u.x,u.y); c.lineTo(u.x-u.vx*.018,u.y-u.vy*.018); c.stroke(); });
+    ppl.forEach(function(p){ if(!p.alive) return; var x=p.x, y=p.y, f=p.face, blink=p.inv>0&&Math.floor(t/80)%2; if(blink) return;
+      c.fillStyle="rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(x,y,12,3,0,0,7); c.fill();
+      c.fillStyle="#374151"; c.fillRect(x-f*14,y-34,8,16);
+      c.strokeStyle="#1f2937"; c.lineWidth=5; c.lineCap="round"; var sw=p.grnd?Math.sin(t/70+p.i)*Math.min(1,Math.abs(p.vx)/120)*6:3; c.beginPath(); c.moveTo(x-3,y-14); c.lineTo(x-4-sw,y); c.moveTo(x+3,y-14); c.lineTo(x+4+sw,y); c.stroke();
+      c.fillStyle=p.col; c.fillRect(x-9,y-34,18,22); c.fillStyle="#fcd34d"; c.beginPath(); c.arc(x,y-42,9,0,7); c.fill(); c.fillStyle=p.col; c.beginPath(); c.arc(x,y-44,10,Math.PI,0); c.fill(); c.fillRect(x-10,y-45,20,4);
+      c.fillStyle="#111"; c.fillRect(x+f*2,y-43,3,3);
+      c.save(); c.translate(x,y-24); c.rotate(p.aim); c.fillStyle="#111827"; c.fillRect(4,-3,p.gun==="snip"?30:p.gun==="rock"?26:20,6); c.fillStyle=GUNS[p.gun].col; c.fillRect(8,-2,6,4); c.restore();
+      c.fillStyle="rgba(0,0,0,.35)"; c.fillRect(x-16,y-62,32,5); c.fillStyle=p.hp>50?"#22c55e":p.hp>25?"#f59e0b":"#ef4444"; c.fillRect(x-16,y-62,32*Math.max(0,p.hp)/100,5);
+      c.font="700 10px system-ui"; c.textAlign="center"; c.fillStyle=p===me?"#1d4ed8":"#334155"; c.fillText(p.name+(p.bot?" "+p.kills:""),x,y-67); });
+    for(var pi=parts.length-1;pi>=0;pi--){ var pa=parts[pi]; pa.l-=dt; if(pa.l<=0){ parts.splice(pi,1); continue; } pa.x+=pa.vx*dt; pa.y+=pa.vy*dt; pa.vy+=400*dt; c.globalAlpha=Math.min(1,pa.l*3); c.fillStyle=pa.c; c.fillRect(pa.x,pa.y,3,3); } c.globalAlpha=1;
+    c.restore();
+    /* UI: joystick + grenade (fixed jagah) */
+    function stick(s,lab){ var x=s.id!==null?s.ox:s.cx, y=s.id!==null?s.oy:s.cy; c.fillStyle="rgba(15,23,42,.28)"; c.beginPath(); c.arc(x,y,s.r,0,7); c.fill(); c.strokeStyle="rgba(255,255,255,.6)"; c.lineWidth=3; c.stroke();
+      c.fillStyle="rgba(255,255,255,.85)"; c.beginPath(); c.arc(x+s.dx*s.r*.7,y+s.dy*s.r*.7,s.r*.42,0,7); c.fill(); c.fillStyle="#0f172a"; c.font="800 11px system-ui"; c.textAlign="center"; c.fillText(lab,x+s.dx*s.r*.7,y+s.dy*s.r*.7+4); }
+    stick(stL,L("CHALO","MOVE")); stick(stR,L("GOLI","FIRE"));
+    var bn=BTN.nade; c.fillStyle=me.nade>0?"rgba(101,163,13,.9)":"rgba(100,116,139,.6)"; c.beginPath(); c.arc(bn.x,bn.y,bn.r,0,7); c.fill(); c.strokeStyle="#fff"; c.lineWidth=3; c.stroke(); c.font="18px system-ui"; c.fillText("💣",bn.x,bn.y+6); c.font="800 11px system-ui"; c.fillStyle="#fff"; c.fillText(String(me.nade),bn.x+bn.r*.7,bn.y-bn.r*.6);
+    c.fillStyle="rgba(15,23,42,.35)"; c.fillRect(stL.cx-stL.r,stL.cy-stL.r-22,stL.r*2,7); c.fillStyle="#f59e0b"; c.fillRect(stL.cx-stL.r,stL.cy-stL.r-22,stL.r*2*me.fuel,7);
+    c.textAlign="left"; c.font="700 12px system-ui"; feed.forEach(function(f,i){ var a=1-Math.min(1,(performance.now()-f.t)/5000); if(a<=0) return; c.globalAlpha=a; c.fillStyle="rgba(15,23,42,.55)"; c.fillRect(8,70+i*20,c.measureText(f.s).width+12,18); c.fillStyle="#fff"; c.fillText(f.s,14,83+i*20); }); c.globalAlpha=1;
+    if(!me.alive&&!done){ c.fillStyle="rgba(0,0,0,.4)"; c.fillRect(0,H*.4,W,44); c.fillStyle="#fff"; c.textAlign="center"; c.font="800 16px system-ui"; c.fillText(L("💀 Wapas aa rahe ho…","💀 Respawning…"),W/2,H*.4+28); }
+  });
+  return {hint:function(){ A.toast(L("💡 Baayan joystick upar = jetpack. Bandook ka dabba uthao, upar se goli chalao","💡 Left stick up = jetpack. Grab gun crates, shoot from above")); },wrap:api.w,
+    off:function(){ window.removeEventListener("pointerup",pu); window.removeEventListener("pointercancel",pu); window.removeEventListener("keydown",kd); window.removeEventListener("keyup",kd); }};
+}
+var GAME=null;
+A.games.mj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"mj",key:"asb_mj",n:"Mini Jung",cls:"mjw",e:"🪂",color:"#16a34a",logo:"/brand/mj_logo.webp",bg:"/brand/mj_bg.webp",start:start,land:1,
+    news:function(lv){ return lv===3?K.L("Ab 3 dushman — sab ek doosre se bhi ladte hain!","3 enemies now — everyone fights everyone!"):lv===6?K.L("Dushman ab zyada sahi nishana lagate hain!","Enemies aim much better now!"):""; },
+    tag:"🪂 "+K.L("Jetpack · do joystick · 💣","Jetpack · dual stick · 💣"),
+    how:[K.L("Baayan joystick = chalo, upar kheencho = jetpack se udo (peeli patti = fuel).","Left stick = move, push up = fly with the jetpack (yellow bar = fuel)."),
+       K.L("Daayan joystick = nishana + goli. 💣 button = grenade.","Right stick = aim + fire. 💣 button = grenade."),
+       K.L("🔫 dabba = nayi bandook (SMG, Shotgun, Sniper, Rocket), ➕ = jaan.","🔫 crate = new gun (SMG, Shotgun, Sniper, Rocket), ➕ = health."),
+       K.L("Sab ek doosre se ladte hain. Pehle 🎯 kill tak pahuncho = jeet!","Everyone fights everyone. Reach the 🎯 kills first to win!")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
+})();
