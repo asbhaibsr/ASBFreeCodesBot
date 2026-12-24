@@ -1,3 +1,10 @@
+## v67 — /join ka naya ek-screen design (Instagram walon ke liye)
+- Ek hi screen me sab, scroll nahi: upar ASB Rewards logo, mascot ladki jo funny Hinglish baatein type karti hai, aaj raat ke free code drop ka live countdown (GOAL_DROP_HOUR, default 8 PM IST).
+- Bada peela 3D button "Telegram Channel join karo" + 6 tile: Codes Bot, ASB Links, ASB Games, Group, Website, Links Bot. Group / Links Bot ka link na ho to tile apne aap chhupta hai, baaki tile jagah bhar lete hain.
+- 🔊 Asad ki funny awaazen (boing, viral sounds, sikke): mascot ko tap karo to awaaz + naya pose + mazedaar line; har button par sikke udte hain aur awaaz, phir link khulta hai. Upar 🔊 / 🔇 button (yaad rehta hai). Browser pehle tap ke baad hi awaaz bajne deta hai.
+- Ads (Asad ke kehne par): Admin Panel → Ads ka "website zone" 1.5 sec baad, Vignette 9 sec baad, aur "Ad · Sponsor" patti (Direct Link) — dabana user ki marzi.
+- Instagram ke browser me Telegram link par tip: "⋯ → Browser me kholo". 360×600 se 412×800 tak bina scroll jaancha.
+
 ## v66 — Instagram bio ka links page (/join)
 - Naya page asbrewards.online/join: Telegram channel, Telegram group, ASB Free Codes bot, ASB Links: Short & Earn bot, ASB Links website aur ASB Games, ek jagah. Har card par ek line Hinglish samjhaav + "Shuru kaise karein" 3 steps.
 - Mobile-first (Instagram ka andar wala browser), light/dark dono, bina ads, bina script. /bio, /insta, /start bhi /join par le jaate hain. Sitemap me joda.

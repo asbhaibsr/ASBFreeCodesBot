@@ -5557,7 +5557,7 @@ def create_app(ctx: dict) -> web.Application:
     for _pth in list(_seo_pages):
         app.router.add_get(_pth, _seo_page(_pth))
 
-    # v66: 🔗 Instagram bio ka "saare links ek jagah" page — /join (bina ads). Channel / group / bot ke link
+    # v66: 🔗 Instagram bio ka "saare links ek jagah" page — /join (v67: naya design + funny awaaz + website wale ads). Channel / group / bot ke link
     # wahi jo bot ki settings (env) me hain; ASB Links bot ka username ASB Links site ke /api/family se (30 min cache).
     _join_f = static_dir / "join.html"
     _join_raw = _join_f.read_text(encoding="utf-8") if _join_f.exists() else ""
@@ -5600,14 +5600,14 @@ def create_app(ctx: dict) -> web.Application:
         sup = str(pub.get("support_link") or "")
         page = _join_raw
         page = page.replace("{{CHANNEL}}", esc(ch if _tg_ok.fullmatch(ch) else pub.get("bot_link")))
-        page = page.replace("{{GROUP_CARD}}", (
-            f'<a class="c" href="{esc(gr)}" rel="noopener"><span class="ic i2">👥</span><span class="tx"><b>Telegram Group</b>'
-            '<small>Doosre members se baat karo, sawal poocho, tips aur madad pao.</small></span><span class="go">Join karo</span></a>')
-            if _tg_ok.fullmatch(gr) else "")
-        page = page.replace("{{LBOT_CARD}}", (
-            f'<a class="c" href="{esc(lbot)}" rel="noopener"><span class="ic i4">💸</span><span class="tx"><b>ASB Links: Short &amp; Earn Bot</b>'
-            f'<small>@{esc(lbot.rsplit("/", 1)[-1])} — Telegram se hi link chhota karo aur kamai dekho.</small></span><span class="go">Bot kholo</span></a>')
-            if lbot else "")
+        # v67: naya ek-screen design — group / ASB Links bot ka sirf link; khaali ho to page khud wo tile chhupa deta hai
+        page = page.replace("{{GROUP}}", esc(gr) if _tg_ok.fullmatch(gr) else "")
+        page = page.replace("{{LBOT}}", esc(lbot) if lbot else "").replace("{{LBOTNAME}}", esc("@" + lbot.rsplit("/", 1)[-1]) if lbot else "")
+        try:
+            dh = min(23, max(0, int(os.getenv("GOAL_DROP_HOUR", "20"))))
+        except ValueError:
+            dh = 20
+        page = page.replace("{{DROP_HOUR}}", str(dh))
         page = page.replace("{{BOT}}", esc(pub.get("bot_link"))).replace("{{BOTNAME}}", esc(pub.get("bot_username")))
         page = page.replace("{{LINKS}}", esc(links))
         page = page.replace("{{SUPPORT}}", esc(sup if _tg_ok.fullmatch(sup) else pub.get("bot_link")))
