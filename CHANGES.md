@@ -1,3 +1,8 @@
+## v74.3 — 🍉 Phal Dhamaka: Candy Crush jaise combo
+- Do special aapas me ghisao (match ki zaroorat nahi): 🚀+🚀 = ✚ Cross, 💣+💣 = 5×5 Mega, 🚀+💣 = 3 line + 3 column Super.
+- 🌈 + special = us rang ke sab phal special ban ke ek saath phatte hain.
+- 🍉 PHAL CRUSH: level jeetne par bachi chaal (12 tak) rocket ban kar phatti hain — bonus score.
+
 ## v74.2 — 🪖 Fauj Control (Mob Control jaisa — Asad ki 5 screenshot dekh kar)
 - Neeche neeli TOP: ungli rakho = fauj nikle, idhar-udhar = top chale. +N / ×N darwaze (L3 se hilte), number wali deewar (L4 se).
 - Upar laal qila (number = jaan), laal fauj neeche aati hai — takkar = dono khatam; lakeer par pahunche = ❤️ kam (10).

@@ -58,12 +58,29 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
   function fall(){ for(var x=0;x<N;x++){ var w=M-1; for(var y=M-1;y>=0;y--){ if(box[y][x]){ w=y-1; continue; } if(g[y][x]){ if(w!==y){ g[w][x]=g[y][x]; g[w][x].dy-=(w-y); g[y][x]=null; } w--; } }
       for(var k=w;k>=0;k--){ if(box[k][x]) continue; var n=mk(x,k); n.dy=-(w+2); g[k][x]=n; } } }
   function step(chain,a,b,cb){ busy=true; setTimeout(function(){ if(resolve(a,b,chain)){ hud(); setTimeout(function(){ fall(); setTimeout(function(){ step(chain+1,null,null,cb); },230); },150); } else { busy=false; cb&&cb(); check(); } },chain?0:120); }
-  function check(){ hud(); if(got>=goalN&&iceLeft()===0){ var st=moves>=8?3:moves>=3?2:1; api.win(st,score+moves*50); return; } if(moves<=0){ api.lose(L("Chaal khatam","Out of moves")); return; } if(!anyMove()) shuffle(); }
+  var crushed=false;
+  function check(){ hud(); if(got>=goalN&&iceLeft()===0){ var st=moves>=8?3:moves>=3?2:1;
+      if(moves>0&&!crushed){ crushed=true; busy=true; var left=Math.min(moves,12), bonus=0; api.fx.text(api.W/2,api.H*.35,L("🍉 PHAL CRUSH!","🍉 FRUIT CRUSH!"),"#fde047",1); SND.play("combo");
+        var tick=function(){ if(left<=0){ fall(); setTimeout(function(){ api.win(st,score+moves*50+bonus); },700); return; } left--; var tries=0, x6, y6; do{ x6=Math.floor(R()*N); y6=Math.floor(R()*M); tries++; } while(tries<40&&!(g[y6]&&g[y6][x6]));
+          if(g[y6]&&g[y6][x6]){ g[y6][x6].sp=R()<.5?"rocketH":"rocketV"; pop(x6,y6); bonus+=120; SND.play("whoosh"); api.fx.shake(.25); } setTimeout(tick,170); };
+        setTimeout(tick,500); return; }
+      if(!crushed) api.win(st,score+moves*50); return; } if(moves<=0){ api.lose(L("Chaal khatam","Out of moves")); return; } if(!anyMove()) shuffle(); }
   function canSwap(a,b){ var p=g[a.y][a.x], q=g[b.y][b.x]; if(!p||!q) return false; g[a.y][a.x]=q; g[b.y][b.x]=p; var ok=find().runs.length>0; g[a.y][a.x]=p; g[b.y][b.x]=q; return ok; }
   function anyMove(){ for(var y=0;y<M;y++) for(var x=0;x<N;x++){ if(g[y][x]&&(g[y][x].sp==="rainbow")) return {a:{x:x,y:y},b:{x:x,y:y}}; if(x+1<N&&canSwap({x:x,y:y},{x:x+1,y:y})) return {a:{x:x,y:y},b:{x:x+1,y:y}}; if(y+1<M&&canSwap({x:x,y:y},{x:x,y:y+1})) return {a:{x:x,y:y},b:{x:x,y:y+1}}; } return null; }
   function shuffle(){ var arr=[]; for(var y=0;y<M;y++) for(var x=0;x<N;x++) if(g[y][x]&&!g[y][x].sp) arr.push(g[y][x].t); for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
     var k=0; for(y=0;y<M;y++) for(x=0;x<N;x++) if(g[y][x]&&!g[y][x].sp) g[y][x].t=arr[k++]; if(find().runs.length||!anyMove()) return shuffle(); A.toast("🔀 "+L("Koi chaal nahi bachi — phal mila diye","No moves left — shuffled")); }
   function trySwap(a,b){ if(busy||!at_(b.x,b.y)||box[b.y][b.x]) return; var p=g[a.y][a.x], q=g[b.y][b.x]; if(!p||!q) return; hintM=null; hintT=0;
+    /* v74 Candy Crush jaisa: do special aapas me = bada combo (match ki zaroorat nahi) */
+    var isR=function(o){ return o.sp==="rocketH"||o.sp==="rocketV"; };
+    if(p.sp&&q.sp&&p.sp!=="rainbow"&&q.sp!=="rainbow"){ moves--; busy=true; var cx=b.x, cy=b.y; g[a.y][a.x]=null; g[b.y][b.x]=null; SND.play("combo"); api.fx.shake(.6);
+      if(isR(p)&&isR(q)){ for(var i2=0;i2<N;i2++) if(g[cy][i2]) pop(i2,cy); for(var j2=0;j2<M;j2++) if(g[j2][cx]) pop(cx,j2); fx.push({k:"lineH",y:cy,t:performance.now()}); fx.push({k:"lineV",x:cx,t:performance.now()}); api.fx.text(ox+cx*cell,oy+cy*cell,L("✚ Cross!","✚ Cross!"),"#fde047",1); }
+      else if(p.sp==="bomb"&&q.sp==="bomb"){ for(var a2=-2;a2<=2;a2++) for(var b2=-2;b2<=2;b2++) if(at_(cx+a2,cy+b2)&&g[cy+b2][cx+a2]) pop(cx+a2,cy+b2); fx.push({k:"boom",x:cx,y:cy,t:performance.now()}); api.fx.text(ox+cx*cell,oy+cy*cell,L("💥 Mega!","💥 Mega!"),"#fde047",1); }
+      else { for(var d3=-1;d3<=1;d3++){ for(var i3=0;i3<N;i3++) if(at_(i3,cy+d3)&&g[cy+d3][i3]) pop(i3,cy+d3); for(var j3=0;j3<M;j3++) if(at_(cx+d3,j3)&&g[j3][cx+d3]) pop(cx+d3,j3); fx.push({k:"lineH",y:Math.max(0,Math.min(M-1,cy+d3)),t:performance.now()}); fx.push({k:"lineV",x:Math.max(0,Math.min(N-1,cx+d3)),t:performance.now()}); } api.fx.text(ox+cx*cell,oy+cy*cell,L("🚀 Super!","🚀 Super!"),"#fde047",1); }
+      fall(); step(1,null,null); return; }
+    if((p.sp==="rainbow")!==(q.sp==="rainbow")&&(p.sp||"")!==""&&(q.sp||"")!==""){ moves--; busy=true; var rb=p.sp==="rainbow"?p:q, ot=p.sp==="rainbow"?q:p, col=ot.t, sp2=ot.sp; g[a.y][a.x]=null; g[b.y][b.x]=null;
+      for(var y4=0;y4<M;y4++) for(var x4=0;x4<N;x4++){ var o4=g[y4][x4]; if(o4&&o4.t===col&&!o4.sp) o4.sp=sp2==="bomb"?"bomb":(R()<.5?"rocketH":"rocketV"); }
+      SND.play("combo"); api.fx.shake(.8); api.fx.text(api.W/2,api.H*.4,L("🌈 Rainbow Combo!","🌈 Rainbow Combo!"),"#fde047",1);
+      setTimeout(function(){ for(var y5=0;y5<M;y5++) for(var x5=0;x5<N;x5++){ var o5=g[y5][x5]; if(o5&&o5.t===col&&o5.sp) pop(x5,y5); } fall(); step(1,null,null); },350); return; }
     if(p.sp==="rainbow"||q.sp==="rainbow"){ moves--; var t=p.sp==="rainbow"?q.t:p.t; g[a.y][a.x]=null; if(p.sp==="rainbow"&&q.sp==="rainbow"){ for(var y=0;y<M;y++) for(var x=0;x<N;x++) if(g[y][x]) pop(x,y); } else { if(q.sp==="rainbow") g[b.y][b.x]=null; popColor(t); }
       SND.play("combo"); fall(); step(1,null,null); return; }
     g[a.y][a.x]=q; g[b.y][b.x]=p; var tmp=p.x; p.x=q.x; q.x=tmp; tmp=p.y; p.y=q.y; q.y=tmp; SND.play("slide");
