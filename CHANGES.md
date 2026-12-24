@@ -1,3 +1,10 @@
+## v74.1 — 🛸 Neon Toofan (Antariksh Jung ki jagah) + naye games baari-baari upar
+- Asad ki screenshot jaisa: number wale neon dabbe saanp ki tarah utarte hain, jahaz apne aap goli chalata hai, ungli se idhar-udhar.
+  ✈️+ dabba = saathi jahaz (4 tak), 🔫+ = ek aur goli line (5 tak), aakhir me laal BOSS (bada number, goli chalata hai). ❤️ 3.
+  Har level zyada dabbe, bade number, tez; level 4 se lehrate dabbe, level 8 se boss 3 goli. Apna neon banner/icon/logo.
+- "Antariksh Jung" hub se hata (files rakhi hain).
+- 🔁 Har din 3 naye game Camera War ke turant baad upar aate hain (baari-baari), sabse naya game hamesha pehle.
+
 ## v74 — Asad ki 8 tasveerein games me lagi
 - 🏍 Bike Daudao: asli bike + rider, ghoomte pahiye, 🪙 sikke (raste me arc me), ⛽ dabba, 🏁 jhanda, lakdi ka ramp, mitti-ghaas zameen (Hill Climb jaisa look). HUD me 🪙.
 - ⛳ Golf: ghaas, chhed + jhanda, ret, paani, lakdi ki deewar, gend — sab tasveer se. 🎱 Pool: asli table, 1-15 number wali gend, lakdi ka cue.
