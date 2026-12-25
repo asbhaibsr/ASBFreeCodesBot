@@ -1,3 +1,8 @@
+## v78.1 — 🌉 Pul Banao hub par dikhe (Asad: "Bridge wala game nahi dikh raha")
+- Pul Banao ab apna alag card hai, Line Se Bachao ke bagal me. Pehle sirf deck card ke peeche chhupa tha.
+- Line Se Bachao bhi normal card (dono alag game). Ek-ke-upar-ek deck sirf Bhaago / Kholo Master / Kaam Wala par.
+- Hub ki file ka naam badla (gx.v78-1-0.js) — phone me purani hub file atki na rahe. GV 78.1.0, cache tn-v75 / asb-shell-v118.
+
 ## v78 — ✏️ Line Se Bachao naye sire se (asli physics) + 🌉 Pul Banao alag game + hub par 🃏 ek-ke-upar-ek card (Asad ki shikayat ke baad)
 - Physics engine: Matter.js 0.20 (MIT, license file ke andar) → `/play/matter.js`. Dono game isi par.
 - 🐶 Line Se Bachao (sirf kutta): EK line. Ungli uthate hi line asli cheez (gir sakti hai, khisak sakti hai) aur khatra turant shuru — ▶ Chalo button hata diya.

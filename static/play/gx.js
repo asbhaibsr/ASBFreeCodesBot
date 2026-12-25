@@ -150,11 +150,12 @@ function card(g,o){ o=o||{}; var c=btn("gxc"), k=g.k, s_=gst(g); c.style.setProp
   c.addEventListener("click",function(){ if(o.go) o.go(); else openGame(g); }); return c; }
 /* v78: 🃏 do-teen games jo ek parivaar ke hain — hub par ek ke upar ek (deck) card. Upar wala card dabao = wahi khulega; neeche ke card jhaankte hain,
    apne aap badalte hain (3.6 sec), bindu dabao ya card ko daayein-baayein khiskao to badlo. Skin wale games me sahi duniya chun kar khulta hai. */
-var STK={ls:[{k:"ls"},{k:"lb"}],
+/* v78.1: Line Se Bachao + Pul Banao ab do alag game = do alag card (saath-saath). Deck sirf 3-duniya wale games par. */
+var STK={
   bh:[{s:0,ban:"bn_ban",ic:"bn_icon",n:["Ninja","Ninja"]},{s:1,ban:"bs_ban",ic:"bs_icon",n:["Aasmaan","Sky"]},{s:2,ban:"bz_ban",ic:"bz_icon",n:["Zombie","Zombie"]}],
   km:[{s:0,ban:"km_ban",ic:"km_icon",n:["Pech","Bolts"]},{s:1,ban:"kr_ban",ic:"kr_icon",n:["Rassi","Rope"]},{s:2,ban:"kp_ban",ic:"kp_icon",n:["Pin","Pins"]}],
   kw:[{s:0,ban:"kc_ban",ic:"kc_icon",n:["Chef","Chef"]},{s:1,ban:"kx_ban",ic:"kx_icon",n:["Mechanic","Mechanic"]},{s:2,ban:"kh_ban",ic:"kh_icon",n:["Ghar","House"]}]};
-var STKIN={lb:"ls"};
+var STKIN={};   /* v78.1: Pul Banao ka apna alag card bhi (sirf deck me chhupa tha to dikhta nahi tha) */
 function setSkin(k,i){ var key="asb_"+k, o={}; try{ o=JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){} o.skin=i; try{ localStorage.setItem(key,JSON.stringify(o)); }catch(e){} }
 function stackCard(g){ var all=games(), mem=STK[g.k].map(function(m){ if(m.k){ var gg=m.k===g.k?g:all.filter(function(x){ return x.k===m.k; })[0]; return gg?{g:gg,o:null,ban:ban(gg)}:null; }
       return {g:g,o:{ban:m.ban,ic:m.ic,n:A.t(g.n)+" · "+L(m.n[0],m.n[1]),go:function(){ setSkin(g.k,m.s); openGame(g); }},ban:"/brand/"+m.ban+".webp?v=1"}; }).filter(Boolean);
