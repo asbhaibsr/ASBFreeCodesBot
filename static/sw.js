@@ -6,7 +6,7 @@ self.lary = ""
 importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')
 
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v115";
+const CACHE = "asb-shell-v116";
 // v70: phone me rakhe purane page par purana "camera band" header na rahe — har baar aaj wala header lagao
 const PP = "camera=(self), microphone=(), geolocation=(), payment=()";
 function fixHdr(res) { try { if (!res || res.type === "opaqueredirect" || !res.headers) return res; const h = new Headers(res.headers); h.set("Permissions-Policy", PP); return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); } catch (_) { return res; } }

@@ -1,3 +1,10 @@
+## v76.1 — 🏃 Naya ASLI 3D game: Rasta Daud 3D (Asad: "games 3D kardo")
+- three.js (MIT, repo me pehle se) se poora 3D: shehar ki sadak, imaratein (khidkiyan), ped, aasmaan, 3D hero (daudta, koodta, jhukta).
+- 👈👉 swipe = raasta badlo, 👆 kood, 👇 jhuko. Rukawat: neechi patti (kood), oonchi patti (jhuko), rail-gaadi (raasta badlo).
+- 🪙 sikke, 🧲 magnet, 🛡️ dhaal (ek takkar maaf), ✖2 sikke. Dheere-dheere tez. Din → shaam → raat (imaraton me batti jalti hai).
+- Phansne wali jagah nahi banti (rail ke baad wahi raasta khula). Best + sikke phone me ("asb_rd"). Offline bhi (three.js cache me).
+- Hub: sabse upar naye games me (Rasta Daud 3D, Qila Raksha, Mini Jung).
+
 ## v76 — 🥊 TRUST NOTHING me naya mode: Yuddh (Shadow Fight jaisa 1 vs 1)
 - TRUST NOTHING ke ghar par naya button "🥊 Yuddh". Asad ki ladaku tasveer-sheet (naranji hero, laal dushman, talwar, laathi).
 - 👊 mukka, 🦶 laat, 🛡️ bachao (dabaye rakho), ⬆ kood + 🦶 = hawa me laat, ⚡ saaya-vaar (urja bharne par, peeche parchhai ke saath).

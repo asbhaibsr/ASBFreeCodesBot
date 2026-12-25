@@ -14132,7 +14132,7 @@ document.head.appendChild(st); })();
 
 /* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
 (function(){
-  try{ GV="75.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="76.0.0"; ASBG.v=GV; }catch(e){}
   var st=document.createElement("style"); st.textContent=
     "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
     "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
@@ -14143,7 +14143,7 @@ document.head.appendChild(st); })();
 
 /* ================= v69: 📸 Camera War — phone camera se jung (sabse upar) ================= */
 (function(){
-  try{ GV="75.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="76.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
     OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
@@ -14159,6 +14159,7 @@ function ogFrame(url,cls){ var body=ogScreen(cls); body.textContent=""; var f=do
   try{ f.focus(); }catch(e){} }
 try{
   OGAMES.splice(1,0,{k:"sg",sub:"3D FPS — bhool-bhulaiya me bhoot, 7 bandook, 7 map campaign",n:"Seventh Gun",ban:"sg_ban",ic:"sg_icon",e:"🔫",cls:"sgw",isNew:1,noTask:1,st:function(){ return {wins:0}; },go:function(){ ogFrame("/g/sg/","sgw"); }},
+    {k:"rd",n:"Rasta Daud 3D",sub:"Asli 3D daud — 3 raaste, kood, jhuko, rail-gaadi se bacho, sikke jama karo",ban:"rd_ban",ic:"rd_icon",e:"🏃",cls:"rdw",isNew:1,noTask:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_rd")||"{}")||{}; }catch(e){} return {wins:s.runs|0,lv:s.best|0}; },go:function(){ ogFrame("/g/rd/","rdw"); }},
     {k:"qr",n:"Qila Raksha",sub:"Ped kaato, burj banao, raat me shaitan se qila bachao — 5 duniya",ban:"qr_ban",ic:"qr_icon",e:"🏰",cls:"qrw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_qr")||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; },go:function(){ ogOpen("qr"); }},
     {k:"mj",n:"Mini Jung",sub:"Mini Militia jaisa — jetpack, do joystick, 5 bandook, grenade",ban:"mj_ban",ic:"mj_icon",e:"🪂",cls:"mjw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_mj")||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; },go:function(){ ogOpen("mj"); }},
     {k:"pz",n:"Rang Zameen",sub:"Paper.io jaisa — lakeer khincho, zameen gher lo, computer se bacho",ban:"pz_ban",ic:"pz_icon",e:"🟦",cls:"pzw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_pz")||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; },go:function(){ ogOpen("pz"); }},
@@ -14170,7 +14171,7 @@ try{
    🍉 Phal Dhamaka (match-3: Phal / Mithai / Jungle) · 🫧 Bubble Shooter · 🔪 Chaku Nishana · 🗼 Stack Tower
    🚗 Parking Jam (Parking + Traffic Escape + Lakdi/Block Escape) — sab offline, data sirf phone me (localStorage), shared kit /play/agk.js */
 (function(){
-  try{ GV="75.2.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="76.0.0"; ASBG.v=GV; }catch(e){}
   function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
   var NG=[
     {k:"fb",n:"Phal Dhamaka",sub:"3 ek jaise phal milao — rocket, bomb, rainbow dhamaka",ban:"fb_ban",ic:"fb_icon",e:"🍉",cls:"fbw",isNew:1,st:S_("asb_fb"),go:function(){ ogOpen("fb"); }},
