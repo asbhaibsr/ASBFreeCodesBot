@@ -8,7 +8,7 @@
 Data (bot bhejta hai, ya: python3 make3d.py '{"feature":"redeem"}'):
   {"feature": "redeem" | "entry" | ... | "app" | "custom", "prompt": "apni baat (Hinglish)", "chat": 123}
 - feature = app ke asli screenshots (tools/reel/capture.py) ek 3D phone me + sikke / gift / wheel / icon + JOIN.
-- custom / prompt: GEMINI_API_KEY ho to Google Gemini (free) prompt se poori script likhta hai; na ho to prompt ke shabd dekh kar
+- custom / prompt: AI (GitHub Models — koi key nahi; ya GEMINI_API_KEY) prompt se poori script likhta hai; na chale to prompt ke shabd dekh kar
   sabse milta feature chunte hain aur upar tumhari line likhte hain.
 Recording: open-3d-skills ka record.py (MIT) — virtual clock, har frame exact, isliye video kabhi atakti nahi.
 """
@@ -111,26 +111,13 @@ Jhooth / guarantee wali baat nahi ("pakka paisa", "unlimited") — sach aur seed
 
 
 def gemini_plan(prompt: str):
-    keyv = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not keyv:
-        return None
-    body = json.dumps({"contents": [{"parts": [{"text": GEMINI_PROMPT.replace("<<PROMPT>>", prompt[:600])}]}],
-                       "generationConfig": {"responseMimeType": "application/json", "temperature": 0.8}}).encode()
-    for model in [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
-        if not model:
-            continue
-        try:
-            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={keyv}", data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                out = json.loads(r.read().decode())
-            txt = out["candidates"][0]["content"]["parts"][0]["text"]
-            js = json.loads(re.sub(r"^```(json)?|```$", "", txt.strip()))
-            plan = validate(js.get("shots") or [])
-            if plan:
-                print("gemini plan:", model, len(plan), "shots", flush=True)
-                return plan
-        except Exception as e:  # model / quota / JSON galat → agla
-            print("gemini", model, "fail:", repr(e)[:200], flush=True)
+    """v80.1: AI script — bina key ke bhi (GitHub Models, workflow ka GITHUB_TOKEN). GEMINI_API_KEY ho to wo bhi."""
+    from ai import ai_json
+    js = ai_json(GEMINI_PROMPT.replace("<<PROMPT>>", prompt[:600]), temp=0.8)
+    plan = validate((js or {}).get("shots") or []) if isinstance(js, dict) else []
+    if plan:
+        print("AI plan:", len(plan), "shots", flush=True)
+        return plan
     return None
 
 
@@ -201,7 +188,7 @@ def run(cmd, **kw):
     subprocess.run(cmd, check=True, **kw)
 
 
-def render(plan: list, out: Path, fps: int = int(os.environ.get("REEL3D_FPS", "30"))) -> float:
+def render(plan: list, out: Path, fps: int = int(os.environ.get("REEL3D_FPS", "30")), extra: dict = None) -> float:
     if RUN.exists():
         shutil.rmtree(RUN)
     RUN.mkdir(parents=True)
@@ -209,7 +196,7 @@ def render(plan: list, out: Path, fps: int = int(os.environ.get("REEL3D_FPS", "3
     for s in plan:
         if s.get("src"):
             shutil.copy(s["src"], RUN / Path(s["src"]).name)
-    script = {"shots": [{k: v for k, v in s.items() if k not in ("src", "sfx")} for s in plan], "brand": "@ASBFreeCodesBot"}
+    script = {"shots": [{k: v for k, v in s.items() if k not in ("src", "sfx")} for s in plan], "brand": "@ASBFreeCodesBot", **(extra or {})}
     (RUN / "script.js").write_text("window.SCRIPT=" + json.dumps(script, ensure_ascii=False) + ";", encoding="utf-8")
     total = sum(s["d"] for s in plan)
     port = free_port()

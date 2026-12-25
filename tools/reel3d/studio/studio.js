@@ -5,7 +5,7 @@
    ──────────────────────────────────────────────────────────── */
 /* 🎬 ASB 3D Studio — Mini App / website ke har feature ki 3D reel (1080x1920).
    Tareeka (open-3d-skills, MIT ke idea se): sab 3D code se bana (koi model file nahi), studio light + chamakta farsh + bloom,
-   frame-exact recording (record.py virtual clock). window.SCRIPT = {shots:[{t:"title"|"phone"|"coins"|"gift"|"wheel"|"icon"|"cta", d, ...}]} */
+   frame-exact recording (record.py virtual clock). window.SCRIPT = {shots:[{t:"title"|"phone"|"coins"|"gift"|"wheel"|"icon"|"fact"|"cta", d, ...}], brand, tag, theme} */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
@@ -89,7 +89,7 @@ const TOTAL = T0;
 
 function mkTitle(sh) { const g = new THREE.Group(); const lines = (sh.lines || [sh.text || '']).slice(0, 3);
   lines.forEach((ln, i) => { const t = text3d(ln, i === 0 ? .95 : .8, i % 2 ? M.white : M.gold, i % 2 ? M.purple : M.goldSide, 2.75); t.position.y = (lines.length - 1) * .5 - i * 1.0; t.userData.i = i; g.add(t); });
-  const coins = coinField(14, 11, 3.2); g.add(coins);
+  const coins = sh.coins === false ? (() => { const e = new THREE.Group(); e.userData.up = () => {}; return e; })() : coinField(14, 11, 3.2); g.add(coins);
   return { g, cam: (lt) => [0, .9 - lt * .05, 9.4 - lt * .5], up(lt) { g.children.forEach((t) => { if (t.userData.i == null) return; const k = ease.back(seg(lt, .12 + t.userData.i * .18, .8 + t.userData.i * .18));
       t.position.z = -6 * (1 - k); t.rotation.x = (1 - k) * 1.2; t.rotation.y = Math.sin(lt * 1.4 + t.userData.i) * .12; t.scale.setScalar((t.userData.s0 || (t.userData.s0 = t.scale.x)) * (.2 + .8 * k)); });
     coins.userData.up(lt); } }; }
@@ -172,6 +172,23 @@ function mkCta(sh, tex) { const g = new THREE.Group(); const plate = new THREE.M
   return { g, cam: (lt) => [0, .3, 9.8 - lt * .4], up(lt) { const k = ease.back(seg(lt, 0, .8)); plate.rotation.y = face.rotation.y = (1 - k) * Math.PI * 2 + Math.sin(lt * 1.2) * .2; face.position.z = .18;
       face.position.x = plate.position.x; glow.scale.setScalar(1 + Math.sin(lt * 5) * .04); const k2 = ease.elastic(seg(lt, .5, 1.6)); j.scale.setScalar((j.userData.s0 || (j.userData.s0 = j.scale.x)) * Math.max(.01, k2)); } }; }
 
+/* 🧠 v80.1 fact: bada emoji card ghoomta hua aata hai, upar #number, neeche 3D sona heading, chamakte tukde */
+function emojiTex(e) { return canvasTex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h); x.font = '380px "Noto Color Emoji", "Apple Color Emoji", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(e || '✨'), w / 2, h / 2 + 24); }); }
+function mkFact(sh) { const g = new THREE.Group(), side = (sh.n || 0) % 2 ? 1 : -1;
+  const col = new THREE.Color([THEME.a, THEME.b, '#f43f5e', '#22c55e', '#f59e0b'][((sh.n || 1) - 1) % 5]);
+  const card = new THREE.Mesh(new RoundedBoxGeometry(2.2, 2.2, .3, 6, .28), new THREE.MeshStandardMaterial({ color: col, metalness: .65, roughness: .26, emissive: col, emissiveIntensity: .3 })); g.add(card);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), new THREE.MeshBasicMaterial({ map: emojiTex(sh.emoji), transparent: true, toneMapped: false })); face.position.z = .16; g.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.62, .05, 12, 120), M.gold); rim.position.z = -.06; g.add(rim);
+  const head = new THREE.Group(); (sh.lines || [sh.head || '']).slice(0, 2).forEach((ln, i) => { const t = text3d(ln, i ? .36 : .46, i ? M.white : M.gold, i ? M.purple : M.goldSide, i ? 2.4 : 2.9); t.position.y = -i * .46; head.add(t); });
+  const HY = -1.5; head.position.set(0, HY, .35); g.add(head); g.position.y = 1.15;
+  const bits = new THREE.Group(), r = rng(11 + (sh.n || 0)); for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.07 + r() * .07), new THREE.MeshBasicMaterial({ color: new THREE.Color([THEME.gold, '#ffffff', THEME.b][i % 3]).multiplyScalar(1.6), toneMapped: false }));
+    m.userData = { a: r() * 6.3, rr: 2.1 + r() * 1.3, y: (r() - .5) * 3.2, sp: .3 + r() * .7 }; bits.add(m); } g.add(bits);
+  return { g, cam: (lt) => { const k = ease.inOut(seg(lt, 0, sh.d)); return [side * .55 * (1 - k), .55, 9.6 - k * .7]; },
+    up(lt) { const k = ease.elastic(seg(lt, 0, 1.1)); card.scale.setScalar(Math.max(.01, k)); face.scale.setScalar(Math.max(.01, k)); rim.scale.setScalar(Math.max(.01, k));
+      const ry = (1 - ease.out(seg(lt, 0, .9))) * side * Math.PI * 1.5 + Math.sin(lt * 1.1) * .18; card.rotation.y = face.rotation.y = rim.rotation.y = ry; rim.rotation.z = lt * .8;
+      const kh = ease.back(seg(lt, .45, 1.15)); head.position.y = HY - (1 - kh) * 1.4; head.scale.setScalar(Math.max(.01, kh)); head.rotation.y = Math.sin(lt * 1.3) * .1;
+      bits.children.forEach((b) => { const u = b.userData, a = u.a + lt * u.sp; b.position.set(Math.cos(a) * u.rr, u.y + Math.sin(lt * 1.5 + u.a) * .25, Math.sin(a) * u.rr * .5); b.rotation.set(lt * 2, lt * 1.3, 0); b.scale.setScalar(ease.out(seg(lt, .2, .9))); }); } }; }
+
 /* ---------- caption overlay (HTML — saaf Hinglish + emoji) ---------- */
 function setCap(sh, lt) { const cap = $('cap'), sub = $('sub'), num = $('num');
   const kIn = ease.out(seg(lt, .1, .5)), kOut = seg(lt, sh.d - .3, sh.d);
@@ -186,9 +203,9 @@ async function build() {
   try { const f = await new TTFLoader().loadAsync(S.font || './run/Poppins-Bold.ttf'); FONT = new Font(f); } catch (e) { console.error('font', e); }
   for (const sh of S.shots) { let o; const tex = sh.img ? await loadTex(sh.img) : null;
     if (sh.t === 'title') o = mkTitle(sh); else if (sh.t === 'phone') o = mkPhone(sh, tex); else if (sh.t === 'coins') o = mkCoins(sh); else if (sh.t === 'gift') o = mkGift(sh);
-    else if (sh.t === 'wheel') o = mkWheel(sh); else if (sh.t === 'icon') o = mkIcon(sh, tex); else o = mkCta(sh, tex);
+    else if (sh.t === 'wheel') o = mkWheel(sh); else if (sh.t === 'icon') o = mkIcon(sh, tex); else if (sh.t === 'fact') o = mkFact(sh); else o = mkCta(sh, tex || (sh.emoji ? emojiTex(sh.emoji) : null));
     o.sh = sh; o.g.visible = false; scene.add(o.g); BUILT.push(o); }
-  $('brand').textContent = S.brand || '@ASBFreeCodesBot';
+  $('brand').textContent = S.brand != null ? S.brand : '@ASBFreeCodesBot'; if (S.tag != null) $('logoTag').textContent = S.tag;
   window.__ready = true; }
 let TT = 0;
 window.__recordFrame = (t) => { TT = t; };

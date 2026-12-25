@@ -1,0 +1,47 @@
+# 🧠 Fact video: bot me /factvideo <topic ya YouTube link> → ye workflow Wikipedia se facts + AI (GitHub Models, koi key nahi)
+# Hinglish script → 3D video (tools/reel3d) → seedha admin ke Telegram par. Chahiye: repo secret BOT_TOKEN (Reel wala). GEMINI_API_KEY marzi.
+name: Fact Video
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: 'JSON: {"topic":"Octopus","chat":123} ya {"link":"https://youtu.be/...","chat":123}'
+        required: true
+        default: '{"topic":"Octopus"}'
+concurrency:
+  group: factvideo
+  cancel-in-progress: false
+permissions:
+  contents: read
+  models: read
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools (ffmpeg, fonts, browser)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji > /dev/null
+          mkdir -p ~/.local/share/fonts && cp tools/reel/fonts/*.ttf ~/.local/share/fonts/ && fc-cache -f > /dev/null
+          pip install -q playwright numpy scipy requests pillow
+          python -m playwright install --with-deps chromium > /dev/null
+      - name: Fact video banao aur Telegram par bhejo
+        env:
+          FACT_DATA: ${{ inputs.data }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/reel3d/fact.py
+      - name: Video GitHub par bhi (7 din)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factvideo-${{ github.run_number }}
+          path: tools/reel3d/out/Facts-*.mp4
+          if-no-files-found: ignore
+          retention-days: 7

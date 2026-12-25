@@ -978,6 +978,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🔥 Daily Check-in Points", "adx:ci")],
         [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("🎬 3D Reel (feature / apna prompt)", "adx:video3d", style="success")],
+        [btn("🧠 Fact Video (topic / YouTube link)", "adx:factvideo", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -3527,6 +3528,7 @@ OWNER_COMMANDS = [
     ("khazana", "👑 Aaj ka Khazana set karo"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
     ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
+    ("factvideo", "👑 Fact video — topic / YouTube link se 3D facts"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
     "🎁 ASB Rewards — roz FREE points kamao!\n\n"
@@ -6333,7 +6335,7 @@ async def start_reel3d(uid: int, prompt: str = "") -> None:
         await bot.send_message(uid, "🎬 <b>3D reel ban rahi hai…</b> 6-10 min me yahin aayegi. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
         return
     await bot.send_message(uid, "🎬 <b>3D reel kis cheez ki?</b>\nApp ki asli screen 3D phone me, sikke / gift / wheel, aakhir me JOIN — ~18 sec, 1080x1920.\n"
-                                "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel (GitHub secret <code>GEMINI_API_KEY</code> ho to AI poori script likhega).",
+                                "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel — AI poori script likhta hai (koi key nahi chahiye).",
                            reply_markup=reel3d_kb())
 
 
@@ -6361,6 +6363,43 @@ async def cb_reel3d(cb: CallbackQuery):
     await cb.answer()
 
 
+# ---- v80.1: 🧠 FACT VIDEO — topic ya YouTube link → Wikipedia ke facts + AI (GitHub Models, koi key nahi) → 3D video (tools/reel3d/fact.py)
+FACT_WORKFLOW = os.getenv("FACT_WORKFLOW", "factvideo.yml").strip()
+
+
+async def start_factvideo(uid: int, arg: str = "") -> None:
+    if not GH_TOKEN:
+        await bot.send_message(uid, "⚙️ <b>Video system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
+                                    "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /factvideo.")
+        return
+    arg = re.sub(r"\s+", " ", arg or "").strip()
+    if not arg:
+        await set_state(uid, "reel_fact", {}, ttl_min=30)
+        await bot.send_message(uid, "🧠 <b>Fact video kis cheez ki?</b> Ek message me bhejo:\n\n"
+                                    "• Topic: <code>Octopus</code> · <code>Taj Mahal</code> · <code>Black hole</code>\n"
+                                    "• Ya YouTube link (public video) — sirf uska <b>naam</b> topic banta hai, video copy nahi hoti\n"
+                                    "• Neeche apna handle chahiye to: <code>Octopus | @DeenReminders</code>\n\n"
+                                    "Facts Wikipedia se, script AI likhta hai (koi key nahi chahiye). ~25 sec, 1080x1920. Cancel: /cancel")
+        return
+    topic, _, brand = arg.partition("|")
+    topic, brand = topic.strip()[:300], brand.strip()[:40]
+    if len(topic) < 2:
+        await bot.send_message(uid, "⚠️ Topic thoda saaf likho. Jaise: <code>/factvideo Octopus</code>")
+        return
+    data = {"chat": uid, "brand": brand}
+    data["link" if re.match(r"^https?://", topic) else "topic"] = topic
+    ok, err = await gh_dispatch_reel(data, FACT_WORKFLOW)
+    await bot.send_message(uid, "🧠 <b>Fact video ban rahi hai…</b> 6-12 min me video + YouTube title / description + voice script yahin aayega. ⏳"
+                           if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+
+
+@router.message(Command("factvideo"))
+async def cmd_factvideo(m: Message, command: CommandObject):
+    if not is_admin(m.from_user.id):
+        return
+    await start_factvideo(m.from_user.id, (command.args or "").strip())
+
+
 @router.message(Command("video3d"))
 async def cmd_video3d(m: Message, command: CommandObject):
     if not is_admin(m.from_user.id):
@@ -6384,6 +6423,13 @@ def reel_mood_kb():
 async def handle_reel_state(m: Message, st: dict) -> None:
     uid, d = m.from_user.id, (st.get("data") or {}).get("d") or {}
     txt = (m.text or "").strip()
+    if st["name"] == "reel_fact":
+        if len(txt) < 2 or len(txt) > 340:
+            await m.answer("⚠️ Topic (2-300 akshar) ya YouTube link bhejo. Jaise: <code>Octopus</code>")
+            return
+        await clear_state(uid)
+        await start_factvideo(uid, txt)
+        return
     if st["name"] == "reel_3d":
         if len(txt) < 4 or len(txt) > 600:
             await m.answer("⚠️ 4 se 600 akshar ka prompt bhejo. Jaise: <code>Giveaway me entry karke iPhone jeeto — sikkon ki baarish</code>")
@@ -7388,6 +7434,8 @@ async def cb_adx(cb: CallbackQuery):
         await start_reelmake(cb.from_user.id)
     elif act == "video3d":
         await start_reel3d(cb.from_user.id)
+    elif act == "factvideo":
+        await start_factvideo(cb.from_user.id)
     elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":

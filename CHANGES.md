@@ -1,3 +1,11 @@
+## v80.1 — 🧠 Fact Video (bot me /factvideo) — bina kisi key ke (Asad: "Gemini key nahi la sakta")
+- `/factvideo <topic>` ya `/factvideo <YouTube link>` (Admin panel me "🧠 Fact Video" button bhi). `Topic | @handle` = video ke neeche apna naam.
+- Facts Wikipedia se (free). Script AI likhta hai — GitHub Models (GitHub Actions ka apna token, koi key / card nahi). Gemini key ho to wo bhi chalega.
+- YouTube link: video download / copy NAHI — sirf uska naam topic banta hai, script apni (YouTube ki reused-content policy se bachav).
+- 3D studio me naya "fact" scene: ghoomta emoji card, #number, 3D sona heading, chamakte tukde. ~25 sec, 1080x1920, music + sound.
+- Telegram par: video + YouTube title / description / tags + voice script (ElevenLabs ke liye) + Wikipedia link.
+- /video3d ka "apna prompt" bhi ab bina Gemini key ke AI se.
+
 ## v80 — 🔎 Google / Bing / AI me site dikhe + 🔒 security + 🛟 site band ho to khabar (Asad ki 3 tasveer wali list)
 - 🤖 /llms.txt — ChatGPT, Gemini, Perplexity jaise AI tools ke liye site ka saaf parichay (pages ke link ke saath).
 - ⚡ IndexNow — deploy ke baad din me ek baar Bing / Yandex ko saare page bata deta hai (Bing account ke bina bhi). Key file /<key>.txt.

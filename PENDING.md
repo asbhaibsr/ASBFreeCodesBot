@@ -26,7 +26,10 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
-### 🔎 v80 SEO / security (26 Dec) — branch `v80` par taiyaar + test pass, push Asad ke "haan" ke baad
+### 🧠 v80.1 Fact Video (26 Dec) — Asad ne "Sab live kardo" bola, live
+- Awaaz (voice) abhi nahi: Hindi ki free awaaz (Piper) ka license saaf nahi mila — isliye video me music + bade Hinglish likhe facts; voice script Telegram par aata hai (ElevenLabs me daal sakte ho).
+- Asli GitHub par pehli video abhi nahi bani — /factvideo Octopus se pehla test baaki.
+### 🔎 v80 SEO / security (26 Dec) — live (Asad: "Sab live kardo")
 - Asad ke karne wale (account unka hai): Google Search Console → "Domain" → asbrewards.online → Cloudflare wala "Verify" → Sitemaps me `sitemap.xml`. Bing Webmaster → "Import from Google Search Console".
 - Cloudflare me naya worker.js paste karna (http→https) — ya Cloudflare → SSL/TLS → Edge Certificates → "Always Use HTTPS" ON.
 - Nahi kiya (lagu nahi / bada khatra): React error boundary (React nahi — game patti lagayi), read replica / partition / autoscaling (free MongoDB + Koyeb plan), refresh token rotation (90 din wala signed token — badla to sab logout ho sakte), virtual scrolling (list chhoti), load test (production par nahi).

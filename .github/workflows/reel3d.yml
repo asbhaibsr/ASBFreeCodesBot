@@ -1,5 +1,5 @@
 # 🎬 3D reel: bot me /video3d -> ye workflow Mini App / website ke feature ki 3D video banata hai -> seedha admin ke Telegram par.
-# Chahiye: repo secret BOT_TOKEN. Marzi: GEMINI_API_KEY (Google AI Studio se free) — apne prompt se poori 3D script AI likhega.
+# Chahiye: repo secret BOT_TOKEN. Apne prompt se poori 3D script AI likhta hai — GitHub Models (koi key nahi); GEMINI_API_KEY marzi.
 name: 3D Reel
 on:
   workflow_dispatch:
@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  models: read
 jobs:
   make:
     runs-on: ubuntu-latest
@@ -37,6 +38,7 @@ jobs:
           REEL_DATA: ${{ inputs.data }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: python tools/reel3d/make3d.py
       - name: Video GitHub par bhi (7 din)
         if: always()
