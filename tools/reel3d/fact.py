@@ -138,7 +138,9 @@ def main():
             topic, from_link = yt_title(link), True
         if not topic:
             raise RuntimeError("topic nahi mila — /factvideo ke baad topic likho, ya YouTube link (public video)")
-        if os.environ.get("FACT_FAKE") == "1":
+        if isinstance(data.get("script"), dict):       # pehle se likhi script (Claude / admin) — AI ki zaroorat nahi
+            src, js = [{"title": M3.clean(x.get("title"), 80), "url": M3.clean(x.get("url"), 200)} for x in (data.get("sources") or []) if isinstance(x, dict)], data["script"]
+        elif os.environ.get("FACT_FAKE") == "1":
             src, js = [], fake_script(topic, n)
         else:
             src = [] if from_link else wiki(topic)
