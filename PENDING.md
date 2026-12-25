@@ -26,7 +26,7 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
-### 📸 v79 Camera War (26 Dec) — branch `cw79` par, Asad ke "haan" ka intezaar (abhi live NAHI)
+### 📸 v79 Camera War (26 Dec) — Asad ne "haan" bola, live (26 Dec)
 - Wi-Fi / hotspot wala bina-net khel NAHI bana — uske liye ASB Games app ka naya APK chahiye. Abhi 4 phone server room code se khelte hain (net chahiye).
 - Team me sathi ki pehchaan kapde ke rang se hai — dono team alag rang ka kapda na pehne to sathi ko bhi goli lag sakti hai.
 - Asli phone par test baaki (browser me 4 nakli phone se test hua).
