@@ -1,3 +1,10 @@
+## v79.1 — 📱 Camera War apne aap tedha (Asad: "rotate nahi ho raha")
+- ASB Games app: purane app me sirf `orient` tha, naye me `setLandscape` — ab dono se tedha karte hain (pehle sirf setLandscape dekhte the, isliye purane app me ghoomta hi nahi tha).
+- Chrome / browser: full screen + landscape lock. Browser ise sirf ungli lagne par karne deta hai — isliye game me pehli tap par bhi koshish hoti hai.
+- Telegram: Telegram wala full screen (naye Telegram me).
+- Seedhe phone par beech me tap wala button: "📱↻ Yahan tap karo — game tedha ho jayega". Na ho paye (iPhone / Auto-rotate band) to likha aata hai "Settings me Auto-rotate ON karo". Bahut purane app me: "Naya ASB Games app lo".
+- GV 79.1.0, hub file gx.v79-1-0.js, cache tn-v77 / asb-shell-v120.
+
 ## v79 — 📸 Camera War bada update (Asad: robot saamne nahi aate, phone tedha karke khelo, medkit, 4 phone / 2 vs 2, button khiskao)
 - 📱 Game ab tedhe phone (landscape) me khulta hai — ASB Games app me apne aap ghoomta hai, browser me full screen + ghoomne ka ishara. Game band hote hi phone wapas seedha.
 - 🤖 Robot Hamla naye sire se: robot ab saamne ke dibbe / crate / tijori ke andar se nikalte hain (dibba hilta, tootta, phatta). Ghoomne par kinare par 🔺 teer batata hai robot kidhar hai, aur goli kis taraf se lagi. 6 robot (drone, spider, walker, jet, tank, BOSS har 5th level). Robot ki goli maar kar kaat sakte ho. Robot gira to kabhi 🩹 dawa / 💣 bomb / goli / 🦺 jacket / ❤️ milta hai.

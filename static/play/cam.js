@@ -194,11 +194,38 @@ function uiI(n,pw,ph,cls){ ph=ph||pw; var i=el("i",cls||"cwui"), f=UI2.f[n]; if(
 var GUN2={ak:"g_ar",pistol:"g_pistol",shotgun:"g_shotgun",sniper:"g_sniper",rocket:"g_rocket",laser:"g_laser",baraf:"g_laser"};
 function slotIco(w){ return GUN2[w.k]?uiI(GUN2[w.k],74,30,"cwui cwslg"):wIcon(w,"cwico"); }
 /* 📱 v79: game tedha (landscape) — app me seedha phone ka screen ghuma do, browser me fullscreen + lock */
-function land(on){ var N=window.ASBNative;
-  try{ if(N&&N.setLandscape){ if(on) N.setLandscape(true); else if(N.orient) N.orient("portrait"); else N.setLandscape(false); return; } }catch(e){}
-  try{ if(on){ var de=document.documentElement, lk=function(){ return screen.orientation&&screen.orientation.lock?screen.orientation.lock("landscape"):Promise.resolve(); };
-      if(!document.fullscreenElement&&de.requestFullscreen) de.requestFullscreen({navigationUI:"hide"}).then(lk).catch(function(){}); else lk().catch(function(){}); }
-    else { try{ screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock(); }catch(e){} if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){}); } }catch(e){} }
+/* 📱 v79.1: game apne aap tedha (Asad: "rotate nahi ho raha"). ASB Games app: naya = setLandscape, purana = orient.
+   Chrome: full screen + lock — browser ise sirf ungli lagne par hi karne deta hai, isliye game me pehli tap par bhi koshish.
+   Telegram: full screen. Kahin na ho paye (iPhone, purana app) to beech me tap wala button + saaf likha kya karna hai. */
+var LAND={on:false,tries:0,tgfs:false};
+function tgW(){ try{ var w=window.Telegram&&Telegram.WebApp; return w&&w.initData?w:null; }catch(e){ return null; } }
+function natN(){ var N=window.ASBNative; return N&&(N.setLandscape||N.orient)?N:null; }
+function isPort(){ try{ var t=screen.orientation&&screen.orientation.type; if(t) return t.indexOf("portrait")===0; }catch(e){} return innerHeight>innerWidth; }
+function canLock(){ try{ return !!(screen.orientation&&screen.orientation.lock&&(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)); }catch(e){ return false; } }
+function landWeb(){ try{
+    var de=document.documentElement, lk=function(){ return screen.orientation&&screen.orientation.lock?screen.orientation.lock("landscape"):Promise.reject(new Error("nolock")); }, tw=tgW();
+    if(tw&&tw.requestFullscreen&&tw.isVersionAtLeast&&tw.isVersionAtLeast("8.0")&&!tw.isFullscreen){ try{ tw.requestFullscreen(); LAND.tgfs=true; }catch(e){} }
+    if(!document.fullscreenElement&&de.requestFullscreen) return de.requestFullscreen({navigationUI:"hide"}).then(lk,lk);
+    if(!document.webkitFullscreenElement&&de.webkitRequestFullscreen){ try{ de.webkitRequestFullscreen(); }catch(e){} }
+    return lk();
+  }catch(e){ return Promise.reject(e); } }
+function landTap(){ if(!LAND.on||natN()||!isPort()||LAND.tries>=6) return; LAND.tries++; landWeb().catch(function(){}); }
+try{ document.addEventListener("pointerup",landTap,true); document.addEventListener("touchend",landTap,true); }catch(e){}
+function land(on){ var N=natN(); LAND.on=!!on; LAND.tries=0;
+  if(N){ try{ if(N.setLandscape) N.setLandscape(!!on); }catch(e){} try{ if(N.orient) N.orient(on?"landscape":"portrait"); }catch(e){} return; }
+  if(on){ landWeb().catch(function(){}); return; }
+  try{ screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){}); }catch(e){}
+  try{ var tw=tgW(); if(LAND.tgfs&&tw&&tw.exitFullscreen&&tw.isFullscreen) tw.exitFullscreen(); LAND.tgfs=false; }catch(e){} }
+/* 📱 seedhe phone par beech ka button — tap = tedha karne ki koshish; na ho to batao kya karna hai */
+function rotHint(){ var E=envNow(), oldApp=!!window.ASBNative&&!natN(), b=el("button","cwrot"); b.type="button";
+  function txt(t){ b.textContent="📱↻ "+t; }
+  if(oldApp) txt(L("Naya ASB Games app lo — usme game apne aap tedha hota hai. Abhi phone ko tedha karo","Get the new ASB Games app — it rotates by itself. For now, turn your phone sideways"));
+  else if(canLock()&&!E.ios) txt(L("Yahan tap karo — game tedha ho jayega","Tap here — the game will turn sideways"));
+  else txt(L("Phone ko tedha karo (Auto-rotate ON rakho)","Turn your phone sideways (keep Auto-rotate on)"));
+  b.addEventListener("click",function(ev){ ev.stopPropagation(); var N=natN(); if(N){ land(true); return; } LAND.tries=0; landWeb().catch(function(){});
+    setTimeout(function(){ if(isPort()&&b.isConnected) txt(L("Phone ko tedha karo — phone ki Settings me Auto-rotate ON karo","Turn your phone sideways — turn Auto-rotate on in phone Settings")); },900); });
+  return b; }
 /* 🪪 khiladi ki ID (phone me hi bani, 5 ank) — room me naam ke saath dikhti hai */
 function myId(){ var id=""; try{ id=localStorage.getItem("asb_cw_id")||""; if(!/^\d{5}$/.test(id)){ id=String(10000+Math.floor(Math.random()*90000)); localStorage.setItem("asb_cw_id",id); } }catch(e){ id="00000"; } return id; }
 /* 🎛 v79: buttons — Free Fire jaisa, apni jagah khiskao. x,y = screen ka hissa (0-1), s = size, a = dikhna */
@@ -248,7 +275,7 @@ function hudEditor(P,host,done){ var o=hudLoad(); P.cur=o; P.edit=true; P.el.cla
   sync(); P.layout(o); return close; }
 /* menu se seedha "button set karo" screen */
 function hudScreen(){ var b=screenB(); land(true); var wrap=el("div","cwst cwedscr lnd"); b.appendChild(wrap);
-  var bg=el("div","cwedbg"); wrap.appendChild(bg); var hud=el("div","cwhud"); wrap.appendChild(hud); hud.appendChild(el("div","cwrot","📱↻ "+L("Phone ko tedha karo","Turn your phone sideways")));
+  var bg=el("div","cwedbg"); wrap.appendChild(bg); var hud=el("div","cwhud"); wrap.appendChild(hud); hud.appendChild(rotHint());
   var st=load(), P=buildPad(hud,"robot",{}), sl=st.sl&&st.sl.length===2?st.sl:[st.w||"pistol",st.w==="pistol"?"chappal":"pistol"]; P.slots(sl,st.si===1?1:0); P.cnt(3,2);
   P.am.textContent="12 / 12"; hudEditor(P,wrap,function(){ menu(); }); }
 
@@ -511,7 +538,7 @@ function play(mode,opt){ opt=opt||{};
   /* v79 HUD — Free Fire jaisa: buttons apni jagah (⚙ se khiskao, size, dikhna), upar daayein 2 bandook */
   var pick=el("div","cwpick"); hud.appendChild(pick);
   var msg=el("div","cwmsg"); hud.appendChild(msg);
-  hud.appendChild(el("div","cwrot","📱↻ "+L("Phone ko tedha karo — game aadi screen par hai","Turn your phone sideways — the game is in landscape")));
+  hud.appendChild(rotHint());
   var open0=W.filter(function(z){ return wOpen(z,st); }).map(function(z){ return z.k; });
   var sl=Array.isArray(st.sl)&&st.sl.length===2?st.sl.slice():[w.k,w.k==="pistol"?"chappal":"pistol"], si=st.si===1?1:0;
   sl=sl.map(function(k,i){ return open0.indexOf(k)>=0?k:(i?"chappal":"pistol"); }); sl[si]=w.k; if(sl[0]===sl[1]) sl[1-si]=w.k==="pistol"?"chappal":"pistol";
@@ -1155,7 +1182,7 @@ st.textContent+=/* v79: aadi screen, Free Fire jaise buttons, 2 bandook, editor,
 ".cwedsl{display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:800}.cwedsl span{width:72px}.cwedsl input{flex:1;accent-color:#ffd24a}.cwedsl b{width:44px;text-align:right}.cwedr{display:flex;gap:6px}.cwedr>*{flex:1}"+
 ".cwedscr .cwedbg{position:absolute;inset:0;background:url(/brand/cw2_lobby.webp?v=1) center/cover;filter:brightness(.55)}"+
 ".cwst.lnd .cwmsg{max-width:44vw;top:30%;font-size:.9rem;padding:8px 14px}"+
-".cwrot{display:none;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:16px;background:rgba(0,0,0,.7);color:#fff;font-weight:900;font-size:.95rem;text-align:center;pointer-events:none;z-index:4;max-width:86vw}"+
+".cwrot{display:none;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:14px 18px;border-radius:18px;border:2px solid #ffc83d;background:rgba(10,6,30,.88);color:#fff;font:900 1rem/1.35 inherit;text-align:center;pointer-events:auto;cursor:pointer;z-index:30;max-width:84vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}"+
 "@media (orientation:portrait){.cwst .cwrot{display:block;animation:cwrt 1.8s ease-in-out infinite}}@keyframes cwrt{50%{transform:translate(-50%,-50%) rotate(-6deg)}}"+
 ".camw .cwemo{right:auto;left:50%;transform:translateX(-50%);flex-direction:row;top:calc(58px + env(safe-area-inset-top))}.camw .cwemo button{width:34px;height:34px;font-size:1.05rem}"+
 ".camw .cwfeed{top:calc(132px + env(safe-area-inset-top))}.cwpkh{flex:none;align-self:center;font-size:.85rem;padding:0 6px;color:#ffd24a}"+
