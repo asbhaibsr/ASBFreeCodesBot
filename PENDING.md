@@ -1,4 +1,4 @@
-# ⏳ PENDING — jo kaam abhi baaki hai (24 Dec 2026, poori list)
+# ⏳ PENDING — jo kaam abhi baaki hai (25 Dec 2026, poori list)
 
 Ye file Asad ke Claude Code ("cloud") aur Claude Duet dono ke liye hai. Kuch bhi chhoda nahi gaya.
 Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
@@ -25,6 +25,17 @@ Saath wale files (folder `pending/`):
 ---
 
 ## ⏳ Baaki hai (poora)
+
+### 🔥 v76 ke baad bacha (25 Dec din)
+- Ho gaya (v75–v76.1): Fauj Control naya look + 15 boss + dukaan/upgrade + ❄️💣 + ⚡🛡️ darwaze; Carrom/Ludo/Mini Jung me Asad ki nayi tasveer; 🏰 Qila Raksha (naya game); 🥊 TRUST NOTHING Yuddh (Shadow Fight jaisa); 🏃 Rasta Daud 3D (asli 3D); Ludo auto-chaal + 6 par jashn.
+- TRUST NOTHING: Minecraft jaisa banana/todna, Rambo jaisi bandook-ladai, Vector jaisa parkour — abhi NAHI (Yuddh = Shadow Fight wala hissa ho gaya).
+- Qila Raksha: design doc ki baaki cheezein — gaon wale (NPC), khet/khana, qila upgrade, raat me bhi lakdi, dost ke saath — abhi NAHI. Pehla version, asli phone par test baaki.
+- Fauj Control asli 3D (three.js) nahi — tirchha 3D jaisa look hai. Fauj ke 10 sipahi-type / 10 power design doc wale poore nahi (abhi: champion, freeze, bomb, speed, shield + 3 upgrade).
+- Carrom design doc: 4 AI level, shot ke naam, skins/dukaan, daily mission, tournament — abhi NAHI (sirf nayi tasveer lagi).
+- Ludo design doc: dice/goti skins, emotes, achievements, tournament, daily reward — abhi NAHI (nayi tasveer + auto-chaal + jashn lage).
+- Ludo board tasveer 13 khaane wali thi, khel 15 wala — isliye sirf 4 ghar (yard) tasveer se, raasta code se (rang/chamak tasveer jaisa).
+- Wi-Fi/hotspot (bina internet) multiplayer browser me possible nahi; Ludo/Carrom me ek phone + room code (internet) pehle se hai. Mini Jung online abhi nahi.
+- ag_heroes ke 24 hero: abhi Qila Raksha me 7 lage; baaki 17 (soldier/robot) Mini Jung / Fauj skin ke liye baaki.
 
 ### 🔥 v74 ke baad bacha (25 Dec raat)
 - TRUST NOTHING me Shadow Fight jaisi ladai + Minecraft jaisa banana/todna + Rambo jaisa action + Vector jaisa parkour — abhi NAHI bana (bahut bada kaam, hisson me banega).

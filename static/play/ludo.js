@@ -95,6 +95,10 @@ function rollFor(v){ /* sab mode me ek hi raasta (online me sab phone yahi chala
     if(!m.length){ G.busy=true; toastS(G.pos[c].every(function(p){ return p<0; })?L("Bahar nikalne ke liye 6 chahiye","You need a 6 to come out"):L("Koi chaal nahi — agli baari","No move — next turn")); setTimeout(function(){ if(G){ G.busy=false; nextTurn(); } },900); return; }
     var s=cur(); if(s.kind==="bot"){ setTimeout(function(){ if(G) move(botPick(c,v,m)); },550); return; }
     if(s.kind==="remote") return;
+    /* v76: sirf ek chaal ho (ya sab goti ek hi jagah) to khud chal do — design doc "auto move" */
+    var same=m.every(function(i){ return G.pos[c][i]===G.pos[c][m[0]]; });
+    if(same){ setTimeout(function(){ if(G&&G.rolled&&!G.busy&&cur()===s) move(m[0]); },420); }
+    if(v===6){ var dq=G.dice; burst(dq.x*15,dq.y*15,"#ffd23f",22); burst(dq.x*15,dq.y*15,COLS[c].c,14); }
     if(m.length===1||samePlace(m,c)) setTimeout(function(){ if(G&&G.rolled&&!G.busy) move(m[0],true); },420); }); }
 function roll(){ if(!G||G.done) return; var s=cur();
   if(s.kind==="remote"){ toastS(L("Abhi "+s.name+" ki baari hai ⏳","It's "+s.name+"'s turn ⏳")); return; }

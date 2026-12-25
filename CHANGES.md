@@ -1,3 +1,7 @@
+## v76.2 — 🎲 Ludo: auto-chaal + 6 par jashn
+- Sirf ek chaal ho (ya saari goti ek hi jagah) to goti khud chal jaati hai.
+- 6 aane par sunehri chingaariyan.
+
 ## v76.1 — 🏃 Naya ASLI 3D game: Rasta Daud 3D (Asad: "games 3D kardo")
 - three.js (MIT, repo me pehle se) se poora 3D: shehar ki sadak, imaratein (khidkiyan), ped, aasmaan, 3D hero (daudta, koodta, jhukta).
 - 👈👉 swipe = raasta badlo, 👆 kood, 👇 jhuko. Rukawat: neechi patti (kood), oonchi patti (jhuko), rail-gaadi (raasta badlo).
