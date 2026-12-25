@@ -1,3 +1,22 @@
+## v78 — ✏️ Line Se Bachao naye sire se (asli physics) + 🌉 Pul Banao alag game + hub par 🃏 ek-ke-upar-ek card (Asad ki shikayat ke baad)
+- Physics engine: Matter.js 0.20 (MIT, license file ke andar) → `/play/matter.js`. Dono game isi par.
+- 🐶 Line Se Bachao (sirf kutta): EK line. Ungli uthate hi line asli cheez (gir sakti hai, khisak sakti hai) aur khatra turant shuru — ▶ Chalo button hata diya.
+  🐝 makhkhiyan chhatte se turant niklti hain, line se takra kar phisalti hain aur khaali jagah dhoondti hain (atak jaayein to bagal se raasta) — jagah chhodi to pahunch jaayengi.
+  Khatre: 🐝 makhkhi, 🪨 patthar barish, 💧 paani (nali se behta hai), 🌋 lava, ⚫ kaante wala gola (dhalaan se), 🐉 dragon ke aag ke gole; L10 ke baad combo.
+  Jagah: zameen, oonchi patti, gaddha (paani/lava), patli patti (neeche gaddha), seedhi, upar pathar (gufa), hawa me pathar.
+  👑 har 10th level BOSS: Rani Makhkhi / Patthar Toofan / Bada Dragon / Paani ki Lehar. 🌍 har 25 level nayi duniya (Baagh, Aasmaani Tapu, Raat ka Shehar, Antariksh (kam gravity), Bhootiya Gaon, Construction).
+  Har level pichhle se mushkil: syahi madad-line ki lambai ka shuru me 2.7 guna → aage sirf 1.25 guna, zyada chhatte, tez makhkhi, lamba waqt. Har level ki madad (💡) wali line se level hal hota hai (test kiya).
+  Kutte ke chehre: aaram / darr / khushi / chot + mazedaar baatein ("Oye! Sar pe kyun? 😂", "Mummyyy!"). Kutte ke paas laal ghera = yahan line nahi. Kam syahi = zyada ⭐.
+  Power: 🖊 zyada syahi, 🧊 pakki line (girti nahi), 🛡 kawach (4 sec), 🐢 dheema — 2 muft, khatam ho to 🪙 sikkon se khel ke andar hi. 3⭐ / boss jeet = +1 power.
+- 🌉 Pul Banao (naya alag game, data "asb_lb"): line = asli pul (tukde + jod). Bhaari gaadi par jhukta hai, jod 🟡/🔴 hote hain, chee-chee awaaz, kamzor jod TOOT jaata hai.
+  Sira kinare ke paas = 🔩 bolt (🟢), hawa me = 🔴 (pul latak jaata hai). Gaadi khud chalti hai, 🛑 Ruko/▶ Chalo. Bahut khadi = atak / palat.
+  Gaadiyan (TRUST NOTHING ki gaadi sheet): car, taxi, auto, e-rickshaw, jeep, police, ambulance, bus, tractor, truck, dumper — har ek ka alag bhaar/raftaar.
+  Aage: 2-3 gaadiyan, beech ka khamba, upar latakta pathar, ⛵ naav ka raasta (pul jhuk kar naav se na takraaye), 🪨 girte patthar/dabbe, 💨 hawa, ❓ ulta engineer (pul ke baad truck aa jaata hai).
+  👑 har 10th BOSS: Bada Dumper / Toofan / 3 Gaadiyan / Bhookamp. 🌍 har 30 level: Hara Ghaati, Barf (phislan), Registan (hawa), Jwalamukhi (lava), Aasmaan, Raat ka Shehar (naav), Factory (kaante), Antariksh (kam gravity).
+  Power: 🖊 zyada syahi, 🔩 steel pul (double mazboot), 🐢 dheema. Landscape (ghuma ke) bhi.
+- 🃏 Hub: jo games ek parivaar ke hain unka ek-ke-upar-ek card: Line Se Bachao + Pul Banao, Bhaago (Ninja/Aasmaan/Zombie), Kholo Master (Pech/Rassi/Pin), Kaam Wala (Chef/Mechanic/Ghar).
+  Peeche ke card jhaankte hain, 3.6 sec me apne aap badalte hain, bindu dabao ya daayein-baayein khiskao. Card dabao = wahi game / wahi duniya khulti hai.
+
 ## v77 — 😈 TRUST NOTHING: ek hi khel, har level me sab kuch (Asad ki shikayat ke baad)
 - Purane engine wala 😈 map band: pehle Level 2 ka beech wala map purane TRUST NOTHING (alag khel) me chala jaata tha. Ab har level, har map, open world — sab ek hi khel, unlimited level.
 - ⛏ Minecraft jaisa: mitti/patthar/koyla/tamba/sona/heera/ruby/panna ke block (purani block sheet). Talwar se khodo (⬇+talwar = neeche, ⬆+talwar = upar), dhaatu se 🪙/💎.

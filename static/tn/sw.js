@@ -4,7 +4,7 @@
    Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
    ──────────────────────────────────────────────────────────── */
 /* ASB Games (TRUST NOTHING + saare games /tn/games) — offline: pehli baar ke baad bina net ke chalta hai */
-var C = "tn-v73";
+var C = "tn-v74";
 importScripts("/tn/assets.js");
 var A = self.TN_ASSETS || { atlas: {}, bg: {} };
 var FILES = ["/tn/", "/tn/manifest.webmanifest", "/tn/icon-192.png", "/tn/icon-512.png", "/tn/assets.js", "/tn/fx3.mp3"]
@@ -75,16 +75,18 @@ GAMES = GAMES.concat(["/tn/a/t25.webp", "/tn/a/h25.webp", "/tn/a/f25.webp", "/tn
   ["next", "share", "hint", "streak", "stopwatch", "target", "card", "settings", "vs", "sound", "mute", "fist"].map(function (n) { return "/brand/ui5_" + n + ".webp?v=1"; }),
   ["/brand/pk_at.webp?v=3", "/brand/cc_at_9c95e698.webp"]);   // v27: naya naam (purani tasveer phone me atki thi)
 /* v71: naye games (Phal Dhamaka, Bubble Shooter, Chaku Nishana, Stack Tower, Parking Jam) + shared kit — pehli baar me hi phone me, phir bina net */
-GAMES = GAMES.concat(["agk", "fb", "bsh", "cn", "st", "pj", "gx", "cam", "water", "jam", "phal", "shelf", "chupke", "carrom", "chess", "ludo", "bhool", "maze", "line", "dabba", "hex"].map(function (n) { return "/play/" + n + ".v76-1-0.js"; }),
+GAMES = GAMES.concat(["agk", "fb", "bsh", "cn", "st", "pj", "gx", "cam", "water", "jam", "phal", "shelf", "chupke", "carrom", "chess", "ludo", "bhool", "maze", "line", "dabba", "hex"].map(function (n) { return "/play/" + n + ".v78-0-0.js"; }),
   ["ag_ui", "ag_fruit", "ag_bub", "ag_knife"].map(function (n) { return "/brand/" + n + ".webp?v=1"; }),
   [].concat.apply([], ["fb", "bsh", "cn", "st", "pj", "te", "be"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
 /* v71 batch 2: 9 aur games (Bhaago, Kholo Master, Line Se Bachao, Kaam Wala, Tile Master, Number Merge, Memory Match, Word Connect, Sudoku) */
-GAMES = GAMES.concat(["bh", "km", "ls", "kw", "tm", "nm", "mm", "wc", "sd"].map(function (n) { return "/play/" + n + ".v76-1-0.js"; }),
+GAMES = GAMES.concat(["bh", "km", "ls", "kw", "tm", "nm", "mm", "wc", "sd"].map(function (n) { return "/play/" + n + ".v78-0-0.js"; }),
   ["ag_run", "ag_line", "ag_kholo", "ag_mem", "ag_kaam"].map(function (n) { return "/brand/" + n + ".webp?v=1"; }),
   [].concat.apply([], ["nm", "sd", "mm", "tm", "wc", "km", "kr", "kp", "ls", "lb", "bn", "bs", "bz", "kc", "kx", "kh"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
 /* v71 batch 3: purane games ke 13 HD background, Ball Sort, Bus Wale Bhaiya ki bus + sawari */
 GAMES = GAMES.concat(["teer", "rangmilao", "rangshapes", "ekline", "maze", "dabba", "rangbharo", "dukaan", "phal", "chupke", "ludo", "chess", "carrom"].map(function (n) { return "/brand/hd_" + n + ".webp?v=1"; }),
   ["tube", "cork", "ban", "red", "orange", "yellow", "lime", "green", "sky", "blue", "purple", "pink", "brown", "white", "black"].map(function (n) { return "/brand/bs2_" + n + ".webp?v=1"; }),
   [].concat.apply([], ["red", "blue", "green", "yellow", "purple"].map(function (c) { return ["/brand/bw_bus_" + c + ".webp?v=1", "/brand/bw_kid_" + c + ".webp?v=1"]; })));
-GAMES = GAMES.concat(["/g/rd/", "/g/three/three.module.min.js", "/g/three/three.core.min.js", "/brand/rd_ban.webp", "/brand/rd_icon.webp", "/brand/rd_logo.webp", "/brand/rd_bg.webp", "/play/qr.v76-1-0.js", "/play/mj.v76-1-0.js", "/brand/ag_jung.webp?v=1", "/brand/ag_heroes.webp?v=1", "/brand/ag_boss.webp?v=1", "/brand/ag_fauj.webp?v=1", "/brand/qr_ban.webp", "/brand/qr_icon.webp", "/brand/qr_logo.webp", "/brand/qr_bg.webp", "/play/pz.v76-1-0.js", "/play/nb.v76-1-0.js", "/play/fj.v76-1-0.js", "/play/kz.v76-1-0.js", "/brand/ag_kz.webp?v=1"], [].concat.apply([], ["fj", "kz", "cm"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
-GAMES = GAMES.concat(["br", "gp", "pp", "bx", "ho"].map(function (n) { return "/play/" + n + ".v76-1-0.js"; }), [].concat.apply([], ["br", "gp", "gq", "pp", "pq", "bx", "ho"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+GAMES = GAMES.concat(["/g/rd/", "/g/three/three.module.min.js", "/g/three/three.core.min.js", "/brand/rd_ban.webp", "/brand/rd_icon.webp", "/brand/rd_logo.webp", "/brand/rd_bg.webp", "/play/qr.v78-0-0.js", "/play/mj.v78-0-0.js", "/brand/ag_jung.webp?v=1", "/brand/ag_heroes.webp?v=1", "/brand/ag_boss.webp?v=1", "/brand/ag_fauj.webp?v=1", "/brand/qr_ban.webp", "/brand/qr_icon.webp", "/brand/qr_logo.webp", "/brand/qr_bg.webp", "/play/pz.v78-0-0.js", "/play/nb.v78-0-0.js", "/play/fj.v78-0-0.js", "/play/kz.v78-0-0.js", "/brand/ag_kz.webp?v=1"], [].concat.apply([], ["fj", "kz", "cm"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+GAMES = GAMES.concat(["br", "gp", "pp", "bx", "ho"].map(function (n) { return "/play/" + n + ".v78-0-0.js"; }), [].concat.apply([], ["br", "gp", "gq", "pp", "pq", "bx", "ho"].map(function (k) { return [].concat.apply([], ["logo", "icon", "bg", "ban"].map(function (x) { return ["/brand/" + k + "_" + x + ".webp", "/brand/" + k + "_" + x + ".webp?v=1"]; })); })));
+/* v78: ✏️ Line Se Bachao (asli physics) + 🌉 Pul Banao alag game + physics engine (Matter.js, MIT) — pehli baar me hi phone me */
+GAMES = GAMES.concat(["ls", "lb", "matter", "gx"].map(function (n) { return "/play/" + n + ".v78-0-0.js"; }));

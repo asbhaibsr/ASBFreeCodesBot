@@ -14132,7 +14132,7 @@ document.head.appendChild(st); })();
 
 /* ================= v68: 🎨 Asad ki tasveerein — upar ke search, + aur menu ke naye 3D icon (APP-03) · games ki nayi file (GV) ================= */
 (function(){
-  try{ GV="76.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="78.0.0"; ASBG.v=GV; }catch(e){}
   var st=document.createElement("style"); st.textContent=
     "header.top #hdrSearch img{opacity:0!important}header.top #hdrSearch{background-image:url(/brand/a3_search.webp?v=1);background-repeat:no-repeat;background-position:center;background-size:26px}"+
     "header.top .h15t .h15ti{opacity:0}header.top .h15t::before{content:'';position:absolute;inset:0;background:url(/brand/a3_plus.webp?v=1) center/27px no-repeat;transition:transform .25s}header.top .h15t.on::before{transform:rotate(45deg)}"+
@@ -14143,7 +14143,7 @@ document.head.appendChild(st); })();
 
 /* ================= v69: 📸 Camera War — phone camera se jung (sabse upar) ================= */
 (function(){
-  try{ GV="76.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="78.0.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
     OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
@@ -14171,7 +14171,7 @@ try{
    🍉 Phal Dhamaka (match-3: Phal / Mithai / Jungle) · 🫧 Bubble Shooter · 🔪 Chaku Nishana · 🗼 Stack Tower
    🚗 Parking Jam (Parking + Traffic Escape + Lakdi/Block Escape) — sab offline, data sirf phone me (localStorage), shared kit /play/agk.js */
 (function(){
-  try{ GV="76.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="78.0.0"; ASBG.v=GV; }catch(e){}
   function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
   var NG=[
     {k:"fb",n:"Phal Dhamaka",sub:"3 ek jaise phal milao — rocket, bomb, rainbow dhamaka",ban:"fb_ban",ic:"fb_icon",e:"🍉",cls:"fbw",isNew:1,st:S_("asb_fb"),go:function(){ ogOpen("fb"); }},
@@ -14193,7 +14193,8 @@ try{
   var NG=[
     {k:"bh",n:"Bhaago",sub:"Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie",ban:"bn_ban",ic:"bn_icon",e:"🏃",cls:"bhw",isNew:1,st:S_("asb_bh"),go:function(){ ogOpen("bh"); }},
     {k:"km",n:"Kholo Master",sub:"Pech kholo, takhte girao — Pech, Rassi, Pin",ban:"km_ban",ic:"km_icon",e:"🔩",cls:"kmw",isNew:1,st:S_("asb_km"),go:function(){ ogOpen("km"); }},
-    {k:"ls",n:"Line Se Bachao",sub:"Ek line kheencho — kutta bachao ya pul banao",ban:"ls_ban",ic:"ls_icon",e:"✏️",cls:"lsw",isNew:1,st:S_("asb_ls"),go:function(){ ogOpen("ls"); }},
+    {k:"ls",n:"Line Se Bachao",sub:"Ek line kheencho — kutte ko makhkhi, patthar, lava se bachao",ban:"ls_ban",ic:"ls_icon",e:"✏️",cls:"lsw",isNew:1,st:S_("asb_ls"),go:function(){ ogOpen("ls"); }},
+    {k:"lb",n:"Pul Banao",sub:"Line se pul banao — gaadi ko paar karao",ban:"lb_ban",ic:"lb_icon",e:"🌉",cls:"lbw",isNew:1,st:S_("asb_lb"),go:function(){ ogOpen("lb"); }},
     {k:"kw",n:"Kaam Wala",sub:"Chef, Mechanic, Ghar — jaldi kaam karo",ban:"kc_ban",ic:"kc_icon",e:"🛠",cls:"kww",isNew:1,st:S_("asb_kw"),go:function(){ ogOpen("kw"); }},
     {k:"tm",n:"Tile Master",sub:"3 ek jaise tile jodo, board saaf karo",ban:"tm_ban",ic:"tm_icon",e:"🀄",cls:"tmw",isNew:1,st:S_("asb_tm"),go:function(){ ogOpen("tm"); }},
     {k:"nm",n:"Number Merge",sub:"Khiskao, jodo, 2048 tak",ban:"nm_ban",ic:"nm_icon",e:"🔢",cls:"nmw",isNew:1,st:S_("asb_nm"),go:function(){ ogOpen("nm"); }},
@@ -14202,7 +14203,7 @@ try{
     {k:"sd",n:"Sudoku",sub:"1-9 ka dimaagi khel — har level naya",ban:"sd_ban",ic:"sd_icon",e:"🧠",cls:"sdw",isNew:1,st:S_("asb_sd"),go:function(){ ogOpen("sd"); }}
   ];
   try{ var at=Math.min(8,OGAMES.length); NG.forEach(function(g,i){ if(!OGAMES.some(function(o){ return o.k===g.k; })) OGAMES.splice(at+i,0,g); }); }catch(e){}
-  try{ Object.assign(EN,{"Bhaago":"Run!","Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie":"Run, jump, reach the 🏁 — Ninja, Sky, Zombie","Kholo Master":"Unscrew Master","Pech kholo, takhte girao — Pech, Rassi, Pin":"Unscrew bolts, drop planks — Bolt, Rope, Pin","Line Se Bachao":"Draw to Save","Ek line kheencho — kutta bachao ya pul banao":"Draw one line — save the dog or build a bridge","Kaam Wala":"Busy Hands","Chef, Mechanic, Ghar — jaldi kaam karo":"Chef, Mechanic, House — work fast","Tile Master":"Tile Master","3 ek jaise tile jodo, board saaf karo":"Match 3 tiles, clear the board","Number Merge":"Number Merge","Khiskao, jodo, 2048 tak":"Swipe, merge, reach 2048","Memory Match":"Memory Match","Card yaad rakho, jodi milao":"Remember cards, match pairs","Word Connect":"Word Connect","Akshar jodo, English shabd banao":"Connect letters, make words","Sudoku":"Sudoku","1-9 ka dimaagi khel — har level naya":"The 1-9 brain game — a new puzzle every level"}); }catch(e){}
+  try{ Object.assign(EN,{"Bhaago":"Run!","Daudo, kudo, 🏁 tak — Ninja, Aasmaan, Zombie":"Run, jump, reach the 🏁 — Ninja, Sky, Zombie","Kholo Master":"Unscrew Master","Pech kholo, takhte girao — Pech, Rassi, Pin":"Unscrew bolts, drop planks — Bolt, Rope, Pin","Line Se Bachao":"Draw to Save","Ek line kheencho — kutta bachao ya pul banao":"Draw one line — save the dog or build a bridge","Ek line kheencho — kutte ko makhkhi, patthar, lava se bachao":"Draw one line — save the dog from bees, rocks and lava","Pul Banao":"Bridge Builder","Line se pul banao — gaadi ko paar karao":"Draw a bridge — get the car across","Kaam Wala":"Busy Hands","Chef, Mechanic, Ghar — jaldi kaam karo":"Chef, Mechanic, House — work fast","Tile Master":"Tile Master","3 ek jaise tile jodo, board saaf karo":"Match 3 tiles, clear the board","Number Merge":"Number Merge","Khiskao, jodo, 2048 tak":"Swipe, merge, reach 2048","Memory Match":"Memory Match","Card yaad rakho, jodi milao":"Remember cards, match pairs","Word Connect":"Word Connect","Akshar jodo, English shabd banao":"Connect letters, make words","Sudoku":"Sudoku","1-9 ka dimaagi khel — har level naya":"The 1-9 brain game — a new puzzle every level"}); }catch(e){}
 })();
 
 
