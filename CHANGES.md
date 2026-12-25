@@ -1,3 +1,10 @@
+## v75 — 🪖 Fauj Control asli Mob Control jaisa (Asad ki 8 nayi tasveer-sheet)
+- Tirchha 3D jaisa rasta (door ka hissa chhota), neeli/laal fauj, top, neela/baingani darwaza, laal qila, sone ki deewar — sab Asad ki tasveer se.
+- 👑 Boss level: har 10 level par alag boss (Gorilla, Golem, Robot, Dragon, Lava, Ice King, Slime, Pharaoh, Crab, Vampire, Mech, Lich, Dark Wizard, Kraken, Doctor).
+- Naye dushman: L6+ tez Kankaal/Goblin, L8+ Knight (2 vaar), L12+ Ogre (4 vaar).
+- Naye darwaze (design doc ke hisaab se): L5+ laal "−N" (fauj kam) aur "÷2" (aadhi) — sahi raasta chuno.
+- Tasveerein repo me: Mini Jung sipahi + bandook, 24 hero, ladaku (TRUST NOTHING), Carrom, Ludo (agle update me lagengi).
+
 ## v74.5 — 🪂 Mini Jung (Mini Militia jaisa, thoda alag)
 - 2D maidan, jetpack (peeli patti = fuel), do joystick apni pakki jagah par: baayan CHALO (upar = udo), daayan GOLI (nishana + fire), 💣 grenade button.
 - 5 bandook: Pistol, SMG, Shotgun, Sniper, Rocket (dabba uthao), ➕ jaan. Sar par goli = zyada nuksaan.
