@@ -1,3 +1,13 @@
+## v75.2 — 🏰 Naya game: Qila Raksha (Asad ka Survival + Kingdom + Tower Defense design) + 🪖 Fauj Dukaan
+- 🏰 Qila Raksha: khula maidan, din me ped kaato (🪵) aur patthar todo (🪨) — hero paas jaate hi khud kaatta hai.
+  🧱 Deewar, 🏹 Teer Burj, 🔥 Aag Burj (L4+) hero ke saamne banta hai. Raat me shaitan chaaron taraf se qile par aate hain.
+  Raat ka andhera + roshni (qila, hero, burj), chhota naksha, har subah inaam + qila thoda theek. Saari raatein bacha lo = jeet.
+  5 duniya (har 10 level): Hara Jungle, Registan, Barf Pahaad, Lava Bhoomi, Andhera Lok — alag zameen aur ped.
+  7 hero (Asad ki tasveer se) level ke saath khulte hain — 🔄 button se badlo. 10 tarah ke shaitan + boss level par bada Boss.
+- 🪖 Fauj Control: 🛒 Dukaan (🔥 tez goli, 👥 double sipahi, ⭐ champion) — har jeet par 🪙 (phone me save).
+  ❄️ Jamao (laal fauj 3 sec ruk jaati hai) aur 💣 Bomb — har level ek-ek baar. L7+ naye darwaze: ⚡ tez aur 🛡️ dhaal.
+- Hub: Qila Raksha sabse upar (naye games ki ghoomti list me).
+
 ## v75.1 — 🎯 Carrom, 🎲 Ludo, 🪂 Mini Jung me Asad ki nayi tasveerein
 - Carrom: naya lakdi ka board, kaali/safed gotiyan, Rani, naya striker (jeb physics ke saath milti hai).
 - Ludo: naye ghar (laal/hara/peela/neela), nayi gotiyan, 3D dice tasveer, neela chamakdar frame.
