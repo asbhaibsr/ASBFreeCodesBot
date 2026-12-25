@@ -26,9 +26,9 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
-### ⏸ v78 Line Se Bachao + Pul Banao + 🃏 hub card (25 Dec) — local branch `ls78` par, Asad ke "haan" ka intezaar
-- Push/deploy NAHI kiya (Asad ka niyam: ek game theek, pehle batao, "haan" ke baad hi live).
+### ✅ v78 Line Se Bachao + Pul Banao + 🃏 hub card (25 Dec) — Asad ne "haan" bola, live
 - Asli phone par test baaki (browser test hua). Dusre games ke screenshot (ChatGPT doc wale) sirf idea the — unki tasveer use nahi ki.
+- Pul Banao sirf seedha (portrait) — landscape button hataya (tedhe phone par maidan bahut chhota ho raha tha).
 
 ### ✅ TRUST NOTHING v77 (25 Dec) — Asad ne "haan" bola, live
 - Ek hi game har level (purana 😈 map band), khudai/block/ghar/burj, bandook-morcha, parkour, har level boss + saaya-ladai, bina had ke mushkil, game ke andar dukaan, Khula Sansaar naksha + save.
