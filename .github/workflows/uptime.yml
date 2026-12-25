@@ -1,0 +1,59 @@
+# v80: 🛟 Uptime alert — har 15 minute asbrewards.online/health dekhta hai.
+# Site band mile (3 baar koshish ke baad) to GitHub par "🔴 Site down" issue khulta hai — GitHub app / email par khabar aati hai.
+# Site wapas aate hi issue apne aap band (✅). Telegram par bhi khabar: wahi BOT_TOKEN secret (Reel wala) + admin ID —
+# alag bot / ID chahiye to ALERT_BOT_TOKEN / ALERT_CHAT_ID secret daalo.
+name: Uptime check
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+  contents: read
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SITE: https://asbrewards.online
+      GH_TOKEN: ${{ github.token }}
+      TG_TOKEN: ${{ secrets.ALERT_BOT_TOKEN || secrets.BOT_TOKEN }}
+      TG_CHAT: ${{ secrets.ALERT_CHAT_ID || '7315805581' }}
+    steps:
+      - name: Site zinda hai?
+        id: h
+        run: |
+          ok=0; code=000
+          for i in 1 2 3; do
+            code=$(curl -s -o body.txt -w '%{http_code}' -m 25 "$SITE/health?gh=$(date +%s)" || true)
+            if [ "$code" = "200" ] && head -c 2 body.txt | grep -q '^OK'; then ok=1; break; fi
+            sleep 40
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Site: HTTP $code (ok=$ok)"
+      - name: Khabar do / band karo
+        env:
+          OK: ${{ steps.h.outputs.ok }}
+          CODE: ${{ steps.h.outputs.code }}
+        run: |
+          gh label create uptime -R "$GITHUB_REPOSITORY" --color B60205 --description "Site down alert" 2>/dev/null || true
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --label uptime --json number -q '.[0].number' || true)
+          now=$(TZ=Asia/Kolkata date '+%d %b %I:%M %p IST')
+          tg() { if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ]; then curl -s -m 20 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=$1" > /dev/null || true; fi; }
+          if [ "$OK" != "1" ]; then
+            if [ -z "$n" ]; then
+              msg="🔴 asbrewards.online jawab nahi de raha (HTTP $CODE) — $now. Koyeb dashboard me service dekho (Logs / Redeploy)."
+              gh issue create -R "$GITHUB_REPOSITORY" --title "🔴 Site down — asbrewards.online" --label uptime --body "$msg"
+              tg "$msg"
+            else
+              echo "Issue #$n pehle se khula hai — dobara khabar nahi"
+            fi
+          elif [ -n "$n" ]; then
+            msg="✅ asbrewards.online wapas chalu — $now"
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "$msg"
+            tg "$msg"
+          fi

@@ -55,6 +55,12 @@ async function toOrigin(request, src, origin, env) {
 export default {
   async fetch(request, env, ctx) {
     const src = new URL(request.url);
+    // v80: 🔒 http:// se aaye to hamesha https:// (Cloudflare me "Always Use HTTPS" chalu na ho tab bhi)
+    if (src.protocol === "http:") {
+      src.protocol = "https:";
+      if (src.hostname === "www." + APEX) src.hostname = APEX;
+      return Response.redirect(src.toString(), 301);
+    }
     if (src.hostname === "www." + APEX) {
       src.hostname = APEX;
       return Response.redirect(src.toString(), 301);

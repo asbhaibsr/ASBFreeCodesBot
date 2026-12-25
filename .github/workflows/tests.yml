@@ -17,3 +17,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m py_compile site_app.py bot.py
       - run: python tests/test_guard.py
+      - run: python tests/test_seo.py

@@ -26,6 +26,13 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### 🔎 v80 SEO / security (26 Dec) — branch `v80` par taiyaar + test pass, push Asad ke "haan" ke baad
+- Asad ke karne wale (account unka hai): Google Search Console → "Domain" → asbrewards.online → Cloudflare wala "Verify" → Sitemaps me `sitemap.xml`. Bing Webmaster → "Import from Google Search Console".
+- Cloudflare me naya worker.js paste karna (http→https) — ya Cloudflare → SSL/TLS → Edge Certificates → "Always Use HTTPS" ON.
+- Nahi kiya (lagu nahi / bada khatra): React error boundary (React nahi — game patti lagayi), read replica / partition / autoscaling (free MongoDB + Koyeb plan), refresh token rotation (90 din wala signed token — badla to sab logout ho sakte), virtual scrolling (list chhoti), load test (production par nahi).
+- Baaki repo (ASB Links `Asbhaibsr-`, movie bot, Duniya Engine) me ye list abhi nahi lagi — ek-ek karke.
+- Game repos: Jolt Physics (MIT, JoltPhysics.js) ek 3D game me try karna. Unity / Unreal / Godot MCP hamare kaam ke nahi.
+
 ### 📸 v79 Camera War (26 Dec) — Asad ne "haan" bola, live (26 Dec)
 - Wi-Fi / hotspot wala bina-net khel NAHI bana — uske liye ASB Games app ka naya APK chahiye. Abhi 4 phone server room code se khelte hain (net chahiye).
 - Team me sathi ki pehchaan kapde ke rang se hai — dono team alag rang ka kapda na pehne to sathi ko bhi goli lag sakti hai.

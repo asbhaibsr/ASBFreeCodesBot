@@ -1,3 +1,14 @@
+## v80 — 🔎 Google / Bing / AI me site dikhe + 🔒 security + 🛟 site band ho to khabar (Asad ki 3 tasveer wali list)
+- 🤖 /llms.txt — ChatGPT, Gemini, Perplexity jaise AI tools ke liye site ka saaf parichay (pages ke link ke saath).
+- ⚡ IndexNow — deploy ke baad din me ek baar Bing / Yandex ko saare page bata deta hai (Bing account ke bina bhi). Key file /<key>.txt.
+- 🔎 Google Search Console / Bing Webmaster ka code: Koyeb env GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION (ya Asad code bheje to code me laga denge) → home + games page par apne aap.
+- 📤 WhatsApp / Google preview: games page ka apna title, likhawat aur photo (pehle home wala aata tha). Privacy, Terms, Rules, Games privacy/support aur TRUST NOTHING page par description + preview + canonical. Sitemap me /tn/.
+- 🔒 http:// se khule to turant https:// (home, games, /join). CSP me upgrade-insecure-requests. Cloudflare worker (repo me) me bhi http→https — Cloudflare me paste karna baaki.
+- 🔒 Upload: photo / video ke andar ke bytes bhi jaanchte hain (naam .jpg par andar HTML / zip ho to mana). Admin upload me aisi file document ban kar jaati hai.
+- 🛟 Game ki file me galti aaye to upar patti "😵 Game me kuch gadbad hui · 🔄 Dobara kholo" (khali / atki screen nahi). Ads / Telegram ki galti par kuch nahi.
+- 🛟 Uptime alert (GitHub Actions, har 15 min): site band → GitHub par "🔴 Site down" issue + Telegram par admin ko message (Reel wala BOT_TOKEN secret); wapas chalu → ✅ message, issue band.
+- Test: tests/test_seo.py (CI me bhi).
+- Pehle se tha (list me tha, kuch nahi badla): caching + ETag + offline, ek-saath double request rokna (X-Idem), API retry (dheere-dheere), offline / server-busy screen, reduced motion, HSTS, nosniff, frame-ancestors, initData/token login (cookie nahi = CSRF ka khatra nahi), upload size limit, login link ek hi baar, timeout + 503 busy (backpressure), band hote waqt saaf shutdown, sitemap, robots, OG tags (home/join/SEO pages).
 ## v79.1 — 📱 Camera War apne aap tedha (Asad: "rotate nahi ho raha")
 - ASB Games app: purane app me sirf `orient` tha, naye me `setLandscape` — ab dono se tedha karte hain (pehle sirf setLandscape dekhte the, isliye purane app me ghoomta hi nahi tha).
 - Chrome / browser: full screen + landscape lock. Browser ise sirf ungli lagne par karne deta hai — isliye game me pehli tap par bhi koshish hoti hai.

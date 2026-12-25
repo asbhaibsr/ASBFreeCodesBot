@@ -3,6 +3,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script>/* v80: 🔒 http se khula to turant https (sirf apna domain) */if(location.protocol==="http:"&&/(^|\.)asbrewards\.online$/.test(location.hostname))location.replace("https:"+location.href.slice(5));</script>
 <script>/* v33.3: ASB Games Android app — pehle pal se app mode: login / wallet / server wala kuch nahi */
 (function(){ try{ if(!/ASBGamesApp\//.test(navigator.userAgent)) return; document.documentElement.classList.add("nat33"); window.__ASBAPP=1;
   try{ localStorage.setItem("asb_glvnag","9999999999999"); localStorage.setItem("asb_gmskip","9999999999999"); }catch(e){}
@@ -7472,6 +7473,26 @@ function ogLoad(name){
     sc.onerror=function(){ ogLoad.p[name]=null; sc.remove(); rej(); }; document.head.appendChild(sc); });
   return ogLoad.p[name];
 }
+/* v80: 🛟 game ke code me galti aa jaye to khali / atki screen nahi — upar patti: "🔄 Dobara kholo" (React ke "error boundary" jaisa).
+   Sirf hamari game files (/play/…) ki asli galti; ads / Telegram ki script ki galti par kuch nahi. */
+(function(){
+  var shown=0, last=0;
+  function ours(src){ src=String(src||""); return /\/play\/[a-z0-9_]+\.v[0-9-]+\.js/.test(src)||src.indexOf(location.origin+"/play/")===0; }
+  function real(er){ return !!er&&(er instanceof TypeError||er instanceof ReferenceError||er instanceof RangeError||er instanceof SyntaxError); }
+  function show(){
+    var now=Date.now(); if(shown>=3||now-last<15000||document.querySelector(".gcrash")) return; shown++; last=now;
+    var b=el("div","gcrash"); b.setAttribute("role","alert");
+    b.appendChild(el("span",null,"😵 "+t("Game me kuch gadbad hui")));
+    var r=el("button","gcr-go","🔄 "+t("Dobara kholo")); r.type="button"; r.addEventListener("click",function(){ try{ location.reload(); }catch(e){} }); b.appendChild(r);
+    var x=el("button","gcr-x","✕"); x.type="button"; x.setAttribute("aria-label","Close"); x.addEventListener("click",function(){ b.remove(); }); b.appendChild(x);
+    document.body.appendChild(b); setTimeout(function(){ if(b.parentNode) b.remove(); },12000);
+  }
+  window.addEventListener("error",function(e){ try{ if(e&&ours(e.filename)&&real(e.error)) show(); }catch(x){} });
+  window.addEventListener("unhandledrejection",function(e){ try{ var r=e&&e.reason; if(real(r)&&ours(r.stack)) show(); }catch(x){} });
+  var st=document.createElement("style"); st.textContent=".gcrash{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:94vw;padding:8px 8px 8px 14px;border-radius:14px;background:#2a0f1f;color:#fff;font:700 .9rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);border:1px solid #ff5c8a}"+
+    ".gcrash button{border:0;border-radius:10px;font:800 .85rem system-ui,sans-serif;padding:8px 12px;cursor:pointer}.gcr-go{background:#ffc83d;color:#2a1600}.gcr-x{background:rgba(255,255,255,.12);color:#fff}";
+  document.head.appendChild(st);
+})();
 function ogScreen(cls){
   ogClose(); var w=el("div","rmw "+(cls||"")), b=el("div","rmbody"); w.appendChild(b); document.body.appendChild(w); document.body.classList.add("rm-open"); gmApplyTheme();
   RM.lastAd=Math.max(RM.lastAd||0,Date.now()-60000); return b;

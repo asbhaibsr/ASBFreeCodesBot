@@ -432,6 +432,19 @@ def make_token(secret: bytes, uid: int, name: str, admin: bool, role: str = "use
     return payload + "." + _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
 
 
+def media_kind(b: bytes) -> str:
+    """v80: file ke pehle bytes se asli kism — "image" / "video" / "". Phone jo naam / type bataye us par bharosa nahi
+    (koi .jpg naam se HTML ya zip bhej de to pakda jaye)."""
+    b = bytes(b[:32])
+    if b[:3] == b"\xff\xd8\xff" or b[:8] == b"\x89PNG\r\n\x1a\n" or (b[:4] == b"RIFF" and b[8:12] == b"WEBP") or b[:6] in (b"GIF87a", b"GIF89a"):
+        return "image"
+    if b[4:8] == b"ftyp":
+        return "image" if b[8:12] in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1", b"avif", b"avis") else "video"
+    if b[:4] == b"\x1a\x45\xdf\xa3":            # webm / mkv
+        return "video"
+    return ""
+
+
 def verify_token(secret: bytes, token: str):
     """Valid token ho to {id, first_name, is_admin}, warna None."""
     try:
@@ -1602,6 +1615,13 @@ def create_app(ctx: dict) -> web.Application:
     # aur ye settings kabhi nahi pahunchti thi. Ab settings badalte hi (max 15 sec me) page dobara banta hai.
     PG: dict = {"sig": None, "t": 0.0}
 
+    # v80: 🔎 Google Search Console / Bing Webmaster ka "ownership" code — Koyeb env GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION
+    # (ya neeche _VERIFY me). Ye code chhupa nahi hota — har site ke page par khula hi lagta hai.
+    _VERIFY = {"google-site-verification": [], "msvalidate.01": []}
+    for _vk, _ve in (("google-site-verification", "GOOGLE_SITE_VERIFICATION"), ("msvalidate.01", "BING_SITE_VERIFICATION")):
+        _VERIFY[_vk] += [v.strip() for v in os.getenv(_ve, "").split(",") if re.fullmatch(r"[A-Za-z0-9_-]{8,80}", v.strip())]
+    _verify_meta = "".join(f'<meta name="{k}" content="{v}">' for k, vs in _VERIFY.items() for v in vs)
+
     def _pg_build() -> None:
         cfg_json = json.dumps({**ctx["public"], "sfx": sfx_files}, ensure_ascii=False, default=str).replace("</", "<\\/")
         page = html_raw.replace("/*__CONFIG__*/{}", cfg_json)
@@ -1619,6 +1639,15 @@ def create_app(ctx: dict) -> web.Application:
                       .replace('<link rel="canonical" href="https://asbrewards.online/">', '<link rel="canonical" href="https://asbrewards.online/tn/games">')
                       .replace('<meta property="og:url" content="https://asbrewards.online/">', '<meta property="og:url" content="https://asbrewards.online/tn/games">')
                       .replace('<meta name="theme-color" content="#0b0f1f">', '<meta name="theme-color" content="#0c0a20">'))
+        # v80: 🔎 games page ka apna preview (WhatsApp / Google) — pehle home wala dikhta tha
+        games_page = re.sub(r'<meta property="og:title"[^>]*>', '<meta property="og:title" content="ASB Games — 200+ free games, bina net ke bhi">', games_page, count=1)
+        games_page = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Camera War, Line Se Bachao, Pul Banao, Ludo, Carrom aur 200+ games — free, offline bhi, har level par points.">', games_page, count=1)
+        games_page = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/lg_1.webp">', games_page, count=1)
+        games_page = re.sub(r'<meta name="description"[^>]*>', '<meta name="description" content="ASB Games: 200+ free online aur offline games — Camera War, Line Se Bachao, Pul Banao, Ludo, Carrom, Chess. Bina net ke bhi chalte hain, har level par points.">', games_page, count=1)
+        if _verify_meta:
+            page = page.replace("</head>", _verify_meta + "</head>", 1)
+            games_page = games_page.replace("</head>", _verify_meta + "</head>", 1)
+            page_bytes = page.encode("utf-8")
         games_bytes = games_page.encode("utf-8")
         PG.update(page=page, page_bytes=page_bytes, page_gz=gzip.compress(page_bytes, 9),
                   page_etag='"' + hashlib.md5(page_bytes).hexdigest()[:16] + '"',
@@ -4640,6 +4669,8 @@ def create_app(ctx: dict) -> web.Application:
         if not buf:
             return jerr("khali file", 400)
         kind = "video" if mime.startswith("video/") else ("photo" if mime.startswith("image/") and "gif" not in mime else "file")
+        if kind != "file" and media_kind(buf) != ("image" if kind == "photo" else "video"):
+            kind, mime = "file", "application/octet-stream"     # v80: andar kuch aur nikla — document ki tarah, photo / video nahi
         method, field = {"video": ("sendVideo", "video"), "photo": ("sendPhoto", "photo"), "file": ("sendDocument", "document")}[kind]
         import aiohttp as _aiohttp
         chat = hooks["media_chat"]()
@@ -4712,7 +4743,7 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("file nahi mili", 400)
         if not adid or not buf:
             return jerr("pehle screenshot chuno", 400)
-        if not mime.startswith("image/") or "gif" in mime:
+        if not mime.startswith("image/") or "gif" in mime or media_kind(buf) != "image":
             return jerr("sirf photo (screenshot) bhejo", 400)
         u = await db["users"].find_one({"_id": uid}, {"banned": 1, "verified": 1, "name": 1})
         if not u:
@@ -5228,6 +5259,8 @@ def create_app(ctx: dict) -> web.Application:
                 return jerr(("Video" if kind == "video" else "Photo") + f" {cap // 1048576}MB se badi hai — chhoti karke daalo", 413)
         if len(buf) < 200:
             return jerr("khali file", 400)
+        if media_kind(buf) != kind:                 # v80: naam .jpg / .mp4 par andar kuch aur — mana
+            return jerr("Sirf photo (JPG/PNG) ya video (MP4) daalo", 415)
         import aiohttp as _aiohttp
         chat = hooks["media_chat"]()
         method, field = ("sendVideo", "video") if kind == "video" else ("sendPhoto", "photo")
@@ -5705,7 +5738,7 @@ def create_app(ctx: dict) -> web.Application:
         response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         if (response.content_type or "").startswith("text/html") and "Content-Security-Policy" not in response.headers:
-            response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + view_api()) if view_api().startswith("https://") else "") + "; base-uri 'self'; object-src 'none'"
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://telegram.org" + ((" " + view_api()) if view_api().startswith("https://") else "") + "; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
 
     app.on_response_prepare.append(on_prepare)
     app.router.add_get("/", index)
@@ -5827,13 +5860,74 @@ def create_app(ctx: dict) -> web.Application:
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         urls = [("/", "daily", "1.0"), ("/earn-money-online", "weekly", "0.9"), ("/free-redeem-code", "weekly", "0.9"), ("/about", "monthly", "0.6"), ("/join", "weekly", "0.7"),
                 ("/tn/games", "weekly", "0.8"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
-                ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4")]
+                ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4"), ("/tn/", "monthly", "0.6")]
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
             f"<url><loc>https://asbrewards.online{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>" for u, c, p in urls) + "</urlset>"
         return web.Response(text=body, content_type="application/xml", headers={"Cache-Control": "public, max-age=86400"})
 
     app.router.add_get("/robots.txt", robots_txt)
     app.router.add_get("/sitemap.xml", sitemap_xml)
+
+    # v80: 🤖 /llms.txt — ChatGPT / Gemini / Perplexity jaise AI tools ko site ka saaf parichay (llmstxt.org wala tareeka)
+    _llms = ("# ASB Rewards\n\n"
+             "> Free rewards community for India on Telegram and the web: daily check-in points, Bonus Wheel, free code drops, giveaways, "
+             "200+ free games (many work offline) and ASB Links (earn by sharing short links). 100 points = Rs 1, paid to UPI, bank "
+             "or as a Google Play redeem code. No joining fee; ASB never asks for OTP, UPI PIN or passwords.\n\n"
+             "Made by @asbhaibsr. Languages: Hinglish (Hindi + English), English.\n\n"
+             "## Main pages\n\n"
+             "- [Home](https://asbrewards.online/): daily points, drops, giveaway, redeem\n"
+             "- [Earn money online](https://asbrewards.online/earn-money-online): the ways to earn points and how payout works\n"
+             "- [Free Google Play redeem code](https://asbrewards.online/free-redeem-code): code drops and redeeming points as a Google Play code\n"
+             "- [ASB Games](https://asbrewards.online/tn/games): 200+ free browser games (Camera War, Line Se Bachao, Pul Banao, Ludo, Carrom, Chess), offline play, points per level\n"
+             "- [About](https://asbrewards.online/about): who runs ASB Rewards, products, FAQ\n"
+             "- [All links](https://asbrewards.online/join): Telegram bot, channel, group\n\n"
+             "## Rules and policies\n\n"
+             "- [Giveaway and reward rules](https://asbrewards.online/rules): odds, limits, one account per person\n"
+             "- [Privacy policy](https://asbrewards.online/privacy)\n"
+             "- [Terms of use](https://asbrewards.online/terms)\n"
+             "- [ASB Games privacy](https://asbrewards.online/games/privacy) and [support](https://asbrewards.online/games/support)\n\n"
+             "## Telegram\n\n"
+             "- Bot: https://t.me/ASBFreeCodesBot (open and press START)\n\n"
+             "## Optional\n\n"
+             "- [ASB Links](https://up.asbrewards.online/): link shortener — shorten a link, share it, earn on real visits\n")
+
+    async def llms_txt(request):
+        if _seo_host(request) not in _seo_hosts:
+            raise web.HTTPNotFound()
+        return web.Response(text=_llms, content_type="text/plain", charset="utf-8", headers={"Cache-Control": "public, max-age=86400"})
+    app.router.add_get("/llms.txt", llms_txt)
+
+    # v80: ⚡ IndexNow — Bing, Yandex, Seznam ko naye / badle page turant batao (Bing Webmaster account ke bina bhi).
+    # Key public hoti hai (indexnow.org ka niyam: site par /<key>.txt me wahi key). Din me ek hi baar bhejte hain.
+    _INDEXNOW_KEY = "a340c69d19ff9322793788eb9b5e3e91"
+
+    async def indexnow_key(_request):
+        return web.Response(text=_INDEXNOW_KEY, content_type="text/plain", headers={"Cache-Control": "public, max-age=86400"})
+    app.router.add_get("/" + _INDEXNOW_KEY + ".txt", indexnow_key)
+
+    _indexnow_t: dict = {}
+
+    async def _indexnow_ping(_app):
+        async def run():
+            await asyncio.sleep(120)                 # deploy ke baad site poori jaag jaye
+            try:
+                kv = ctx["db"]["config"]
+                d = await kv.find_one({"_id": "indexnow"}) or {}
+                if time.time() - float(d.get("t") or 0) < 20 * 3600:
+                    return
+                await kv.update_one({"_id": "indexnow"}, {"$set": {"t": time.time()}}, upsert=True)
+                urls = ["https://asbrewards.online" + u for u in ("/", "/earn-money-online", "/free-redeem-code", "/about", "/join", "/tn/games",
+                                                                  "/rules", "/terms", "/privacy", "/games/privacy", "/games/support", "/llms.txt")]
+                body = {"host": "asbrewards.online", "key": _INDEXNOW_KEY,
+                        "keyLocation": f"https://asbrewards.online/{_INDEXNOW_KEY}.txt", "urlList": urls}
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as cs:
+                    async with cs.post("https://api.indexnow.org/indexnow", json=body) as r:
+                        logger.info("IndexNow: %s urls -> HTTP %s", len(urls), r.status)
+            except Exception as e:  # noqa: BLE001 — search engine na mile to bhi site chalti rahe
+                logger.info("IndexNow skip: %s", e)
+        if os.getenv("INDEXNOW", "1") != "0" and os.getenv("KOYEB_PUBLIC_DOMAIN", "").strip() != "":
+            _indexnow_t["t"] = asyncio.create_task(run())
+    app.on_startup.append(_indexnow_ping)
     app.router.add_get("/privacy", legal_handler("privacy"))
     app.router.add_get("/terms", legal_handler("terms"))
     app.router.add_get("/rules", rules_page)
