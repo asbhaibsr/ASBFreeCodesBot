@@ -13,7 +13,7 @@
   Gaadiyan (TRUST NOTHING ki gaadi sheet): car, taxi, auto, e-rickshaw, jeep, police, ambulance, bus, tractor, truck, dumper — har ek ka alag bhaar/raftaar.
   Aage: 2-3 gaadiyan, beech ka khamba, upar latakta pathar, ⛵ naav ka raasta (pul jhuk kar naav se na takraaye), 🪨 girte patthar/dabbe, 💨 hawa, ❓ ulta engineer (pul ke baad truck aa jaata hai).
   👑 har 10th BOSS: Bada Dumper / Toofan / 3 Gaadiyan / Bhookamp. 🌍 har 30 level: Hara Ghaati, Barf (phislan), Registan (hawa), Jwalamukhi (lava), Aasmaan, Raat ka Shehar (naav), Factory (kaante), Antariksh (kam gravity).
-  Power: 🖊 zyada syahi, 🔩 steel pul (double mazboot), 🐢 dheema. Landscape (ghuma ke) bhi.
+  Power: 🖊 zyada syahi, 🔩 steel pul (double mazboot), 🐢 dheema.
 - 🃏 Hub: jo games ek parivaar ke hain unka ek-ke-upar-ek card: Line Se Bachao + Pul Banao, Bhaago (Ninja/Aasmaan/Zombie), Kholo Master (Pech/Rassi/Pin), Kaam Wala (Chef/Mechanic/Ghar).
   Peeche ke card jhaankte hain, 3.6 sec me apne aap badalte hain, bindu dabao ya daayein-baayein khiskao. Card dabao = wahi game / wahi duniya khulti hai.
 

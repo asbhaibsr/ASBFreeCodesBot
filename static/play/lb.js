@@ -54,21 +54,21 @@ function start(api,lv){
   /* ---------- level kaisa hoga ---------- */
   var BOSS=api.boss?["dumper","storm","convoy","quake"][(Math.round(LV/10)-1)%4]:null;
   var VLIST=[null,"car","car","taxi","auto","jeep","police","ambulance","bus","tractor"];
-  var vk=VLIST[LV]||(BOSS==="dumper"?"dumper":BOSS==="storm"?"bus":wpick([["car",3],["taxi",2],["jeep",2],["police",1.5],["ambulance",1.5],["erick",1],["bus",Math.min(3,e/12)],["tractor",Math.min(2,e/16)],["truck",Math.min(3,e/14)]]));
-  var nCar=BOSS==="convoy"?3:(LV>=14&&R()<Math.min(.45,.15+e*.005))?(LV>=30&&R()<.4?3:2):1;
+  var vk=VLIST[LV]||(BOSS==="dumper"?"dumper":BOSS==="storm"?"bus":BOSS==="convoy"?wpick([["car",2],["taxi",2],["jeep",1.5],["police",1.5]]):wpick([["car",3],["taxi",2],["jeep",2],["police",1.5],["ambulance",1.5],["erick",1],["bus",Math.min(3,e/12)],["tractor",Math.min(2,e/16)],["truck",Math.min(3,e/14)]]));
+  var nCar=BOSS==="convoy"?3:BOSS?1:(LV>=14&&R()<Math.min(.45,.15+e*.005))?(LV>=30&&R()<.4?3:2):1;
   var twist=!BOSS&&LV>=11&&R()<.22, wind=BOSS==="storm"||(wd.wind&&R()<.7)||(LV>=20&&R()<.22), quake=BOSS==="quake";
   var rocksOn=BOSS==="dumper"||(LV>=15&&R()<.35)||(wd.crate&&R()<.6), pillarOn=LV>=12&&R()<.45, hangOn=LV>=18&&R()<.35, boatOn=(wd.boat&&R()<.8)||(LV>=25&&R()<.3);
   if(LV===12||BOSS==="dumper") pillarOn=true; if(LV===18) hangOn=true; if(LV===25) boatOn=true; if(LV===11) twist=true; if(LV===15) rocksOn=true; if(LV===20) wind=true; if(LV===14) nCar=2;
   if(window.__asbTest&&window.__lbForce){ var fo=window.__lbForce; if(fo.vk) vk=fo.vk; if(fo.n) nCar=fo.n; if(fo.tw!=null) twist=fo.tw; }
-  if(wd.below!=="water"&&wd.below!=="ice") boatOn=false;   /* naav sirf paani par */
+  if((wd.below!=="water"&&wd.below!=="ice")||BOSS) boatOn=false;   /* naav sirf paani par */
   if(boatOn) rocksOn=false;   /* naav + patthar ek saath nahi */
   var V=VH[vk], cwMax=u*Math.max(V.w,twist?VH.truck.w:0);
 
   /* ---------- zameen ---------- */
-  var statics=[], rects=[], lx=Math.max(W*(.17+R()*.1),cwMax+u*.95), gap=Math.min(W-lx-Math.max(cwMax*1.2,W*.18),W*(.3+Math.min(.28,e*.01))+R()*W*.06);
+  var statics=[], rects=[], lx=Math.max(Math.min(W*(.17+R()*.1),u*4.5),cwMax+u*.95), gap=Math.min(W-lx-Math.max(cwMax*1.2,W*.18),W*(.3+Math.min(.28,e*.01))+R()*W*.06);
   gap=Math.min(gap,u*(4.5+Math.min(2.5,e*.05)));
   if(pillarOn&&gap<u*3.6){ lx=cwMax+u*.95; gap=Math.min(u*(4.5+Math.min(2.5,e*.05)),W-lx-Math.max(cwMax*1.15,W*.16)); }   /* khambe ke liye jagah */
-  var rx=lx+gap, yl=H*(.5+R()*.13), dyUp=gap*Math.min(.42,.1+e*.006), dyDn=gap*Math.min(.65,.18+e*.009), yr=Math.max(H*.34,Math.min(H*.74,yl+(R()<.5?-dyUp*R():dyDn*R()))), botY=H*.9;
+  var rx=lx+gap, yl=H*(.5+R()*.13), dyUp=gap*Math.min(VH[vk].m>=2.3||twist?.26:.36,.1+e*.006), dyDn=gap*Math.min(.65,.18+e*.009), yr=Math.max(H*.34,Math.min(H*.74,yl+(R()<.5?-dyUp*R():dyDn*R()))), botY=H*.9;
   if(LV<=3) yr=yl+(LV-2)*u*.4;
   function addRect(x0,y0,x1,y1,tile,top,kind,ch){ var o={isStatic:true,friction:wd.fr,label:kind||"st",collisionFilter:{category:kind==="cliff"?CAT.cliff:CAT.st,mask:0xffff}}; if(ch) o.chamfer={radius:ch}; var b=Bd.rectangle((x0+x1)/2,(y0+y1)/2,x1-x0,y1-y0,o); Cp.add(world,b); statics.push(b); rects.push({x0:x0,y0:y0,x1:x1,y1:y1,tile:tile,top:top,b:b,k:kind}); return b; }
   addRect(-60,yl,lx,H+80,wd.fill,wd.top,"cliff",[0,u*.45,0,0]); addRect(rx,yr,W+60,H+80,wd.fill,wd.top,"cliff",[u*.45,0,0,0]);   /* kinare ka kona gol — pahiya atke nahi */
@@ -84,7 +84,7 @@ function start(api,lv){
   var cars=[], carQ=[];
   function mkCar(k,x){ var v=VH[k], fr=v.ag?F.truck:FV[k]||FV.car, cw=u*v.w, ch=cw*fr[3]/fr[2], bh=ch*.42, wr=ch*.25, grp=B.nextGroup(true), cy=yl-wr*1.9-bh/2;
     var body=Bd.rectangle(x,cy,cw*.86,bh,{collisionFilter:{group:grp,category:CAT.car,mask:0xffff},density:.002*v.m,friction:.4,chamfer:{radius:bh*.3},label:"car"});
-    var wA=Bd.circle(x-cw*.3,cy+bh*.45,wr,{collisionFilter:{group:grp,category:CAT.car,mask:0xffff},friction:Math.min(.95,wd.fr+.05),frictionStatic:wd.fr<.5?1:5,density:.002*v.m,label:"wheel"}), wB=Bd.circle(x+cw*.3,cy+bh*.45,wr,{collisionFilter:{group:grp,category:CAT.car,mask:0xffff},friction:Math.min(.95,wd.fr+.05),frictionStatic:wd.fr<.5?1:5,density:.002*v.m,label:"wheel"});
+    var wA=Bd.circle(x-cw*.3,cy+bh*.45,wr,{collisionFilter:{group:grp,category:CAT.car,mask:0xffff},friction:.95,frictionStatic:5,density:.002*v.m,label:"wheel"}), wB=Bd.circle(x+cw*.3,cy+bh*.45,wr,{collisionFilter:{group:grp,category:CAT.car,mask:0xffff},friction:.95,frictionStatic:5,density:.002*v.m,label:"wheel"});
     var sA=Cn.create({bodyA:body,pointA:{x:-cw*.3,y:bh*.45},bodyB:wA,stiffness:.5,length:0,damping:.2}), sB=Cn.create({bodyA:body,pointA:{x:cw*.3,y:bh*.45},bodyB:wB,stiffness:.5,length:0,damping:.2});
     B.setMass(body,2.5*v.m); B.setMass(wA,.9*v.m); B.setMass(wB,.9*v.m);   /* bhaar sirf gaadi ke hisaab se — tasveer badi ho to bhaari na ho */
     Cp.add(world,[body,wA,wB,sA,sB]); var o={k:k,v:v,b:body,w:[wA,wB],s:[sA,sB],cw:cw,ch:ch,bh:bh,wr:wr,fr:fr,lastX:x,stT:0,flT:0,done:false}; cars.push(o); return o; }
@@ -126,7 +126,7 @@ function start(api,lv){
     chains.forEach(function(ch0){ [0,ch0.length-1].forEach(function(ix){ var p=ch0[ix]; rects.forEach(function(r){ if(r.k==="cliff"&&p[0]>r.x0-th&&p[0]<r.x1+th&&Math.abs(p[1]-r.y0)<th*1.6) ch0[ix]=[p[0],r.y0+th*.45]; }); }); });
     chains.forEach(function(ch0){ var ch=resample(ch0,sl), list=[];
       for(var i=1;i<ch.length;i++){ var a=ch[i-1], b=ch[i], l=Math.hypot(b[0]-a[0],b[1]-a[1]), an=Math.atan2(b[1]-a[1],b[0]-a[0]);
-        var isEnd=i===1||i===ch.length-1, s=Bd.rectangle((a[0]+b[0])/2,(a[1]+b[1])/2,l,th,{angle:an,density:dens,friction:wd.fr,frictionStatic:1,restitution:0,label:"seg",collisionFilter:{group:grpB,category:isEnd?CAT.end:CAT.seg,mask:isEnd?(CAT.st|CAT.car|CAT.rock):(CAT.cliff|CAT.st|CAT.car|CAT.rock)}}); s.hl=[Math.cos(an)*l/2,Math.sin(an)*l/2]; s.len=l; list.push(s); segs.push(s); }
+        var isEnd=i===1||i===ch.length-1, s=Bd.rectangle((a[0]+b[0])/2,(a[1]+b[1])/2,l,th,{angle:an,density:dens,friction:Math.max(.6,wd.fr),frictionStatic:1,restitution:0,label:"seg",collisionFilter:{group:grpB,category:isEnd?CAT.end:CAT.seg,mask:isEnd?(CAT.st|CAT.car|CAT.rock):(CAT.cliff|CAT.st|CAT.car|CAT.rock)}}); s.hl=[Math.cos(an)*l/2,Math.sin(an)*l/2]; s.len=l; list.push(s); segs.push(s); }
       if(!list.length) return; Cp.add(world,list);
       for(i=1;i<list.length;i++){ var A_=list[i-1], B_=list[i], j=Cn.create({bodyA:A_,pointA:{x:A_.hl[0],y:A_.hl[1]},bodyB:B_,pointB:{x:-B_.hl[0],y:-B_.hl[1]},length:0,stiffness:.35,damping:.05}); j.dmg=0; joints.push(j); Cp.add(world,j); }
       for(i=2;i<list.length;i++){ var bj=Cn.create({bodyA:list[i-2],bodyB:list[i],stiffness:.35,damping:.05}); bj.bend=1; joints.push(bj); Cp.add(world,bj); }
@@ -184,7 +184,9 @@ function start(api,lv){
       if(phase==="drive"&&!dead&&!won){
         if(carQ.length&&cars.length){ var lc=cars[cars.length-1], nw=u*VH[carQ[0]].w; if(lc.b.position.x-lc.cw/2>nw+u*.5) mkCar(carQ.shift(),nw*.5+u*.15); }
         cars.forEach(function(o){ var p=o.b.position;
-          if(!o.done&&p.x>=flagX){ o.done=true; SND.play("coin"); fxs.push({n:"star",x:p.x,y:p.y-o.ch,t:0,s:u}); }
+          if(o.gone) return;
+          if(!o.done&&p.x>=flagX){ o.done=true; o.doneT=0; SND.play("coin"); fxs.push({n:"star",x:p.x,y:p.y-o.ch,t:0,s:u}); }
+          if(o.done){ o.doneT+=gdt; if(o.doneT>.7){ o.gone=true; Cp.remove(world,[o.b,o.w[0],o.w[1],o.s[0],o.s[1]]); fxs.push({n:"star",x:p.x,y:p.y-o.ch*.5,t:0,s:u*1.4}); } return; }
           if(!brake&&!o.done){ if(p.x-o.lastX<2.5){ o.stT+=gdt; if(o.stT>2.8) fail(L("Gaadi atak gayi — chadhaai bahut khadi","The car got stuck — too steep"),o); } else { o.stT=0; o.lastX=p.x; } }
           var an=Math.abs(((o.b.angle%6.283)+9.425)%6.283-3.1416); if(an>1.75){ o.flT+=gdt; if(o.flT>.6) fail(L("Gaadi palat gayi! 🙃","The car flipped! 🙃"),o); } else o.flT=0;
           var lowY=wd.below==="water"||wd.below==="ice"||wd.below==="lava"?botY:H+40; if(p.y>lowY){ fxs.push({n:wd.below==="lava"?"bang":"splash",x:p.x,y:botY-u*.2,t:0,s:u*2.2,at:1}); fail(wd.below==="lava"?L("Gaadi lava me gir gayi! 🌋","The car fell into lava! 🌋"):wd.below==="void"||wd.below==="spikes"?L("Gaadi neeche gir gayi!","The car fell!"):L("Gaadi paani me gir gayi! 💦","The car fell into the water! 💦"),o); } });
@@ -195,7 +197,7 @@ function start(api,lv){
         if(quake&&cars[0]&&cars[0].b.position.x>lx){ if(!quake.t0){ quake={t0:1}; quakeT=2.4; say(L("Bhookamp!! 🌍😱","Earthquake!! 🌍😱"),1500); SND.play("thud"); } }
         if(quakeT>0){ quakeT-=gdt; api.fx.shake(.12); }
         var sag=0; segs.forEach(function(s){ var base=yl+(yr-yl)*((s.position.x-lx)/Math.max(1,gap)); sag=Math.max(sag,s.position.y-base); }); maxSag=Math.max(maxSag,sag);
-        if(boat){ segs.concat(cars.map(function(o){ return o.b; })).forEach(function(b){ if(dead) return; if(b.position.y>boat.y0-th*.3&&Math.abs(b.position.x-boatX)<u*1.3&&b.position.x>boat.x0&&b.position.x<boat.x1) fail(L("⛵ Naav pul se takra gayi!","⛵ The boat hit the bridge!"),null); }); } }
+        if(boat){ segs.concat(cars.filter(function(o){ return !o.gone; }).map(function(o){ return o.b; })).forEach(function(b){ if(dead) return; if(b.position.y>boat.y0-th*.3&&Math.abs(b.position.x-boatX)<u*1.3&&b.position.x>boat.x0&&b.position.x<boat.x1) fail(L("⛵ Naav pul se takra gayi!","⛵ The boat hit the bridge!"),null); }); } }
       if(wind&&!dead&&!won&&phase!=="draw"){ gustT-=gdt; if(gustT<=0){ if(gust){ gust=0; gustT=2+R()*1.5; } else { gust=(R()<.65?-1:1)*(BOSS==="storm"?1.6:1)*(.8+R()*.5); gustT=1.2+R()*.8; SND.play("whoosh"); } } }
       rocks.slice().forEach(function(b){ if(b.position.y>H+60){ Cp.remove(world,b); rocks.splice(rocks.indexOf(b),1); } });
       if(dead||won){ endT+=dt; if(endT>1.4&&endT-dt<=1.4){ if(won){ var left=ink/inkMax, st=left>=.45&&!breaks?3:left>=.2?2:1; awardPw(st); api.win(st,Math.round(120+left*380+LV*5-breaks*20)); } else { hfAdd(LV); api.lose(why); } } }
@@ -229,7 +231,7 @@ function start(api,lv){
       chains.forEach(function(ch){ [ch[0],ch[ch.length-1]].forEach(function(p,i){ if(i===0||!cur){ var ok=nearSolid(p)<th*1.3+5; c.fillStyle=ok?"#22c55e":"#ef4444"; c.beginPath(); c.arc(p[0],p[1],th*.55,0,6.283); c.fill(); } }); }); c.restore(); }
     rocks.forEach(function(b){ if(wd.crate){ c.save(); c.translate(b.position.x,b.position.y); c.rotate(b.angle); c.fillStyle=pat("cwall")||"#a16207"; c.fillRect(-b.r,-b.r,b.r*2,b.r*2); c.strokeStyle="#451a03"; c.lineWidth=2; c.strokeRect(-b.r,-b.r,b.r*2,b.r*2); c.restore(); } else at.ds(c,"rock",b.position.x,b.position.y,b.r*2.5,1,b.angle); });
     /* gaadiyan */
-    cars.forEach(function(o){ var b=o.b; c.save(); c.translate(b.position.x,b.position.y); c.rotate(b.angle); if(o.v.fl) c.scale(-1,1); var oy=o.bh*.45+o.wr-o.ch/2;
+    cars.forEach(function(o){ if(o.gone) return; var b=o.b; c.save(); c.translate(b.position.x,b.position.y); c.rotate(b.angle); if(o.v.fl) c.scale(-1,1); var oy=o.bh*.45+o.wr-o.ch/2;
       if(o.v.ag) at.draw(c,"truck",0,oy,o.cw,o.ch); else va.draw(c,o.k,0,oy,o.cw,o.ch); c.restore(); });
     if(gust){ c.save(); c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=2; for(var gi=0;gi<7;gi++){ var gy=(gi*83+31)%(H*.8), gx=((t*.5*(gust>0?1:-1)+gi*137)%(W+120)+W+120)%(W+120)-60; c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx-gust*u*1.4,gy); c.stroke(); } c.restore(); }
     fxs=fxs.filter(function(f){ f.t+=dt; if(f.t>.6) return false; (f.at?at:fxa).ds(c,f.n,f.x,f.y,f.s*(.6+f.t),1-f.t/.6); return true; });
@@ -242,7 +244,7 @@ function start(api,lv){
     [.2,.45].forEach(function(m){ c.fillStyle="rgba(255,255,255,.7)"; c.fillRect(bx+bw*m-1,by-2,2,14); }); at.ds(c,"pencil",bx-14,by+5,26); c.restore();
     if(slowT>0){ c.fillStyle="rgba(56,189,248,.10)"; c.fillRect(0,0,W,H); }
     /* baat */
-    var sp=cars[0]?cars[0].b.position:{x:W/2,y:H/2};
+    var c0=cars.filter(function(o){ return !o.gone; })[0], sp=c0?c0.b.position:{x:W*.7,y:yr-u};
     if(bub&&performance.now()<bub.until){ c.save(); c.font="800 "+Math.round(Math.max(12,u*.4))+"px system-ui"; var tw=c.measureText(bub.t).width, bh=u*.8, bxx=Math.max(6,Math.min(W-tw-24,sp.x-tw/2-9)), byy=Math.max(26,sp.y-u*1.6-bh);
       rr(bxx,byy,tw+18,bh,bh/2); c.fillStyle="#fff"; c.shadowColor="rgba(0,0,0,.3)"; c.shadowBlur=8; c.fill(); c.shadowBlur=0; c.beginPath(); c.moveTo(sp.x-6,byy+bh-1); c.lineTo(sp.x+6,byy+bh-1); c.lineTo(sp.x,byy+bh+9); c.fill();
       c.fillStyle="#1e1b4b"; c.textAlign="left"; c.textBaseline="middle"; c.fillText(bub.t,bxx+9,byy+bh/2+1); c.restore(); }
@@ -254,10 +256,10 @@ function start(api,lv){
   var news=BOSS?({dumper:"👑 BOSS: "+L("Bada Dumper 🚛","Giant Dumper 🚛"),storm:"👑 BOSS: "+L("Toofan 💨","Storm 💨"),convoy:"👑 BOSS: "+L("3 Gaadiyan 🚗🚗🚗","3 Cars 🚗🚗🚗"),quake:"👑 BOSS: "+L("Bhookamp 🌍","Earthquake 🌍")})[BOSS]:(LV>1&&(LV-1)%30===0)?"🌍 "+L("Nayi duniya: ","New world: ")+L(wd.n[0],wd.n[1]):NEWS[LV]||"";
   if(window.__asbTest) window.__lbdbg=function(){ return {LV:LV,maxD:maxD,gap:gap,phase:phase,dead:dead,won:won,why:why,ink:ink,inkMax:inkMax,vk:vk,nCar:nCar,twist:twist,wind:wind,rocksOn:rocksOn,pil:!!pil,hang:!!hang,boat:!!boat,BOSS:BOSS,wd:wi,breaks:breaks,maxSag:maxSag,
     anchors:anchors.map(function(a){ return a.free?0:1; }),ancP:anchors.map(function(a){ return [Math.round(a.p[0]),Math.round(a.p[1]),a.free?(a.broke?"broke":"free"):"ok"]; }),joints:joints.filter(function(j){ return !j.bend; }).length,maxSt:Math.max.apply(null,[0].concat(joints.map(function(j){ return j.st||0; }))),cars:cars.map(function(o){ return [Math.round(o.b.position.x),Math.round(o.b.position.y),o.done]; }),ghost:ghost(),W:W,H:H,lx:lx,rx:rx,yl:yl,yr:yr}; };
-  return {hint:function(){ if(LV>2&&hfGet(LV)<1&&phase==="draw"){ A.toast(L("🤔 Pehle khud socho! Ek baar haar gaye to 💡 madad wali line dikhegi.","🤔 Think first! Fail once and 💡 shows a helper line.")); return; } hintT=1; A.toast(pil?L("💡 Khambe ke upar se le jao — dono sire zameen par","💡 Go over the pillar — both ends on the ground"):L("💡 Kinare se kinare tak, halki dhalaan. Bhaari gaadi ho to 🔩 Steel lo","💡 Edge to edge, gentle slope. Heavy vehicle? Use 🔩 Steel")); }, resize:function(){}, wrap:api.w, news:news};
+  return {hint:function(){ if(LV>2&&hfGet(LV)<1&&phase==="draw"){ A.toast(L("🤔 Pehle khud socho! Ek baar haar gaye to 💡 madad wali line dikhegi.","🤔 Think first! Fail once and 💡 shows a helper line.")); return; } hintT=1; A.toast(pil?L("💡 Khambe ke upar se le jao — dono sire zameen par","💡 Go over the pillar — both ends on the ground"):(twist||V.m>=2.3||BOSS)?L("💡 Kinare se kinare tak, beech me thoda upar uthao. Bhaari gaadi / ❓ twist = 🔩 Steel pul lo!","💡 Edge to edge, lift the middle a bit. Heavy vehicle / ❓ twist = use 🔩 Steel!"):L("💡 Kinare se kinare tak, halki dhalaan, beech thoda upar","💡 Edge to edge, gentle slope, middle slightly raised")); }, resize:function(){}, wrap:api.w, news:news};
 }
 var GAME=null;
-A.games.lb={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"lb",key:"asb_lb",n:"Pul Banao",cls:"lbw",e:"🌉",color:"#f97316",land:1,logo:"/brand/lb_logo.webp",bg:"/brand/lb_bg.webp",start:start,
+A.games.lb={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"lb",key:"asb_lb",n:"Pul Banao",cls:"lbw",e:"🌉",color:"#f97316",logo:"/brand/lb_logo.webp",bg:"/brand/lb_bg.webp",start:start,
   tag:"🌉 "+K.L("Line kheencho — pul banao, gaadi paar karao","Draw a line — build a bridge, get the car across"),
   how:[K.L("Ek kinare se doosre tak line kheencho — wahi asli pul ban jaata hai (jhukta hai, toot bhi sakta hai).","Draw from edge to edge — it becomes a real bridge (it sags and can break)."),
        K.L("Sira zameen ke paas ho to 🔩 bolt lagta hai. 🟢 sira = theek, 🔴 = hawa me.","Ends near the ground get a 🔩 bolt. 🟢 end = good, 🔴 = hanging."),
