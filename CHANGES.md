@@ -1,3 +1,8 @@
+## v75.1 — 🎯 Carrom, 🎲 Ludo, 🪂 Mini Jung me Asad ki nayi tasveerein
+- Carrom: naya lakdi ka board, kaali/safed gotiyan, Rani, naya striker (jeb physics ke saath milti hai).
+- Ludo: naye ghar (laal/hara/peela/neela), nayi gotiyan, 3D dice tasveer, neela chamakdar frame.
+- Mini Jung: neele/laal jetpack sipahi (khade, daudte, udte), haath me asli bandook ki tasveer (pistol, SMG, shotgun, sniper, rocket), hathiyar ka dabba, dawai ka dabba, grenade. Baadal, suraj, 3 parat pahaad, ped, mitti-ghaas wale platform.
+
 ## v75 — 🪖 Fauj Control asli Mob Control jaisa (Asad ki 8 nayi tasveer-sheet)
 - Tirchha 3D jaisa rasta (door ka hissa chhota), neeli/laal fauj, top, neela/baingani darwaza, laal qila, sone ki deewar — sab Asad ki tasveer se.
 - 👑 Boss level: har 10 level par alag boss (Gorilla, Golem, Robot, Dragon, Lava, Ice King, Slime, Pharaoh, Crab, Vampire, Mech, Lich, Dark Wizard, Kraken, Doctor).

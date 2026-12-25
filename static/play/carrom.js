@@ -18,7 +18,7 @@ function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{
 function save(s){ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} }
 function body(){ return document.querySelector(".crw .rmbody"); }
 function screen(){ var b=body(); if(!b){ A.screen("crw"); b=body(); } stop(); b.textContent=""; return b; }
-var IMG={}; ["white","black","queen"].forEach(function(k){ var im=new Image(); im.src="/brand/cr_c_"+k+".webp?v=1"; IMG[k]=im; }); IMG.st=new Image(); IMG.st.src="/brand/cr_striker.webp?v=1";
+var IMG={}; ["white","black","queen"].forEach(function(k){ var im=new Image(); im.src="/brand/cr2_"+k+".webp?v=1"; IMG[k]=im; }); IMG.bd=new Image(); IMG.bd.src="/brand/cr2_board.webp?v=1";   /* v75: Asad ki nayi carrom tasveer */ IMG.st=new Image(); IMG.st.src="/brand/cr2_striker_top.webp?v=1";
 var AC=null, BUF={};
 function sOn(){ try{ return !X.sfxOn||X.sfxOn(); }catch(e){ return true; } }
 function warm(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } }catch(e){} if(!AC||!window.fetch) return;
@@ -127,6 +127,8 @@ function lobby(){ var b=screen(); b.appendChild(A.head("🌐 Carrom",function(){
 /* ---------------- 🖌 board ---------------- */
 var BCV=null, BK=0;
 function boardCv(S,dpr){ if(BCV&&BK===S*dpr) return BCV; var cv=document.createElement("canvas"); cv.width=cv.height=Math.round(S*dpr); var x=cv.getContext("2d"); x.scale(dpr,dpr); var u=S/1000;
+  if(IMG.bd.complete&&IMG.bd.naturalWidth){ var sx=IMG.bd.naturalWidth/794, sy=IMG.bd.naturalHeight/800; x.drawImage(IMG.bd,77*sx,78*sy,632*sx,625*sy,0,0,S,S); BCV=cv; BK=S*dpr; return cv; }   /* tasveer wala board — jeb (pocket) physics ke saath milti hai */
+  var tmp=!IMG.bd.complete;   /* tasveer aa rahi hai to code wala board cache mat karo */
   var g=x.createRadialGradient(S/2,S/2,S*.1,S/2,S/2,S*.75); g.addColorStop(0,"#f7deb0"); g.addColorStop(1,"#e2b877"); x.fillStyle=g; x.fillRect(0,0,S,S);
   x.globalAlpha=.08; for(var i=0;i<40;i++){ x.fillStyle=i%2?"#8a5a2b":"#fff"; x.fillRect(0,i*S/40,S,S/80); } x.globalAlpha=1;
   x.strokeStyle="#5a2d0c"; x.lineWidth=2*u*2;
@@ -136,7 +138,7 @@ function boardCv(S,dpr){ if(BCV&&BK===S*dpr) return BCV; var cv=document.createE
   for(var k=0;k<8;k++){ var a=k*Math.PI/4; x.beginPath(); x.moveTo(S/2+Math.cos(a)*30*u,S/2+Math.sin(a)*30*u); x.lineTo(S/2+Math.cos(a+.2)*110*u,S/2+Math.sin(a+.2)*110*u); x.lineTo(S/2+Math.cos(a)*118*u,S/2+Math.sin(a)*118*u); x.lineTo(S/2+Math.cos(a-.2)*110*u,S/2+Math.sin(a-.2)*110*u); x.closePath(); x.fillStyle=k%2?"#2e7d32":"#c62828"; x.fill(); }
   PK.forEach(function(p,i){ var dx=p[0]<500?1:-1, dy=p[1]<500?1:-1; x.beginPath(); x.moveTo((p[0]+dx*70)*u,(p[1]+dy*70)*u); x.lineTo((p[0]+dx*250)*u,(p[1]+dy*250)*u); x.stroke();
     var pg=x.createRadialGradient(p[0]*u,p[1]*u,2,p[0]*u,p[1]*u,PR*1.15*u); pg.addColorStop(0,"#000"); pg.addColorStop(.8,"#1a1008"); pg.addColorStop(1,"#5a3a1a"); x.beginPath(); x.arc(p[0]*u,p[1]*u,PR*1.1*u,0,7); x.fillStyle=pg; x.fill(); });
-  BCV=cv; BK=S*dpr; return cv; }
+  if(!tmp){ BCV=cv; BK=S*dpr; } return cv; }
 function draw(){ if(!G||!G.cv) return; var x=G.cx, now=performance.now(); x.setTransform(G.dpr,0,0,G.dpr,0,0); x.clearRect(0,0,G.W,G.H);
   var S=G.S, ox=G.ox, oy=G.oy, u=S/1000, fw=S*.06;
   x.shadowColor="rgba(0,0,0,.55)"; x.shadowBlur=28; x.shadowOffsetY=12; var fg=x.createLinearGradient(ox,oy,ox+S,oy+S); fg.addColorStop(0,"#7a3e16"); fg.addColorStop(1,"#3a1a07"); x.fillStyle=fg; x.fillRect(ox-fw,oy-fw,S+2*fw,S+2*fw); x.shadowColor="transparent";
@@ -162,7 +164,7 @@ function size(){ if(!G||!G.cv) return; var w=G.cv.parentNode, W=Math.max(260,w.c
   G.W=W; G.H=H; G.cv.style.width=W+"px"; G.cv.style.height=H+"px"; G.cv.width=Math.round(W*G.dpr); G.cv.height=Math.round(H*G.dpr); var fw=.06; G.S=Math.floor(Math.min(W,H-24)/(1+2*fw)); G.ox=(W-G.S)/2; G.oy=(H-24-G.S)/2+4; }
 var TT=0; function toastS(m){ if(!G||!G.st_) return; G.st_.textContent=m; clearTimeout(TT); TT=setTimeout(function(){ if(G&&G.st_) hud(); },2600); G._msg=1; setTimeout(function(){ if(G) G._msg=0; },2600); }
 function hud(){ if(!G||!G.top) return; G.top.textContent=""; [0,1].forEach(function(p){ var left=G.c.filter(function(o){ return o.k===colOf(p)&&!o.in; }).length, ch=el("div","crp"+(G.turn===p&&G.done==null?" on":""));
-    var im=new Image(); im.src="/brand/cr_c_"+colOf(p)+".webp?v=1"; im.alt=""; ch.appendChild(im); var tx=el("span"); tx.appendChild(el("b",null,nm(p)+(G.qown===p?" 👑":""))); tx.appendChild(el("small",null,(9-left)+"/9 "+L("pocket","potted"))); ch.appendChild(tx); G.top.appendChild(ch); });
+    var im=new Image(); im.src="/brand/cr2_"+colOf(p)+".webp?v=1"; im.alt=""; ch.appendChild(im); var tx=el("span"); tx.appendChild(el("b",null,nm(p)+(G.qown===p?" 👑":""))); tx.appendChild(el("small",null,(9-left)+"/9 "+L("pocket","potted"))); ch.appendChild(tx); G.top.appendChild(ch); });
   if(!G._msg) G.st_.textContent=G.done!=null?"":G.moving?"":myTurn()?L("↔ Patti se striker sarkao · board par peeche kheench kar chhodo","↔ Slide the striker · pull back on the board and release"):(G.seats[G.turn]==="bot"?"🤖 "+L("Computer nishana le raha hai…","Computer is aiming…"):"⏳ "+nm(G.turn)+L(" ki baari"," is playing"));
   (G.sls||[]).forEach(function(z){ z.disabled=!myTurn()||G.moving||G.turn!==z.__p; z.classList.toggle("on",!z.disabled); }); }
 function end(){ if(!G||!G.wrap) return; var w=G.done, st=load(); st.games++; var title, sub=L(nm(w)+" ki saari 9 gotiyan pocket!","All 9 of "+nm(w)+"'s coins potted!");
