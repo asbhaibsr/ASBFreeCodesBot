@@ -1,3 +1,17 @@
+## v77 — 😈 TRUST NOTHING: ek hi khel, har level me sab kuch (Asad ki shikayat ke baad)
+- Purane engine wala 😈 map band: pehle Level 2 ka beech wala map purane TRUST NOTHING (alag khel) me chala jaata tha. Ab har level, har map, open world — sab ek hi khel, unlimited level.
+- ⛏ Minecraft jaisa: mitti/patthar/koyla/tamba/sona/heera/ruby/panna ke block (purani block sheet). Talwar se khodo (⬇+talwar = neeche, ⬆+talwar = upar), dhaatu se 🪙/💎.
+  Pahaadi (andar chhupa sandook), band surang (khod ke hi raasta), 🧱 pul (lambi khaai), oonchi deewar.
+- 🧱 Block rakho: naya 🧱 button — saamne, seedhi, ya hawa me pairon ke neeche. Dabaye rakho = chalte-chalte pul. 🧱 dabba = +10 block.
+- 🔫 Rambo jaisa morcha: Pistol / SMG / Shotgun / Rocket (Mini Jung ki tasveer), 🔫 button dabaye rakho. Police / sipahi / SWAT / ninja / pahalwan dushman (purani dushman sheet) —
+  sipahi pehle laal laser se nishana lete hain, phir goli. Talwar se goli wapas bhejo! Barood ke peepe phatte hain, rocket block todta hai. Pinjre me band hero chhudao (+20 🪙).
+- 🏃 Vector jaisa parkour: daudte hue chhoti rukawat par khud kalabaazi (vault), neeche ke chhed me khud phisal (slide — dushman ko laat bhi), hara pad = lamba uchhaal, deewar ke kinaare par khud chadhna, deewar-kood shaft.
+- 🥊 Har level ke aakhir me laal torii darwaza = SAAYA-LADAI (Shadow Fight jaisa) — usi duniya ki tasveer peeche, apna TN hero saaya bana ke.
+  Dushman duniya ke hisaab se: Goonda, Ninja, Pahalwan, Kankaal. Boss level me pehle Boss, phir "Boss ka Saaya" (3 round). Jeet = level paar. Haar = 🔁 fir se lado.
+  Alag 🥊 Yuddh button hata diya (ab ladai level ke andar hi).
+- Graphics: roshni ki kirne, saamne jhaadiyan/bel (gehraai), Gufa/Khaan me andhera + hero/mashaal/heere ki roshni, baarish + bijli, kood-girne par hero dabta-khinchta, uchhaal par parchhai, block ke tukde udte hain.
+- Level 1 me hi sab: kood-rukawat, pahaadi, surang, morcha, slide, pul, aakhir me saaya-ladai.
+
 ## v76.2 — 🎲 Ludo: auto-chaal + 6 par jashn
 - Sirf ek chaal ho (ya saari goti ek hi jagah) to goti khud chal jaati hai.
 - 6 aane par sunehri chingaariyan.
