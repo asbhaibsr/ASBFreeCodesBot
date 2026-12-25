@@ -1,3 +1,11 @@
+## v76 — 🥊 TRUST NOTHING me naya mode: Yuddh (Shadow Fight jaisa 1 vs 1)
+- TRUST NOTHING ke ghar par naya button "🥊 Yuddh". Asad ki ladaku tasveer-sheet (naranji hero, laal dushman, talwar, laathi).
+- 👊 mukka, 🦶 laat, 🛡️ bachao (dabaye rakho), ⬆ kood + 🦶 = hawa me laat, ⚡ saaya-vaar (urja bharne par, peeche parchhai ke saath).
+- 3 round (2 jeete = jeet), 60 sec timer, combo, K.O. slow-motion, chingaariyan, asli awaaz (/sfx).
+- Har level naya dushman (10 naam), zyada tez aur zyada bachaav. Har 5 level BOSS 👑 (bada, laathi ke saath). Level 3 se hero ke haath me talwar.
+- Saaya-mandir, torii, pahaad, girte patte — har 5 level naya rang (shaam, chaandni, jungle, aag, baingani). Landscape aur portrait dono me theek.
+- Jeet par 🪙 TRUST NOTHING ke sikke me judte hain. Data sirf phone: "tn_yd".
+
 ## v75.2 — 🏰 Naya game: Qila Raksha (Asad ka Survival + Kingdom + Tower Defense design) + 🪖 Fauj Dukaan
 - 🏰 Qila Raksha: khula maidan, din me ped kaato (🪵) aur patthar todo (🪨) — hero paas jaate hi khud kaatta hai.
   🧱 Deewar, 🏹 Teer Burj, 🔥 Aag Burj (L4+) hero ke saamne banta hai. Raat me shaitan chaaron taraf se qile par aate hain.
