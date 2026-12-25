@@ -26,6 +26,10 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### ✅ TRUST NOTHING v77 (25 Dec) — Asad ne "haan" bola, live
+- Ek hi game har level (purana 😈 map band), khudai/block/ghar/burj, bandook-morcha, parkour, har level boss + saaya-ladai, bina had ke mushkil, game ke andar dukaan, Khula Sansaar naksha + save.
+- Agla: baaki games ek-ek karke (Asad batayega kaunsa).
+
 ### 🔥 v76 ke baad bacha (25 Dec din)
 - Ho gaya (v75–v76.1): Fauj Control naya look + 15 boss + dukaan/upgrade + ❄️💣 + ⚡🛡️ darwaze; Carrom/Ludo/Mini Jung me Asad ki nayi tasveer; 🏰 Qila Raksha (naya game); 🥊 TRUST NOTHING Yuddh (Shadow Fight jaisa); 🏃 Rasta Daud 3D (asli 3D); Ludo auto-chaal + 6 par jashn.
 - TRUST NOTHING: Minecraft jaisa banana/todna, Rambo jaisi bandook-ladai, Vector jaisa parkour — abhi NAHI (Yuddh = Shadow Fight wala hissa ho gaya).

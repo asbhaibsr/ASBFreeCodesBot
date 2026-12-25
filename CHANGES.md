@@ -15,6 +15,8 @@
   15 naye bade boss Asad ki boss sheet se (Gorilla, Patthar Dev, Loha Robot, Aag Dragon, Lava Raakshas, Baraf Raja, Jelly Dev, Mummy Firaun, Kekda Raja, Khoon Chamgadad, Jung Mech, Kankaal Jaadugar, Kaala Jaadugar, Pagal Doctor, Samundri Dev).
 - 😈 Har level pichhle se zyada khatarnak, bina had ke: dushman ki jaan har level +6%, dushman/boss tez (L27 tak +65%), zyada jaal (16 tak), morche me 7 tak sipahi, sipahi jaldi nishana lete hain, boss ki jaan har level +7%.
 - 🛒 Khel ke andar hi dukaan (upar 🛒 ya ⏸ me): dil bharo, dhaal, Pistol/SMG/Shotgun/Rocket, goli, 15 block, aag/baraf power, jetpack petrol — kharido aur wahi se khel jaari. Hathiyar/pet/shakti bhi yahin se.
+- 🏠 Khud ka GHAR banao (20 🧱, 🛒 me): andar khade raho = har 3 sec ek dil wapas + checkpoint, andar lantern, chhat par jhanda.
+  🏰 BURJ banao (25 🧱): patthar ka burj, upar pehredaar (heroes sheet ka teerandaz) dushmanon par khud teer chalata hai.
 - 🌍 Khula Sansaar: upar chhota naksha (duniya, aap, 🏮 checkpoint, 👑 boss) + jahan chhoda tha wahin se shuru (checkpoint save).
 
 ## v76.2 — 🎲 Ludo: auto-chaal + 6 par jashn

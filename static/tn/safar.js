@@ -584,6 +584,24 @@ function placeBlock(auto){ var h=G.h; if(h.dead||h.climb) return; if(!(G.blocks>
   if(!spot){ if(okSpot(fx2,g)) spot=[fx2,g]; else if(!auto&&okSpot(fx2,g-1)&&freeAt(fx2,g-2)) spot=[fx2,g-1]; else if(!auto&&okSpot(fx2,g-2)) spot=[fx2,g-2]; }
   if(!spot) return; if(auto&&!h.gr&&!h.pgr&&spot[1]!==g) return; setCell(spot[0],spot[1],"k"); G.blocks--; G.placed=(G.placed|0)+1; sfx("thud",.7,1.3); debris(spot[0]+.5,spot[1]+.8,3,"hx2_dust"); fx("hx2_spark",spot[0]+.5,spot[1]+.5,{s:.5,d:.15,add:1});
   h.place=.2; hudSync(); }
+/* v77 (Asad: "khud ka ghar / qila"): 🏠 Ghar = andar aaram (dil wapas) + checkpoint · 🏰 Burj = pehredaar teer chalata hai */
+function buildStruct(kind){ var h=G.h, need=kind==="ghar"?20:25; if((G.blocks|0)<need){ toast("🧱 "+need+" block chahiye — abhi "+(G.blocks|0)+" (khodo ya 🧱 kharido)"); return false; }
+  var dir=h.face||1, gy=fl(h.y-.001)+1, w=kind==="ghar"?5:2, ht=kind==="ghar"?4:5, x0=-1;
+  function fits(xs){ for(var i=0;i<w;i++){ if(!solidCh(cell(xs+i,gy))) return false; for(var r=1;r<=ht;r++) if(cell(xs+i,gy-r)!==" ") return false; } var bad=false; G.ents.forEach(function(e){ if((e.k==="en"||e.k==="boss"||e.k==="home"||e.k==="guard")&&!e.dead&&!e.gone&&e.x>xs-.5&&e.x<xs+w+.5&&Math.abs(e.y-gy)<ht+1) bad=true; }); return !bad; }
+  var tries=kind==="ghar"?[dir>0?fl(h.x)+1:fl(h.x)-w,dir>0?fl(h.x)-w:fl(h.x)+1]:[dir>0?fl(h.x)-w-1:fl(h.x)+2,dir>0?fl(h.x)+2:fl(h.x)-w-1];
+  for(var t=0;t<tries.length;t++) if(fits(tries[t])){ x0=tries[t]; break; }
+  if(x0<0){ toast("📐 Yahan jagah nahi — samtal zameen par khade ho ke banao"); return false; }
+  G.blocks-=need;
+  if(kind==="ghar"){ for(var r=1;r<=3;r++){ var door=r<=2; if(!door){ setCell(x0,gy-r,"w"); setCell(x0+w-1,gy-r,"w"); } } for(var i=0;i<w;i++) setCell(x0+i,gy-4,"k");
+    G.ents.push({k:"home",x:x0+w/2,y:gy,id:G.id++,ht:0}); }
+  else { for(var r2=1;r2<=4;r2++){ setCell(x0,gy-r2,"p"); setCell(x0+1,gy-r2,"p"); } G.ents.push({k:"guard",x:x0+1,y:gy-4,id:G.id++,cd:1,hr:"h9",face:dir}); }
+  for(var q=0;q<10;q++) fx("hx2_dust",x0+Math.random()*w,gy-Math.random()*ht,{s:.6,s1:.2,d:.4,a:.8}); SND.chest(); shake(.2); hudSync(); return true; }
+function homeStep(e,dt,h){ var inside=!h.dead&&Math.abs(h.x-e.x)<1.6&&h.y>e.y-.5&&h.y<e.y+.3;
+  if(inside){ if(!e.cp){ e.cp=1; G.cp={x:e.x,y:e.y-.05}; G.cpOn=1; SND.key(); fx("hx2_lvlup",e.x,e.y-1,{s:1.2,d:.6,add:1}); }
+    e.ht+=dt; if(e.ht>=3&&h.hp<h.max){ e.ht=0; h.hp++; SND.power(); fx("hx2_heal",h.x,h.y-.8,{s:1,d:.5,add:1}); hudSync(); } } else e.ht=0; }
+function guardStep(e,dt){ e.cd-=dt; if(e.cd>0) return; var best=null, bd=11; G.ents.forEach(function(o){ if((o.k==="en"||o.k==="boss")&&!o.dead&&!o.gone){ var d=Math.hypot(o.x-e.x,(o.y-.8)-(e.y-1)); if(d<bd){ bd=d; best=o; } } });
+  if(!best){ e.cd=.3; return; } e.cd=.85; e.face=best.x>e.x?1:-1; var a=Math.atan2((best.y-(best.h||1)*.5)-(e.y-1.1),best.x-e.x);
+  G.pr.push({k:"bul",me:1,x:e.x+e.face*.4,y:e.y-1.1,vx:Math.cos(a)*17,vy:Math.sin(a)*17,g:0,dmg:1,life:1,r:.12,col:"#9be37a"}); sfx("whoosh",.35,1.6); }
 /* 🥊 level ke aakhir me saaya-ladai (Shadow Fight jaisa) — wahi duniya peeche */
 function startDuel(e){ if(G.state!=="play") return; G.state="duel"; IN.L=IN.R=IN.U=IN.D=IN.J=IN.A=0; IN.G=0; JOY.id=null; JOY.dx=JOY.dy=0; posJoy(true); $("sfCtl").style.display="none";
   var boss=!!e.boss||!!G.L.boss||G.lv%5===0, nm=null; if(e.boss&&e.bn) nm=e.bn;
@@ -846,6 +864,8 @@ function itemStep(e,dt){ var h=G.h, dx=h.x-e.x, dy=(h.y-.7)-e.y, dd=Math.hypot(d
       ptxt(nm,h.x,h.y-2.3,"#8ff",1); fx("hx2_heal",h.x,h.y-.8,{s:1,d:.5,add:1}); hudSync(); } }
   else if(e.k==="cp"){ if(!e.on&&Math.abs(dx)<.9&&Math.abs(h.y-e.y)<2){ e.on=1; G.cp={x:e.x,y:e.y}; if(G.ow&&OW){ S.owSave={L:OW.L,n:OW.n,lv:G.lv,x:e.x,y:e.y,c:G.coinsLv}; sv(); } sfx("success",.7); ptxt("✅ Checkpoint",e.x,e.y-2,"#8f8",1); fx("hx2_lvlup",e.x,e.y,{s:1.2,d:.6,add:1}); h.jet=h.jetMax; } }
   else if(e.k==="flag"){ if(G.state==="play"&&Math.abs(dx)<.9&&Math.abs(h.y-e.y)<2.2) win(); }
+  else if(e.k==="home") homeStep(e,dt,h);
+  else if(e.k==="guard") guardStep(e,dt);
   else if(e.k==="duel"){ if(G.state==="play"&&!h.dead&&dx>-1.2&&Math.abs(h.y-e.y)<3) startDuel(e); }
   else if(e.k==="gun"){ e.bob=(e.bob||0)+dt; if(!h.dead&&Math.abs(dx)<.9&&Math.abs(h.y-.5-e.y)<1.4&&(!e.fall||e.bob>.4)){ e.gone=1; var gd=GUNS[e.t]; if(G.gun&&G.gun.t===e.t) G.gun.n=Math.min(gd.ammo*2,G.gun.n+gd.ammo); else G.gun={t:e.t,n:gd.ammo}; SND.power(); fx("hx2_lvlup",h.x,h.y-.4,{s:1,d:.5,add:1}); hudSync(); if(!S.gunTip){ S.gunTip=1; sv(); toast("🔫 Bandook mili! 🔫 button dabaa ke rakho = goli"); } } }
   else if(e.k==="ammo"){ if(!h.dead&&Math.abs(dx)<.9&&Math.abs(h.y-.5-e.y)<1.4){ e.gone=1; if(G.gun) G.gun.n+=Math.ceil(GUNS[G.gun.t].ammo*.6); else G.gun={t:"pistol",n:GUNS.pistol.ammo}; SND.key(); hudSync(); } }
@@ -1121,6 +1141,11 @@ function drawNew(c,e){ var T=V.T, k=e.k, h=G.h;
       c.fillStyle="#52525b"; c.fillRect(cx-cw/2-T*.06,cy-ch2-T*.12,cw+T*.12,T*.16); c.fillRect(cx-cw/2-T*.06,cy-T*.1,cw+T*.12,T*.12); c.restore(); if(Math.abs(h.x-e.x)<2.5) arrowHint(c,e.x,e.y-2.3); } }
   else if(k==="hint"){ var pu=.75+Math.sin(G.t*5)*.15; if(e.t==="down"){ c.save(); c.globalAlpha=pu; c.translate(e.x*T,e.y*T); c.fillStyle="#ffd23f"; c.strokeStyle="rgba(40,20,0,.8)"; c.lineWidth=T*.05; c.beginPath(); c.moveTo(-T*.3,-T*.2); c.lineTo(T*.3,-T*.2); c.lineTo(0,T*.3); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     else drawA(c,H25I,F_H25,"pick2",e.x,e.y,1.1,{a:.55+pu*.3}); }
+  else if(k==="home"){ var hx2=e.x*T, hy2=e.y*T; c.save(); c.fillStyle="rgba(60,30,10,.35)"; c.fillRect((e.x-1.5)*T,(e.y-3)*T,3*T,3*T);
+      c.fillStyle="#8b4513"; c.fillRect(hx2-T*1.1,hy2-T*.5,T*1.4,T*.32); c.fillStyle="#e74c3c"; c.fillRect(hx2-T*1.05,hy2-T*.72,T*1.3,T*.28); c.fillStyle="#fff"; c.fillRect(hx2-T*1.05,hy2-T*.72,T*.38,T*.24);
+      c.fillStyle="#3b2a14"; c.fillRect(hx2+T*.75,hy2-T*2.6,T*.06,T*.5); glow(c,e.x+.78,e.y-2.05,1.6,"rgba(255,200,90,"+(.45+Math.sin(G.t*7)*.08)+")"); c.fillStyle="#ffd23f"; c.beginPath(); c.arc(hx2+T*.78,hy2-T*2.05,T*.12,0,7); c.fill();
+      c.fillStyle="#3b2a14"; c.fillRect(hx2-T*.03,hy2-T*5.1,T*.07,T*1.2); c.fillStyle=e.cp?"#22c55e":"#ef4444"; c.beginPath(); c.moveTo(hx2+T*.04,hy2-T*5.1); c.lineTo(hx2+T*.7,hy2-T*4.85); c.lineTo(hx2+T*.04,hy2-T*4.6); c.fill(); c.restore(); }
+  else if(k==="guard"){ drawA(c,HERI,F_HR,e.hr,e.x,e.y+.02,1.35,{bot:1,fl:e.face<0}); c.save(); c.fillStyle="#57534e"; c.fillRect((e.x-1.05)*T,(e.y-.12)*T,2.1*T,.12*T); for(var bq=0;bq<3;bq++) c.fillRect((e.x-1.05+bq*.8)*T,(e.y-.4)*T,.42*T,.3*T); c.restore(); }
   else if(k==="duel"){ var gx=e.x, gy=e.y, pulse=.5+Math.sin(G.t*3)*.5; glow(c,gx,gy-2,3.2,"rgba(255,60,40,"+(.18+pulse*.12)+")");
     c.save(); c.fillStyle="#3a0a10"; c.fillRect((gx-2.2)*T,(gy-3.6)*T,T*.32,T*3.6); c.fillRect((gx+1.9)*T,(gy-3.6)*T,T*.32,T*3.6);
     c.beginPath(); c.moveTo((gx-2.9)*T,(gy-3.7)*T); c.quadraticCurveTo(gx*T,(gy-4.15)*T,(gx+2.9)*T,(gy-3.7)*T); c.lineTo((gx+2.8)*T,(gy-3.4)*T); c.lineTo((gx-2.8)*T,(gy-3.4)*T); c.fill(); c.fillRect((gx-2.4)*T,(gy-3.05)*T,T*4.8,T*.2); c.restore();
@@ -1152,7 +1177,7 @@ function darkness(c,W,H){ var dv=DARK[G.W.id]; if(!dv) return; var q=.5, dw=Math
   x.globalCompositeOperation="source-over"; x.clearRect(0,0,dw,dh); x.fillStyle="rgba(6,3,16,"+dv+")"; x.fillRect(0,0,dw,dh); x.globalCompositeOperation="destination-out";
   function L(wx,wy,r,a){ var sx=(wx-cx)*T, sy=(wy-cy)*T, rr2=r*T; if(sx<-rr2||sy<-rr2||sx>dw+rr2||sy>dh+rr2) return; var g=x.createRadialGradient(sx,sy,0,sx,sy,rr2); g.addColorStop(0,"rgba(0,0,0,"+(a||1)+")"); g.addColorStop(.6,"rgba(0,0,0,"+((a||1)*.55)+")"); g.addColorStop(1,"rgba(0,0,0,0)"); x.fillStyle=g; x.fillRect(sx-rr2,sy-rr2,rr2*2,rr2*2); }
   var h=G.h; L(h.x,h.y-.8,4.4+Math.sin(G.t*7)*.12); 
-  G.ents.forEach(function(e){ if(e.gone) return; if(e.k==="deco"||e.k==="cp") L(e.x,e.y-1.1,3.6+Math.sin(G.t*9+e.x)*.2); else if(e.k==="duel") L(e.x,e.y-2,5); else if(e.k==="gun"||e.k==="pw"||e.k==="key") L(e.x,e.y,1.6,.8); else if(e.k==="coin") L(e.x,e.y,.9,.6); });
+  G.ents.forEach(function(e){ if(e.gone) return; if(e.k==="deco"||e.k==="cp") L(e.x,e.y-1.1,3.6+Math.sin(G.t*9+e.x)*.2); else if(e.k==="home") L(e.x,e.y-1.5,4); else if(e.k==="guard") L(e.x,e.y-1,2.5,.8); else if(e.k==="duel") L(e.x,e.y-2,5); else if(e.k==="gun"||e.k==="pw"||e.k==="key") L(e.x,e.y,1.6,.8); else if(e.k==="coin") L(e.x,e.y,.9,.6); });
   G.pr.forEach(function(p){ if(p.k==="fire"||p.k==="rkt"||p.k==="bul") L(p.x,p.y,p.k==="bul"?1:2.2,.9); }); G.fx.forEach(function(f){ if(f.n==="hx2_boom") L(f.x,f.y,3.5*(1-f.t/f.d),1); });
   for(var ty=fl(cy);ty<fl(cy+H/V.T)+1;ty++) for(var tx=fl(cx);tx<fl(cx+W/V.T)+1;tx++){ if(cell(tx,ty)==="o"){ var O=ORES[G.ore[tx+"_"+ty]]; if(O&&O.gem) L(tx+.5,ty+.5,1.3,.7); } }
   x.globalCompositeOperation="source-over"; c.drawImage(DK,0,0,W,H); }
@@ -1359,7 +1384,9 @@ function jungItems(add){ var h=G.h, L=G.lv, k=1+Math.min(2,(L-1)*.04);
   add(null,"🧱 15 block","Pul, seedhi, deewar banao",pr(50),true,function(){ G.blocks=Math.min(99,(G.blocks|0)+15); },"blk");
   add("sp_fire","🔥 Aag gola x3","✨ button se phenko",pr(100),true,function(){ h.pw={t:"fire",n:3}; });
   add("sp_ice","❄ Baraf teer x3","Dushman jam jaata hai",pr(100),true,function(){ h.pw={t:"ice",n:3}; });
-  add("tnb_jet","🚀 Jetpack petrol full","Abhi bhar do",pr(30),h.jet<h.jetMax,function(){ h.jet=h.jetMax; }); }
+  add("tnb_jet","🚀 Jetpack petrol full","Abhi bhar do",pr(30),h.jet<h.jetMax,function(){ h.jet=h.jetMax; });
+  add(null,"🏠 Ghar banao","Andar khade raho = dil wapas + checkpoint",20,true,function(){ return buildStruct("ghar"); },"home","blk");
+  add(null,"🏰 Burj banao","Pehredaar dushmanon par teer chalayega",25,true,function(){ return buildStruct("burj"); },"tower","blk"); }
 function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear-gradient(rgba(15,8,40,.7),rgba(15,8,40,.85)),url("+B+"tn_shop_bg.webp"+BV+") center/cover";
   var h='<div class="box"><h2>🛒 Dukaan</h2><p class="sub">Aapke sikke: 🪙 <b style="color:#ffd23f">'+coins()+'</b> — level, sandook aur dushman se milte hain</p><div class="tabs">'+(SHOPIG?'<button data-t="jung"'+(tab==="jung"?' class="on"':'')+'>⚡ Abhi</button>':'')+'<button data-t="wp"'+(tab==="wp"?' class="on"':'')+'>⚔ Hathiyar</button><button data-t="pet"'+(tab==="pet"?' class="on"':'')+'>🐾 Pets</button><button data-t="up"'+(tab==="up"?' class="on"':'')+'>💪 Shakti</button></div><div id="sfShL" style="display:flex;flex-direction:column;gap:7px"></div><button class="btn gray" id="sfShX">⬅ Wapas</button></div>';
   s.innerHTML=h; var L=$("sfShL");
@@ -1368,7 +1395,10 @@ function shop(tab){ scr("sfShop"); var s=$("sfShop"); s.style.background="linear
     ad.onclick=function(){ ad.disabled=true; natReward(function(ok){ if(ok){ S.adN=(S.adN|0)+1; addC(60); sv(); SND.chest(); toast("+60 🪙"); } else toast("⏳ Ad abhi taiyaar nahi — thodi der baad"); shop(tab); }); };
     L.parentNode.insertBefore(ad,L); }
   function item(icon,nm,sub,btnTxt,cls,on,fn,eq){ var r=el("div","item"+(eq?" eq":"")); r.appendChild(icon); var n=el("div","nm",nm+(sub?"<small>"+sub+"</small>":"")); r.appendChild(n); var b=el("button","btn "+(cls||""),btnTxt); b.disabled=!on; b.onclick=fn; r.appendChild(b); L.appendChild(r); }
-  if(tab==="jung"&&G) jungItems(function(icn,nm,sub,p,can,fn,jg){ var ic2; if(jg==="blk"){ ic2=el("i","ico","🧱"); ic2.style.cssText="width:44px;height:44px;display:grid;place-items:center;font-size:30px;font-style:normal"; }
+  if(tab==="jung"&&G) jungItems(function(icn,nm,sub,p,can,fn,jg,cur){ var ic2;
+      if(cur==="blk"){ ic2=el("i","ico",jg==="home"?"🏠":"🏰"); ic2.style.cssText="width:44px;height:44px;display:grid;place-items:center;font-size:30px;font-style:normal";
+        item(ic2,nm,sub,"🧱 "+p,"green",(G.blocks|0)>=p,function(){ if((G.blocks|0)<p) return; shopBack(); setTimeout(function(){ if(G) fn(); },120); }); return; }
+      if(jg==="blk"){ ic2=el("i","ico","🧱"); ic2.style.cssText="width:44px;height:44px;display:grid;place-items:center;font-size:30px;font-style:normal"; }
       else if(jg){ ic2=el("i","ico"); var r=F_JG[GUNS[jg]?GUNS[jg].ic:jg], sc2=44/Math.max(r[2],r[3]); ic2.style.cssText="width:44px;height:44px;background:url("+JUNGI+") no-repeat;background-size:"+(2042*sc2)+"px "+(199*sc2)+"px;background-position:"+(-r[0]*sc2+(44-r[2]*sc2)/2)+"px "+(-r[1]*sc2+(44-r[3]*sc2)/2)+"px"; }
       else ic2=ico(icn,44);
       item(ic2,nm,sub,"🪙 "+p,"gold",can&&coins()>=p,function(){ if(coins()<p) return; addC(-p); fn(); SND.chest(); toast("✅ "+nm); hudSync(); shop("jung"); }); });
