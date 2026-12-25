@@ -11471,7 +11471,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
       return out; };
   }catch(e){}
   var _gh168=gmHub; gmHub=function(){ if(ASBG.gxHome){ try{ return ASBG.gxHome(); }catch(e){ try{ console.error(e); }catch(x){} } } return _gh168.apply(this,arguments); };
-  var sc=document.createElement("script"); sc.src="/play/gx.v78-1-0.js"; sc.async=true;   /* v78.1: hub ki file ka apna naya naam — phone ki purani copy atke nahi */
+  var sc=document.createElement("script"); sc.src="/play/gx.v79-0-0.js"; sc.async=true;   /* v79: hub ki file ka naya naam (Camera War ka naya icon) — phone ki purani copy atke nahi */
   sc.onload=function(){ if(document.querySelector(".rmw.oghubw.gmhub")) gmHub(); };
   document.head.appendChild(sc);
   var css=document.createElement("style"); css.textContent=".gxwid{margin-top:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.15)}.gxwir{display:flex;gap:8px;margin-top:6px}.gxwin{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font:inherit}";
@@ -14145,7 +14145,7 @@ document.head.appendChild(st); })();
 (function(){
   try{ GV="78.1.0"; ASBG.v=GV; }catch(e){}
   try{ if(!OGAMES.some(function(o){ return o.k==="cam"; }))
-    OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw_ban",ic:"cw_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
+    OGAMES.unshift({k:"cam",n:"Camera War",sub:"Phone camera se dost ko maaro — HEADSHOT, K.O., reel",ban:"cw2_ban",ic:"cw2_icon",e:"📸",cls:"camw",isNew:1,st:function(){ var s={}; try{ s=JSON.parse(localStorage.getItem("asb_cw")||"{}")||{}; }catch(e){} return {wins:s.wins|0}; },go:function(){ ogOpen("cam"); }}); }catch(e){}
   try{ Object.assign(EN,{"Camera War":"Camera War","Phone camera se dost ko maaro — HEADSHOT, K.O., reel":"Hit friends through your phone camera — HEADSHOT, K.O., reels"}); }catch(e){}
   /* dost ka link (?cam=CODE) — games khulte hi seedha Camera War room */
   try{ var cwAuto=false; try{ cwAuto=!!sessionStorage.getItem("cw_auto"); }catch(e){} if(/[?&]cam=[A-Za-z0-9]{5}/.test(location.search)||cwAuto){ var n=0; (function w(){ if(document.querySelector(".gxhome")||n>40){ try{ ogOpen("cam"); }catch(e){} return; } n++; setTimeout(w,300); })(); } }catch(e){}
@@ -14171,7 +14171,7 @@ try{
    🍉 Phal Dhamaka (match-3: Phal / Mithai / Jungle) · 🫧 Bubble Shooter · 🔪 Chaku Nishana · 🗼 Stack Tower
    🚗 Parking Jam (Parking + Traffic Escape + Lakdi/Block Escape) — sab offline, data sirf phone me (localStorage), shared kit /play/agk.js */
 (function(){
-  try{ GV="78.1.0"; ASBG.v=GV; }catch(e){}
+  try{ GV="79.0.0"; ASBG.v=GV; }catch(e){}
   function S_(k){ return function(){ var s={}; try{ s=JSON.parse(localStorage.getItem(k)||"{}")||{}; }catch(e){} return {wins:s.wins|0,lv:s.lv||1}; }; }
   var NG=[
     {k:"fb",n:"Phal Dhamaka",sub:"3 ek jaise phal milao — rocket, bomb, rainbow dhamaka",ban:"fb_ban",ic:"fb_icon",e:"🍉",cls:"fbw",isNew:1,st:S_("asb_fb"),go:function(){ ogOpen("fb"); }},

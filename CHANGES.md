@@ -1,3 +1,16 @@
+## v79 — 📸 Camera War bada update (Asad: robot saamne nahi aate, phone tedha karke khelo, medkit, 4 phone / 2 vs 2, button khiskao)
+- 📱 Game ab tedhe phone (landscape) me khulta hai — ASB Games app me apne aap ghoomta hai, browser me full screen + ghoomne ka ishara. Game band hote hi phone wapas seedha.
+- 🤖 Robot Hamla naye sire se: robot ab saamne ke dibbe / crate / tijori ke andar se nikalte hain (dibba hilta, tootta, phatta). Ghoomne par kinare par 🔺 teer batata hai robot kidhar hai, aur goli kis taraf se lagi. 6 robot (drone, spider, walker, jet, tank, BOSS har 5th level). Robot ki goli maar kar kaat sakte ho. Robot gira to kabhi 🩹 dawa / 💣 bomb / goli / 🦺 jacket / ❤️ milta hai.
+- 🩹 Dawa (medkit) simple: ek button, 2 second me +40 jaan (us waqt goli nahi chalti). 💣 Bomb button (fenko, 70 damage).
+- 🎛 Button apni jagah: ⚙ dabao → ungli se khiskao, size (50–170%) aur dikhna (25–100%) badlo, 3 alag set (Preset 1/2/3), "Pehle jaisa" se reset. Menu me "🎛 Button set karo" bhi.
+- 🔫 Bandook upar 2 khane me (Free Fire jaisa) — tap = badlo, dabaye rakho = us khane me doosri bandook chuno. 🎯 Nishana button (zoom).
+- 👥 Naya mode Team Jung — 2 vs 2: 4 phone, ek room code (server wala, player ID ke saath). 🔵 Neela (1st + 3rd) vs 🔴 Laal (2nd + 4th). Team ki saanjhi jaan, 3 me se 2 round jeeto. Sathi ko goli nahi lagti — kapde ke rang se pehchaan (apni team ke rang ka kapda pehno). Dawa se poori team ki jaan +35. 2 minute me round khatam na ho to jiski jaan zyada wo jeeta.
+- 🆔 Har phone ki apni 5 ank wali ID (naam ke saath dikhti hai — "Khiladi #12345").
+- 🖼 Asad ki nayi tasveerein lagi (naye naam se, purani nahi hati): cw2_ui (12 button + 6 bandook + 8 cheez + team badge), cw2_bots (6 robot + 9 dibbe), cw2_icon, cw2_logo, cw2_ban, cw2_lobby. Hub par Camera War ka naya icon + banner.
+- Hub: bade card par 🔥 HOT tag ab naam ke upar nahi chadhta (v78 ki galti theek).
+- Haarne wale ko ab trophy nahi dikhti (😢).
+- GV 79.0.0, hub file gx.v79-0-0.js, cache tn-v76 / asb-shell-v119. Server me koi badlav nahi (room pehle se 4 seat deta tha).
+
 ## v78.1 — 🌉 Pul Banao hub par dikhe (Asad: "Bridge wala game nahi dikh raha")
 - Pul Banao ab apna alag card hai, Line Se Bachao ke bagal me. Pehle sirf deck card ke peeche chhupa tha.
 - Line Se Bachao bhi normal card (dono alag game). Ek-ke-upar-ek deck sirf Bhaago / Kholo Master / Kaam Wala par.
