@@ -11,6 +11,11 @@
   Alag 🥊 Yuddh button hata diya (ab ladai level ke andar hi).
 - Graphics: roshni ki kirne, saamne jhaadiyan/bel (gehraai), Gufa/Khaan me andhera + hero/mashaal/heere ki roshni, baarish + bijli, kood-girne par hero dabta-khinchta, uchhaal par parchhai, block ke tukde udte hain.
 - Level 1 me hi sab: kood-rukawat, pahaadi, surang, morcha, slide, pul, aakhir me saaya-ladai.
+- 👑 Har level me BOSS (pehle sirf har 3rd/5th level me tha): aakhri map me boss, phir uska saaya. L6+ beech ke map me bhi boss, L12+ do, L20+ har map me.
+  15 naye bade boss Asad ki boss sheet se (Gorilla, Patthar Dev, Loha Robot, Aag Dragon, Lava Raakshas, Baraf Raja, Jelly Dev, Mummy Firaun, Kekda Raja, Khoon Chamgadad, Jung Mech, Kankaal Jaadugar, Kaala Jaadugar, Pagal Doctor, Samundri Dev).
+- 😈 Har level pichhle se zyada khatarnak, bina had ke: dushman ki jaan har level +6%, dushman/boss tez (L27 tak +65%), zyada jaal (16 tak), morche me 7 tak sipahi, sipahi jaldi nishana lete hain, boss ki jaan har level +7%.
+- 🛒 Khel ke andar hi dukaan (upar 🛒 ya ⏸ me): dil bharo, dhaal, Pistol/SMG/Shotgun/Rocket, goli, 15 block, aag/baraf power, jetpack petrol — kharido aur wahi se khel jaari. Hathiyar/pet/shakti bhi yahin se.
+- 🌍 Khula Sansaar: upar chhota naksha (duniya, aap, 🏮 checkpoint, 👑 boss) + jahan chhoda tha wahin se shuru (checkpoint save).
 
 ## v76.2 — 🎲 Ludo: auto-chaal + 6 par jashn
 - Sirf ek chaal ho (ya saari goti ek hi jagah) to goti khud chal jaati hai.
