@@ -1043,6 +1043,11 @@ def welcome_text(name: str, c: Optional[dict] = None) -> str:
     )
 
 
+def bar10(p: float) -> str:
+    n = max(0, min(10, int(round(p * 10))))
+    return "▰" * n + "▱" * (10 - n)
+
+
 def menu_text(name: str, c: Optional[dict] = None) -> str:
     """Wapas menu par aane wala chhota message — points, spins, streak ek nazar me."""
     c = c or {}
@@ -1051,6 +1056,9 @@ def menu_text(name: str, c: Optional[dict] = None) -> str:
     if gl:
         lines += [gl, ""]
     lines.append(f"💰 <b>{pts(c.get('bal'))}</b>   🎡 <b>{int(c.get('spins') or 0)}</b> spin   🔥 <b>{int(c.get('streak') or 0)}</b> din streak")
+    if MIN_WITHDRAW_PAISE > 0:                     # v83: withdraw tak kitna — chhoti progress patti
+        pr = max(0.0, min(1.0, int(c.get("bal") or 0) / MIN_WITHDRAW_PAISE))
+        lines.append(f"🎯 ₹{MIN_WITHDRAW_PAISE // 100} withdraw: {bar10(pr)} {int(pr * 100)}%")
     if not c.get("verified"):
         lines.append("🛡 <i>Pehle 1 tap me verify karo — phir sab chalu.</i>")
     elif not c.get("claimed"):
@@ -1922,6 +1930,49 @@ class NoSpinWords(BaseRequestMiddleware):
         except Exception:
             logger.debug("de_spin", exc_info=True)
         return await make_request(bot, method)
+
+
+# v83: 🎉 Telegram ka apna animation (message effect) — sirf 1-to-1 chat me, sirf inam / paise / jeet wale message par
+# (har message par nahi). Effect ID Telegram ke free wale: 🎉 party, 🔥 aag, 👍 like. MSG_EFFECTS=0 = band.
+MSG_EFFECTS = os.getenv("MSG_EFFECTS", "1") != "0"
+FX_PARTY, FX_FIRE, FX_LIKE = "5046509860389126442", "5104841245755180586", "5107584321108051014"
+_FX_PARTY_RE = re.compile(r"(🎉|🥳|🏆|jeet|Jeet|winner|Winner|mubarak|Mubarak|double|Double|x2)")
+_FX_MONEY_RE = re.compile(r"(✅[^\n]{0,80}(paid|Paid|bhej|credited|jud gay|mil gay|pakka|lag gaya|approve)|💸|refer pakka|pakka ho gaya|wallet me jud)", re.S)
+_FX_FIRE_RE = re.compile(r"🔥[^\n]{0,60}(streak|din|Streak)|(streak|Streak)[^\n]{0,40}🔥")
+_FX_METHODS = (SendMessage, SendPhoto, SendAnimation, SendVideo)
+
+
+def msg_effect(txt: str) -> Optional[str]:
+    if not txt or len(txt) > 900:
+        return None
+    if _FX_PARTY_RE.search(txt) or _FX_MONEY_RE.search(txt):
+        return FX_PARTY
+    if _FX_FIRE_RE.search(txt):
+        return FX_FIRE
+    return None
+
+
+class RewardEffects(BaseRequestMiddleware):
+    async def __call__(self, make_request, bot, method):
+        if not MSG_EFFECTS or not isinstance(method, _FX_METHODS) or getattr(method, "message_effect_id", None) or _BCAST_OK.get():
+            return await make_request(bot, method)
+        cid = getattr(method, "chat_id", None)
+        if not isinstance(cid, int) or cid <= 0 or cid >= APP_UID_BASE:
+            return await make_request(bot, method)
+        fx = msg_effect(getattr(method, "text", None) or getattr(method, "caption", None) or "")
+        if not fx:
+            return await make_request(bot, method)
+        try:
+            setattr(method, "message_effect_id", fx)
+        except Exception:
+            return await make_request(bot, method)
+        try:
+            return await make_request(bot, method)
+        except TelegramBadRequest as e:
+            if "effect" not in str(e).lower():
+                raise
+            setattr(method, "message_effect_id", None)        # is chat me effect nahi chala — bina effect bhej do
+            return await make_request(bot, method)
 
 
 class PacedRequests(BaseRequestMiddleware):
@@ -16279,6 +16330,7 @@ async def main() -> None:
     bot.session.middleware(NoSpinWords())     # v15: "spin" -> "Bonus" (gambling jaisa na lage)
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(SilentBot())       # v11: Mini App-only — user ko bot se message nahi
+    bot.session.middleware(RewardEffects())   # v83: inam / paise wale DM par Telegram ka 🎉 animation
     bot.session.middleware(PacedRequests())   # global pacing + FloodWait retry
     dp.update.outer_middleware(LoadGuard())   # concurrency cap + spam throttle + load shedding
     dp.errors.register(on_handler_error)      # v8.5: koi button/command toote to user ko jawab + admin ko saaf wajah

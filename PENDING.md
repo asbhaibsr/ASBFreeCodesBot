@@ -26,6 +26,15 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### ✨ v83 animation (26 Dec) — Asad ne bola "sab ek saath push"
+- Asli phone par dekhna baaki (browser me test hua). Kamzor phone par "lite" apne aap; agar phone me "Remove animations" on hai to sirf halki fade dikhegi.
+- Lottie / Rive / GSAP / Framer Motion nahi lagaye: app React nahi, GSAP ka license MIT nahi, Lottie / Rive ko licensed artwork chahiye aur bhaari hai. anime.js (MIT) ka sirf idea (beech se stagger, SVG rekha) apne code me. manim (Python) — aage fact video me graph / formula animation ke liye socha ja sakta hai.
+- 3D portfolio repo ka license nahi mila — sirf idea (scroll par depth, jhukaav) liya, code nahi.
+- Games ke andar kuch nahi badla (Asad: ek-ek karke).
+- Kachra DB (junkdb) ka code tayyar par push nahi hua — safety check ne roka (purane repo se DB password padhna). Asad bole to dobara.
+- /asblinks <key> bot me bhejna (spin x2 chalu karne ke liye) — Asad ka kaam.
+
+
 ### 🧠 v80.1 Fact Video (26 Dec) — Asad ne "Sab live kardo" bola, live
 - Awaaz (voice) abhi nahi: Hindi ki free awaaz (Piper) ka license saaf nahi mila — isliye video me music + bade Hinglish likhe facts; voice script Telegram par aata hai (ElevenLabs me daal sakte ho).
 - Asli GitHub par pehli video abhi nahi bani — /factvideo Octopus se pehla test baaki.

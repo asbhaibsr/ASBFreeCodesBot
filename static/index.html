@@ -239,7 +239,7 @@ details.faq p{margin-top:8px}
 .big{font-size:2rem;font-weight:800}
 .neg{color:#ff6b81}.pos{color:#3ddc97}
 .sheet.wide{max-height:80vh;overflow:auto;text-align:left}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.25s!important;animation-iteration-count:1!important;transition-duration:.15s!important;scroll-behavior:auto!important}}
 /* ===== v5: bonus wheel + sponsor ads ===== */
 body.wlock{overflow:hidden}
 .spinrow{position:relative;overflow:hidden;min-height:150px;padding-right:142px;background:linear-gradient(135deg,rgba(255,200,61,.22),rgba(124,92,255,.32) 60%,rgba(255,77,141,.24));border-color:rgba(255,200,61,.42)}
@@ -11378,7 +11378,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   ".sr164i:focus{border-color:#ffd54d;box-shadow:0 0 0 3px rgba(255,213,77,.2)}.sr164l{display:block;margin:12px 2px 6px;opacity:.7;font-weight:700}"+
   ".sr164r{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}.sr164x{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;border:0;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-weight:700;text-align:left}"+
   ".sr164x img{width:34px;height:34px;object-fit:contain}.sr164x span{flex:1}.sr164x i{font-style:normal;opacity:.5;font-size:1.3rem}.sr164x:active{transform:scale(.98);background:rgba(255,213,77,.15)}"+
-  "html.lite164 *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html.lite164 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}";
+  "html.lite164 *{animation-iteration-count:1!important}html.lite164 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}";   /* v83: kamzor phone par bhi app "zinda" dikhe — sirf lagatar chalne wali chamak ek baar, blur band (pehle sab animation band the) */
   document.head.appendChild(st);
 })();
 
@@ -14497,6 +14497,6 @@ boot();
 })();
 
 </script>
-<script>/* v82: har page par animation + Mini App guide (alag file, sirf transform/opacity) */(function(){try{var s=document.createElement("script");s.src="/play/ui82.v82-0-0.js";s.async=true;document.head.appendChild(s);}catch(e){}})();</script>
+<script>/* v82: har page par animation + Mini App guide (alag file, sirf transform/opacity) */(function(){try{var s=document.createElement("script");s.src="/play/ui82.v83-0-0.js";s.async=true;document.head.appendChild(s);}catch(e){}})();</script>
 </body>
 </html>

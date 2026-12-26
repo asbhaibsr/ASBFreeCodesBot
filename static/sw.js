@@ -6,7 +6,7 @@ self.lary = ""
 importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw')
 
 // ASB Rewards service worker: app shell cache + phone push notifications. /api kabhi cache nahi hota.
-const CACHE = "asb-shell-v120";
+const CACHE = "asb-shell-v122";
 // v70: phone me rakhe purane page par purana "camera band" header na rahe — har baar aaj wala header lagao
 const PP = "camera=(self), microphone=(), geolocation=(), payment=()";
 function fixHdr(res) { try { if (!res || res.type === "opaqueredirect" || !res.headers) return res; const h = new Headers(res.headers); h.set("Permissions-Policy", PP); return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h }); } catch (_) { return res; } }
@@ -35,14 +35,22 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/tn/") || url.pathname.startsWith("/p/")) return;   // /tn/ = alag game app (apna SW)
   // App ka main page: cache se TURANT kholo (server so raha ho to bhi safed screen nahi), peeche se naya le aao
+  // v83: pehle NAYA page (3.5 sec tak), tabhi purani copy — taaki naya version pehli baar me hi dikhe (pehle doosri baar me aata tha)
   if (req.mode === "navigate" && url.pathname === "/") {
     const fresh = fetch(req).then((res) => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)).catch(() => {}); }
       return res;
     });
-    e.respondWith(caches.open(CACHE).then((c) => c.match("/")).then((hit) => {
-      if (hit) { e.waitUntil(fresh.catch(() => {})); return fixHdr(hit); }
-      return fresh.catch(() => caches.match("/").then(fixHdr));
+    e.waitUntil(fresh.catch(() => {}));
+    e.respondWith(new Promise((resolve) => {
+      let done = false;
+      const old = () => caches.open(CACHE).then((c) => c.match("/")).catch(() => null);
+      const t = setTimeout(() => { old().then((hit) => { if (!done && hit) { done = true; resolve(fixHdr(hit)); } }); }, 3500);
+      fresh.then((res) => {
+        if (done) return;
+        if (res && (res.ok || res.status < 500)) { done = true; clearTimeout(t); resolve(res); return; }
+        old().then((hit) => { if (!done) { done = true; clearTimeout(t); resolve(hit ? fixHdr(hit) : res); } });
+      }).catch(() => { old().then((hit) => { if (!done) { done = true; clearTimeout(t); resolve(hit ? fixHdr(hit) : Response.error()); } }); });
     }));
     return;
   }

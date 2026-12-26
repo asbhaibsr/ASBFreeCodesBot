@@ -1,3 +1,19 @@
+## v83 — ✨ Poore ASB me animation system (Mini App + website + bio page + ASB Links) + bot me Telegram ke 🎉 effect
+- Ek motion system (tools/motion/m83core.src.js, 0 KB library — browser ka Web Animations + CSS): har button (dabna + spring, chamak, loading ghoomta ring, success hari chamak + ✓, galti par jhatka), har heading shabd-shabd, points / balance ginte hue, icon pop + tap par hilna, form (focus chamak, galti par input hile, checkbox / switch uchhle), card (tap par kaanch ki chamak), grid beech se bahar (anime.js wala idea), SVG rekha khud bane, photo dheere saaf, details smooth khule, toast hara / laal.
+- Har page ki alag pehchaan: Home upar uthe, Drops pop + chamak, Kamao baari-baari, Top 3D palte, Profile parda, Giveaway ghoom kar, Tasks cascade, Check-in uchhal, Refer jhool, Notification daayein se, tab badle to usi disha se slide, header / nav pehli baar andar aaye, wheel ghoom kar aaye, menu slide.
+- Website: hero ke shabd, har section alag andaz, cards 3D jhukaav, hero ke peeche WebGL fluid chamak (MIT, PavelDoGreat / Thomas Kabalin — static/g/fluid/LICENSE.txt; sirf website, Mini App me nahi; idle par ruk jaata hai).
+- Bio page (/join, Instagram wala): peeche fluid chamak, tiles beech se bahar 3D palat kar, emoji pop. Rules / privacy / terms / SEO / help / explore page: sab par (static/play/pg83.js).
+- Kamzor phone = "lite" (chhote, bina blur / 3D / fluid). "Animation kam karo" wala phone = sirf halki fade. Pehle wala lite164 mode SAB animation band kar deta tha — ab sirf lagatar chalne wali chamak ek baar.
+- Service worker: "/" pehle naya page laata hai (3.5 sec), tabhi purana — naya version pehli baar me dikhe.
+- Bot: inam / paise / jeet wale DM par Telegram ka 🎉 (ya streak par 🔥) message effect (sirf 1-to-1 chat, broadcast me nahi, MSG_EFFECTS=0 = band). Menu me withdraw tak ▰▰▰▱▱ progress.
+- ASB Links (repo Asbhaibsr-, v69): apni "link chain" pehchaan — neela-baingani, tirchhi entry, chart parda, table rows, API code type, key ke akshar ghoomte, naya link chamke, hero ke peeche neeli fluid; visitor /go page par sirf halka hissa.
+- Asli phone par test baaki (browser me 390×844 phone size par test hua).
+
+## v82 – v82.3 — Guide (Riya / Kabir) + spin x2 + pehli animation
+- Mini App guide: ladki / ladka chuno, khiskao, ✕ se band, Menu me on/off, Hinglish + Hindi awaaz (ElevenLabs, har line ki chhoti file, lip-sync).
+- Bonus Wheel ke baad "x2 Double inam" (ASB Links ka link, sirf captcha; ASB Links ne visit gina ho tabhi). Admin: /asblinks <key>.
+- Bot ka swagat message chhota.
+
 ## v80.1 — 🧠 Fact Video (bot me /factvideo) — bina kisi key ke (Asad: "Gemini key nahi la sakta")
 - `/factvideo <topic>` ya `/factvideo <YouTube link>` (Admin panel me "🧠 Fact Video" button bhi). `Topic | @handle` = video ke neeche apna naam.
 - Facts Wikipedia se (free). Script AI likhta hai — GitHub Models (GitHub Actions ka apna token, koi key / card nahi). Gemini key ho to wo bhi chalega.
