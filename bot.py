@@ -1031,21 +1031,15 @@ def welcome_text(name: str, c: Optional[dict] = None) -> str:
     gl = _gw_status_line(c)
     gift = ("🎁 <b>Welcome gift:</b> verify karte hi <b>{n} FREE spins</b> 🎡\n\n".format(n=SPIN_WELCOME_SPINS)
             if SPIN_WELCOME_SPINS > 0 and not c.get("verified") else "")
-    return (
-        f"👋 <b>Namaste {esc(name)}, ASB Rewards me swagat hai!</b>\n\n"
+    return (                                   # v82: chhota aur saaf (Asad: "bade box nahi, chhote message")
+        f"👋 <b>Namaste {esc(name)}!</b> ASB Rewards me swagat 🎉\n\n"
         + (gl + "\n\n" if gl else "")
         + gift
-        + "<b>Yahan kya milta hai?</b>\n"
-        "<blockquote>"
-        "🎁 <b>Daily Bonus</b> — roz 1 tap, streak se zyada\n"
-        "🎡 <b>Bonus Wheel</b> — free spins, points\n"
-        "🎬 <b>Video Program</b> — video banao, points pao\n"
-        "👥 <b>Squad Chest</b> — 4 dost, roz chest\n"
-        "🎟 <b>Giveaway</b> — code dhundo, entry FREE"
-        "</blockquote>\n"
-        "✅ 100% FREE  ·  🔒 OTP / password kabhi nahi  ·  🏆 Har winner ka proof channel par\n"
+        + "🎁 Roz bonus  ·  🎡 Free spin  ·  🎟 Giveaway\n"
+        "🎬 Video banao  ·  👥 Dost ke saath chest\n\n"
+        "✅ Bilkul FREE  ·  🔒 OTP kabhi nahi  ·  🏆 Har winner ka proof\n"
         "<i>100 points = ₹1 · 18+ · Google / Telegram iske sponsor nahi</i>\n\n"
-        "👇 <b>Neeche se shuru karo</b>"
+        "👇 <b>Neeche dabao, shuru karo</b>"
     )
 
 
