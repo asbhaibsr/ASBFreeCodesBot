@@ -163,6 +163,83 @@ def validate(shots: list) -> list:
     return out
 
 
+# ---------------------------------------------------------------- v83: 📱 Screen Reel — har line ek app ki screen me, ek camera, koi cut nahi
+APPS = ["pay", "heart", "earth", "chat", "alarm", "battery", "calendar", "weather", "music", "search", "compass", "notes", "notif", "steps"]
+APP_KW = [("pay", ["paisa", "paise", "rupay", "rupee", "₹", "rs ", "upi", "pay", "kharch", "rizq", "rozi", "daulat", "amir", "garib", "gareeb", "sadqa", "zakat", "khairat", "dil hawale", "dena", "qarz"]),
+          ("heart", ["dil", "heart", "dhadkan", "betab", "pyaar", "pyar", "mohabbat", "ishq", "sukoon", "sukun", "dard", "aansu"]),
+          ("earth", ["duniya", "jahan", "zameen", "zamin", "world", "earth", "aasman", "asman", "safar", "kainat", "insaan", "log"]),
+          ("compass", ["qibla", "kibla", "disha", "hidayat", "seedha", "raasta", "rasta", "direction", "manzil", "raah"]),
+          ("alarm", ["waqt", "time", "subah", "fajr", "namaz", "salah", "raat", "der", "jaldi", "alarm", "jaag", "utho", "neend", "baje", "roz "]),
+          ("battery", ["sabr", "sabar", "taqat", "taakat", "himmat", "thak", "energy", "power", "quwwat", "kamzor", "imaan", "iman"]),
+          ("calendar", ["din", "kal", "aaj", "saal", "mahina", "date", "ramzan", "ramadan", "jumma", "juma", "qayamat", "eid", "tareekh"]),
+          ("weather", ["barish", "baarish", "dhoop", "baadal", "badal", "toofan", "tufan", "mausam", "thand", "garmi", "rehmat", "rahmat"]),
+          ("music", ["geet", "gaana", "gana", "awaaz", "awaz", "sur", "song", "music", "naghma", "tilawat", "azan", "azaan"]),
+          ("search", ["dhoond", "dhund", "talash", "khoj", "sawal", "kyun", "kyon", "search", "jawab", "sach"]),
+          ("chat", ["baat", "bol", "kaha", "message", "dua", "pukaar", "pukar", "suno", "keh", "zikr", "shukr", "maafi", "tauba", "dost", "invite", "bulao"]),
+          ("notes", ["likh", "kitab", "ilm", "padh", "padho", "quran", "hadees", "hadith", "yaad", "sabak"]),
+          ("notif", ["khabar", "news", "ilaan", "notification", "yaad dila", "aagah", "suchna", "akhirat", "drop", "code", "offer", "giveaway"]),
+          ("steps", ["chal", "kadam", "steps", "daud", "sehat", "tez", "aage"])]
+THEMES = {"deen": {"a": "#10b981", "b": "#fcd34d", "gold": "#fcd34d", "bg0": "#062018", "bg1": "#020a07", "deep": "#064e3b", "city": "#0f3b2e",
+                   "signs": ["MASJID", "SABR", "SHUKR", "DUA", "IMAN", "ZIKR", "NOOR", "HAQ"]},
+          "asb": {"a": "#a855f7", "b": "#22d3ee", "gold": "#ffc83d", "bg0": "#1a0b3d", "bg1": "#05020f", "deep": "#7f1d1d", "city": "#2a1650",
+                  "signs": ["ASB", "FREE", "CODES", "DROP", "GAMES", "24x7", "BONUS", "WIN"]}}
+
+
+def pick_apps(lines: list) -> list:
+    """har line ke liye app: pehle shabd se milao (ek hi app baar baar nahi), phir AI (GitHub Models, bina key) ho to uska jawab."""
+    out = [None] * len(lines)
+    for i, ln in enumerate(lines):                       # pehle: jin line me saaf shabd hai (aas-paas same app nahi)
+        low = " " + ln.lower() + " "
+        for app, kws in APP_KW:
+            if app in out[max(0, i - 2):i]:
+                continue
+            if any(k in low for k in kws):
+                out[i] = app
+                break
+    for i in range(len(lines)):                          # baaki: jo app abhi tak nahi aaya
+        if not out[i]:
+            near = set(out[max(0, i - 2):i + 3])
+            out[i] = next((a for a in APPS if a not in out and a not in near), next((a for a in APPS if a not in near), APPS[i % len(APPS)]))
+    if os.environ.get("SCREENS_AI", "1") != "0" and (os.environ.get("GITHUB_TOKEN") or os.environ.get("GEMINI_API_KEY")):
+        try:
+            from ai import ai_json
+            js = ai_json("Har line ke liye ek phone app chuno jo us line ka matlab dikhaye (jaise paisa → pay, dil → heart, duniya → earth). Sirf in me se: "
+                         + ", ".join(APPS) + ". Ek hi app lagatar mat do. Sirf JSON: {\"apps\":[...]}\nLines:\n" + "\n".join(f"{i + 1}. {l}" for i, l in enumerate(lines)), temp=0.4)
+            a = (js or {}).get("apps") if isinstance(js, dict) else None
+            if isinstance(a, list) and len(a) == len(lines) and all(x in APPS for x in a):
+                out = a
+        except Exception as e:
+            print("screens AI skip:", repr(e), flush=True)
+    return out
+
+
+def screens_plan(data: dict):
+    raw = data.get("lines") or str(data.get("text") or "").split("\n")
+    lines = [clean(x, 80) for x in raw if clean(x, 80)][:14]
+    if len(lines) < 2:
+        raise ValueError("Kam se kam 2 line chahiye (har line alag)")
+    theme = THEMES.get(str(data.get("theme") or "asb"), THEMES["asb"])
+    apps = pick_apps(lines)
+    items = []
+    for i, (ln, app) in enumerate(zip(lines, apps)):
+        num = re.search(r"(\d[\d,:.]*)", ln)
+        items.append({"app": app, "text": ln, "num": num.group(1) if num else ""})
+    per = float(data.get("per") or 2.3)
+    d = round(1.2 + per * len(items), 2)
+    sfx = []
+    for i in range(len(items)):
+        t = .6 + i * per
+        sfx += [["whoosh", max(0, t - .25)], ["tick1", t + .55]]
+    plan = [{"t": "screens", "d": d, "items": items, "cap": clean(data.get("title"), 60), "deep": .45, "sfx": sfx}]
+    brand = clean(data.get("brand"), 30) or ("@DeenReminders" if data.get("theme") == "deen" else "@ASBFreeCodesBot")
+    if data.get("theme") == "deen":
+        plan.append({"t": "cta", "d": 2.8, "cap": "Share karo — sadqa-e-jariya 🤲", "sub": brand, "big": "FOLLOW KARO", "emoji": "🕌", "sfx": ["ding"]})
+    elif data.get("cta", True):
+        plan.append(cta())
+    extra = {"brand": brand, "tag": "" if data.get("theme") == "deen" else "ASB Rewards", "theme": theme, "bg": "city" if data.get("city", True) else ""}
+    return plan, extra
+
+
 def plan_for(data: dict):
     feat = str(data.get("feature") or "").strip()
     prompt = clean(data.get("prompt"), 600)
@@ -225,23 +302,33 @@ def main():
     dry = os.environ.get("DRY_RUN") == "1" or not chat
     try:
         feat = str(data.get("feature") or "")
-        if os.environ.get("NO_CAPTURE") != "1" and (feat in FEATURES or feat in ("app", "custom", "")):
+        if os.environ.get("NO_CAPTURE") != "1" and data.get("mode") != "screens" and (feat in FEATURES or feat in ("app", "custom", "")):
             try:   # asli app ke naye screenshots (na bane to repo wale purane)
                 from capture import capture
                 capture([feat] if feat in FEATURES else ["redeem", "entry", "spin", "refer", "games", "daily", "drops", "tasks", "creator"])
             except Exception as ce:
                 print("capture fail — purane screenshots:", repr(ce), flush=True)
-        kind, plan = plan_for(data)
+        extra = None
+        if data.get("mode") == "screens":
+            kind = "screens"
+            plan, extra = screens_plan(data)
+        else:
+            kind, plan = plan_for(data)
         work = D / "out"; work.mkdir(exist_ok=True)
         vid = work / f"reel3d_{kind}_video.mp4"
-        total = render(plan, vid)
+        total = render(plan, vid, extra=extra)
         wav = audio(plan, work / f"reel3d_{kind}")
         final = work / f"ASB-3D-{kind}.mp4"
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(vid), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(final)])
         F = FEATURES.get(kind) or {}
-        title = F.get("title") or ("AI reel: " + clean(data.get("prompt"), 60) if kind == "ai" else "ASB Rewards")
+        title = F.get("title") or ("AI reel: " + clean(data.get("prompt"), 60) if kind == "ai" else "Screen reel" if kind == "screens" else "ASB Rewards")
         caption = F.get("caption") or (clean(data.get("prompt"), 200) + " 🎁 Telegram me search karo @ASBFreeCodesBot")
         vo = F.get("vo") or [re.sub(r"\*", "", s.get("cap", "")) for s in plan if s.get("cap")]
+        if kind == "screens":
+            its = plan[0]["items"]
+            vo = [x["text"] for x in its]
+            caption = " · ".join(x["text"] for x in its[:3]) + (" … " if len(its) > 3 else " ") + ("#deen #islam #reminder" if data.get("theme") == "deen" else "🎁 @ASBFreeCodesBot")
+            title += " — " + ", ".join(sorted(set(x["app"] for x in its)))
         print("DONE", final, f"{total:.1f}s", flush=True)
         if dry:
             print("DRY RUN — Telegram par nahi bheja"); return

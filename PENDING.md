@@ -33,6 +33,8 @@ Saath wale files (folder `pending/`):
 - Games ke andar kuch nahi badla (Asad: ek-ek karke).
 - Kachra DB (junkdb) ka code tayyar par push nahi hua — safety check ne roka (purane repo se DB password padhna). Asad bole to dobara.
 - /asblinks <key> bot me bhejna (spin x2 chalu karne ke liye) — Asad ka kaam.
+- 📣 4000 purane users: bot me `/oldbcast` → purane bot ka token + uska MongoDB pata → preview → ✅ Bhejo (Asad dabayenge). Uske baad BotFather me purana token /revoke.
+- 📱 /screenreel ki pehli asli video GitHub Actions par abhi nahi bani (local par 540x960 test hua) — Asad /screenreel se pehli banayein.
 
 
 ### 🧠 v80.1 Fact Video (26 Dec) — Asad ne "Sab live kardo" bola, live

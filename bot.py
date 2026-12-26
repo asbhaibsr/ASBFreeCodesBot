@@ -980,6 +980,7 @@ def admin_kb() -> InlineKeyboardMarkup:
         [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
         [btn("🎬 3D Reel (feature / apna prompt)", "adx:video3d", style="success")],
         [btn("🧠 Fact Video (topic / YouTube link)", "adx:factvideo", style="success")],
+        [btn("📱 Screen Reel (har line ek app me)", "adx:screenreel", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
     )
 
@@ -3580,6 +3581,8 @@ OWNER_COMMANDS = [
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
     ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
     ("factvideo", "👑 Fact video — topic / YouTube link se 3D facts"),
+    ("screenreel", "👑 Screen reel — har line ek app ki screen me"),
+    ("oldbcast", "👑 Purane bot ke users ko naye bot ka invite (ek baar)"),
     ("asblinks", "👑 ASB Links API key — spin x2 double"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
@@ -6445,6 +6448,256 @@ async def start_factvideo(uid: int, arg: str = "") -> None:
                            if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
 
 
+# ---- v83: 📣 PURANE BOT KE USERS (filter bot ke ~4000) ko EK BAAR naye bot ka invite — purane bot ke hi token se (wahi bot unse
+# baat kar sakta hai). Token + DB pata sirf memory me (DB / repo me kabhi nahi), message turant mita dete hain. Bhejna tabhi jab admin ✅ dabaye.
+OB: dict = {}
+OB_TEXT = ("👋 <b>Namaste!</b> Ye ASB ki taraf se ek zaroori khabar 🙏\n\n"
+           "🎁 Hamara naya bot aa gaya hai — roz <b>FREE points</b>, free redeem code drop, giveaway aur games.\n"
+           "💸 100 points = ₹1 · UPI / Google Play · bilkul free\n🔒 Hum kabhi OTP, PIN ya paise nahi maangte.\n\n👇 Abhi start karo")
+
+
+def ob_kb(uid: int):
+    o = OB.get(uid) or {}
+    return kb([btn(f"✅ Bhejo ({o.get('n', 0):,} users)", "ob:go", style="success")], [btn("✏️ Text badlo", "ob:text"), btn("❌ Ruko", "ob:x")])
+
+
+async def ob_tg(token: str, method: str, js: dict) -> dict:
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as cs:
+            async with cs.post(f"https://api.telegram.org/bot{token}/{method}", json=js) as r:
+                return await r.json(content_type=None)
+    except Exception as e:
+        return {"ok": False, "description": type(e).__name__}
+
+
+async def ob_find_users(uri: str) -> dict:
+    """Purane DB me users wali collection dhoondo (sirf padhna). VJ filter bot: users{id}."""
+    cl = AsyncMongoClient(uri, serverSelectionTimeoutMS=8000, connectTimeoutMS=8000, tz_aware=True, appName="asb-oldbcast")
+    await cl.admin.command("ping")
+    best = None
+    for dn in await cl.list_database_names():
+        if dn in ("admin", "local", "config"):
+            continue
+        for cn in await cl[dn].list_collection_names():
+            if "user" not in cn.lower():
+                continue
+            n = await cl[dn][cn].estimated_document_count()
+            doc = await cl[dn][cn].find_one({}) or {}
+            fld = next((f for f in ("id", "user_id", "uid", "_id") if isinstance(doc.get(f), int) and doc.get(f) > 0), None)
+            if fld and (not best or n > best["n"]):
+                best = {"db": dn, "col": cn, "fld": fld, "n": int(n)}
+    if not best:
+        await cl.close()
+        raise ValueError("users wali collection nahi mili")
+    best["client"] = cl
+    return best
+
+
+async def ob_start(uid: int) -> None:
+    OB.pop(uid, None)
+    await set_state(uid, "reel_ob_token", {}, ttl_min=20)
+    await bot.send_message(uid, "📣 <b>Purane bot ke users ko naye bot ka invite</b> (ek baar)\n\n"
+                                "1️⃣ Purane bot (jaise movie / filter bot) ka <b>BOT TOKEN</b> bhejo — main turant message mita dunga, kahin save nahi hota.\n"
+                                "2️⃣ Phir us bot ka <b>MongoDB pata</b> (users wala).\n3️⃣ Preview dikhega — <b>✅ Bhejo</b> dabane par hi jayega.\nCancel: /cancel")
+
+
+async def ob_state(m: Message, st: dict) -> bool:
+    uid, txt = m.from_user.id, (m.text or "").strip()
+    name = st["name"]
+    if name not in ("reel_ob_token", "reel_ob_db", "reel_ob_text"):
+        return False
+    if name != "reel_ob_text":
+        try:
+            await m.delete()
+        except Exception:
+            pass
+    if name == "reel_ob_token":
+        if not re.fullmatch(r"\d{6,12}:[A-Za-z0-9_-]{30,50}", txt):
+            await m.answer("⚠️ Ye bot token jaisa nahi lag raha (123456:ABC…). Dobara bhejo ya /cancel.")
+            return True
+        me = await ob_tg(txt, "getMe", {})
+        if not me.get("ok"):
+            await m.answer(f"❌ Token nahi chala ({esc(str(me.get('description', ''))[:80])}). BotFather se sahi token lo.")
+            return True
+        if (me.get("result") or {}).get("username", "").lower() == BOT_USERNAME.lower():
+            await m.answer("⚠️ Ye to naya bot hi hai — purane bot ka token chahiye.")
+            return True
+        OB[uid] = {"token": txt, "name": me["result"].get("username", ""), "text": OB_TEXT}
+        await set_state(uid, "reel_ob_db", {}, ttl_min=20)
+        await m.answer(f"✅ Purana bot mila: @{esc(OB[uid]['name'])}\nAb us bot ka <b>MongoDB pata</b> bhejo (mongodb+srv://…). Message main turant mita dunga.")
+        return True
+    if name == "reel_ob_db":
+        o = OB.get(uid)
+        if not o:
+            await clear_state(uid)
+            await m.answer("⌛ Purana token memory se hat gaya — /oldbcast se dobara.")
+            return True
+        if not txt.startswith("mongodb"):
+            await m.answer("⚠️ mongodb+srv://… wala pata bhejo ya /cancel.")
+            return True
+        try:
+            f = await ob_find_users(txt)
+        except Exception as e:
+            await m.answer(f"❌ DB nahi khula: {esc(type(e).__name__)} — {esc(str(e)[:120])}")
+            return True
+        o.update(f)
+        await clear_state(uid)
+        await m.answer(f"👥 <b>{f['n']:,} users</b> mile (<code>{esc(f['db'])}.{esc(f['col'])}</code>). Ye message jayega 👇")
+        await m.answer(o["text"], reply_markup=kb([btn("🚀 ASB Rewards kholo", url=f"https://t.me/{BOT_USERNAME}?start=oldbot")]))
+        await m.answer(f"Purane bot @{esc(o['name'])} se bhejun?", reply_markup=ob_kb(uid))
+        return True
+    o = OB.get(uid)
+    if o and 10 <= len(txt) <= 1500:
+        o["text"] = esc(txt) if "<" in txt and ">" not in txt else txt
+        await clear_state(uid)
+        await m.answer(o["text"], reply_markup=kb([btn("🚀 ASB Rewards kholo", url=f"https://t.me/{BOT_USERNAME}?start=oldbot")]))
+        await m.answer("Naya text ye hai. Bhejun?", reply_markup=ob_kb(uid))
+    else:
+        await m.answer("⚠️ 10 se 1500 akshar ka text bhejo.")
+    return True
+
+
+async def ob_run(uid: int) -> None:
+    o = OB.get(uid)
+    if not o or not o.get("client"):
+        return
+    col = o["client"][o["db"]][o["col"]]
+    prev = await config.find_one({"_id": "oldbcast"}) or {}
+    skip_n = int(prev.get("pos", 0)) if prev.get("bot") == o["name"] and not prev.get("done") else 0
+    sent = blocked = failed = 0
+    pos = 0
+    mk = {"inline_keyboard": [[{"text": "🚀 ASB Rewards kholo", "url": f"https://t.me/{BOT_USERNAME}?start=oldbot"}]]}
+    try:
+        async for d in col.find({}, {o["fld"]: 1}).sort("_id", 1):
+            pos += 1
+            if pos <= skip_n:
+                continue
+            cid = d.get(o["fld"])
+            if not isinstance(cid, int) or cid <= 0:
+                continue
+            for _ in range(3):
+                r = await ob_tg(o["token"], "sendMessage", {"chat_id": cid, "text": o["text"], "parse_mode": "HTML", "reply_markup": mk, "disable_web_page_preview": True})
+                if r.get("ok"):
+                    sent += 1
+                    break
+                ra = (r.get("parameters") or {}).get("retry_after")
+                if ra:
+                    await asyncio.sleep(int(ra) + 1)
+                    continue
+                if r.get("error_code") == 403:
+                    blocked += 1
+                else:
+                    failed += 1
+                break
+            await asyncio.sleep(0.05)
+            if pos % 200 == 0:
+                await config.update_one({"_id": "oldbcast"}, {"$set": {"bot": o["name"], "pos": pos, "sent": sent, "at": now_utc(), "done": False}}, upsert=True)
+            if pos % 1000 == 0:
+                await bot.send_message(uid, f"📣 {pos:,} / {o['n']:,} · ✅ {sent:,} · 🚫 {blocked:,} · ⚠️ {failed:,}")
+        await config.update_one({"_id": "oldbcast"}, {"$set": {"bot": o["name"], "pos": pos, "sent": sent, "blocked": blocked, "failed": failed, "at": now_utc(), "done": True}}, upsert=True)
+        await bot.send_message(uid, f"✅ <b>Purane bot ka message poora</b>\nBheja: <b>{sent:,}</b> · bot band kiya hua: {blocked:,} · galti: {failed:,}\n\n"
+                                    f"🔒 Ab BotFather me @{esc(o['name'])} ka token <b>/revoke</b> kar do — wo purane public repo me khula hai.")
+    except Exception as e:
+        logger.exception("oldbcast")
+        await bot.send_message(uid, f"⚠️ Beech me ruk gaya ({esc(type(e).__name__)}) — {pos:,} tak ho gaya. /oldbcast se dobara karoge to wahin se aage chalega.")
+    finally:
+        try:
+            await o["client"].close()
+        except Exception:
+            pass
+        OB.pop(uid, None)
+
+
+@router.message(Command("oldbcast"))
+async def cmd_oldbcast(m: Message):
+    if not is_admin(m.from_user.id):
+        return
+    await ob_start(m.from_user.id)
+
+
+@router.callback_query(F.data.startswith("ob:"))
+async def cb_oldbcast(cb: CallbackQuery):
+    uid = cb.from_user.id
+    if not is_admin(uid):
+        return await cb.answer()
+    act, o = cb.data[3:], OB.get(uid)
+    if act == "x":
+        if o and o.get("client"):
+            try:
+                await o["client"].close()
+            except Exception:
+                pass
+        OB.pop(uid, None)
+        await safe_edit(cb, "❌ Ruk gaya — kuch nahi bheja. Token memory se hata diya.")
+        return await cb.answer()
+    if not o or not o.get("client"):
+        await safe_edit(cb, "⌛ Purana token / DB memory se hat gaya — /oldbcast se dobara.")
+        return await cb.answer()
+    if act == "text":
+        await set_state(uid, "reel_ob_text", {}, ttl_min=20)
+        await safe_edit(cb, "✏️ Naya text bhejo (HTML chalega: <code>&lt;b&gt;bold&lt;/b&gt;</code>). Button \"🚀 ASB Rewards kholo\" apne aap neeche lagega.")
+        return await cb.answer()
+    if act == "go":
+        if o.get("running"):
+            return await cb.answer("Chal raha hai…")
+        o["running"] = True
+        await safe_edit(cb, f"📣 Bhej raha hu — {o.get('n', 0):,} users, ~{max(1, o.get('n', 0) // 1100)} min. Har 1000 par update aayega.")
+        spawn(ob_run(uid))
+    await cb.answer()
+
+
+# ---- v83: 📱 SCREEN REEL — har line ek app ki screen me (payment, dhadkan, duniya, alarm…), kai phone, EK camera, koi cut nahi,
+# peeche code se bana shehar. (Workflow "3D Reel" hi — tools/reel3d/make3d.py mode=screens.)
+def parse_screens(txt: str) -> dict:
+    lines, brand, theme, title = [], "", "asb", ""
+    for raw in re.split(r"[\n|]+", txt or ""):
+        ln = raw.strip()
+        if not ln:
+            continue
+        low = ln.lower()
+        if low in ("#deen", "deen", "#islam"):
+            theme = "deen"
+            continue
+        if low.startswith("@") and " " not in ln:
+            brand = ln[:30]
+            continue
+        if low.startswith("title:"):
+            title = ln[6:].strip()[:60]
+            continue
+        lines.append(ln[:80])
+    if brand.lower() == "@deenreminders":
+        theme = "deen"
+    return {"mode": "screens", "lines": lines[:14], "brand": brand, "theme": theme, "title": title}
+
+
+async def start_screenreel(uid: int, arg: str = "") -> None:
+    if not GH_TOKEN:
+        await bot.send_message(uid, "⚙️ <b>Video system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
+                                    "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /screenreel.")
+        return
+    d = parse_screens(arg)
+    if len(d["lines"]) < 2:
+        await set_state(uid, "reel_screens", {}, ttl_min=30)
+        await bot.send_message(uid, "📱 <b>Screen Reel</b> — har line ek alag app ki screen me (paisa → payment, dil → dhadkan, duniya → globe, "
+                                    "namaz → alarm, sabr → battery…), ek camera, koi cut nahi, peeche 3D shehar.\n\n"
+                                    "Ek message me <b>har line nayi line par</b> bhejo (2 se 14 line):\n"
+                                    "<code>Allah rizq deta hai\nDil ko sukoon zikr me hai\nYe duniya ek safar hai\n@DeenReminders</code>\n\n"
+                                    "• <code>@handle</code> wali line = neeche naam · <code>#deen</code> = hara-sona Islamic rang\n"
+                                    "• Apni line likho — film ke gaane ke bol YouTube par copyright strike la sakte hain. Cancel: /cancel")
+        return
+    d["chat"] = uid
+    ok, err = await gh_dispatch_reel(d, REEL3D_WORKFLOW)
+    await bot.send_message(uid, f"📱 <b>Screen reel ban rahi hai…</b> ({len(d['lines'])} line) 6-10 min me video + caption yahin aayega. ⏳"
+                           if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
+
+
+@router.message(Command("screenreel"))
+async def cmd_screenreel(m: Message, command: CommandObject):
+    if not is_admin(m.from_user.id):
+        return
+    await start_screenreel(m.from_user.id, (m.text or "").partition(" ")[2] if command.args else "")
+
+
 @router.message(Command("factvideo"))
 async def cmd_factvideo(m: Message, command: CommandObject):
     if not is_admin(m.from_user.id):
@@ -6475,6 +6728,15 @@ def reel_mood_kb():
 async def handle_reel_state(m: Message, st: dict) -> None:
     uid, d = m.from_user.id, (st.get("data") or {}).get("d") or {}
     txt = (m.text or "").strip()
+    if await ob_state(m, st):
+        return
+    if st["name"] == "reel_screens":
+        if len(txt) < 6 or len(txt) > 1400:
+            await m.answer("⚠️ 2 se 14 line bhejo, har line nayi line par.")
+            return
+        await clear_state(uid)
+        await start_screenreel(uid, txt)
+        return
     if st["name"] == "reel_fact":
         if len(txt) < 2 or len(txt) > 340:
             await m.answer("⚠️ Topic (2-300 akshar) ya YouTube link bhejo. Jaise: <code>Octopus</code>")
@@ -7488,6 +7750,8 @@ async def cb_adx(cb: CallbackQuery):
         await start_reel3d(cb.from_user.id)
     elif act == "factvideo":
         await start_factvideo(cb.from_user.id)
+    elif act == "screenreel":
+        await start_screenreel(cb.from_user.id)
     elif act == "funnel":
         await safe_edit(cb, await funnel_text(), admin_back_kb())
     elif act == "usr":

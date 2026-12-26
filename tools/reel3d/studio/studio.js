@@ -5,7 +5,7 @@
    ──────────────────────────────────────────────────────────── */
 /* 🎬 ASB 3D Studio — Mini App / website ke har feature ki 3D reel (1080x1920).
    Tareeka (open-3d-skills, MIT ke idea se): sab 3D code se bana (koi model file nahi), studio light + chamakta farsh + bloom,
-   frame-exact recording (record.py virtual clock). window.SCRIPT = {shots:[{t:"title"|"phone"|"coins"|"gift"|"wheel"|"icon"|"fact"|"cta", d, ...}], brand, tag, theme} */
+   frame-exact recording (record.py virtual clock). window.SCRIPT = {shots:[{t:"title"|"phone"|"coins"|"gift"|"wheel"|"icon"|"fact"|"screens"|"cta", d, ...}], brand, tag, theme, bg:"city"?} */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
@@ -17,6 +17,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { setupScreens } from './screens.js';
 
 const S = window.SCRIPT || { shots: [{ t: 'title', d: 3, lines: ['ASB', 'REWARDS'], sub: 'Demo' }, { t: 'cta', d: 3 }] };
 const W = innerWidth, H = innerHeight, DPR = Math.min(2, devicePixelRatio || 1);
@@ -81,6 +82,8 @@ function text3d(str, size, front = M.gold, side = M.goldSide, maxW = 3.1) {
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const loadTex = (src) => new Promise((res) => new THREE.TextureLoader().load(src, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => res(null)));
 
+const SCR = setupScreens({ THREE, canvasTex, ease, seg, rng, THEME, RoundedBoxGeometry });   /* v83: 📱 screen reel + 🏙 shehar */
+let CITY = null;
 /* ---------- shots ---------- */
 const SHOTS = [];
 let T0 = 0;
@@ -201,9 +204,12 @@ const fmt = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 let BUILT = [];
 async function build() {
   try { const f = await new TTFLoader().loadAsync(S.font || './run/Poppins-Bold.ttf'); FONT = new Font(f); } catch (e) { console.error('font', e); }
+  if (S.bg === 'city') CITY = SCR.buildCity(scene, [mirror, tint, rings]);
+  if (S.theme && S.theme.deep) { const tn = $('tint'); if (tn) tn.style.background = `radial-gradient(120% 80% at 50% 55%, transparent 25%, ${S.theme.deep} 100%)`; }
   for (const sh of S.shots) { let o; const tex = sh.img ? await loadTex(sh.img) : null;
     if (sh.t === 'title') o = mkTitle(sh); else if (sh.t === 'phone') o = mkPhone(sh, tex); else if (sh.t === 'coins') o = mkCoins(sh); else if (sh.t === 'gift') o = mkGift(sh);
-    else if (sh.t === 'wheel') o = mkWheel(sh); else if (sh.t === 'icon') o = mkIcon(sh, tex); else if (sh.t === 'fact') o = mkFact(sh); else o = mkCta(sh, tex || (sh.emoji ? emojiTex(sh.emoji) : null));
+    else if (sh.t === 'wheel') o = mkWheel(sh); else if (sh.t === 'icon') o = mkIcon(sh, tex); else if (sh.t === 'fact') o = mkFact(sh); else if (sh.t === 'screens') o = SCR.mkScreens(sh);
+    else o = mkCta(sh, tex || (sh.emoji ? emojiTex(sh.emoji) : null));
     o.sh = sh; o.g.visible = false; scene.add(o.g); BUILT.push(o); }
   $('brand').textContent = S.brand != null ? S.brand : '@ASBFreeCodesBot'; if (S.tag != null) $('logoTag').textContent = S.tag;
   window.__ready = true; }
@@ -212,7 +218,8 @@ window.__recordFrame = (t) => { TT = t; };
 function frame(now) { if (!window.__recording) TT = (now / 1000) % (TOTAL || 1);
   const t = clamp(TT, 0, TOTAL - 1e-4); let cur = BUILT[0];
   for (const o of BUILT) { const on = t >= o.sh.t0 && t < o.sh.t0 + o.sh.d; o.g.visible = on; if (on) cur = o; }
-  if (cur) { const lt = t - cur.sh.t0; cur.up(lt); const c = cur.cam(lt); camera.position.set(c[0], c[1], c[2]); camera.lookAt(0, c[1] * .4, 0);
+  if (CITY) CITY.up(t);
+  if (cur) { const lt = t - cur.sh.t0; cur.up(lt); const c = cur.cam(lt); camera.position.set(c[0], c[1], c[2]); const L = cur.look ? cur.look(lt) : [0, c[1] * .4, 0]; camera.lookAt(L[0], L[1], L[2]);
     /* cut par jhatka: halka zoom + safed chamak */
     const kc = seg(lt, 0, .28); camera.fov = 38 + (1 - ease.out(kc)) * 10; camera.updateProjectionMatrix(); $('flash').style.opacity = String((1 - kc) * (cur.sh.t0 > 0 ? .5 : 0));
     setCap(cur.sh, lt); }
