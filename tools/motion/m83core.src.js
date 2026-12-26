@@ -62,7 +62,8 @@ function M83core(o){
   ".m83 .dr-it .tg,.m83 .tg{transition:background-color .3s ease,color .3s ease,transform .4s "+SP+"}"+
   ".m83 summary::after{display:inline-block;transition:transform .35s "+SP+"}.m83 details[open]>summary::after{transform:rotate(45deg)}"+
   /* button ke andar badalta label (roll / ruko / ho gaya / phir try) */
-  ".m83 .m83b{position:relative;overflow:hidden;isolation:isolate}"+
+  /* v85: button ko kabhi nahi chhedte (na position, na overflow) — parat ek alag dibbe me kati rehti hai */
+  "m-ovw{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:3;display:block}"+
   "m-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:inherit;color:inherit;border-radius:inherit;pointer-events:none;z-index:3;font:inherit;line-height:1.1;padding:0 10px;text-align:center;white-space:nowrap;transform:translateY(105%)}"+
   "m-ov.ok{background:linear-gradient(135deg,#0d9f6e,#19c98b)!important;color:#fff!important}m-ov.bad{background:linear-gradient(135deg,#b4233a,#ec4d66)!important;color:#fff!important}"+
   "m-ov.busy{filter:saturate(.9)}m-ov .m83spn{width:16px;height:16px}"+
@@ -170,9 +171,9 @@ function M83core(o){
 
   /* ------------------------------------------------------------ 3D jhukaav (sirf chune hue card) */
   function tilt(el,max,mouseOnly){
-    if(CALM||LITE||!el||el.__m83t) return; if(mouseOnly&&!(W.matchMedia&&W.matchMedia("(hover:hover)").matches)) return; el.__m83t=1; max=max||7; var raf=0, rx=0, ry=0;
+    if(CALM||LITE||!el||el.__m83t) return; if(!(W.matchMedia&&W.matchMedia("(hover:hover) and (pointer:fine)").matches)) return;   /* v85: phone par jhukaav band — scroll karte waqt cheezein aage-peeche nahi hoti */ el.__m83t=1; max=max||7; var raf=0, rx=0, ry=0;
     function ap(){ raf=0; el.style.transform="perspective(800px) rotateX("+rx.toFixed(2)+"deg) rotateY("+ry.toFixed(2)+"deg)"; }
-    el.addEventListener("pointermove",function(e){ if(e.pointerType==="touch"&&!el.__m83pd) return; var r=el.getBoundingClientRect(); var x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    el.addEventListener("pointermove",function(e){ if(e.pointerType!=="mouse") return; var r=el.getBoundingClientRect(); var x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
       ry=x*max; rx=-y*max; el.style.transition="transform .12s ease-out"; if(!raf) raf=requestAnimationFrame(ap); },{passive:true});
     el.addEventListener("pointerdown",function(){ el.__m83pd=1; },{passive:true});
     function off(){ el.__m83pd=0; rx=ry=0; el.style.transition="transform .6s "+SP; el.style.transform=""; }
@@ -230,7 +231,8 @@ function M83core(o){
   function canMorph(b){ try{ if(!b||!b.matches||!b.matches(MORPH)||b.closest("#nav,nav.tabs,"+SKIP)||b.querySelector(NOMORPH)) return false;
       var r=b.getBoundingClientRect(); if(r.width<56||r.height<26) return false; var cs=getComputedStyle(b);
       if(cs.backgroundImage==="none"&&/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return false; return true; }catch(e){ return false; } }
-  function ov(b){ var x=b.__m83ov; if(x&&x.parentNode===b) return x; b.classList.add("m83b"); x=D.createElement("m-ov"); b.appendChild(x); b.__m83ov=x; return x; }
+  function ov(b){ var x=b.__m83ov; if(x&&x.parentNode&&x.parentNode.parentNode===b) return x; try{ if(getComputedStyle(b).position==="static") b.style.position="relative"; }catch(e){}
+    var w=D.createElement("m-ovw"); x=D.createElement("m-ov"); w.appendChild(x); b.appendChild(w); b.__m83ov=x; return x; }
   function play(x,kf,d,ease){ if(x.__a) try{ x.__a.cancel(); }catch(e){} x.__a=A(x,kf,{d:d,f:"forwards",e:ease||OUT}); return x.__a; }
   function roll(b){ if(!canMorph(b)||b.__m83st) return; var x=ov(b); x.className=""; x.textContent="";
     Array.prototype.forEach.call(b.childNodes,function(c){ if(c===x||(c.nodeType===1&&c.classList&&c.classList.contains("m83spn"))) return; var k=c.cloneNode(true); if(k.nodeType===1){ k.removeAttribute&&k.removeAttribute("id"); $$("[id]",k).forEach(function(z){ z.removeAttribute("id"); }); } x.appendChild(k); });
@@ -258,7 +260,7 @@ function M83core(o){
   D.addEventListener("pointerdown",function(e){
     var t=e.target; if(!t||!t.closest||skip(t)) return;
     var b=t.closest(BTN+",button,a,summary,[role=button]");
-    if(b){ lastBtn=b; lastAt=now(); ripple(e.clientX,e.clientY); if(!CALM) roll(b);
+    if(b){ lastBtn=b; lastAt=now(); ripple(e.clientX,e.clientY);   /* v85: dabane par label ka upar-neeche lipatna band (Asad: text upar-neeche hota hai) */
       var ic=iconOf(b); if(ic&&!CALM) A(ic,[{transform:"none"},{transform:"scale(1.22) rotate(-12deg)"},{transform:"scale(.96) rotate(8deg)"},{transform:"none"}],{d:480,f:"none",e:"ease-out"});
       return; }
     var c=t.closest(CARD); if(c&&getComputedStyle(c).cursor==="pointer"){ lastBtn=c; lastAt=now(); ripple(e.clientX,e.clientY); glass(c);
@@ -293,7 +295,7 @@ function M83core(o){
     var b=lastBtn; if(b&&b.isConnected&&now()-lastAt<3000&&b.__m83st!=="bad"){ morph(b,"bad","✕ Theek karke dobara",1400); b.classList.remove("m83bad"); void b.offsetWidth; b.classList.add("m83bad"); setTimeout(function(){ b.classList.remove("m83bad"); },500); } }
   function onBusy(b){
     if(b.disabled){ if(now()-lastAt<1500&&(b===lastBtn||b.contains(lastBtn))&&!b.__m83b){ b.__m83b=1;
-        if(!morph(b,"busy","Ruko…")){ b.classList.add("m83busy"); if(!CALM&&!b.querySelector(".m83spn")) b.insertBefore(mk("i","m83spn"),b.firstChild); } } }
+        if(!morph(b,"busy","Ruko…")) b.classList.add("m83busy"); } }
     else if(b.__m83b){ b.__m83b=0; b.classList.remove("m83busy"); var s=b.querySelector(":scope > .m83spn"); if(s) s.remove();
       setTimeout(function(){ if(b.__m83st==="busy") unmorph(b,"busy"); },450); }
   }

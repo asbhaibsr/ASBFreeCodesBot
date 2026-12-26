@@ -415,7 +415,7 @@ var NET={code:"",pid:"",seat:-1,n:0,tm:0,on:false,
   start:function(onEv){ NET.onEv=onEv; if(NET.on) return; NET.on=true; clearTimeout(NET.tm); NET.tick(); },
   stopPoll:function(){ NET.on=false; clearTimeout(NET.tm); },
   tick:function(){ if(!NET.on||!NET.code) return; NET.post("/api/room/poll",{code:NET.code,pid:NET.pid,since:NET.n}).then(function(r){
-      if(!NET.on) return; if(r&&r.ok){ NET.room=r; var from=r.from|0; (r.ev||[]).forEach(function(e,k){ var ix=from+k; if(ix<NET.n) return; NET.n=ix+1; try{ NET.onEv&&NET.onEv(e,r); }catch(x){} }); if(!(r.ev||[]).length) NET.n=Math.max(NET.n,from); try{ NET.onEv&&NET.onEv(null,r); }catch(x){} }
+      if(!NET.on) return; if(r&&r.ok){ NET.room=r; var from=r.from|0; (r.ev||[]).forEach(function(e,k){ var ix=from+k; if(ix<NET.n) return; NET.n=ix+1; try{ if(e&&e.d&&e.d.t==="sig"&&e.d.h&&e.d.h.length===27) SIG.all[e.s]={h:e.d.h.map(function(v){ return +v||0; }),c:/^#[0-9a-f]{6}$/i.test(e.d.c||"")?e.d.c:"#888888"}; }catch(x){} try{ NET.onEv&&NET.onEv(e,r); }catch(x){} }); if(!(r.ev||[]).length) NET.n=Math.max(NET.n,from); try{ NET.onEv&&NET.onEv(null,r); }catch(x){} }
       else if(r&&r.error==="nahi_mila"){ NET.on=false; A.toast("⚠️ "+L("Room khatam ho gaya","The room has ended")); return; }
       NET.tm=setTimeout(NET.tick,document.hidden?3000:(G&&G.mode==="jung"?700:1300)); }).catch(function(){ NET.tm=setTimeout(NET.tick,2500); }); }};
 function myName(){ var n=""; try{ n=(JSON.parse(localStorage.getItem("asb_session")||"{}")||{}).name||""; }catch(e){} return (n||L("Khiladi","Player")).slice(0,14); }
@@ -438,10 +438,15 @@ function lobby(){ var tm=NET.cfg&&NET.cfg.m==="team", title=tm?"👥 "+L("Team J
   sr.appendChild(B("📤 "+L("Dost ko bhejo","Send to friend"),"gold",function(){ var txt=(tm?"📸👥 "+L("Camera War Team Jung (2 vs 2)! Code: ","Camera War Team Battle (2 vs 2)! Code: "):"📸⚔️ "+L("Camera War me mujhse lado! Code: ","Fight me in Camera War! Code: "))+NET.code+" 👉 https://asbrewards.online/tn/games?cam="+NET.code;
     if(navigator.share) navigator.share({text:txt}).catch(function(){}); else { try{ navigator.clipboard.writeText(txt); A.toast("✅ "+L("Link copy ho gaya","Link copied")); }catch(e){} } })); bx.appendChild(sr);
   var list=el("div",tm?"ldteams":"ldseats"); bx.appendChild(list); var st=el("p","mut small",""); bx.appendChild(st);
+  var scb=B("",SIG.all[NET.seat]?"":"vio",function(){ sigScan(function(){ scPaint(); }); }); scb.style.cssText+="width:100%;margin-top:8px"; bx.appendChild(scb);
+  function scPaint(){ var ok=!!SIG.all[NET.seat]; scb.textContent=ok?"✅ "+L("Kapda scan ho gaya — dobara karo","Outfit scanned — scan again"):"👕 "+L("Apna kapda scan karo (zaroori)","Scan your outfit (needed)"); scb.className="btn"+(ok?"":" vio"); }
+  bx.appendChild(el("p","mut small cwsignote",L("👕 Sab apna kapda scan karein — phir camera me har khiladi ke upar uska NAAM, jaan aur doori dikhegi (Free Fire jaisa). Jo scan nahi hua wo 'Khiladi nahi' — us par goli nahi lagti.","👕 Everyone scans their outfit — then each player's NAME, health and distance float above them on camera. Anyone not scanned shows as 'Not a player' and can't be hit.")));
+  (function(){ var sv=sigLoad(); if(sv){ setTimeout(function(){ sigSend(sv); scPaint(); },600); } })(); scPaint();
   if(tm) bx.appendChild(el("p","mut small",L("🔵 Neela team: 1st aur 3rd khiladi · 🔴 Laal team: 2nd aur 4th. Apni team ke rang ka kapda pehno to sathi ko goli nahi lagegi.","🔵 Blue: 1st & 3rd player · 🔴 Red: 2nd & 4th. Wear your team colour so teammates don't get hit.")));
   if(NET.seat===0){ var go=B("▶ "+L(tm?"Team jung shuru karo":"Jung shuru karo",tm?"Start team battle":"Start battle"),"gold",function(){ var r=NET.room||{}; if(!r.seats||r.seats.length<2){ A.toast(L("Pehle dost ko judne do","Wait for your friend to join")); return; }
       NET.send({t:"start",names:r.seats.map(function(x){ return x.n; }),team:tm?1:0}); }); go.style.cssText+="width:100%;margin-top:10px"; bx.appendChild(go); }
-  function seatRow(x,i){ var row=el("div","ldseat"); row.style.setProperty("--c",tm?TCOL[i%2][2]:(i?"#ff3d71":"#22c55e")); row.appendChild(el("i")); row.appendChild(el("b",null,x.n+(i===NET.seat?" ("+L("aap","you")+")":""))); return row; }
+  function seatRow(x,i){ var row=el("div","ldseat"); row.style.setProperty("--c",tm?TCOL[i%2][2]:(i?"#ff3d71":"#22c55e")); row.appendChild(el("i")); row.appendChild(el("b",null,x.n+(i===NET.seat?" ("+L("aap","you")+")":"")));
+    var sg=SIG.all[i], sw=el("span","ldsig"+(sg?" ok":"")); if(sg){ sw.style.setProperty("--k",sg.c); sw.title=L("Kapde ka rang","Outfit colour"); sw.textContent="👕"; } else sw.textContent="⏳ "+L("scan baaki","not scanned"); row.appendChild(sw); return row; }
   NET.start(function(e,r){ if(!e){ list.textContent=""; var seats=r.seats||[];
       if(tm){ [0,1].forEach(function(t){ var col=el("div","ldtm"); col.style.setProperty("--c",TCOL[t][2]); var h=el("h4"); h.appendChild(uiI(t?"tb_red":"tb_blue",30)); h.appendChild(el("span",null,L(TCOL[t][0]+" team",TCOL[t][1]+" team"))); col.appendChild(h);
           seats.forEach(function(x,i){ if(i%2===t) col.appendChild(seatRow(x,i)); }); if(!seats.some(function(x,i){ return i%2===t; })) col.appendChild(el("small","mut","⏳ "+L("khaali","empty"))); list.appendChild(col); }); }
@@ -662,7 +667,9 @@ function impact(x,y,w,dmg){ var g=G; if(!g) return;
   if(g.mode==="robot") return robotHit(x,y,w,dmg,area);
   if(g.mode==="dibba") return dibbaHit(x,y,w,area);
   var hit=personAt(x,y,area);
-  if(hit&&g.mode==="team"){ if(g.rs!==1||now()<g.shield) return false; if(hit.p){ var tt=torsoTeam(hit.p); if(tt===g.myTeam){ if(now()-(g.ffT||0)>900){ g.ffT=now(); dmgTxt(x,y-10,"🛑 "+L("SATHI HAI!","TEAMMATE!"),"#60a5fa",28,.9); SND.play("beep"); } return true; } } }
+  if(hit&&hit.p&&(g.mode==="jung"||g.mode==="team")&&hit.p.notp){ if(now()-(g.npT||0)>900){ g.npT=now(); dmgTxt(x,y-10,"👤 "+L("Ye khiladi nahi","Not a player"),"#cbd5e1",26,.9); SND.play("beep"); } return true; }
+  if(hit&&g.mode==="team"&&hit.p&&hit.p.who!=null){ if(g.rs!==1||now()<g.shield) return false; if(seatTeam(hit.p.who)===g.myTeam){ if(now()-(g.ffT||0)>900){ g.ffT=now(); dmgTxt(x,y-10,"🛑 "+L("SATHI HAI!","TEAMMATE!"),"#60a5fa",28,.9); SND.play("beep"); } return true; } }
+  else if(hit&&g.mode==="team"){ if(g.rs!==1||now()<g.shield) return false; if(hit.p){ var tt=torsoTeam(hit.p); if(tt===g.myTeam){ if(now()-(g.ffT||0)>900){ g.ffT=now(); dmgTxt(x,y-10,"🛑 "+L("SATHI HAI!","TEAMMATE!"),"#60a5fa",28,.9); SND.play("beep"); } return true; } } }
   if(hit){ var mul=hit.part==="head"?2:hit.part==="body"?1:.7, t=now();
     if(t-g.comboT<1300) g.combo++; else g.combo=1; g.comboT=t;
     var d=Math.round(dmg*mul*(.9+Math.random()*.2));
@@ -738,6 +745,80 @@ function healTick(){ var g=G; if(!g.healT) return; var k=(now()-g.healT)/2000, r
 function grenThrow(){ var g=G; if(!g||g.done||g.pause||g.healT) return; if((g.mode==="jung"||g.mode==="team")&&(g.cd>0||g.rs!==1)) return;
   if(!(g.gren>0)){ g.msg("💣 "+L("Grenade khatam","No grenades left"),900); SND.play("empty"); return; }
   g.gren--; if(g.P) g.P.cnt(g.med,g.gren); var ap=aimPt(), m=g.mz||[g.W*.74,g.H*.8]; SND.play("throw"); g.pr.push({x0:m[0],y0:m[1],x1:ap[0],y1:ap[1],t0:now(),dur:620,w:GREN,rot:Math.random()*6}); }
+
+/* ---------------- 👕 v85: Pehchaan — har khiladi ke kapde ki rang-chhaap (Light Wars / Troll jaisa idea, code apna) ----------------
+   Lobby me har koi apna seena front camera me 1 second dikhata hai → 27 khane ka rang-histogram room me sab ko jaata hai.
+   Khel me camera jis insaan ko dekhta hai uske seene ka histogram sab se milate hain → upar uska NAAM, team rang, jaan aur doori (Free Fire jaisa tag).
+   Jo kisi se na mile = "Khiladi nahi" → us par goli nahi lagti (raste ke log bach jaate hain). */
+var SIG={all:{}};
+function sigHist(d){ var H=new Array(27), tot=0, i; for(i=0;i<27;i++) H[i]=0; var cr=0,cg=0,cb=0,cn=0;
+  for(i=0;i<d.length;i+=4){ var r=d[i]/255, gg=d[i+1]/255, bb=d[i+2]/255, mx=Math.max(r,gg,bb), mn=Math.min(r,gg,bb), c=mx-mn, s=mx?c/mx:0; tot++;
+    if(mx<.16){ H[24]++; continue; } if(s<.2){ if(mx>.72) H[26]++; else H[25]++; continue; }
+    var hh=mx===r?((gg-bb)/c)%6:mx===gg?(bb-r)/c+2:(r-gg)/c+4; hh*=60; if(hh<0) hh+=360; var f=hh/30-.5, b0=Math.floor(f), w1=f-b0, k0=((b0%12)+12)%12, k1=(k0+1)%12, hi=s>.55?1:0;
+    H[k0*2+hi]+=1-w1; H[k1*2+hi]+=w1; if(s>.35){ cr+=r; cg+=gg; cb+=bb; cn++; } }
+  for(i=0;i<27;i++) H[i]=Math.round(H[i]/Math.max(1,tot)*1000)/1000;
+  var hex="#"+[cr,cg,cb].map(function(v){ var x=cn?Math.round(v/cn*255):128; return ("0"+x.toString(16)).slice(-2); }).join("");
+  if(!cn){ var dk=H[24]>H[26]&&H[24]>H[25]; hex=dk?"#1f2937":H[26]>H[25]?"#f1f5f9":"#9ca3af"; }
+  return {h:H,c:hex}; }
+function sigSim(a,b){ if(!a||!b) return 0; var f=0, c=0, i; for(i=0;i<27;i++) f+=Math.min(a[i]||0,b[i]||0);
+  for(i=0;i<12;i++) c+=Math.min((a[i*2]||0)+(a[i*2+1]||0),(b[i*2]||0)+(b[i*2+1]||0));   /* roshni badle to bhi rang wahi — mota milaan */
+  c+=Math.min((a[24]||0)+(a[25]||0)*.5,(b[24]||0)+(b[25]||0)*.5)+Math.min((a[26]||0)+(a[25]||0)*.5,(b[26]||0)+(b[25]||0)*.5);
+  return .35*f+.65*Math.min(1,c); }
+var SCV=null;
+function torsoBox(p){ var g=G, P=p&&p.P; if(!P) return null; var a=P[11], b=P[12]; if(!(a&&b&&a.v>.4&&b.v>.4)) return null;
+  var xs=[a.x,b.x], ys=[a.y,b.y]; [23,24].forEach(function(i){ var q=P[i]; if(q&&q.v>.3){ xs.push(q.x); ys.push(q.y); } });
+  var x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys); if(y1-y0<(x1-x0)*.6) y1=y0+(x1-x0)*1.1;
+  var w=x1-x0, h=y1-y0; x0+=w*.2; x1-=w*.2; y0+=h*.14; y1-=h*.28; if(x1-x0<6||y1-y0<6) return null; return [x0,y0,x1,y1]; }
+function torsoSig(p){ var g=G, v=g.video; try{ if(!g.cam||!v||!v.videoWidth) return null; var bx=torsoBox(p); if(!bx) return null;
+    var vw=v.videoWidth, vh=v.videoHeight, s=Math.max(g.W/vw,g.H/vh), ox=(g.W-vw*s)/2, oy=(g.H-vh*s)/2, fx=function(x){ return ((g.mirror?g.W-x:x)-ox)/s; }, fy=function(y){ return (y-oy)/s; };
+    var sx0=Math.min(fx(bx[0]),fx(bx[2])), sx1=Math.max(fx(bx[0]),fx(bx[2])); SCV=SCV||document.createElement("canvas"); SCV.width=SCV.height=24; var cx=SCV.getContext("2d",{willReadFrequently:true});
+    cx.drawImage(v,sx0,fy(bx[1]),Math.max(2,sx1-sx0),Math.max(2,fy(bx[3])-fy(bx[1])),0,0,24,24); return sigHist(cx.getImageData(0,0,24,24).data); }catch(e){ return null; } }
+/* kaun hai? — har 350ms milao, dheere-dheere pakka karo */
+function whoTick(p,t){ var g=G; if(!(g.mode==="jung"||g.mode==="team")||!p.P||t-(p.wT||0)<350) return; p.wT=t;
+  var keys=Object.keys(SIG.all).filter(function(k){ return +k!==NET.seat; }); if(!keys.length) return; var cur=torsoSig(p); if(!cur) return;
+  p.sc=p.sc||{}; p.nS=(p.nS||0)+1; var best=-1, bv=0, sec=0;
+  keys.forEach(function(k){ var v=sigSim(cur.h,SIG.all[k].h); p.sc[k]=p.sc[k]==null?v:p.sc[k]*.65+v*.35; }); }
+/* sab dikhte logon me milaan: 1v1 me sabse milta = dushman; team me sabse achha jod pehle. Galat "khiladi nahi" na ho isliye dheela niyam. */
+function assignWho(){ var g=G; if(!(g.mode==="jung"||g.mode==="team")) return; var keys=Object.keys(SIG.all).filter(function(k){ return +k!==NET.seat; }); if(!keys.length) return;
+  var ps=g.per.filter(function(p){ return p.sc&&!p.ko; }); ps.forEach(function(p){ p.who=null; p.notp=false; }); if(!ps.length) return;
+  if(g.mode==="jung"){ var fk=String(NET.seat?0:1); if(!SIG.all[fk]) fk=keys[0]; var top=null; ps.forEach(function(p){ if(!top||(p.sc[fk]||0)>(top.sc[fk]||0)) top=p; });
+    ps.forEach(function(p){ var v=p.sc[fk]||0; if(p===top){ if(v<.1&&p.nS>=4) p.notp=true; else p.who=+fk; } else if(p.nS>=3&&v<(top.sc[fk]||0)-.15) p.notp=true; else p.who=+fk; }); return; }
+  var pr=[]; ps.forEach(function(p){ keys.forEach(function(k){ pr.push([p.sc[k]||0,p,+k]); }); }); pr.sort(function(a,b){ return b[0]-a[0]; });
+  var uP=[], uK=[]; pr.forEach(function(x){ if(uP.indexOf(x[1])>=0||uK.indexOf(x[2])>=0||x[0]<.25) return; x[1].who=x[2]; uP.push(x[1]); uK.push(x[2]); });
+  ps.forEach(function(p){ if(p.who==null&&p.nS>=4){ var mx=0; keys.forEach(function(k){ mx=Math.max(mx,p.sc[k]||0); }); if(mx<.1) p.notp=true; } }); }
+function seatTeam(s){ return s%2; }
+function tagOf(p){ var g=G; if(p.notp) return {n:"👤 "+L("Khiladi nahi","Not a player"),col:"#9ca3af",hp:null,enemy:false,ok:false};
+  if(g.mode==="team"){ if(p.who==null) return {n:"❓ "+L("Pehchaan ho rahi…","Identifying…"),col:"#cbd5e1",hp:null,enemy:true,ok:true};
+    var tm=seatTeam(p.who), mate=tm===g.myTeam; return {n:(mate?"🤝 ":"🎯 ")+((g.names||[])[p.who]||("#"+(p.who+1))),col:TCOL[tm][2],hp:[g.thp[tm],g.tmax[tm]],enemy:!mate,ok:true,mate:mate}; }
+  return {n:"🎯 "+(g.foe||L("Dost","Friend")),col:"#ff3d71",hp:[g.foeHp,100],enemy:true,ok:true}; }
+function distM(p){ var P=p.P, g=G; if(!P||!P[11]||!P[12]) return 0; var sw=Math.hypot(P[11].x-P[12].x,P[11].y-P[12].y); if(sw<4) return 0; var f=Math.max(g.W,g.H)*.78; return clamp(.38*f/sw,.8,25); }
+function ffTag(c,p,hd,t,tgt){ var g=G, tg=tagOf(p), bw=clamp(hd.r*3.2,96,190), x=clamp(hd.x,bw/2+12,g.W-bw/2-40), y=Math.max(g.H*.24+30,hd.y-hd.r-30)+Math.sin(t/300)*2;
+  c.save(); c.textAlign="center"; c.textBaseline="middle";
+  /* ▼ nishaan (Free Fire jaisa) */
+  c.fillStyle=tg.col; c.strokeStyle="rgba(0,0,0,.6)"; c.lineWidth=2; c.beginPath(); c.moveTo(x-9,y+20); c.lineTo(x+9,y+20); c.lineTo(x,y+31); c.closePath(); c.fill(); c.stroke();
+  var nm=tg.n; c.font="900 14px system-ui,sans-serif"; var tw=Math.min(bw+40,c.measureText(nm).width+20);
+  c.fillStyle="rgba(8,6,22,.78)"; rr(c,x-tw/2,y-30,tw,22,8); c.fill(); c.fillStyle=tg.col; rr(c,x-tw/2,y-30,4,22,2); c.fill();
+  c.fillStyle="#fff"; c.fillText(nm,x,y-19,tw-10);
+  if(tg.hp){ var k=clamp(tg.hp[0]/tg.hp[1],0,1); c.fillStyle="rgba(8,6,22,.78)"; rr(c,x-bw/2-2,y-5,bw+4,11,5); c.fill(); c.fillStyle=k>.5?"#4ade80":k>.25?"#facc15":"#ef4444"; rr(c,x-bw/2,y-3,bw*k,7,4); c.fill(); }
+  var dm=distM(p); if(dm){ c.font="800 11px system-ui,sans-serif"; c.lineWidth=3; c.strokeStyle="rgba(0,0,0,.7)"; var dt2=dm.toFixed(dm<10?1:0)+"m"; c.strokeText(dt2,x+bw/2+18,y); c.fillStyle="#e2e8f0"; c.fillText(dt2,x+bw/2+18,y); }
+  if(tgt&&tg.mate){ c.font="900 13px system-ui"; c.fillStyle="#93c5fd"; c.fillText(L("Sathi — goli band","Teammate — hold fire"),x,y+44); }
+  c.restore(); }
+/* 📷 lobby: apna kapda scan */
+function sigLoad(){ try{ var s=JSON.parse(localStorage.getItem("asb_cw_sig")||"null"); if(s&&s.h&&s.h.length===27&&Date.now()-s.at<4*3600e3) return s; }catch(e){} return null; }
+function sigSend(s){ NET.send({t:"sig",h:s.h,c:s.c}); SIG.all[NET.seat]={h:s.h,c:s.c}; }
+function sigScan(done){ A.sheet(function(sh,close){ sh.classList.add("cwscan"); sh.appendChild(el("h3",null,"👕 "+L("Apna kapda scan karo","Scan your outfit")));
+    sh.appendChild(el("p","mut small",L("Phone apne saamne rakho, seena (shirt / t-shirt) beech wale dabbe me. 2 second me ho jayega. Is se dusron ke camera me aapke upar aapka naam dikhega.","Hold the phone in front of you with your chest (shirt) inside the box. Takes 2 seconds. Then your name shows above you on other players' cameras.")));
+    var wr=el("div","cwscv"), vd=document.createElement("video"); vd.playsInline=true; vd.muted=true; vd.setAttribute("playsinline",""); wr.appendChild(vd); var bx=el("i","cwsbox"); wr.appendChild(bx); var pr=el("b","cwsp",""); wr.appendChild(pr); sh.appendChild(wr);
+    var st=el("p","cwsst",L("Camera khul raha…","Opening camera…")); sh.appendChild(st); var stream=null, acc=null, n=0, tm=0, fin=false;
+    function stopS(){ clearInterval(tm); try{ stream&&stream.getTracks().forEach(function(x){ x.stop(); }); }catch(e){} }
+    var cl=B(L("Band karo","Close"),"",function(){ stopS(); close(); }); cl.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(cl);
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480},height:{ideal:640}},audio:false}).then(function(s){ stream=s; vd.srcObject=s; vd.play().catch(function(){}); st.textContent=L("Seena dabbe me rakho… 👕","Keep your chest in the box… 👕");
+      var cv=document.createElement("canvas"); cv.width=cv.height=24; var cx=cv.getContext("2d",{willReadFrequently:true});
+      tm=setInterval(function(){ if(!vd.videoWidth||fin) return; var w=vd.videoWidth, h=vd.videoHeight; cx.drawImage(vd,w*.3,h*.52,w*.4,h*.3,0,0,24,24); var s1=sigHist(cx.getImageData(0,0,24,24).data);
+        acc=acc?acc.map(function(v,i){ return v+s1.h[i]; }):s1.h.slice(); acc.c=s1.c; n++; pr.style.setProperty("--p",Math.round(n/12*100)+"%");
+        if(n>=12){ fin=true; var H=acc.map(function(v){ return Math.round(v/n*1000)/1000; }), sig={h:H,c:s1.c,at:Date.now()}; try{ localStorage.setItem("asb_cw_sig",JSON.stringify(sig)); }catch(e){}
+          sigSend(sig); stopS(); SND.play("coin"); st.textContent="✅ "+L("Ho gaya! Aapka rang:","Done! Your colour:"); var sw=el("i","cwsw"); sw.style.background=sig.c; st.appendChild(sw); setTimeout(function(){ close(); done&&done(sig); },900); } },160);
+    }).catch(function(){ st.textContent="⚠️ "+L("Camera nahi khula — permission do","Camera didn't open — allow permission"); }); }); }
 
 /* ---------------- 👥 v79: Team Jung 2 vs 2 (4 phone, ek room) ----------------
    Seat 0,2 = 🔵 Neela, seat 1,3 = 🔴 Laal. Team ki jaan saanjhi (har khiladi 100). Har phone room ke saare event ek hi kram me padhta hai → sab ka hisaab ek jaisa.
@@ -1003,12 +1084,14 @@ function draw(dt){ var g=G, c=g.c, t=now(); c.setTransform(g.dpr,0,0,g.dpr,0,0);
       if(t<p.frz){ c.save(); c.globalAlpha=.28; c.fillStyle="#9be7ff"; c.beginPath(); c.arc(hd.x,hd.y+hd.r*2,hd.r*2.6,0,7); c.fill(); c.restore(); }
       drawStk(c,p,t);
       var hp=g.mode==="jung"?g.foeHp:p.hp, bw=clamp(hd.r*3,80,180);
-      if(!ko&&g.mode!=="team"){ hpBar(c,hd.x,hd.y-hd.r-28,bw,hp,100,p.n+"  "+Math.round(hp),g.mode==="jung"?"#ffb3c1":"#fff");
+      if(g.mode==="jung"||g.mode==="team"){ whoTick(p,t); if(!ko&&(Object.keys(SIG.all).length||g.mode==="team")) ffTag(c,p,hd,t,tgt); }
+      if(!ko&&g.mode!=="team"&&!(g.mode==="jung"&&Object.keys(SIG.all).length)){ hpBar(c,hd.x,hd.y-hd.r-28,bw,hp,100,p.n+"  "+Math.round(hp),g.mode==="jung"?"#ffb3c1":"#fff");
         if(hp<35){ var sw2=Math.sin(t/160); c.save(); c.font=Math.round(hd.r*.55)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("💦",hd.x+hd.r*1.05,hd.y-hd.r*.4+sw2*3); c.restore(); } }
       if(ko){ var a=(t-p.ko)/900; c.save(); c.translate(hd.x,hd.y-hd.r*1.15); c.scale(1,.5); c.rotate(a*4); fxs(c,"stars",0,0,hd.r*2.1,.92); c.restore();
         c.save(); c.font="900 "+Math.round(hd.r*.9)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("😵",hd.x,hd.y); c.restore();
         var kk=Math.min(1,(t-p.ko)/250), sc=kk<1?.3+kk*1.1:1.4-Math.min(.2,(t-p.ko-250)/2000); c.save(); c.translate(hd.x,hd.y+hd.r*1.6); c.rotate(-.14); c.scale(sc,sc);
         c.font="900 "+Math.round(clamp(hd.r*1.2,38,90))+"px system-ui,sans-serif"; c.textAlign="center"; c.textBaseline="middle"; c.lineWidth=10; c.strokeStyle="#7f1d1d"; c.strokeText("K.O.",0,0); c.fillStyle="#fff"; c.fillText("K.O.",0,0); c.restore(); } });
+    assignWho();
     if(g.ai==="off"){ onT=true; if(g.mode==="masti") hpBar(c,g.W/2,84,Math.min(240,g.W*.6),g.vhp==null?100:g.vhp,100,"🎯 "+L("Dushman","Enemy")+"  "+Math.round(g.vhp==null?100:g.vhp),"#fff"); } }
   /* aatma ud rahi hai (K.O.) */
   g.souls=g.souls.filter(function(s){ var k=(t-s.t0)/2200; if(k>=1) return false; var y=s.y-k*g.H*.28, x=s.x+Math.sin(k*9)*s.r*.5;
@@ -1126,6 +1209,11 @@ function fist(c,gx,gy,rot,s){ c.save(); c.translate(gx,gy); c.rotate(rot+.2);
 ".ldseats{display:flex;flex-direction:column;gap:6px;margin:12px 0}"+
 ".ldseat{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);text-align:left}"+
 ".ldseat i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none}"+
+".ldseat b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldsig{flex:none;font-size:.7rem;font-weight:800;opacity:.7;white-space:nowrap}.ldsig.ok{opacity:1;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--k);box-shadow:0 0 0 2px rgba(255,255,255,.35);font-size:.8rem}"+
+".cwsignote{margin-top:8px}.cwscv{position:relative;width:100%;aspect-ratio:3/4;max-height:52vh;border-radius:18px;overflow:hidden;background:#000;margin:8px 0}.cwscv video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}"+
+".cwsbox{position:absolute;left:30%;top:52%;width:40%;height:30%;border:3px dashed #ffd54d;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);animation:cwsb 1.2s ease-in-out infinite}@keyframes cwsb{50%{border-color:#fff}}"+
+".cwsp{position:absolute;left:10%;right:10%;bottom:12px;height:8px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden}.cwsp::after{content:'';position:absolute;inset:0;width:var(--p,0%);background:linear-gradient(90deg,#ffd54d,#4ade80);transition:width .15s}"+
+".cwsst{text-align:center;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}.cwsw{display:inline-block;width:22px;height:22px;border-radius:7px;box-shadow:0 0 0 2px #fff}"+
 ".cwst{position:fixed;inset:0;z-index:80;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}"+
 ".cwv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}.cwc{position:absolute;inset:0;width:100%;height:100%}"+
 ".cwhud{position:absolute;inset:0;pointer-events:none}.cwhud button{pointer-events:auto}"+
@@ -1197,5 +1285,5 @@ document.head.appendChild(st); })();
 A.games.cam={open:function(){ menu(); try{ var m=/[?&]cam=([A-Z0-9]{5})/i.exec(location.search); if(m&&!A.games.cam._j){ A.games.cam._j=1; safety(function(){ joinRoom(m[1].toUpperCase()); }); return; } }catch(e){}
     /* v70: purana page tha to reload ke baad seedha wahi mode */
     try{ var am=sessionStorage.getItem("cw_auto"); if(am){ sessionStorage.removeItem("cw_auto"); if(/^(masti|robot|dibba)$/.test(am)) safety(function(){ play(am); }); else if(am==="jung") safety(jungSheet); } }catch(e){} },
-  _t:{get G(){ return G; },play:play,impact:impact,trackPersons:trackPersons,partAt:partAt,headOf:headOf,robotHit:robotHit,robotUpdate:robotUpdate,tryFire:tryFire,jungNet:jungNet,dibbaHit:dibbaHit,dibbaUpdate:dibbaUpdate,camHelp:camHelp,policyBlocked:policyBlocked,WS:WS,stick:stick,koPerson:koPerson,W:W,EN:EN,POSE:POSE,ORI:ORI,setPose:function(p){ POSE=p; },stop:stop,menu:menu,teamNet:teamNet,medUse:medUse,grenThrow:grenThrow,hudLoad:hudLoad,hudScreen:hudScreen,torsoTeam:torsoTeam,projE:projE,NET:NET,lobby:lobby,teamSheet:teamSheet}};
+  _t:{get G(){ return G; },SIG:SIG,torsoSig:torsoSig,sigHist:sigHist,play:play,impact:impact,trackPersons:trackPersons,partAt:partAt,headOf:headOf,robotHit:robotHit,robotUpdate:robotUpdate,tryFire:tryFire,jungNet:jungNet,dibbaHit:dibbaHit,dibbaUpdate:dibbaUpdate,camHelp:camHelp,policyBlocked:policyBlocked,WS:WS,stick:stick,koPerson:koPerson,W:W,EN:EN,POSE:POSE,ORI:ORI,setPose:function(p){ POSE=p; },stop:stop,menu:menu,teamNet:teamNet,medUse:medUse,grenThrow:grenThrow,hudLoad:hudLoad,hudScreen:hudScreen,torsoTeam:torsoTeam,projE:projE,NET:NET,lobby:lobby,teamSheet:teamSheet}};
 })();

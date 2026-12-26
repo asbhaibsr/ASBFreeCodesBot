@@ -1,3 +1,13 @@
+## v85 — 🛠 Asad ki shikayatein theek: button ek-dusre par, kat-ta text, guide button ke upar, Camera War me "kaun hai", Rasta Daud boring
+- Buttons: motion system ab button ki position / overflow nahi badalta (pehle absolute wale button jagah chhod kar dusron par chadh jaate the, badge kat jaate the). Dabane par label ka upar-neeche hona band, phone par 3D jhukaav band, "Ruko…" ke waqt text khisakta nahi. ASB Links par bhi naya motion (v71).
+- Guide (Riya / Kabir): 4 sec baad ya scroll par kinare me chhup jaata hai (sirf chhota hissa), tap = bahar. Koi sheet / popup khula ho to upar chala jaata hai — neeche ke button ke upar bubble nahi.
+- Website: neeche wali patti ke button me icon ab text ke saath ek line me.
+- 📸 Camera War: 👕 Pehchaan — lobby me har khiladi apna kapda scan karta hai (front camera, 2 sec); khel me camera jis insaan ko dekhe uske upar Free Fire jaisa tag: NAAM, team rang, jaan ki patti, doori (m). Team me sathi = "🤝" aur goli band; jo kisi khiladi se na mile = "👤 Khiladi nahi", us par goli nahi. (Idea: 2026 ka viral Light Wars AR / Troll app ka kapde se pehchaan — code apna.)
+- 🔫 Seventh Gun: 7 bandook slot me Camera War wali asli bandook tasveerein (jo nahi mili wo dhundhli + number).
+- 🏃 Rasta Daud 3D: tez hota khel, ghane rukawat, naye 🕳 gaddhe (kood) aur 🚧 girta-uthta phatak (jhuko), "bal-bal bache" bonus, har run ka 🎯 mission (+50🪙, phir agla mushkil), pehli takkar par gir jaana + 🐕 kutta peeche (6 sec me dobara takraaye = out).
+- 🚀 Antariksh Jung: mudte waqt jahaaz jhukta hai.
+- 📱 3D Reel: sirf phone nahi — har teesri line hoarding / laptop / LED TV / smartwatch par.
+
 ## v84 — 💎 Professional look: loading screen, button ke badalte shabd, naya Kamao, dono website, ASB Links sidebar, 3D games ke andar asli detail
 - Mini App loading screen: peeche chalti aurora + udte taare, logo par chamak, ghoomta % ring, naam ke akshar ek-ek girte, neeche badalte shabd ("Roz kamao 💰 / Free code drops ⚡ / …"), loading ke bindu, khulte waqt gol parda.
 - Har bada button: dabate hi label upar ko lipat-ta hai; kaam chale to button me "⟳ Ruko…"; ho jaye to hari patti "✓ Ho gaya" (copy = "✓ Copy ho gaya", claim = "🎉 Mil gaya!", login = "✓ Andar ja rahe hain"); galti par laal "✕ Phir try karo" + halka jhatka. Button ka asli text kabhi nahi badalta (upar se parat aati hai). ASB Links par bhi.

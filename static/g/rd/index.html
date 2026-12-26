@@ -20,6 +20,8 @@
   .pill{background:rgba(15,23,42,.6);color:#fff;border-radius:14px;padding:6px 12px;font:900 18px system-ui;box-shadow:0 3px 0 rgba(0,0,0,.25)}
   .pill small{display:block;font:700 10px system-ui;opacity:.8}
   #pw{display:flex;gap:6px;margin-top:6px}
+  .pill.mis{margin-top:6px;font:800 12px system-ui;padding:5px 10px;max-width:46vw;display:none;background:rgba(15,23,42,.66);border:1.5px solid rgba(253,224,71,.6)}.pill.mis.on{display:inline-block}.pill.mis i{font-style:normal;color:#fde047}
+  .pill.mis.done{animation:misd .9s ease}@keyframes misd{30%{transform:scale(1.15);background:#16a34a}}
   #pw span{background:rgba(250,204,21,.9);color:#3b1600;border-radius:10px;padding:3px 8px;font:900 12px system-ui}
   #back{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:6;width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(15,23,42,.55);color:#fff;font:900 18px system-ui}
   .scr{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(15,23,42,.15),rgba(15,23,42,.65))}
@@ -37,12 +39,12 @@
 </head>
 <body>
 <button id="back" type="button" aria-label="Back">✕</button>
-<div id="hud" hidden><div style="margin-left:52px"><div class="pill"><small>MEETAR</small><span id="dist">0</span></div><div id="pw"></div></div><div class="pill">🪙 <span id="coins">0</span></div></div>
+<div id="hud" hidden><div style="margin-left:52px"><div class="pill"><small>MEETAR</small><span id="dist">0</span></div><div id="pw"></div></div><div style="text-align:right"><div class="pill">🪙 <span id="coins">0</span></div><div class="pill mis" id="mis"></div></div></div>
 <div id="msg"></div>
 <div class="scr" id="start"><div class="box"><div class="ttl">RASTA<b>DAUD 3D</b></div>
   <div class="card" style="margin-top:18px"><div id="bestT" style="font:800 16px system-ui">🏆 Best: 0 m · 🪙 0</div>
   <button class="btn" id="go" type="button">▶ DAUDO</button>
-  <div class="tip">👈 👉 swipe = raasta badlo · 👆 = kood · 👇 = jhuko<br>🧲 magnet · 🛡️ dhaal · ✖2 sikke — raste me milenge</div></div></div></div>
+  <div class="tip">👈 👉 swipe = raasta badlo · 👆 = kood · 👇 = jhuko<br>🧲 magnet · 🛡️ dhaal · ✖2 sikke — raste me milenge<br>🕳 gaddha = kood · 🚧 phatak = jhuko (jab gire) · 🎯 har run me mission<br>😵 ek baar takkar = gir jaoge, kutta peeche · do baar = khel khatam</div></div></div></div>
 <div class="scr" id="over" hidden><div class="box"><div class="card"><div style="font:900 28px system-ui">💥 Takkar!</div>
   <div class="big" id="oD">0 m</div><div id="oC" style="font:800 18px system-ui">🪙 0</div><div id="oB" style="font:700 14px system-ui;opacity:.85;margin-top:4px"></div>
   <button class="btn" id="again" type="button">🔁 Fir se daudo</button><button class="btn g" id="home" type="button">🏠 Ghar</button></div></div></div>
@@ -221,18 +223,38 @@ function mkPow(k){ const g=new THREE.Group(); const o=new THREE.Mesh(new THREE.O
 const LANES=[-2.2,0,2.2];
 let S=null;
 function newRun(){ objs.forEach(o=>scene.remove(o.m)); objs.length=0;
-  S={on:true,dead:false,dist:0,coins:0,sp:13,lane:1,x:0,y:0,vy:0,slide:0,nextZ:-34,rows:0,t:0,pw:{mag:0,shd:0,x2:0},shake:0,phase:0};
+  S={on:true,dead:false,dist:0,coins:0,sp:13,lane:1,x:0,y:0,vy:0,slide:0,nextZ:-34,rows:0,t:0,pw:{mag:0,shd:0,x2:0},shake:0,phase:0,st:0,slowT:0,prevLane:1,lastSw:-9,near:0,jumps:0,slides:0,mis:null,misN:0};
+  misNew();
   hero.position.set(0,0,0); body.rotation.set(0,0,0); body.scale.set(1,1,1); $("hud").hidden=false; $("start").hidden=true; $("over").hidden=true; flash("DAUDO! 🏃"); }
 function flash(s){ const m=$("msg"); m.textContent=s; m.style.opacity=1; clearTimeout(flash.t); flash.t=setTimeout(()=>m.style.opacity=0,900); }
 function add(kind,lane,z,extra){ let m; if(kind==="coin"){ m=new THREE.Mesh(coinG,coinM); m.rotation.x=Math.PI/2; m.position.y=extra||.9; m.castShadow=!LITE84; }
-  else if(kind==="low") m=mkLow(); else if(kind==="high") m=mkHigh(); else if(kind==="train") m=mkTrain(); else m=mkPow(kind);
-  m.position.x=LANES[lane]; m.position.z=z; scene.add(m); objs.push({k:kind,lane,m,len:kind==="train"?11:.5}); }
+  else if(kind==="low") m=mkLow(); else if(kind==="high") m=mkHigh(); else if(kind==="train") m=mkTrain(); else if(kind==="pit") m=mkPit(); else if(kind==="gate") m=mkGate(); else m=mkPow(kind);
+  m.position.x=LANES[lane]; m.position.z=z; scene.add(m); objs.push({k:kind,lane,m,len:kind==="train"?11:.5,ph:Math.random()*6.28}); }
+/* v85: 🕳 khula gaddha (kood ke paar) + 🚧 rail jaisa phatak (girta-uthta — gire to jhuko) */
+const pitG=new THREE.CircleGeometry(.85,28), pitM=new THREE.MeshStandardMaterial({color:0x0a0b0d,roughness:1}), rimM=new THREE.MeshStandardMaterial({color:0x5b5f66,metalness:.6,roughness:.5}), coneM=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:.6}), coneW=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.5});
+function mkPit(){ const g=new THREE.Group(); const h=new THREE.Mesh(pitG,pitM); h.rotation.x=-Math.PI/2; h.position.y=.02; h.scale.set(1,1.25,1); const r=new THREE.Mesh(new THREE.TorusGeometry(.86,.07,6,28),rimM); r.rotation.x=Math.PI/2; r.position.y=.04; r.scale.set(1,1.25,1);
+  g.add(h,r); for(const cx of [-.95,.95]){ const c=new THREE.Mesh(new THREE.ConeGeometry(.16,.5,12),coneM); c.position.set(cx,.25,.8); const w=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.08,12),coneW); w.position.set(cx,.3,.8); g.add(c,w); } return cast(g); }
+function mkGate(){ const g=new THREE.Group(); const post=new THREE.Mesh(new THREE.BoxGeometry(.22,1.3,.22),new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.5})); post.position.set(-1.05,.65,0); g.add(post);
+  const arm=new THREE.Group(); arm.position.set(-1.05,1.15,0); const bar=new THREE.Mesh(new THREE.BoxGeometry(2.3,.14,.12),lowM); bar.position.x=1.15; arm.add(bar); const bl=new THREE.Mesh(blG,new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0xff1a1a,emissiveIntensity:1})); bl.position.set(2.2,.12,0); bl.userData.bl=1; arm.add(bl);
+  g.add(arm); g.userData.arm=arm; return cast(g); }
+/* v85: 🎯 har run ka mission — poora karo to +50🪙, phir agla mushkil */
+const MIS=[["coins","sikke lo",n=>20+n*15],["dist","meetar daudo",n=>400+n*400],["jumps","rukawat kood ke paar",n=>6+n*4],["slides","jhuk ke niklo",n=>5+n*3],["near","bal-bal bacho",n=>2+n]];
+function misNew(){ const k=MIS[Math.floor(Math.random()*MIS.length)], base=k[0]==="dist"?Math.floor(S.dist):(S[k[0]]||0); S.mis={k:k[0],t:k[1],need:k[2](S.misN),base}; misPaint(); }
+function misVal(){ const m=S.mis; return m.k==="dist"?Math.floor(S.dist)-m.base:(S[m.k]||0)-m.base; }
+function misPaint(){ const e=$("mis"); if(!S||!S.mis){ e.classList.remove("on"); return; } e.classList.add("on"); e.innerHTML="🎯 "+S.mis.need+" "+S.mis.t+" <i>"+Math.min(S.mis.need,Math.max(0,misVal()))+"/"+S.mis.need+"</i>"; }
+function misTick(){ if(!S.mis) return; const v=misVal(); if(v>=S.mis.need){ S.coins+=50; S.misN++; flash("🎯 Mission poora! +50🪙"); snd("power",.6); const e=$("mis"); e.classList.remove("done"); void e.offsetWidth; e.classList.add("done"); misNew(); return; } if((S.t*4|0)!==(S._mp|0)){ S._mp=S.t*4|0; misPaint(); } }
+/* v85: 🐕 takkar ke baad peeche daudta kutta */
+const dog=new THREE.Group(); { const fur=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.9}), dk=new THREE.MeshStandardMaterial({color:0x3b2412,roughness:.9});
+  const bd=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.6,4,10),fur); bd.rotation.x=Math.PI/2; bd.position.y=.55; const hd=new THREE.Mesh(new THREE.BoxGeometry(.3,.28,.36),fur); hd.position.set(0,.78,-.5); const sn=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.18),dk); sn.position.set(0,.72,-.74);
+  const e1=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,6),dk); e1.position.set(-.1,.98,-.46); const e2=e1.clone(); e2.position.x=.1; const tl=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.4,6),fur); tl.position.set(0,.75,.5); tl.rotation.x=-.8;
+  dog.add(bd,hd,sn,e1,e2,tl); dog.userData.legs=[]; for(const [lx,lz] of [[-.13,-.3],[.13,-.3],[-.13,.3],[.13,.3]]){ const lg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.42,6),dk); lg.position.set(lx,.22,lz); dog.add(lg); dog.userData.legs.push(lg); }
+  dog.scale.setScalar(.8); dog.visible=false; scene.add(cast(dog)); }
 function spawnRow(z){ const lv=Math.min(1,S.dist/2500), r=Math.random(); S.rows++;
   if(S.rows<=2){ for(let i=0;i<5;i++) add("coin",1,z+6-i*1.6,.9); S.lastFree=1; S.lastTrain=false; return; }   /* shuru me khula raasta */
   /* pichhli line me rail thi to wahi raasta khula rakho (phansne na do) */
   const free=S.lastTrain?S.lastFree:Math.floor(Math.random()*3); let tr=false;
   const blocks=[0,1,2].filter(l=>l!==free).filter(()=>Math.random()<.45+lv*.35);
-  blocks.forEach(l=>{ const q=Math.random(), isT=q<.35&&!S.lastTrain; if(isT) tr=true; add(isT?"train":q<.68?"low":"high",l,z-(isT?5:0)); });
+  blocks.forEach(l=>{ const q=Math.random(), isT=q<.3&&!S.lastTrain; if(isT) tr=true; const k=isT?"train":q<.5?"low":q<.62?(S.dist>150?"pit":"low"):q<.76?(S.dist>300?"gate":"high"):"high"; add(k,l,z-(isT?5:0)); });
   S.lastFree=free; S.lastTrain=tr;
   if(Math.random()<.85){ const cl=Math.random()<.6?free:Math.floor(Math.random()*3); const hasLow=objs.some(o=>o.k==="low"&&o.lane===cl&&Math.abs(o.m.position.z-z)<1);
     const hasT=objs.some(o=>o.k==="train"&&o.lane===cl&&o.m.position.z>z-12&&o.m.position.z<z+2);
@@ -243,7 +265,8 @@ let tx=0,ty=0,tt=0,swiped=false;
 window.addEventListener("pointerdown",e=>{ ac(); tx=e.clientX; ty=e.clientY; tt=performance.now(); swiped=false; });
 window.addEventListener("pointermove",e=>{ if(swiped||!S||!S.on) return; const dx=e.clientX-tx, dy=e.clientY-ty; if(Math.hypot(dx,dy)>28){ swiped=true; act(Math.abs(dx)>Math.abs(dy)?(dx>0?"r":"l"):(dy>0?"d":"u")); } });
 window.addEventListener("keydown",e=>{ const m={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d",a:"l",d:"r",w:"u",s:"d"," ":"u"}[e.key]; if(m&&S&&S.on){ e.preventDefault(); act(m); } });
-function act(m){ if(!S||!S.on) return; if(m==="l"&&S.lane>0){ S.lane--; snd("whoosh",.35,1.3); } else if(m==="r"&&S.lane<2){ S.lane++; snd("whoosh",.35,1.3); }
+function act(m){ if(!S||!S.on) return; if((m==="l"&&S.lane>0)||(m==="r"&&S.lane<2)){ S.prevLane=S.lane; S.lastSw=S.t; }
+  if(m==="l"&&S.lane>0){ S.lane--; snd("whoosh",.35,1.3); } else if(m==="r"&&S.lane<2){ S.lane++; snd("whoosh",.35,1.3); }
   else if(m==="u"&&S.y<=0.01){ S.vy=10.5; S.slide=0; snd("whoosh",.5,.8); } else if(m==="d"){ if(S.y>0.01) S.vy=-16; S.slide=.65; snd("whoosh",.4,.6); } }
 ["whoosh","coin","boom","power","fail","pop"].forEach(n=>{ document.addEventListener("pointerdown",()=>load(n),{once:true}); });
 $("go").onclick=()=>{ ac(); ["whoosh","coin","boom","power","fail","pop"].forEach(load); newRun(); };
@@ -272,23 +295,29 @@ function lerpSky(k){ const i=Math.floor(k)%3, j=(i+1)%3, f=k-Math.floor(k); cA.s
   skyMat.uniforms.a.value.copy(cA); skyMat.uniforms.b.value.copy(cB); cF.copy(cB).lerp(cA,.4); scene.fog.color.copy(cF); const night=i===2?1-f:j===2?f:0; hemi.intensity=1.15-night*.6; sun.intensity=1.4-night*1.0;
   blds.forEach(b=>b.material.emissive.setRGB(night*1.15,night*1.0,night*.85)); DET84.night(night,cB); }
 function frame(){ requestAnimationFrame(frame); let dt=Math.min(.05,clock.getDelta()); const t=clock.elapsedTime;
-  if(S&&S.on){ S.sp=Math.min(30,13+S.dist/180); const mv=S.sp*dt; S.dist+=mv; S.t+=dt;
+  if(S&&S.on){ S.sp=Math.min(34,14+S.dist/120)*(S.slowT>0?.72:1); if(S.slowT>0) S.slowT-=dt; const mv=S.sp*dt; S.dist+=mv; S.t+=dt; if(S.st>0){ S.st-=dt; if(S.st<=0) flash("😅 Kutta peeche chhoot gaya!"); }
+    misTick();
     S.x+=(LANES[S.lane]-S.x)*Math.min(1,dt*14); S.vy-=30*dt; S.y=Math.max(0,S.y+S.vy*dt); if(S.y===0&&S.vy<0) S.vy=0; if(S.slide>0) S.slide-=dt;
     for(const k in S.pw) if(S.pw[k]>0) S.pw[k]-=dt;
     RT.offset.y+=mv/10;
     for(const b of blds){ b.position.z+=mv; if(b.position.z>12) resetB(b,b.position.z-34*7.5,b.userData.s); }
     for(const tr of trees){ tr.position.z+=mv; if(tr.position.z>12) tr.position.z-=240; }
-    S.nextZ+=mv; while(S.nextZ>-120){ spawnRow(S.nextZ-0); S.nextZ-=Math.max(11,16-S.dist/600); }
+    S.nextZ+=mv; while(S.nextZ>-120){ spawnRow(S.nextZ-0); S.nextZ-=Math.max(9.5,15-S.dist/450); }
     const hx=S.x, low=S.slide>0, hy=S.y;
     for(let i=objs.length-1;i>=0;i--){ const o=objs[i], m=o.m; m.position.z+=mv; if(o.k==="coin"){ m.rotation.z+=dt*4; if(S.pw.mag>0&&m.position.z>-14&&m.position.z<2){ m.position.x+=(hx-m.position.x)*Math.min(1,dt*8); m.position.z+=(0-m.position.z)*Math.min(1,dt*6); m.position.y+=(1-m.position.y)*Math.min(1,dt*6); } }
       if(o.k==="mag"||o.k==="shd"||o.k==="x2") m.rotation.y+=dt*2.5;
+      if(o.k==="gate"){ const ph=Math.sin(S.t*1.9+o.ph); o.down=ph>-.15; const arm=m.userData.arm; arm.rotation.z=o.down?0:1.35*Math.min(1,(-.15-ph)*3+.2); arm.children.forEach(c=>{ if(c.userData.bl) c.material.emissiveIntensity=o.down?(Math.sin(S.t*12)>0?2:.2):.2; }); }
+      if(!o.pass&&m.position.z>.6&&o.k!=="coin"&&o.k!=="mag"&&o.k!=="shd"&&o.k!=="x2"){ o.pass=1; if(o.lane===S.prevLane&&S.t-S.lastSw<.55&&S.lane!==o.lane){ S.coins+=3; S.near=(S.near||0)+1; flash("😮 Bal-bal bache! +3🪙"); snd("coin",.4,1.4); }
+        if(o.k==="low"||o.k==="pit") S.jumps=(S.jumps||0)+(o.lane===S.lane?1:0); if(o.k==="high"||(o.k==="gate"&&o.down)) S.slides=(S.slides||0)+(o.lane===S.lane?1:0); }
       if(m.position.z>8){ scene.remove(m); objs.splice(i,1); continue; }
-      const near=Math.abs(m.position.x-hx)<.9, zIn=o.k==="train"?(m.position.z+5.5>-.4&&m.position.z-5.5<.4):Math.abs(m.position.z)<.5;
+      const near=Math.abs(m.position.x-hx)<.9, zIn=o.k==="train"?(m.position.z+5.5>-.4&&m.position.z-5.5<.4):Math.abs(m.position.z)<(o.k==="pit"?.65:.5);
       if(!near||!zIn) continue;
       if(o.k==="coin"){ if(Math.abs(m.position.y-(hy+1))<1.3){ S.coins+=S.pw.x2>0?2:1; snd("coin",.35,1+Math.random()*.2); scene.remove(m); objs.splice(i,1); } continue; }
       if(o.k==="mag"||o.k==="shd"||o.k==="x2"){ S.pw[o.k]=o.k==="shd"?12:10; snd("power",.6); flash(o.k==="mag"?"🧲 Magnet!":o.k==="shd"?"🛡️ Dhaal!":"✖2 Sikke!"); scene.remove(m); objs.splice(i,1); continue; }
-      let hit=false; if(o.k==="low") hit=hy<.75; else if(o.k==="high") hit=!low; else if(o.k==="train") hit=true;
-      if(hit){ if(S.pw.shd>0){ S.pw.shd=0; snd("pop",.8); flash("🛡️ Bach gaye!"); scene.remove(m); objs.splice(i,1); S.shake=.3; continue; } die(); break; } }
+      let hit=false; if(o.k==="low") hit=hy<.75; else if(o.k==="high") hit=!low; else if(o.k==="train") hit=true; else if(o.k==="pit") hit=hy<.3; else if(o.k==="gate") hit=o.down&&!low;
+      if(hit){ if(S.pw.shd>0){ S.pw.shd=0; snd("pop",.8); flash("🛡️ Bach gaye!"); scene.remove(m); objs.splice(i,1); S.shake=.3; continue; }
+        if(o.k!=="train"&&!(S.st>0)){ S.st=6; S.slowT=1.1; S.shake=.45; snd("pop",.8); snd("whoosh",.5,.5); flash("😵 Gir gaye! Kutta peeche hai — dobara mat takrao!"); scene.remove(m); objs.splice(i,1); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} continue; }
+        die(); break; } }
     skyK=Math.min(2.999,S.dist/1500)%3; lerpSky(S.dist/1500%3);
     $("dist").textContent=Math.floor(S.dist); $("coins").textContent=S.coins;
     const pw=$("pw"); const ps=[]; if(S.pw.mag>0) ps.push("🧲 "+Math.ceil(S.pw.mag)); if(S.pw.shd>0) ps.push("🛡️ "+Math.ceil(S.pw.shd)); if(S.pw.x2>0) ps.push("✖2 "+Math.ceil(S.pw.x2)); const h=ps.map(s=>"<span>"+s+"</span>").join(""); if(pw.innerHTML!==h) pw.innerHTML=h; }
@@ -303,6 +332,8 @@ function frame(){ requestAnimationFrame(frame); let dt=Math.min(.05,clock.getDel
   hero.rotation.y=(S?(S.x-LANES[S.lane])*-.25:0);
   shieldM.visible=!!(S&&S.pw.shd>0); shieldM.material.opacity=.15+.1*Math.sin(t*6);
   blob.position.set(X,.02,0); blob.scale.setScalar(Math.max(.4,1-Y*.25));
+  { const on=!!(S&&(S.st>0||S.dead)); if(on){ dog.visible=true; const tz=S.dead?.9:1.7+Math.max(0,S.st-4)*1.2; dog.position.z+=(tz-dog.position.z)*Math.min(1,dt*3); dog.position.x+=(X-dog.position.x)*Math.min(1,dt*5); const ls=Math.sin(t*22); dog.userData.legs.forEach((l,i)=>l.rotation.x=(i%2?ls:-ls)*.7); dog.position.y=Math.abs(ls)*.06; }
+    else if(dog.visible){ dog.position.z+=dt*8; if(dog.position.z>9) dog.visible=false; } else dog.position.z=6; }
   let sh=0; if(S&&S.shake>0){ S.shake-=dt; sh=S.shake; }
   cam.position.set(X*.55+(Math.random()-.5)*sh,3.4+Y*.35+(Math.random()-.5)*sh,7.2); cam.lookAt(X*.4,1.2,-8);
   R.render(scene,cam); }

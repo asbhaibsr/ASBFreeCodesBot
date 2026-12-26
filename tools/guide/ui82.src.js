@@ -44,6 +44,8 @@ var css=
 ".u82av::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,200,61,.7);animation:u82ring 2.2s ease-out infinite;pointer-events:none}"+
 ".u82av .u82dot{position:absolute;right:-2px;top:-2px;width:14px;height:14px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px #120a33}"+
 "#u82g.talk .u82av{transform:scale(.4);opacity:0;pointer-events:none}"+
+/* v85: guide kinare me chhup jaata hai (sirf chhota sa hissa dikhta) — kisi button ke upar nahi chadhta */
+".u82av{transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .3s}#u82g.dock.R .u82av{transform:translateX(44px) scale(.86);opacity:.9}#u82g.dock.L .u82av{transform:translateX(-44px) scale(.86);opacity:.9}#u82g.dock .u82av::after,#u82g.dock .u82dot{display:none}"+
 ".u82bub{position:absolute;bottom:0;width:min(300px,calc(100vw - 24px));min-height:92px;display:flex;align-items:flex-end;gap:8px;padding:10px 12px 10px 0;border-radius:20px;background:linear-gradient(160deg,rgba(40,26,104,.97),rgba(16,12,44,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;opacity:0;transform:scale(.3);pointer-events:none;transition:transform .42s "+SPRING+",opacity .2s}"+
 "#u82g.R .u82bub{right:0;transform-origin:100% 100%}#u82g.L .u82bub{left:0;transform-origin:0 100%}"+
 "#u82g.T .u82bub{bottom:auto;top:0}#u82g.T.R .u82bub{transform-origin:100% 0}#u82g.T.L .u82bub{transform-origin:0 0}"+
@@ -339,6 +341,14 @@ function build(){
   drag(av,true); drag(face,false);
   bub.addEventListener("click",function(e){ if(e.target===x||e.target===mu) return; if(!cur) return; clearTimeout(hideT); hideT=setTimeout(hide,2500); });
   W.addEventListener("resize",function(){ place(GS.x,GS.y); });
+  /* v85: koi sheet / drawer / game khule to guide turant chup + kinare me; band ho to baaki baat */
+  try{ var wasBusy=false; new MutationObserver(function(){ var b=busyUI(); if(b!==wasBusy){ topIfBusy(); if(b&&!cur) dock(); } wasBusy=b; }).observe(D.body,{childList:true}); }catch(e){}
+  /* v85: scroll ho ya 4 sec kuch na ho → kinare me chhup jao; kinare wale hisse par tap = bahar aao */
+  var dkT=0; function dock(){ if(!root||cur||root.classList.contains("talk")) return; root.classList.add("dock"); }
+  function wake(){ clearTimeout(dkT); dkT=setTimeout(dock,4000); }
+  root.__dock=dock; root.__wake=wake; wake();
+  W.addEventListener("scroll",function(){ dock(); },{passive:true,capture:true});
+  av.addEventListener("pointerdown",function(e){ if(root.classList.contains("dock")){ root.classList.remove("dock"); av.__undock=now(); wake(); } },true);
 }
 function defPos(){ var vw=W.innerWidth, vh=W.innerHeight; return [vw-58-14, vh-58-(parseInt(getComputedStyle(H).getPropertyValue("--nav"))||64)-34]; }
 function place(x,y){
@@ -360,17 +370,20 @@ function drag(el,isTap){
     if(mv){ place(ox+dx,oy+dy); } });
   function up(e){ if(id!==e.pointerId) return; id=null;
     if(mv){ GS.x=root.__x; GS.y=root.__y; gsave(); if(cur){ clearTimeout(hideT); hideT=setTimeout(hide,2500); } }
-    else if(isTap){ var a=$("section.tab.active"), k=a&&TABK[tabId(a)]; say(k||"tap",{force:1}); } }
+    else if(isTap){ if(el.__undock&&now()-el.__undock<600) return; var a=$("section.tab.active"), k=a&&TABK[tabId(a)]; say(k||"tap",{force:1}); } }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
 }
-function show(){ clearTimeout(hideT); root.classList.add("talk"); }
-function hide(){ clearTimeout(hideT); stopAudio(); cur=null; if(root) root.classList.remove("talk"); setFace(0); if(qq.length){ var n=qq.shift(); setTimeout(function(){ say(n[0],n[1]); },250); } }
+function show(){ clearTimeout(hideT); root.classList.remove("dock"); root.classList.add("talk"); }
+function hide(){ clearTimeout(hideT); stopAudio(); cur=null; if(root){ root.classList.remove("talk"); if(root.__wake) root.__wake(); } setFace(0); if(qq.length){ var n=qq.shift(); setTimeout(function(){ say(n[0],n[1]); },250); } }
 function setFace(l){ if(!fimg) return; var c=GS.c||"g", s="/brand/gd_"+c+"f_"+l+".webp"; if(fimg.__l===l) return; fimg.__l=l; fimg.src=s; }
 function stopAudio(){ clearInterval(lipT); clearTimeout(blinkT); if(audio){ try{ audio.pause(); }catch(e){} audio=null; } try{ W.speechSynthesis&&W.speechSynthesis.cancel(); }catch(e){} $$("i",wave).forEach(function(i){ i.style.height="3px"; }); }
 function lip(lv){ setFace(lv); var hs=lv===2?[8,12,9,11,7]:lv===1?[5,7,6,8,4]:[3,3,3,3,3]; $$("i",wave).forEach(function(i,j){ i.style.height=(hs[j]+(lv?Math.random()*3:0)|0)+"px"; }); }
 function blink(){ clearTimeout(blinkT); blinkT=setTimeout(function(){ if(!cur) return; if(fimg.__l===0){ setFace(3); setTimeout(function(){ if(fimg.__l===3) setFace(0); },140); } blink(); },2200+Math.random()*2600); }
+function busyUI(){ return !!D.querySelector(".sheet-bg,.drawer-bg,.rmw:not(.gxhome),#auth:not([hidden]),.rmover"); }
+function topIfBusy(){ if(!root) return; if(busyUI()) place(W.innerWidth-70,(parseInt(getComputedStyle(H).getPropertyValue("--top"))||0)+58); else place(GS.x,GS.y); }
 function say(k,o){
   o=o||{}; if(!root||!TIPS[k]||GS.off) return;
+  topIfBusy();   /* v85: popup / sheet khula ho to guide upar chala jaata hai — neeche wale button ke upar bubble nahi */
   if(!o.force&&GS.seen[k]) return;
   if(o.q&&cur){ qq.push([k,o]); return; }
   if(!o.q) qq=qq.filter(function(x){ return x[0]!==k; });

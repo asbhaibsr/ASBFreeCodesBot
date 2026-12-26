@@ -95,11 +95,48 @@ export function setupScreens(X) {
   const APP_LIST = Object.keys(APPS);
   const LIGHT = { calendar: 1, search: 1, notes: 1 };
 
+  /* ---------- 🖥 v85: sirf phone nahi — hoarding, laptop, LED TV, smartwatch (Asad: "baar baar phone hi kyu") ---------- */
+  const PW = { billboard: [1280, 720], laptop: [1280, 800], tv: [1280, 720], watch: [600, 720] };
+  function typed(s, k) { return s.slice(0, Math.floor(s.length * seg(k, .05, .6))); }
+  const PAINT = {
+    billboard(x, k, it, w, h) { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#0b0a24'); g.addColorStop(1, '#2a0f3d'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.strokeStyle = THEME.a; x.lineWidth = 14; x.shadowColor = THEME.a; x.shadowBlur = 40; R(x, 30, 30, w - 60, h - 60, 36); x.stroke(); x.shadowBlur = 0;
+      x.fillStyle = THEME.gold; x.font = F(800, 40); x.textAlign = 'left'; x.fillText('★ ASB Rewards', 80, 120);
+      x.fillStyle = '#fff'; x.shadowColor = THEME.b; x.shadowBlur = 30; x.font = F(900, 92); wrap(x, typed(String(it.text || ''), k), w - 180, 110, w / 2, 300, 'center', 4); x.shadowBlur = 0;
+      if (it.num) { x.fillStyle = THEME.gold; x.font = F(900, 70); x.textAlign = 'center'; x.globalAlpha = seg(k, .5, .7); x.fillText(it.num, w / 2, h - 90); x.globalAlpha = 1; } },
+    laptop(x, k, it, w, h) { x.fillStyle = '#f4f5fb'; x.fillRect(0, 0, w, h); x.fillStyle = '#e3e5ef'; x.fillRect(0, 0, w, 70); ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(40 + i * 34, 35, 11, 0, 7); x.fill(); });
+      x.fillStyle = '#fff'; R(x, 160, 16, w - 320, 38, 19); x.fill(); x.fillStyle = '#667'; x.font = F(600, 24); x.textAlign = 'left'; x.fillText('🔒 asbrewards.online', 186, 44);
+      x.fillStyle = THEME.a; x.fillRect(0, 70, w, 90); x.fillStyle = '#fff'; x.font = F(800, 40); x.fillText('ASB Rewards', 60, 128);
+      x.fillStyle = '#14122b'; x.font = F(900, 72); wrap(x, typed(String(it.text || ''), k), w - 160, 86, 80, 290, 'left', 3);
+      const p = ease.out(seg(k, .3, .9)); x.fillStyle = '#dfe1ee'; R(x, 80, h - 150, w - 160, 30, 15); x.fill(); x.fillStyle = THEME.gold; R(x, 80, h - 150, (w - 160) * p, 30, 15); x.fill();
+      x.fillStyle = '#556'; x.font = F(700, 28); x.fillText(Math.round(p * 100) + '% ' + (it.num || ''), 80, h - 170); },
+    tv(x, k, it, w, h) { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#071a3a'); g.addColorStop(1, '#0a0f1f'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#e11d48'; R(x, 50, 46, 180, 64, 12); x.fill(); x.fillStyle = '#fff'; x.font = F(900, 40); x.textAlign = 'center'; x.fillText('● LIVE', 140, 92);
+      x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = F(900, 84); wrap(x, typed(String(it.text || ''), k), w - 140, 100, 70, 280, 'left', 3);
+      x.fillStyle = THEME.gold; x.fillRect(0, h - 110, w, 110); x.fillStyle = '#111'; x.font = F(800, 42); const tk = '  ⚡ Free code drop · 💸 UPI redeem · 🎮 Games · 👥 Dost bulao  '; const tw = x.measureText(tk).width; const off = -(k * tw * 1.2) % tw; x.fillText(tk + tk + tk, off, h - 40); },
+    watch(x, k, it, w, h) { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); const cx = w / 2, cy = h * .42; x.strokeStyle = THEME.a + '44'; x.lineWidth = 26; x.beginPath(); x.arc(cx, cy, 200, 0, 7); x.stroke();
+      x.strokeStyle = THEME.a; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy, 200, -1.57, -1.57 + 6.28 * ease.out(seg(k, .05, .8))); x.stroke();
+      x.fillStyle = '#fff'; x.font = F(900, it.num ? 120 : 96); x.textAlign = 'center'; x.fillText(it.num || '9:41', cx, cy + 40); x.font = F(800, 40); x.fillStyle = THEME.gold; x.globalAlpha = seg(k, .3, .6); wrap(x, String(it.text || ''), w - 80, 50, cx, h * .82, 'center', 2); x.globalAlpha = 1; } };
+  function mkProp(kind, i, r) { const [cw, ch] = PW[kind]; const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const G = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: 0x1b1d26, metalness: .8, roughness: .3 }), metal = new THREE.MeshStandardMaterial({ color: 0xb8bcc8, metalness: 1, roughness: .25 });
+    let sw = 3.6, sh = sw * ch / cw, scr;
+    if (kind === 'billboard') { sw = 4.6; sh = sw * ch / cw; const fr = new THREE.Mesh(new RoundedBoxGeometry(sw + .3, sh + .3, .2, 4, .08), dark); G.add(fr); for (const px of [-sw * .32, sw * .32]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.4, 10), metal); pl.position.set(px, -sh / 2 - 1.7, -.05); G.add(pl); }
+      const lt = new THREE.Mesh(new THREE.BoxGeometry(sw, .08, .3), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 1.2 })); lt.position.set(0, sh / 2 + .2, .25); G.add(lt); }
+    else if (kind === 'laptop') { sw = 3.4; sh = sw * ch / cw; const lid = new THREE.Mesh(new RoundedBoxGeometry(sw + .16, sh + .16, .08, 4, .06), metal); G.add(lid); const base = new THREE.Mesh(new RoundedBoxGeometry(sw + .16, .1, 2.2, 4, .05), metal); base.position.set(0, -sh / 2 - .02, 1.1); G.add(base);
+      const kb = new THREE.Mesh(new THREE.PlaneGeometry(sw - .3, 1.3), new THREE.MeshStandardMaterial({ color: 0x23252e, roughness: .6 })); kb.rotation.x = -Math.PI / 2; kb.position.set(0, -sh / 2 + .04, 1.0); G.add(kb); G.rotation.x = -.12; }
+    else if (kind === 'tv') { sw = 4.2; sh = sw * ch / cw; const fr = new THREE.Mesh(new RoundedBoxGeometry(sw + .14, sh + .14, .12, 4, .04), dark); G.add(fr); const st = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.1, .12), dark); st.position.set(0, -sh / 2 - .55, -.08); G.add(st); const ft = new THREE.Mesh(new THREE.BoxGeometry(1.6, .06, .7), dark); ft.position.set(0, -sh / 2 - 1.1, 0); G.add(ft); }
+    else { sw = 1.8; sh = sw * ch / cw; const bd = new THREE.Mesh(new RoundedBoxGeometry(sw + .3, sh + .3, .4, 6, .3), metal); G.add(bd); for (const sy of [1, -1]) { const strap = new THREE.Mesh(new RoundedBoxGeometry(sw * .8, 1.6, .16, 4, .08), new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.a), roughness: .7 })); strap.position.set(0, sy * (sh / 2 + .9), -.05); G.add(strap); }
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .2, 14), metal); crown.rotation.z = Math.PI / 2; crown.position.set(sw / 2 + .22, .3, 0); G.add(crown); }
+    scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: kind === 'laptop' ? 0x4a4a4a : 0x666666 })); scr.position.z = kind === 'laptop' ? .045 : kind === 'watch' ? .205 : .112; G.add(scr);
+    return { ph2: G, x, tex, scr, w: cw, h: ch }; }
+
   /* ---------- 📱 bahut saare phone, ek raasta, ek camera ---------- */
   function mkScreens(sh) {
     const items = (sh.items || []).slice(0, 16); const n = items.length || 1, g = new THREE.Group(), r = rng(21);
     const per = (sh.d - 1.2) / n, phones = [];
-    items.forEach((it, i) => { const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    items.forEach((it, i) => { if (it.prop && PW[it.prop]) { const P = mkProp(it.prop, i, r), side = i % 2 ? 1 : -1; P.ph2.position.set(side * (1.0 + r() * .4), (it.prop === 'billboard' ? .9 : .1) + (r() - .5) * .5, -i * 6.2); P.ph2.rotation.y = -side * .32 + P.ph2.rotation.y; g.add(P.ph2);
+        phones.push(Object.assign(P, { it, app: '_' + it.prop, t0: .6 + i * per, last: -1 })); PAINT[it.prop](P.x, 0, it, P.w, P.h); P.tex.needsUpdate = true; return; }
+      const c = document.createElement('canvas'); c.width = SW; c.height = SH; const x = c.getContext('2d'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
       const pw = 2.0, ph = pw * SH / SW, ph2 = new THREE.Group();
       const body = new THREE.Mesh(new RoundedBoxGeometry(pw + .18, ph + .18, .2, 6, .17), new THREE.MeshStandardMaterial({ color: 0x14141c, metalness: .95, roughness: .22 })); ph2.add(body);
       const edge = new THREE.Mesh(new RoundedBoxGeometry(pw + .24, ph + .24, .14, 6, .19), new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.a), metalness: 1, roughness: .2, emissive: new THREE.Color(THEME.a), emissiveIntensity: .25 })); edge.position.z = -.04; ph2.add(edge);
@@ -119,7 +156,7 @@ export function setupScreens(X) {
       look(lt) { const w = where(lt); return [w.A.x + (w.B.x - w.A.x) * w.m, .2 + (w.A.y + (w.B.y - w.A.y) * w.m) * .5, w.A.z + (w.B.z - w.A.z) * w.m]; },
       up(lt) { phones.forEach((p, i) => { const k = clamp01((lt - p.t0 + per * .35) / (per * .9)); const act = lt > p.t0 - per * .7 && lt < p.t0 + per * 1.4;
           const glow = act ? 1 : .45, cap = LIGHT[p.app] ? .62 : 1; p.scr.material.color.setScalar((.38 + .62 * glow * (lt > p.t0 - .3 ? 1 : .6)) * cap);   /* safed screen bloom me na jale */
-          if (act && Math.abs(k - p.last) > .004) { p.x.clearRect(0, 0, SW, SH); APPS[p.app](p.x, k, p.it); p.tex.needsUpdate = true; p.last = k; }
+          if (act && Math.abs(k - p.last) > .004) { if (p.app[0] === '_') { p.x.clearRect(0, 0, p.w, p.h); PAINT[p.it.prop](p.x, k, p.it, p.w, p.h); } else { p.x.clearRect(0, 0, SW, SH); APPS[p.app](p.x, k, p.it); } p.tex.needsUpdate = true; p.last = k; }
           p.ph2.position.y += (Math.sin(lt * 1.2 + i) * .002); });
         if (tint) { const deep = clamp01(lt / sh.d); tint.style.opacity = String(deep * (sh.deep != null ? sh.deep : .42)); } } };
   }

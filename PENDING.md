@@ -26,6 +26,11 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### 🛠 v85 (27 Dec)
+- Kachra DB (junkdb) abhi bhi baaki — limit khatam hone se is baar nahi hua. Naya tareeka: /oldbcast jaisa — Asad DB pata bot me khud bhejein (message turant mitta), bot sirf apne kachre wale collection dikhaye + ✅ par mitaye; 4 filter-bot DB (kzp8k, kvd5504, pv6aojo, ssbscwz) kabhi nahi chhuenge.
+- ElevenLabs: free plan par commercial licence NAHI hai (sirf paid plan me). Guide ki awaaz free plan se bani hai — paid plan (Starter) lo ya awaaz dobara paid plan par banao; free wali par "elevenlabs.io" credit dena padta hai.
+- Camera War 👕 pehchaan: asli 2-4 phone par test baaki (browser me nakli camera se test hua).
+
 ### 💎 v84 (27 Dec) — sab ek saath push hua
 - Asli phone par dekhna baaki (browser me 390×844 aur 1280/1440 desktop par test hua). 3D games ka test bina GPU wale browser me hua — asli phone par speed dekhni hai.
 - Lyric video tool: Asad ne abhi sirf idea maanga — banana baaki (ideas chat me diye).

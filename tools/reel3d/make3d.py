@@ -219,9 +219,13 @@ def screens_plan(data: dict):
     theme = THEMES["asb"]
     apps = pick_apps(lines)
     items = []
+    props = ["billboard", "laptop", "tv", "watch"]   # v85: har 2-3 phone ke beech ek alag cheez (hoarding / laptop / LED TV / ghadi)
     for i, (ln, app) in enumerate(zip(lines, apps)):
         num = re.search(r"(\d[\d,:.]*)", ln)
-        items.append({"app": app, "text": ln, "num": num.group(1) if num else ""})
+        it = {"app": app, "text": ln, "num": num.group(1) if num else ""}
+        if data.get("props", True) and i % 3 == 1:
+            it["prop"] = props[(i // 3) % len(props)]
+        items.append(it)
     per = float(data.get("per") or 2.3)
     d = round(1.2 + per * len(items), 2)
     sfx = []

@@ -47,6 +47,8 @@ export class Hud {
         if (!g) throw new Error('no 2d context');
         this.g = g;
         for(let i = 0; i < 7; i++)this.gunIcons.push(drawGunIcon(i + 1));
+        this.gunGrey = [];
+        try { asbGunArt(this); } catch (e) {}   /* ASB v85: Camera War wali asli bandook ki tasveer slot me */
         this.resize();
     }
     resize() {
@@ -245,12 +247,17 @@ export class Hud {
             g.stroke();
             if (owned && this.gunIcons[i - 1]) {
                 g.drawImage(this.gunIcons[i - 1], x + 3, y + 3, slotSize - 6, slotSize - 6);
+            } else if (!owned && this.gunGrey[i - 1]) {
+                g.globalAlpha = 0.45; g.drawImage(this.gunGrey[i - 1], x + 3, y + 3, slotSize - 6, slotSize - 6); g.globalAlpha = 1;
+                g.fillStyle = 'rgba(200,204,190,0.75)'; g.font = `bold ${Math.round(slotSize * 0.3)}px monospace`; g.textAlign = 'left';
+                g.fillText(String(i), x + 4, y + slotSize * 0.34);
             } else if (!owned) {
                 g.fillStyle = 'rgba(120,124,110,0.5)';
                 g.font = `bold ${Math.round(slotSize * 0.5)}px monospace`;
                 g.textAlign = 'center';
                 g.fillText(String(i), x + slotSize / 2, y + slotSize * 0.66);
             }
+            if (owned && this.gunGrey[i - 1]) { g.fillStyle = sel ? '#ffe7a8' : 'rgba(220,224,210,0.8)'; g.font = `bold ${Math.round(slotSize * 0.28)}px monospace`; g.textAlign = 'left'; g.fillText(String(i), x + 4, y + slotSize * 0.32); }
             if (owned) {
                 const has = p.ammo[WEAPONS[i - 1].ammo] > 0;
                 g.fillStyle = has ? '#8aff6a' : '#5a2a24';
@@ -536,4 +543,23 @@ function drawGunIcon(id) {
             break;
     }
     return c;
+}
+
+/* ASB v85 · Copyright by - @asbhaibsr — Camera War ki HD bandook tasveerein (Asad ka apna atlas /brand/cw2_ui.webp) Seventh Gun ke 7 slot me.
+   1 Pistol · 2 Shotgun · 3 Chaingun = AR · 4 Spiker = Sniper · 5 Launcher = Rocket · 6 Sunlance = Laser · 7 The Seventh = sunehra Laser */
+const ASB_GUN = [[650, 259, 210, 124], [440, 607, 210, 66], [668, 501, 210, 79], [652, 607, 210, 64], [0, 607, 210, 78], [342, 501, 210, 90], [342, 501, 210, 90]];
+function asbGunArt(hud) {
+    const im = new Image();
+    im.onload = () => {
+        for (let i = 0; i < 7; i++) {
+            const f = ASB_GUN[i], S = 96, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+            const sc = Math.min((S - 8) / f[2], (S - 30) / f[3]), w = f[2] * sc, h = f[3] * sc;
+            x.save(); x.translate(S / 2, S / 2 + 6); x.rotate(-0.18); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 6; x.shadowOffsetY = 3;
+            x.drawImage(im, f[0], f[1], f[2], f[3], -w / 2, -h / 2, w, h); x.restore();
+            if (i === 6) { x.globalCompositeOperation = 'source-atop'; const gr = x.createLinearGradient(0, 0, S, S); gr.addColorStop(0, 'rgba(255,214,90,.75)'); gr.addColorStop(1, 'rgba(255,140,30,.6)'); x.fillStyle = gr; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'source-over'; }
+            const gc = document.createElement('canvas'); gc.width = gc.height = S; const gx = gc.getContext('2d'); gx.filter = 'grayscale(1) brightness(.55)'; gx.drawImage(c, 0, 0);
+            hud.gunIcons[i] = c; hud.gunGrey[i] = gc;
+        }
+    };
+    im.src = '/brand/cw2_ui.webp?v=1';
 }

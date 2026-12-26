@@ -63,6 +63,10 @@ export function playerShip() {
         const gs = glowSprite(0x58c8ff, 1.3, .9); gs.position.set(s * .2, -.02, -1.55); G.add(gs);
     }
     G.scale.setScalar(.9);
+    /* v85: mudte waqt jahaaz jhukta hai (asli plane jaisa) */
+    const wp = new Vector3(), lp = new Vector3(), dv = new Vector3(); let has = false;
+    fus.onBeforeRender = function () { G.getWorldPosition(wp); if (has) { dv.subVectors(wp, lp); if (G.parent) { const q = G.parent.getWorldQuaternion(new G.quaternion.constructor()).invert(); dv.applyQuaternion(q); }
+        const tgt = Math.max(-.65, Math.min(.65, -dv.x * 14)), tp = Math.max(-.25, Math.min(.25, dv.z * 6)); G.rotation.z += (tgt - G.rotation.z) * .12; G.rotation.x += (tp - G.rotation.x) * .1; } lp.copy(wp); has = true; };
     return G;
 }
 
