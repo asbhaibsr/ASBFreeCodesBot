@@ -89,6 +89,7 @@ from aiogram.methods import (
 import pymongo
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure, ServerSelectionTimeoutError
+import junkdb   # v85: 🗑 kachra DB (Asad ka diya purana band bot ka free MongoDB) — URI sirf Asad deta hai
 
 import site_app
 from site_app import (
@@ -1300,7 +1301,7 @@ async def init_db() -> None:
     ref_notes = db["ref_notes"]
     dev_links, wd_unlocks = db["dev_links"], db["wd_unlocks"]
     spin_log, spin_grants = db["spin_log"], db["spin_grants"]
-    sl2x_col = db["sl2x"]
+    sl2x_col = junkdb.Col("sl2x", db["sl2x"])      # v85: kachra DB me (na ho to main)
     ads, ad_done = db["ads"], db["ad_done"]
     deleted_users = db["deleted_users"]
     inbox_col = db["inbox"]
@@ -1422,7 +1423,7 @@ async def init_db() -> None:
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"], ad_requests=db["ad_requests"],
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
         posts=posts,                    # v12: creator posts
-        ai_usage=db["ai_usage"],        # v16.7: AI Madad — har user ke roz ke sawal
+        ai_usage=junkdb.Col("ai_usage", db["ai_usage"]),   # v16.7: AI Madad — har user ke roz ke sawal · v85: kachra DB me
         explore_sessions=db["explore_sessions"],   # v39: 🧭 Explore tool task (pehle ye nahi tha — card khaali, button band)
         gtask=db["gtask"],                         # v40: 🎯 Game tasks
     )
@@ -3584,6 +3585,7 @@ OWNER_COMMANDS = [
     ("screenreel", "👑 Screen reel — har line ek app ki screen me"),
     ("oldbcast", "👑 Purane bot ke users ko naye bot ka invite (ek baar)"),
     ("asblinks", "👑 ASB Links API key — spin x2 double"),
+    ("junkdb", "👑 Kachra DB — purane bot ka DB jodo / haal"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
     "🎁 ASB Rewards — roz FREE points kamao!\n\n"
@@ -11520,6 +11522,88 @@ async def sl2x_claim_core(uid: int, n: int) -> dict:
     return {"status": "done", "p": p, "balance_p": bal}
 
 
+JUNK_TTL = {"ai_usage": ("at", 3 * 86400), "sl2x": ("exp", 0)}
+JUNK_IDX = {"sl2x": [("sec", {"sparse": True}), ([("uid", 1), ("day", 1), ("st", 1)], {})]}
+JUNK_PEND: dict = {}
+
+
+async def junk_report(chat_id: int, uid: int):
+    st = await junkdb.stats()
+    if not st.get("on"):
+        await bot.send_message(chat_id, "🗑 Kachra DB abhi nahi juda — sab main DB par chal raha hai (koi dikkat nahi).\n"
+                               f"Wajah: {html.escape(str(st.get('err') or '-'))}\n\n"
+                               "Jodne ke liye: <code>/junkdb mongodb+srv://…</code> bhejo (purane BAND bot ka pata — message turant mit jayega).\n"
+                               "Atlas me DB 'Paused' ho to pehle Resume dabao.")
+        return
+    old = await junkdb.old_dbs()
+    txt = (f"🗑 <b>Kachra DB chalu</b> ✅\nCluster: <code>{html.escape(junkdb.short(st.get('host', '')))}</code>"
+           f"\nHamara istemal: {st.get('mb', '?')} MB · rakhta hai: AI sawal ginti, spin x2 koshish (apne aap mitte hain)"
+           + ("\n⚠️ Abhi dheema — 5 min main DB par" if st.get("down") else ""))
+    kb = None
+    if old:
+        JUNK_PEND[uid] = [n for n, _ in old]
+        txt += "\n\n📦 Is cluster me purane bot ka data bacha hai:\n" + "\n".join(f"• <code>{html.escape(n)}</code> — {mb} MB" for n, mb in old[:15])
+        txt += "\n\nJagah khali karni ho to ✅ dabao (ye wapas nahi aayega). Na karo to bhi sab chalta rahega."
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Purana data mitao", callback_data="jk:w"),
+                                                    InlineKeyboardButton(text="❌ Rehne do", callback_data="jk:n")]])
+    await bot.send_message(chat_id, txt, reply_markup=kb)
+
+
+@router.message(Command("junkdb"))
+async def cmd_junkdb(m: Message, command: CommandObject):
+    """👑 /junkdb — haal · /junkdb <mongodb uri> (sirf purana BAND bot ka DB) · /junkdb off|on."""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    if arg.startswith("mongodb"):
+        try:
+            await m.delete()
+        except Exception:
+            pass
+        if not junkdb.allowed(arg, MONGO_URI):
+            await bot.send_message(m.chat.id, "❌ Ye DB nahi chalega (main DB ya filter bot wala DB kabhi kachra nahi banta).")
+            return
+        await config.update_one({"_id": "junkdb"}, {"$addToSet": {"uris": arg}, "$set": {"off": False}}, upsert=True)
+    elif arg.lower() in ("off", "band"):
+        await config.update_one({"_id": "junkdb"}, {"$set": {"off": True}}, upsert=True)
+        await junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX)
+        await bot.send_message(m.chat.id, "⏸ Kachra DB band — sab main DB par.")
+        return
+    elif arg.lower() in ("on", "chalu"):
+        await config.update_one({"_id": "junkdb"}, {"$set": {"off": False}}, upsert=True)
+    elif arg.lower() in ("hatao", "clear"):
+        await config.update_one({"_id": "junkdb"}, {"$set": {"uris": [], "off": True}}, upsert=True)
+        await junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX)
+        await bot.send_message(m.chat.id, "🧹 Kachra DB ke saare pate hata diye — sab main DB par.")
+        return
+    if arg:
+        await bot.send_message(m.chat.id, "⏳ Jod raha hu…")
+        await junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX)
+    await junk_report(m.chat.id, m.from_user.id)
+
+
+@router.callback_query(F.data.startswith("jk:"))
+async def cb_junkdb(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        await cb.answer()
+        return
+    names = JUNK_PEND.pop(cb.from_user.id, None)
+    if cb.data != "jk:w" or not names:
+        await cb.answer("Theek hai, kuch nahi mitaya")
+        try:
+            await cb.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        return
+    await cb.answer("⏳ Mita raha hu…")
+    done = await junkdb.wipe(names)
+    try:
+        await cb.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    await bot.send_message(cb.message.chat.id, "🧹 Mita diya: " + (", ".join(f"<code>{html.escape(n)}</code>" for n in done) or "kuch nahi"))
+
+
 @router.message(Command("asblinks"))
 async def cmd_asblinks(m: Message, command: CommandObject):
     """👑 /asblinks <API key> — spin x2 chalu. /asblinks off — band. /asblinks — haal."""
@@ -16596,6 +16680,7 @@ async def main() -> None:
     # DB init aur Telegram calls ek saath (pehle line se chalte the = der se start)
     me, _, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False), init_db())
     logger.info("Bot started: @%s", me.username)
+    spawn(junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX))      # v85: 🗑 kachra DB peeche se (na mile to sab main DB par)
     if not LIC_OK:
         if (me.username or "").lower() == bytes.fromhex("61736266726565636f646573626f74").decode() or site_app.own_deploy():
             spawn(alert_admin("license", "⚠️ <b>Copyright notice / Ref line badli hui hai</b>\nBot normal chal raha hai (ye aapka hi bot hai), par files ke upar wali lines wapas theek karwa lo."))

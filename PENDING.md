@@ -27,7 +27,7 @@ Saath wale files (folder `pending/`):
 ## ⏳ Baaki hai (poora)
 
 ### 🛠 v85 (27 Dec)
-- Kachra DB (junkdb) abhi bhi baaki — limit khatam hone se is baar nahi hua. Naya tareeka: /oldbcast jaisa — Asad DB pata bot me khud bhejein (message turant mitta), bot sirf apne kachre wale collection dikhaye + ✅ par mitaye; 4 filter-bot DB (kzp8k, kvd5504, pv6aojo, ssbscwz) kabhi nahi chhuenge.
+- 🗑 Kachra DB: ban gaya (v85.1). Asad ka kaam: bot me `/junkdb mongodb+srv://…` bhejo (purane BAND bot ka pata, message turant mitta hai). Bot purane DB ki list dikhayega — ✅ dabao to jagah khali. `/junkdb off` = band.
 - ElevenLabs: free plan par commercial licence NAHI hai (sirf paid plan me). Guide ki awaaz free plan se bani hai — paid plan (Starter) lo ya awaaz dobara paid plan par banao; free wali par "elevenlabs.io" credit dena padta hai.
 - Camera War 👕 pehchaan: asli 2-4 phone par test baaki (browser me nakli camera se test hua).
 
@@ -41,7 +41,6 @@ Saath wale files (folder `pending/`):
 - Lottie / Rive / GSAP / Framer Motion nahi lagaye: app React nahi, GSAP ka license MIT nahi, Lottie / Rive ko licensed artwork chahiye aur bhaari hai. anime.js (MIT) ka sirf idea (beech se stagger, SVG rekha) apne code me. manim (Python) — aage fact video me graph / formula animation ke liye socha ja sakta hai.
 - 3D portfolio repo ka license nahi mila — sirf idea (scroll par depth, jhukaav) liya, code nahi.
 - Games ke andar: v84 me 3D games (Rasta Daud 3D, Antariksh Jung, Seventh Gun) ki dikhawat detail hui; 2D games nahi chhede.
-- Kachra DB (junkdb) ka code tayyar par push nahi hua — safety check ne roka (purane repo se DB password padhna). Asad bole to dobara.
 - /asblinks <key> bot me bhejna (spin x2 chalu karne ke liye) — Asad ka kaam.
 - 📣 4000 purane users: bot me `/oldbcast` → purane bot ka token + uska MongoDB pata → preview → ✅ Bhejo (Asad dabayenge). Uske baad BotFather me purana token /revoke.
 - 📱 /screenreel ki pehli asli video GitHub Actions par abhi nahi bani (local par 540x960 test hua) — Asad /screenreel se pehli banayein.

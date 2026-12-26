@@ -1,3 +1,8 @@
+## v85.1 — 🗑 Kachra DB (safety ke saath)
+- `/junkdb mongodb+srv://…` — purane BAND bot ka free MongoDB jodo (message turant mitta hai; pata sirf main DB ke config me). Code / repo se koi password nahi padha jaata.
+- Filter bot ke 4 DB (kzp8k, kvd5504, pv6aojo, ssbscwz) aur main DB kabhi nahi liye jaate. Hamara data alag `asb_junk` DB me (AI sawal ginti 3 din, spin x2 koshish — apne aap mitte).
+- Purana data apne aap nahi mitta: bot list + MB dikhata hai, ✅ dabao tabhi. Kachra DB dheema / band = sab apne aap main DB par. `/junkdb off` · `/junkdb on` · `/junkdb hatao`.
+
 ## v85 — 🛠 Asad ki shikayatein theek: button ek-dusre par, kat-ta text, guide button ke upar, Camera War me "kaun hai", Rasta Daud boring
 - Buttons: motion system ab button ki position / overflow nahi badalta (pehle absolute wale button jagah chhod kar dusron par chadh jaate the, badge kat jaate the). Dabane par label ka upar-neeche hona band, phone par 3D jhukaav band, "Ruko…" ke waqt text khisakta nahi. ASB Links par bhi naya motion (v71).
 - Guide (Riya / Kabir): 4 sec baad ya scroll par kinare me chhup jaata hai (sirf chhota hissa), tap = bahar. Koi sheet / popup khula ho to upar chala jaata hai — neeche ke button ke upar bubble nahi.
