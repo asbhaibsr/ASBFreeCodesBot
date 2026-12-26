@@ -1,5 +1,6 @@
 /* 3D Shooting Game © 2024 hayato-kishikawa — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla + phone controls. */
 import { BoxGeometry, ConeGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { bossDetail, hullTex } from '../graphics/Detail.js';   /* ASB v84: boss par detail */
 const BOSS_CONFIGS = {
     dreadnought: {
         hp: 50,
@@ -251,6 +252,9 @@ export class Boss {
         }));
         core.position.set(0, 0, size.depth * 0.2);
         this.addMesh(core);
+        try { hull.material.map = hullTex('#6b2222', '#ff6a3c'); hull.material.color.set(0xffffff); hull.material.needsUpdate = true;
+            const cm = core.material; core.onBeforeRender = function(){ cm.emissiveIntensity = 1.2 + Math.sin(performance.now() / 180) * .8; };
+            bossDetail(size).forEach((p)=>{ p[0].position.set(p[1][0], p[1][1], p[1][2]); this.addMesh(p[0]); }); } catch (e) {}
     }
     addMesh(mesh) {
         this.meshes.push(mesh);

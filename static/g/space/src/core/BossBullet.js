@@ -1,5 +1,6 @@
 /* 3D Shooting Game © 2024 hayato-kishikawa — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla + phone controls. */
 import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { glowSprite } from '../graphics/Detail.js';   /* ASB v84: goli ki chamak */
 const BOSS_BULLET_SPEED = 35;
 const BOSS_BULLET_DAMAGE = 8;
 export class BossBullet {
@@ -15,6 +16,7 @@ export class BossBullet {
             emissive: 0x991b1b
         });
         this.mesh = new Mesh(geometry, material);
+        try { this.mesh.add(glowSprite(0xff3b30, 1.3, .9)); } catch (e) {}
         this.mesh.visible = false;
     }
     fire(origin, direction, bulletSpeed = BOSS_BULLET_SPEED, range = 60) {

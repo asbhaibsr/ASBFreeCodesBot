@@ -7,6 +7,7 @@ import { getTextures } from './textures.js';
 import { getCampaignTextures, SECRET_HINT_COLORS } from './campaignTextures.js';
 import { applyCampaignDecor, CAMPAIGN_AMBIENT, CAMPAIGN_DOOR_EMISSIVE } from './campaignDecor.js';
 import { applyRadialFog } from './radialFog.js';
+import { torchLit } from './torch84.js';   /* ASB v84: mashaal ki roshni + ubhar */
 function newMesh() {
     return {
         pos: [],
@@ -236,6 +237,7 @@ export function buildWorld(map, artId) {
             fog: true,
             side: type === 'wall' ? THREE.FrontSide : THREE.DoubleSide
         });
+        try { torchLit(mat); } catch (e) {}
         applyRadialFog(mat);
         void wallRepeat;
         const mesh = new THREE.Mesh(geo, mat);

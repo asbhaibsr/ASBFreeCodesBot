@@ -11,7 +11,7 @@ Credits: record.py + serve.py = open-3d-skills (MIT, © 2026 exploraX, LICENSE-o
 - AI na chale to Wikipedia ki lines se seedhi video. Local: `FACT_FAKE=1 DRY_RUN=1 CHROME_PATH=/usr/bin/google-chrome python3 tools/reel3d/fact.py '{"topic":"Octopus"}'`
 
 ## 📱 Screen Reel (`/screenreel`, v83) — har line ek app ki screen me
-- Bot me `/screenreel` (ya Admin panel → 📱 Screen Reel) → har line nayi line par bhejo (2–14). `@handle` = neeche naam, `#deen` = hara-sona Islamic rang (@DeenReminders par apne aap).
-- Har line ke liye app: paisa / rizq → Payment, dil → Heart rate, duniya → Globe, qibla → Compass, namaz / waqt → Alarm, sabr → Battery, din / ramzan → Calendar, barish / rehmat → Weather, dua → Chat, ilm / quran → Notes… (AI GitHub Models se behtar chunta hai, na chale to shabd se).
+- Bot me `/screenreel` (ya Admin panel → 📱 Screen Reel) → har line nayi line par bhejo (2–14). `@handle` wali line = neeche naam.
+- Har line ke liye app: paisa / withdraw → Payment, dil → Heart rate, duniya → Globe, raasta → Compass, 8 baje / roz → Alarm, himmat → Battery, din / streak → Calendar, barish → Weather, dost / refer → Chat, drop / code → Notification, game / level → Fitness… (AI GitHub Models se behtar chunta hai, na chale to shabd se).
 - Kai phone ek raaste par, EK camera bina cut ke ek se doosre tak udta hai, rang dheere-dheere gehra; peeche code se bana 🏙 shehar (building + jalti khidkiyan, sadak, neon board, street light, baadal, dhoop ki kirne, dhundh) — koi image / model file nahi. Idea: Instagram ki "lyrics in 16 phone screens" reel + Blender procedural city — code apna (three.js).
-- Local: `NO_CAPTURE=1 DRY_RUN=1 CHROME_PATH=/usr/bin/google-chrome python3 tools/reel3d/make3d.py '{"mode":"screens","theme":"deen","lines":["Allah rizq deta hai","Dil ko sukoon zikr me hai"]}'`
+- Local: `NO_CAPTURE=1 DRY_RUN=1 CHROME_PATH=/usr/bin/google-chrome python3 tools/reel3d/make3d.py '{"mode":"screens","lines":["Roz 8 baje free code drop","₹50 seedha UPI me"]}'`

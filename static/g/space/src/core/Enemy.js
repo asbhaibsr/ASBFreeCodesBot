@@ -1,5 +1,6 @@
 /* 3D Shooting Game © 2024 hayato-kishikawa — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla + phone controls. */
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { enemyParts } from '../graphics/Detail.js';   /* ASB v84: detail wala dushman */
 const ENEMY_CAPACITY = 18;
 const MAX_ACTIVE_ENEMIES = 8;
 const SPAWN_INTERVAL_BASE = 1.6;
@@ -76,6 +77,7 @@ export class Enemy {
         });
     }
     buildGeometry() {
+        try { enemyParts().forEach((p)=>{ if (p[1]) p[0].position.set(p[1][0], p[1][1], p[1][2]); this.addMesh(p[0]); }); return; } catch (e) { this.meshes.forEach((m)=>this.object.remove(m)); this.meshes.length = 0; }
         const hull = new Mesh(new ConeGeometry(0.6, 2.2, 8), new MeshStandardMaterial({
             color: 0xdc2626,
             emissive: 0x7f1d1d,

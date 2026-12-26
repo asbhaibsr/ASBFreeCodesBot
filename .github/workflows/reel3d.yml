@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       data:
-        description: 'JSON: {"feature":"redeem"} ya {"prompt":"apni baat","chat":123} ya {"mode":"screens","lines":["..",".."],"theme":"deen"}'
+        description: 'JSON: {"feature":"redeem"} ya {"prompt":"apni baat","chat":123} ya {"mode":"screens","lines":["..",".."]}'
         required: true
         default: '{"feature":"app"}'
 concurrency:

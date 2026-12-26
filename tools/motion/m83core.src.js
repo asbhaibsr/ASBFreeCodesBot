@@ -61,6 +61,12 @@ function M83core(o){
   ".m83 .au-box{transition:background .25s,border-color .25s,transform .4s "+SP+"}"+
   ".m83 .dr-it .tg,.m83 .tg{transition:background-color .3s ease,color .3s ease,transform .4s "+SP+"}"+
   ".m83 summary::after{display:inline-block;transition:transform .35s "+SP+"}.m83 details[open]>summary::after{transform:rotate(45deg)}"+
+  /* button ke andar badalta label (roll / ruko / ho gaya / phir try) */
+  ".m83 .m83b{position:relative;overflow:hidden;isolation:isolate}"+
+  "m-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:inherit;color:inherit;border-radius:inherit;pointer-events:none;z-index:3;font:inherit;line-height:1.1;padding:0 10px;text-align:center;white-space:nowrap;transform:translateY(105%)}"+
+  "m-ov.ok{background:linear-gradient(135deg,#0d9f6e,#19c98b)!important;color:#fff!important}m-ov.bad{background:linear-gradient(135deg,#b4233a,#ec4d66)!important;color:#fff!important}"+
+  "m-ov.busy{filter:saturate(.9)}m-ov .m83spn{width:16px;height:16px}"+
+  ".m83-calm m-ov{transform:none;opacity:0}"+
   /* words (shabd) */
   "m-w{display:inline-block;will-change:transform}"+
   /* tap chamak + ✓ */
@@ -218,6 +224,33 @@ function M83core(o){
     function load(){ if(W.ASBFluid) return go(); var s=mk("script"); s.src=p.src||"/play/fl83.v83-0-0.js"; s.async=true; s.onload=go; (D.head||H).appendChild(s); }
     (W.requestIdleCallback||function(f){ return setTimeout(f,900); })(function(){ setTimeout(load,300); });
   }
+  /* ------------------------------------------------------------ 🔁 button ka label badalna (dabao = roll · kaam = ghoomta ring "Ruko…" · ✓ Ho gaya · ✕ Phir try karo) */
+  var MORPH=o.morph||".btn,.au-btn,.wbtn,.lbtn,.qbtn,.x2b,.gcb,.gmib,.u82p,.cpy,.icb.big";
+  var NOMORPH=".bdg,.mb,.dot,.badge,.cnt,.tg,.u82dot,canvas,input";
+  function canMorph(b){ try{ if(!b||!b.matches||!b.matches(MORPH)||b.closest("#nav,nav.tabs,"+SKIP)||b.querySelector(NOMORPH)) return false;
+      var r=b.getBoundingClientRect(); if(r.width<56||r.height<26) return false; var cs=getComputedStyle(b);
+      if(cs.backgroundImage==="none"&&/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) return false; return true; }catch(e){ return false; } }
+  function ov(b){ var x=b.__m83ov; if(x&&x.parentNode===b) return x; b.classList.add("m83b"); x=D.createElement("m-ov"); b.appendChild(x); b.__m83ov=x; return x; }
+  function play(x,kf,d,ease){ if(x.__a) try{ x.__a.cancel(); }catch(e){} x.__a=A(x,kf,{d:d,f:"forwards",e:ease||OUT}); return x.__a; }
+  function roll(b){ if(!canMorph(b)||b.__m83st) return; var x=ov(b); x.className=""; x.textContent="";
+    Array.prototype.forEach.call(b.childNodes,function(c){ if(c===x||(c.nodeType===1&&c.classList&&c.classList.contains("m83spn"))) return; var k=c.cloneNode(true); if(k.nodeType===1){ k.removeAttribute&&k.removeAttribute("id"); $$("[id]",k).forEach(function(z){ z.removeAttribute("id"); }); } x.appendChild(k); });
+    play(x,[{transform:"translateY(105%)",opacity:1},{transform:"translateY(0)",opacity:1,offset:.5},{transform:"translateY(0)",opacity:1,offset:.78},{transform:"translateY(0)",opacity:0}],560,"cubic-bezier(.3,1.2,.5,1)"); }
+  function morph(b,kind,txt,hold){
+    if(!canMorph(b)) return false; var x=ov(b); b.__m83st=kind; x.className=kind; x.textContent="";
+    if(kind==="busy") x.appendChild(mk("i","m83spn")); x.appendChild(D.createTextNode(txt));
+    play(x,[{transform:"translateY(105%)",opacity:0},{transform:"translateY(-6%)",opacity:1,offset:.7},{transform:"translateY(0)",opacity:1}],420,"ease-out");
+    if(kind!=="busy"){ clearTimeout(b.__m83t2); b.__m83t2=setTimeout(function(){ unmorph(b,kind); },hold||1150); }
+    return true; }
+  function unmorph(b,kind){ if(kind&&b.__m83st!==kind) return; var x=b.__m83ov; if(!x) return; b.__m83st=null;
+    play(x,[{transform:"translateY(0)",opacity:1},{transform:"translateY(-105%)",opacity:0}],340); }
+  var DONE_TXT=[[/copy|📋|copied/i,"✓ Copy ho gaya"],[/share|bhejo|invite|whatsapp/i,"✓ Bhej diya"],[/save|saved|rakho/i,"✓ Save ho gaya"],[/claim|collect|lo\b|le lo|redeem|withdraw|nikalo/i,"🎉 Mil gaya!"],
+    [/login|sign ?in|continue|aage/i,"✓ Andar ja rahe hain"],[/check.?in/i,"🔥 Ho gaya!"],[/spin|ghuma|bonus/i,"🎉 Shabash!"],[/delete|hatao|remove/i,"✓ Hata diya"]];
+  function doneText(b){ var t=(b.textContent||"").trim(); for(var i=0;i<DONE_TXT.length;i++) if(DONE_TXT[i][0].test(t)) return DONE_TXT[i][1]; return "✓ Ho gaya"; }
+  function quick(b){ var t=(b.textContent||"").trim();
+    if(/copy|📋/i.test(t)){ b.__m83q=now(); setTimeout(function(){ morph(b,"ok","✓ Copy ho gaya",1000); },140); return true; }
+    if(/telegram/i.test(t)&&b.tagName!=="A"){ setTimeout(function(){ if(!b.__m83st) morph(b,"busy","Telegram khul raha…"); setTimeout(function(){ unmorph(b,"busy"); },1600); },60); return true; }
+    return false; }
+
   /* ------------------------------------------------------------ global: press, hilna, busy, galti, toast, chuna hua */
   var lastBtn=null, lastAt=0;
   var CARD=o.cards||".card,.item,.stat,.wcard,.mis-row,.gxsc > div,.gxtrack > *,.au-slide";
@@ -225,12 +258,13 @@ function M83core(o){
   D.addEventListener("pointerdown",function(e){
     var t=e.target; if(!t||!t.closest||skip(t)) return;
     var b=t.closest(BTN+",button,a,summary,[role=button]");
-    if(b){ lastBtn=b; lastAt=now(); ripple(e.clientX,e.clientY);
+    if(b){ lastBtn=b; lastAt=now(); ripple(e.clientX,e.clientY); if(!CALM) roll(b);
       var ic=iconOf(b); if(ic&&!CALM) A(ic,[{transform:"none"},{transform:"scale(1.22) rotate(-12deg)"},{transform:"scale(.96) rotate(8deg)"},{transform:"none"}],{d:480,f:"none",e:"ease-out"});
       return; }
     var c=t.closest(CARD); if(c&&getComputedStyle(c).cursor==="pointer"){ lastBtn=c; lastAt=now(); ripple(e.clientX,e.clientY); glass(c);
       A(c,[{transform:"none"},{transform:"scale(.982)",offset:.35},{transform:"none"}],{d:420,f:"none",e:SP}); }
   },{passive:true,capture:true});
+  D.addEventListener("click",function(e){ var t=e.target; if(!t||!t.closest||skip(t)) return; var b=t.closest(MORPH); if(b) quick(b); },{passive:true,capture:false});
   D.addEventListener("change",function(e){ var t=e.target; if(!t||skip(t)) return;
     if(t.type==="checkbox"||t.type==="radio"){ var bx=t.parentNode&&t.parentNode.querySelector(".au-box")||t;
       A(bx,[{transform:"scale(.6)"},{transform:"scale(1.18)",offset:.55},{transform:"none"}],{d:460,f:"none",e:"ease-out"}); }
@@ -238,7 +272,7 @@ function M83core(o){
   D.addEventListener("toggle",function(e){ var d=e.target; if(!d||d.tagName!=="DETAILS"||!d.open||skip(d)) return;
     Array.prototype.slice.call(d.children).forEach(function(c,i){ if(c.tagName==="SUMMARY") return; A(c,[{opacity:0,transform:"translateY(-8px)"},{opacity:1,transform:"none"}],{d:420,l:i*40}); });
   },true);
-  var ERR=o.errors||".err,.authErr,[role=alert],.x2st,.au-err,.ferr";
+  var ERR=o.errors||".err,.authErr,[role=alert],.au-err,.ferr";
   var TOAST=o.toast||"#toast", TSHOW=o.toastShow||"show";
   var RX_OK=/(✅|🎉|🎁|✔|✓|💰|🥳|mil gay|ho gaya|lag gaya|jud gay|jud gaya|saved|save ho|copied|copy ho|success|added|bhej diya|double!|claim)/i;
   var RX_BAD=/(❌|⚠️|🚫|⛔|😔|error|galat|nahi hua|nahi mila|fail|wrong|invalid|band hai|limit|baad me try|dobara try)/i;
@@ -248,16 +282,20 @@ function M83core(o){
     if(t.__m83on) return; t.__m83on=true; var x=t.textContent||"", ok=RX_OK.test(x)&&!RX_BAD.test(x), bad=!ok&&RX_BAD.test(x);
     if(ok) t.classList.add("m83tok"); else if(bad) t.classList.add("m83tbad");
     if(o.toastKF) A(t,o.toastKF(bad),{d:520,f:"none"});
-    var b=lastBtn; if(b&&b.isConnected&&now()-lastAt<3500){ if(ok){ b.classList.remove("m83ok"); void b.offsetWidth; b.classList.add("m83ok"); tick(b); setTimeout(function(){ b.classList.remove("m83ok"); },950); }
-      else if(bad){ b.classList.remove("m83bad"); void b.offsetWidth; b.classList.add("m83bad"); setTimeout(function(){ b.classList.remove("m83bad"); },500); } }
+    var b=lastBtn; if(b&&b.isConnected&&now()-lastAt<3500){
+      if(ok){ if(b.__m83q&&now()-b.__m83q<2000) return; if(!morph(b,"ok",doneText(b))){ b.classList.remove("m83ok"); void b.offsetWidth; b.classList.add("m83ok"); tick(b); setTimeout(function(){ b.classList.remove("m83ok"); },950); } }
+      else if(bad){ morph(b,"bad","✕ Phir try karo",1300); b.classList.remove("m83bad"); void b.offsetWidth; b.classList.add("m83bad"); setTimeout(function(){ b.classList.remove("m83bad"); },500); } }
   }
   function onErr(el){ var x=(el.textContent||"").trim(); if(!x||el.__m83e===x) return; el.__m83e=x;
     A(el,[{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{d:360});
     var box=el.parentNode, inp=null, k=0; while(box&&box!==D.body&&!inp&&k<3){ inp=box.querySelector&&box.querySelector(INP); box=box.parentNode; k++; }
-    var tgt=inp||el; tgt.classList.remove("m83shake"); void tgt.offsetWidth; tgt.classList.add("m83shake"); setTimeout(function(){ tgt.classList.remove("m83shake"); },700); }
+    var tgt=inp||el; tgt.classList.remove("m83shake"); void tgt.offsetWidth; tgt.classList.add("m83shake"); setTimeout(function(){ tgt.classList.remove("m83shake"); },700);
+    var b=lastBtn; if(b&&b.isConnected&&now()-lastAt<3000&&b.__m83st!=="bad"){ morph(b,"bad","✕ Theek karke dobara",1400); b.classList.remove("m83bad"); void b.offsetWidth; b.classList.add("m83bad"); setTimeout(function(){ b.classList.remove("m83bad"); },500); } }
   function onBusy(b){
-    if(b.disabled){ if(now()-lastAt<1500&&(b===lastBtn||b.contains(lastBtn))&&!b.__m83b){ b.__m83b=1; b.classList.add("m83busy"); if(!CALM&&!b.querySelector(".m83spn")) b.insertBefore(mk("i","m83spn"),b.firstChild); } }
-    else if(b.__m83b){ b.__m83b=0; b.classList.remove("m83busy"); var s=b.querySelector(".m83spn"); if(s) s.remove(); }
+    if(b.disabled){ if(now()-lastAt<1500&&(b===lastBtn||b.contains(lastBtn))&&!b.__m83b){ b.__m83b=1;
+        if(!morph(b,"busy","Ruko…")){ b.classList.add("m83busy"); if(!CALM&&!b.querySelector(".m83spn")) b.insertBefore(mk("i","m83spn"),b.firstChild); } } }
+    else if(b.__m83b){ b.__m83b=0; b.classList.remove("m83busy"); var s=b.querySelector(":scope > .m83spn"); if(s) s.remove();
+      setTimeout(function(){ if(b.__m83st==="busy") unmorph(b,"busy"); },450); }
   }
   var SEL=/\b(on|active|sel|selected|cur)\b/;
   function onSel(el,old){ if(!el.matches||!el.matches("button,[role=tab],.seg > *,.chip,.au-seg > *,.tg")||el.closest("#nav,nav.tabs")) return;
@@ -289,6 +327,6 @@ function M83core(o){
     var b=$$(".btn.gold,.au-btn.tg,.au-btn.gold,.lbtn:not(.ghost),.qbtn").filter(function(x){ var r=x.getBoundingClientRect(); return r.height>0&&r.top>0&&r.bottom<vh&&!skip(x); })[0];
     if(b) shine(b); },6500);
 
-  return {A:A,$:$,$$:$$,mk:mk,now:now,seen:seen,decorate:decorate,fluid:fluid,grid:grid,draw:draw,words:words,count:count,reveal:reveal,tilt:tilt,shine:shine,ripple:ripple,glass:glass,tick:tick,
+  return {A:A,$:$,$$:$$,mk:mk,now:now,seen:seen,decorate:decorate,fluid:fluid,grid:grid,draw:draw,morph:morph,unmorph:unmorph,roll:roll,words:words,count:count,reveal:reveal,tilt:tilt,shine:shine,ripple:ripple,glass:glass,tick:tick,
     skip:skip,hook:function(f){ hooks.push(f); },CALM:CALM,LITE:LITE,SP:SP,OUT:OUT,BTN:BTN};
 }

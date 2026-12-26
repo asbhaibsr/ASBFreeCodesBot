@@ -165,23 +165,21 @@ def validate(shots: list) -> list:
 
 # ---------------------------------------------------------------- v83: 📱 Screen Reel — har line ek app ki screen me, ek camera, koi cut nahi
 APPS = ["pay", "heart", "earth", "chat", "alarm", "battery", "calendar", "weather", "music", "search", "compass", "notes", "notif", "steps"]
-APP_KW = [("pay", ["paisa", "paise", "rupay", "rupee", "₹", "rs ", "upi", "pay", "kharch", "rizq", "rozi", "daulat", "amir", "garib", "gareeb", "sadqa", "zakat", "khairat", "dil hawale", "dena", "qarz"]),
+APP_KW = [("pay", ["paisa", "paise", "rupay", "rupee", "₹", "rs ", "upi", "pay", "kharch", "withdraw", "redeem", "kamai", "kamao", "daulat", "amir", "qarz"]),
           ("heart", ["dil", "heart", "dhadkan", "betab", "pyaar", "pyar", "mohabbat", "ishq", "sukoon", "sukun", "dard", "aansu"]),
-          ("earth", ["duniya", "jahan", "zameen", "zamin", "world", "earth", "aasman", "asman", "safar", "kainat", "insaan", "log"]),
-          ("compass", ["qibla", "kibla", "disha", "hidayat", "seedha", "raasta", "rasta", "direction", "manzil", "raah"]),
-          ("alarm", ["waqt", "time", "subah", "fajr", "namaz", "salah", "raat", "der", "jaldi", "alarm", "jaag", "utho", "neend", "baje", "roz "]),
-          ("battery", ["sabr", "sabar", "taqat", "taakat", "himmat", "thak", "energy", "power", "quwwat", "kamzor", "imaan", "iman"]),
-          ("calendar", ["din", "kal", "aaj", "saal", "mahina", "date", "ramzan", "ramadan", "jumma", "juma", "qayamat", "eid", "tareekh"]),
-          ("weather", ["barish", "baarish", "dhoop", "baadal", "badal", "toofan", "tufan", "mausam", "thand", "garmi", "rehmat", "rahmat"]),
-          ("music", ["geet", "gaana", "gana", "awaaz", "awaz", "sur", "song", "music", "naghma", "tilawat", "azan", "azaan"]),
+          ("earth", ["duniya", "jahan", "zameen", "zamin", "world", "earth", "aasman", "asman", "safar", "india", "desh", "log"]),
+          ("compass", ["disha", "seedha", "raasta", "rasta", "direction", "manzil", "raah", "kahan"]),
+          ("alarm", ["waqt", "time", "subah", "raat", "der", "jaldi", "alarm", "jaag", "utho", "neend", "baje", "roz "]),
+          ("battery", ["sabr", "sabar", "taqat", "taakat", "himmat", "thak", "energy", "power", "kamzor", "full"]),
+          ("calendar", ["din", "kal", "aaj", "saal", "mahina", "date", "hafta", "week", "sunday", "tareekh", "streak", "check-in", "check in"]),
+          ("weather", ["barish", "baarish", "dhoop", "baadal", "badal", "toofan", "tufan", "mausam", "thand", "garmi"]),
+          ("music", ["geet", "gaana", "gana", "awaaz", "awaz", "sur", "song", "music", "beat"]),
           ("search", ["dhoond", "dhund", "talash", "khoj", "sawal", "kyun", "kyon", "search", "jawab", "sach"]),
-          ("chat", ["baat", "bol", "kaha", "message", "dua", "pukaar", "pukar", "suno", "keh", "zikr", "shukr", "maafi", "tauba", "dost", "invite", "bulao"]),
-          ("notes", ["likh", "kitab", "ilm", "padh", "padho", "quran", "hadees", "hadith", "yaad", "sabak"]),
-          ("notif", ["khabar", "news", "ilaan", "notification", "yaad dila", "aagah", "suchna", "akhirat", "drop", "code", "offer", "giveaway"]),
-          ("steps", ["chal", "kadam", "steps", "daud", "sehat", "tez", "aage"])]
-THEMES = {"deen": {"a": "#10b981", "b": "#fcd34d", "gold": "#fcd34d", "bg0": "#062018", "bg1": "#020a07", "deep": "#064e3b", "city": "#0f3b2e",
-                   "signs": ["MASJID", "SABR", "SHUKR", "DUA", "IMAN", "ZIKR", "NOOR", "HAQ"]},
-          "asb": {"a": "#a855f7", "b": "#22d3ee", "gold": "#ffc83d", "bg0": "#1a0b3d", "bg1": "#05020f", "deep": "#7f1d1d", "city": "#2a1650",
+          ("chat", ["baat", "bol", "kaha", "message", "pukaar", "suno", "keh", "dost", "invite", "bulao", "refer", "group"]),
+          ("notes", ["likh", "kitab", "padh", "padho", "yaad", "sabak", "list", "plan"]),
+          ("notif", ["khabar", "news", "ilaan", "notification", "yaad dila", "drop", "code", "offer", "giveaway", "bonus"]),
+          ("steps", ["chal", "kadam", "steps", "daud", "sehat", "tez", "aage", "level", "game", "khelo"])]
+THEMES = {"asb": {"a": "#a855f7", "b": "#22d3ee", "gold": "#ffc83d", "bg0": "#1a0b3d", "bg1": "#05020f", "deep": "#7f1d1d", "city": "#2a1650",
                   "signs": ["ASB", "FREE", "CODES", "DROP", "GAMES", "24x7", "BONUS", "WIN"]}}
 
 
@@ -218,7 +216,7 @@ def screens_plan(data: dict):
     lines = [clean(x, 80) for x in raw if clean(x, 80)][:14]
     if len(lines) < 2:
         raise ValueError("Kam se kam 2 line chahiye (har line alag)")
-    theme = THEMES.get(str(data.get("theme") or "asb"), THEMES["asb"])
+    theme = THEMES["asb"]
     apps = pick_apps(lines)
     items = []
     for i, (ln, app) in enumerate(zip(lines, apps)):
@@ -231,12 +229,10 @@ def screens_plan(data: dict):
         t = .6 + i * per
         sfx += [["whoosh", max(0, t - .25)], ["tick1", t + .55]]
     plan = [{"t": "screens", "d": d, "items": items, "cap": clean(data.get("title"), 60), "deep": .45, "sfx": sfx}]
-    brand = clean(data.get("brand"), 30) or ("@DeenReminders" if data.get("theme") == "deen" else "@ASBFreeCodesBot")
-    if data.get("theme") == "deen":
-        plan.append({"t": "cta", "d": 2.8, "cap": "Share karo — sadqa-e-jariya 🤲", "sub": brand, "big": "FOLLOW KARO", "emoji": "🕌", "sfx": ["ding"]})
-    elif data.get("cta", True):
+    brand = clean(data.get("brand"), 30) or "@ASBFreeCodesBot"
+    if data.get("cta", True):
         plan.append(cta())
-    extra = {"brand": brand, "tag": "" if data.get("theme") == "deen" else "ASB Rewards", "theme": theme, "bg": "city" if data.get("city", True) else ""}
+    extra = {"brand": brand, "tag": "ASB Rewards", "theme": theme, "bg": "city" if data.get("city", True) else ""}
     return plan, extra
 
 
@@ -327,7 +323,7 @@ def main():
         if kind == "screens":
             its = plan[0]["items"]
             vo = [x["text"] for x in its]
-            caption = " · ".join(x["text"] for x in its[:3]) + (" … " if len(its) > 3 else " ") + ("#deen #islam #reminder" if data.get("theme") == "deen" else "🎁 @ASBFreeCodesBot")
+            caption = " · ".join(x["text"] for x in its[:3]) + (" … " if len(its) > 3 else " ") + "🎁 @ASBFreeCodesBot"
             title += " — " + ", ".join(sorted(set(x["app"] for x in its)))
         print("DONE", final, f"{total:.1f}s", flush=True)
         if dry:

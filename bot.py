@@ -6433,7 +6433,7 @@ async def start_factvideo(uid: int, arg: str = "") -> None:
         await bot.send_message(uid, "🧠 <b>Fact video kis cheez ki?</b> Ek message me bhejo:\n\n"
                                     "• Topic: <code>Octopus</code> · <code>Taj Mahal</code> · <code>Black hole</code>\n"
                                     "• Ya YouTube link (public video) — sirf uska <b>naam</b> topic banta hai, video copy nahi hoti\n"
-                                    "• Neeche apna handle chahiye to: <code>Octopus | @DeenReminders</code>\n\n"
+                                    "• Neeche apna handle chahiye to: <code>Octopus | @ASBFreeCodesBot</code>\n\n"
                                     "Facts Wikipedia se, script AI likhta hai (koi key nahi chahiye). ~25 sec, 1080x1920. Cancel: /cancel")
         return
     topic, _, brand = arg.partition("|")
@@ -6649,25 +6649,19 @@ async def cb_oldbcast(cb: CallbackQuery):
 # ---- v83: 📱 SCREEN REEL — har line ek app ki screen me (payment, dhadkan, duniya, alarm…), kai phone, EK camera, koi cut nahi,
 # peeche code se bana shehar. (Workflow "3D Reel" hi — tools/reel3d/make3d.py mode=screens.)
 def parse_screens(txt: str) -> dict:
-    lines, brand, theme, title = [], "", "asb", ""
+    lines, brand, title = [], "", ""
     for raw in re.split(r"[\n|]+", txt or ""):
         ln = raw.strip()
         if not ln:
             continue
-        low = ln.lower()
-        if low in ("#deen", "deen", "#islam"):
-            theme = "deen"
-            continue
-        if low.startswith("@") and " " not in ln:
+        if ln.startswith("@") and " " not in ln:
             brand = ln[:30]
             continue
-        if low.startswith("title:"):
+        if ln.lower().startswith("title:"):
             title = ln[6:].strip()[:60]
             continue
         lines.append(ln[:80])
-    if brand.lower() == "@deenreminders":
-        theme = "deen"
-    return {"mode": "screens", "lines": lines[:14], "brand": brand, "theme": theme, "title": title}
+    return {"mode": "screens", "lines": lines[:14], "brand": brand, "title": title}
 
 
 async def start_screenreel(uid: int, arg: str = "") -> None:
@@ -6679,10 +6673,10 @@ async def start_screenreel(uid: int, arg: str = "") -> None:
     if len(d["lines"]) < 2:
         await set_state(uid, "reel_screens", {}, ttl_min=30)
         await bot.send_message(uid, "📱 <b>Screen Reel</b> — har line ek alag app ki screen me (paisa → payment, dil → dhadkan, duniya → globe, "
-                                    "namaz → alarm, sabr → battery…), ek camera, koi cut nahi, peeche 3D shehar.\n\n"
+                                    "8 baje → alarm, dost → chat…), ek camera, koi cut nahi, peeche 3D shehar.\n\n"
                                     "Ek message me <b>har line nayi line par</b> bhejo (2 se 14 line):\n"
-                                    "<code>Allah rizq deta hai\nDil ko sukoon zikr me hai\nYe duniya ek safar hai\n@DeenReminders</code>\n\n"
-                                    "• <code>@handle</code> wali line = neeche naam · <code>#deen</code> = hara-sona Islamic rang\n"
+                                    "<code>Roz 8 baje free code drop\n₹50 seedha UPI me\nDost bulao, 200 points pao\n@ASBFreeCodesBot</code>\n\n"
+                                    "• <code>@handle</code> wali line = neeche naam\n"
                                     "• Apni line likho — film ke gaane ke bol YouTube par copyright strike la sakte hain. Cancel: /cancel")
         return
     d["chat"] = uid

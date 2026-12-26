@@ -1,5 +1,6 @@
 /* 3D Shooting Game © 2024 hayato-kishikawa — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla + phone controls. */
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { playerShip } from '../graphics/Detail.js';   /* ASB v84: detail wala jahaaz */
 const AIM_LERP = 0.35;
 const CAMERA_PLANE_OFFSET = 0.5;
 const PLAY_AREA = {
@@ -187,6 +188,7 @@ export class Player {
         this.object.position.z = Math.max(PLAY_AREA.minZ, Math.min(PLAY_AREA.maxZ, this.object.position.z));
     }
     createHull() {
+        try { return playerShip(); } catch (e) {}
         const hull = new Mesh(new BoxGeometry(1.2, 0.6, 2.4), new MeshStandardMaterial({
             color: 0x60a5fa,
             emissive: 0x1d4ed8

@@ -14,6 +14,7 @@ import './campaignTextures.js';
 import { CAMPAIGN_FOG } from './campaignDecor.js';
 import { hasVisualLineOfSight } from '../sim/physics.js';
 import { applyRadialFogDeep, installRadialFog } from './radialFog.js';
+import { U84, dust } from './torch84.js';   /* ASB v84 */
 import { disposeOwnedObject } from './dispose.js';
 const MAZE_FOG = 0x0b0709;
 const MAZE_FOG_NEAR = 10;
@@ -190,6 +191,8 @@ export class GameRenderer {
         }
         if (this.world?.sky) this.world.sky.position.copy(this.camera.position);
         this.torch.position.copy(this.camera.position);
+        try { const t = performance.now() / 1000, fl = 1 + Math.sin(t * 9.1) * .035 + Math.sin(t * 23.7) * .025 + (Math.random() - .5) * .03; U84.uTorch.value.copy(this.camera.position); U84.uK.value = fl; this.torch.intensity = 26 * fl;
+            if (this._dust === undefined) this._dust = dust(this.scene); if (this._dust) this._dust(this.camera.position); } catch (e) {}
         this.setGun(p.gun);
         this.vmHolder.position.y = Math.min(0, this.vmHolder.position.y + dt * 2.4);
         if (inputMoving) this.viewBob += dt;

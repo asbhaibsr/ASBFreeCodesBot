@@ -26,11 +26,16 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### 💎 v84 (27 Dec) — sab ek saath push hua
+- Asli phone par dekhna baaki (browser me 390×844 aur 1280/1440 desktop par test hua). 3D games ka test bina GPU wale browser me hua — asli phone par speed dekhni hai.
+- Lyric video tool: Asad ne abhi sirf idea maanga — banana baaki (ideas chat me diye).
+- Camera War (cw81 branch) ke badlaav ab bhi push nahi (Asad ne nahi bola).
+
 ### ✨ v83 animation (26 Dec) — Asad ne bola "sab ek saath push"
 - Asli phone par dekhna baaki (browser me test hua). Kamzor phone par "lite" apne aap; agar phone me "Remove animations" on hai to sirf halki fade dikhegi.
 - Lottie / Rive / GSAP / Framer Motion nahi lagaye: app React nahi, GSAP ka license MIT nahi, Lottie / Rive ko licensed artwork chahiye aur bhaari hai. anime.js (MIT) ka sirf idea (beech se stagger, SVG rekha) apne code me. manim (Python) — aage fact video me graph / formula animation ke liye socha ja sakta hai.
 - 3D portfolio repo ka license nahi mila — sirf idea (scroll par depth, jhukaav) liya, code nahi.
-- Games ke andar kuch nahi badla (Asad: ek-ek karke).
+- Games ke andar: v84 me 3D games (Rasta Daud 3D, Antariksh Jung, Seventh Gun) ki dikhawat detail hui; 2D games nahi chhede.
 - Kachra DB (junkdb) ka code tayyar par push nahi hua — safety check ne roka (purane repo se DB password padhna). Asad bole to dobara.
 - /asblinks <key> bot me bhejna (spin x2 chalu karne ke liye) — Asad ka kaam.
 - 📣 4000 purane users: bot me `/oldbcast` → purane bot ka token + uska MongoDB pata → preview → ✅ Bhejo (Asad dabayenge). Uske baad BotFather me purana token /revoke.

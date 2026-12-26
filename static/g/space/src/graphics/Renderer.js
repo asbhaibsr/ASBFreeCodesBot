@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { space } from './Detail.js';   /* ASB v84: asli jaisa antariksh */
 export class Renderer {
     renderer;
     container;
@@ -22,6 +23,7 @@ export class Renderer {
         if (this._scene !== scene) { this._scene = scene; this._decor(scene); this.composer = null; }
         if (!this.composer) { try { const c = new EffectComposer(this.renderer); c.addPass(new RenderPass(scene, camera)); const s = this.renderer.getSize(new Vector2());
             this.bloom = new UnrealBloomPass(new Vector2(s.x, s.y), .9, .55, .55); c.addPass(this.bloom); c.addPass(new OutputPass()); c.setSize(s.x, s.y); this.composer = c; this._cam = camera; } catch (e) { this.composer = false; } }
+        if (this._tick) { try { this._tick(); } catch (e) {} }
         if (this.composer && this._cam === camera) this.composer.render(); else this.renderer.render(scene, camera);
     }
     _decor(scene) {
@@ -31,6 +33,7 @@ export class Renderer {
         for (let i = 0; i < n; i++) p.push((rnd() - .5) * 400, -20 - rnd() * 120, (rnd() - .5) * 400);
         const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(p, 3));
         const st = new Points(geo, new PointsMaterial({ color: 0xdbeafe, size: .9, sizeAttenuation: true, transparent: true, opacity: .9, depthWrite: false, blending: AdditiveBlending })); st.name = 'asb-stars'; scene.add(st);
+        try { this._tick = space(scene, this.renderer); } catch (e) { this._tick = null; }
     }
     resize(width, height) {
         this.renderer.setSize(width, height, false);

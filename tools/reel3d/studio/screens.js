@@ -26,7 +26,7 @@ export function setupScreens(X) {
       x.fillStyle = '#fff'; x.font = F(800, 92); x.textAlign = 'center'; const n = it.num || ''; x.fillText(n ? '₹' + Math.round(Number(n.replace(/\D/g, '')) * ease.out(seg(k, .35, .8))).toLocaleString('en-IN') : '✓', SW / 2, 780);
       x.fillStyle = '#86efac'; x.font = F(700, 36); x.fillText('Payment successful', SW / 2, 850);
       x.globalAlpha = seg(k, .45, .75); x.fillStyle = 'rgba(255,255,255,.08)'; R(x, 60, 930, SW - 120, 330, 36); x.fill(); x.fillStyle = '#fff'; x.font = F(800, 44); wrap(x, it.text, SW - 180, 58, SW / 2, 1020); x.globalAlpha = 1;
-      x.fillStyle = 'rgba(255,255,255,.4)'; x.font = F(600, 28); x.fillText('UPI ID: dil@sukoon · Ref 2026', SW / 2, 1330); },
+      x.fillStyle = 'rgba(255,255,255,.4)'; x.font = F(600, 28); x.fillText('UPI · Ref 2026 · ASB', SW / 2, 1330); },
     heart(x, k, it) { x.fillStyle = '#12050a'; x.fillRect(0, 0, SW, SH); status(x); head(x, 'Heart Rate', '#fb7185');
       const bpm = Math.round(72 + 60 * ease.inOut(seg(k, .1, .9))); const beat = 1 + Math.max(0, Math.sin(k * 40)) * .12;
       x.save(); x.translate(SW / 2, 470); x.scale(beat, beat); x.fillStyle = '#e11d48'; x.font = F(400, 260); x.textAlign = 'center'; x.fillText('❤', 0, 90); x.restore();
@@ -49,7 +49,7 @@ export function setupScreens(X) {
       x.globalAlpha = seg(k, .65, .85); x.fillStyle = '#53bdeb'; x.font = F(700, 28); x.textAlign = 'right'; x.fillText('✓✓ seen', SW - 60, 980); x.globalAlpha = 1; },
     alarm(x, k, it) { x.fillStyle = '#0a0a0f'; x.fillRect(0, 0, SW, SH); status(x); head(x, 'Alarm', '#fbbf24'); const cx = SW / 2, cy = 560, r = 230;
       x.strokeStyle = 'rgba(255,255,255,.15)'; x.lineWidth = 12; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.strokeStyle = '#fbbf24'; x.lineWidth = 14; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * ease.inOut(seg(k, 0, .9))); x.stroke();
-      const sh = Math.sin(k * 70) * (k > .3 && k < .7 ? 10 : 0); x.fillStyle = '#fff'; x.font = F(800, 130); x.textAlign = 'center'; x.fillText(it.num || '5:00', cx + sh, cy + 45);
+      const sh = Math.sin(k * 70) * (k > .3 && k < .7 ? 10 : 0); x.fillStyle = '#fff'; x.font = F(800, 130); x.textAlign = 'center'; x.fillText(/^\d{1,2}$/.test(it.num || '') ? it.num + ':00' : (it.num || '5:00'), cx + sh, cy + 45);
       x.globalAlpha = seg(k, .3, .6); x.fillStyle = 'rgba(251,191,36,.12)'; R(x, 60, 900, SW - 120, 340, 40); x.fill(); x.fillStyle = '#fde68a'; x.font = F(800, 46); wrap(x, it.text, SW - 180, 60, cx, 990); x.globalAlpha = 1;
       x.fillStyle = '#fbbf24'; R(x, 120, 1320, SW - 240, 110, 55); x.fill(); x.fillStyle = '#1a1200'; x.font = F(800, 40); x.fillText('Utho', cx, 1390); },
     battery(x, k, it) { x.fillStyle = '#05140c'; x.fillRect(0, 0, SW, SH); status(x); head(x, 'Battery', '#4ade80'); const lv = ease.inOut(seg(k, .05, .85));
@@ -77,7 +77,7 @@ export function setupScreens(X) {
       x.fillStyle = '#222'; x.font = F(600, 36); x.textAlign = 'left'; const shown = s.slice(0, n); const w = x.measureText(shown).width; x.save(); x.beginPath(); x.rect(80, 440, SW - 170, 90); x.clip(); x.fillText(shown, Math.min(110, SW - 120 - w), 500); x.restore();
       if (Math.floor(k * 12) % 2) { x.fillStyle = '#4285f4'; x.fillRect(Math.min(110 + w, SW - 110), 465, 4, 50); }
       x.globalAlpha = seg(k, .6, .85); for (let i = 0; i < 4; i++) { x.fillStyle = '#1a0dab'; x.fillRect(60, 640 + i * 180, 420 - i * 40, 26); x.fillStyle = '#ccc'; x.fillRect(60, 690 + i * 180, SW - 140, 16); x.fillRect(60, 720 + i * 180, SW - 260, 16); } x.globalAlpha = 1; },
-    compass(x, k, it) { x.fillStyle = '#0c1410'; x.fillRect(0, 0, SW, SH); status(x); head(x, 'Qibla', '#fcd34d'); const cx = SW / 2, cy = 600, r = 260, a = -1.2 + 1.9 * ease.out(seg(k, 0, .7)) + Math.sin(k * 20) * .03 * (1 - k);
+    compass(x, k, it) { x.fillStyle = '#0c1410'; x.fillRect(0, 0, SW, SH); status(x); head(x, 'Compass', '#fcd34d'); const cx = SW / 2, cy = 600, r = 260, a = -1.2 + 1.9 * ease.out(seg(k, 0, .7)) + Math.sin(k * 20) * .03 * (1 - k);
       x.strokeStyle = '#fcd34d'; x.lineWidth = 8; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.font = F(800, 40); x.fillStyle = '#fef3c7'; x.textAlign = 'center'; [['N', 0], ['E', 1.57], ['S', 3.14], ['W', 4.71]].forEach(([c, t]) => x.fillText(c, cx + Math.sin(t) * (r - 50), cy - Math.cos(t) * (r - 50) + 14));
       x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = '#16a34a'; x.beginPath(); x.moveTo(0, -r + 30); x.lineTo(26, 0); x.lineTo(-26, 0); x.fill(); x.fillStyle = '#64748b'; x.beginPath(); x.moveTo(0, r - 30); x.lineTo(26, 0); x.lineTo(-26, 0); x.fill(); x.restore();
       x.fillStyle = '#fcd34d'; x.beginPath(); x.arc(cx, cy, 20, 0, 7); x.fill(); x.globalAlpha = seg(k, .45, .75); x.fillStyle = '#fff'; x.font = F(800, 46); wrap(x, it.text, SW - 140, 60, cx, 1000); x.globalAlpha = 1; },
@@ -93,6 +93,7 @@ export function setupScreens(X) {
       x.globalAlpha = seg(k, .4, .7); x.fillStyle = '#fff'; x.font = F(800, 46); wrap(x, it.text, SW - 140, 60, cx, 1120); x.globalAlpha = 1; },
   };
   const APP_LIST = Object.keys(APPS);
+  const LIGHT = { calendar: 1, search: 1, notes: 1 };
 
   /* ---------- 📱 bahut saare phone, ek raasta, ek camera ---------- */
   function mkScreens(sh) {
@@ -117,7 +118,7 @@ export function setupScreens(X) {
         return [ax + (bx - ax) * w.m + Math.sin(lt * .7) * .12, .35 + arc * .5 + Math.sin(lt * .9) * .08 + intro * .4, z + intro + arc * .6]; },
       look(lt) { const w = where(lt); return [w.A.x + (w.B.x - w.A.x) * w.m, .2 + (w.A.y + (w.B.y - w.A.y) * w.m) * .5, w.A.z + (w.B.z - w.A.z) * w.m]; },
       up(lt) { phones.forEach((p, i) => { const k = clamp01((lt - p.t0 + per * .35) / (per * .9)); const act = lt > p.t0 - per * .7 && lt < p.t0 + per * 1.4;
-          const glow = act ? 1 : .45; p.scr.material.color.setScalar(.38 + .62 * glow * (lt > p.t0 - .3 ? 1 : .6));
+          const glow = act ? 1 : .45, cap = LIGHT[p.app] ? .62 : 1; p.scr.material.color.setScalar((.38 + .62 * glow * (lt > p.t0 - .3 ? 1 : .6)) * cap);   /* safed screen bloom me na jale */
           if (act && Math.abs(k - p.last) > .004) { p.x.clearRect(0, 0, SW, SH); APPS[p.app](p.x, k, p.it); p.tex.needsUpdate = true; p.last = k; }
           p.ph2.position.y += (Math.sin(lt * 1.2 + i) * .002); });
         if (tint) { const deep = clamp01(lt / sh.d); tint.style.opacity = String(deep * (sh.deep != null ? sh.deep : .42)); } } };
