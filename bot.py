@@ -683,6 +683,7 @@ ledger = referrals = deleted_users = None
 dev_links = wd_unlocks = None   # v49: phone ki pehchan ka itihaas (kis phone par kaun) + ₹40 withdraw unlock requests
 ref_notes = None          # v44: purane user ne kisi ka refer link / code dabaya — referrer ko naam ke saath bataya
 spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = None
+sl2x_col = None   # v82: spin x2 (ASB Links)
 posts = post_views = post_reports = None          # v12: creator posts
 drop_tasks: dict = {}
 
@@ -1266,7 +1267,7 @@ async def init_db() -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes, dev_links, wd_unlocks
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
-    global posts, post_views, post_reports
+    global posts, post_views, post_reports, sl2x_col
     # v47: free tier ke hisaab se: thoda lamba wait (Atlas M0 ka primary badalna / Koyeb network ka jhatka ~5-10 sec),
     # retryReads/Writes, kam connections (M0 limit 500), idle connection jaldi band nahi (har baar naya TLS = slow)
     mongo = AsyncMongoClient(
@@ -1296,6 +1297,7 @@ async def init_db() -> None:
     ref_notes = db["ref_notes"]
     dev_links, wd_unlocks = db["dev_links"], db["wd_unlocks"]
     spin_log, spin_grants = db["spin_log"], db["spin_grants"]
+    sl2x_col = db["sl2x"]
     ads, ad_done = db["ads"], db["ad_done"]
     deleted_users = db["deleted_users"]
     inbox_col = db["inbox"]
@@ -1358,6 +1360,9 @@ async def init_db() -> None:
         db["vids"].create_index([("uid", 1), ("at", -1)]),
         db["vids"].create_index([("status", 1), ("at", -1)]),
         db["ad_rewards"].create_index("at", expireAfterSeconds=3 * 86400),
+        db["sl2x"].create_index("exp", expireAfterSeconds=0),          # v82: spin x2 ki koshish 2 din baad apne aap saaf
+        db["sl2x"].create_index("sec", sparse=True),
+        db["sl2x"].create_index([("uid", 1), ("day", 1), ("st", 1)]),
     )
     await spin_cfg_load()
     cfg = await config.find_one({"_id": "reward_cfg"})
@@ -2375,6 +2380,7 @@ LEDGER_LABEL = {
     "clawback": "Refer cancel",
     "opening": "Purana balance",
     "spin": "Bonus Wheel",
+    "spin2x": "Bonus Wheel x2",
     "ad": "Sponsor Ad",
     "gamer": "Gamer badge",
     "chgoal": "Channel goal bonus",
@@ -3529,6 +3535,7 @@ OWNER_COMMANDS = [
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
     ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
     ("factvideo", "👑 Fact video — topic / YouTube link se 3D facts"),
+    ("asblinks", "👑 ASB Links API key — spin x2 double"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
     "🎁 ASB Rewards — roz FREE points kamao!\n\n"
@@ -11058,10 +11065,196 @@ async def spin_core(uid: int) -> dict:
     spawn(spin_after(uid, u0.get("name"), n, prize, label))
     spawn(mis_mark(uid, "spin"))
     site_invalidate(uid)
+    x2 = False
+    if prize > 0 and not big:
+        try:
+            x2 = await sl2x_offer(uid, n, prize)
+        except Exception:
+            logger.exception("sl2x offer uid=%s", uid)
     return {
         "status": "ok", "idx": SPIN_IDX[prize], "prize_p": prize, "label": label,
-        "jit": round(random.uniform(-0.34, 0.34), 3), "left": left, "balance_p": bal, "n": n + 1,
+        "jit": round(random.uniform(-0.34, 0.34), 3), "left": left, "balance_p": bal, "n": n + 1, "x2": x2,
     }
+
+
+# ---------------------------------------------------------------- v82: 🎡 spin ka inam x2 — ASB Links ka chhota link (sirf captcha) poora karo
+# Marzi ka hai (kabhi zabardasti nahi). Bypass rok: har koshish ka NAYA link, link ka aakhri page hamara gupt pata (/sl/<secret>),
+# kam se kam kuch second, aur ASB Links ke apne judge ne visit GINI ho (bot / VPN / tez captcha / dusra net = nahi ginta).
+# Key repo me nahi — admin bot me: /asblinks <API key>  (DB config "asblinks"). Destination: Koyeb ka apna pata (asbrewards.online ASB Links me "apna" hai).
+SL2X = {"key": "", "base": "https://up.asbrewards.online", "cap": 2, "max_p": 50, "min_s": 12, "on": False, "t": 0.0}
+SL2X_WIN = 15 * 60          # spin ke baad itni der tak hi double
+
+
+def _aware(x: datetime) -> datetime:
+    return x.replace(tzinfo=timezone.utc) if x.tzinfo is None else x
+
+
+async def sl2x_cfg(force: bool = False) -> dict:
+    now = time.time()
+    if force or now - SL2X["t"] > 60:
+        SL2X["t"] = now
+        try:
+            d = await config.find_one({"_id": "asblinks"}) or {}
+            SL2X.update(key=str(d.get("key") or ""), base=str(d.get("base") or "https://up.asbrewards.online").rstrip("/"),
+                        cap=int(d.get("cap", 2)), max_p=int(d.get("max_p", 50)), min_s=int(d.get("min_s", 12)))
+            SL2X["on"] = bool(SL2X["key"]) and d.get("on", True) is not False
+        except Exception:
+            logger.exception("sl2x cfg")
+    return SL2X
+
+
+def sl2x_dest() -> str:
+    d = os.getenv("SL2X_DEST", "").strip().rstrip("/")
+    if d:
+        return d
+    kd = os.getenv("KOYEB_PUBLIC_DOMAIN", "").strip().rstrip("/")
+    if kd:
+        return "https://" + kd
+    return WEBSITE_URL if "asbrewards.online" not in WEBSITE_URL else ""
+
+
+async def asbl_api(method: str, path: str, js: Optional[dict] = None, key: str = "") -> Optional[dict]:
+    c = await sl2x_cfg()
+    k = key or c["key"]
+    if not k:
+        return None
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as cs:
+            async with cs.request(method, c["base"] + path, json=js,
+                                  headers={"X-API-Key": k, "Accept": "application/json"}) as r:
+                try:
+                    return await r.json(content_type=None)
+                except Exception:
+                    return {"ok": False, "error": f"http_{r.status}"}
+    except Exception as e:
+        logger.warning("ASB Links API %s: %s", path, e)
+        return None
+
+
+async def sl2x_offer(uid: int, n: int, prize: int) -> bool:
+    c = await sl2x_cfg()
+    if not c["on"] or prize > c["max_p"] or not sl2x_dest():
+        return False
+    day = today_ist()
+    if await sl2x_col.count_documents({"uid": uid, "day": day, "st": "done"}) >= c["cap"]:
+        return False
+    await sl2x_col.update_one({"_id": f"{uid}:{n}"}, {"$setOnInsert": {
+        "uid": uid, "p": int(prize), "at": now_utc(), "day": day, "st": "new", "tries": 0,
+        "exp": now_utc() + timedelta(days=2)}}, upsert=True)
+    return True
+
+
+async def sl2x_start_core(uid: int, n: int) -> dict:
+    c = await sl2x_cfg()
+    if not c["on"] or not sl2x_dest():
+        return {"status": "off"}
+    k = f"{uid}:{n - 1}"
+    d = await sl2x_col.find_one({"_id": k, "uid": uid})
+    if not d:
+        return {"status": "not_found"}
+    if d.get("st") == "done":
+        return {"status": "done", "p": int(d["p"])}
+    if (now_utc() - _aware(d["at"])).total_seconds() > SL2X_WIN:
+        return {"status": "late"}
+    if int(d.get("tries", 0)) >= 3:
+        return {"status": "tries"}
+    if await sl2x_col.count_documents({"uid": uid, "day": today_ist(), "st": "done"}) >= c["cap"]:
+        return {"status": "cap"}
+    sec = secrets.token_urlsafe(18)
+    r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{sl2x_dest()}/sl/{sec}", "title": "ASB Rewards x2"})
+    if not r or not r.get("ok") or not r.get("short"):
+        logger.warning("sl2x shorten fail: %s", (r or {}).get("error"))
+        return {"status": "link_fail"}
+    await sl2x_col.update_one({"_id": k}, {"$set": {"st": "open", "sec": sec, "code": str(r.get("code") or ""),
+                                                      "short": r["short"], "t0": now_utc(), "arr": None},
+                                             "$inc": {"tries": 1}})
+    return {"status": "ok", "short": r["short"], "p": int(d["p"])}
+
+
+async def sl2x_arrive_core(sec: str) -> dict:
+    """Link ka aakhri page (browser me) — sirf 'pahunch gaye' likho. Inam app me milta hai (wahan login hai)."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or ""):
+        return {"status": "bad"}
+    d = await sl2x_col.find_one({"sec": sec})
+    if not d:
+        return {"status": "bad"}
+    if d.get("st") == "done":
+        return {"status": "done"}
+    c = await sl2x_cfg()
+    if (now_utc() - _aware(d.get("t0") or d["at"])).total_seconds() < c["min_s"]:
+        return {"status": "fast"}
+    if not d.get("arr"):
+        await sl2x_col.update_one({"_id": d["_id"], "sec": sec}, {"$set": {"arr": now_utc()}})
+    return {"status": "ok"}
+
+
+async def sl2x_claim_core(uid: int, n: int) -> dict:
+    k = f"{uid}:{n - 1}"
+    d = await sl2x_col.find_one({"_id": k, "uid": uid})
+    if not d:
+        return {"status": "not_found"}
+    if d.get("st") == "done":
+        return {"status": "done", "p": int(d["p"]), "again": True}
+    if d.get("st") != "open":
+        return {"status": "pending"}
+    if not d.get("arr"):
+        return {"status": "pending"}
+    code = str(d.get("code") or "")
+    st = await asbl_api("GET", f"/api/v1/links/{quote(code)}/stats?days=2") if code else None
+    v = int(((st or {}).get("stats") or {}).get("v") or 0)
+    if v < 1:
+        return {"status": "not_counted"}
+    got = await sl2x_col.find_one_and_update({"_id": k, "st": "open"}, {"$set": {"st": "done", "done_at": now_utc()}})
+    if not got:
+        return {"status": "done", "p": int(d["p"]), "again": True}
+    p = int(d["p"])
+    res = await wallet_apply(uid, p, "spin2x", ref=f"2x:{k}", note="🎡 Spin x2 (ASB Links)", earned_delta=p)
+    if not res["ok"] and res["reason"] != "dup":
+        await sl2x_col.update_one({"_id": k}, {"$set": {"st": "open"}})
+        return {"status": "error"}
+    site_invalidate(uid)
+    bal = int(res.get("balance_p") or ((await users.find_one({"_id": uid}, {"balance_p": 1})) or {}).get("balance_p", 0))
+    return {"status": "done", "p": p, "balance_p": bal}
+
+
+@router.message(Command("asblinks"))
+async def cmd_asblinks(m: Message, command: CommandObject):
+    """👑 /asblinks <API key> — spin x2 chalu. /asblinks off — band. /asblinks — haal."""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    try:
+        await m.delete()                      # key chat me na dikhe
+    except Exception:
+        pass
+    if arg.lower() in ("off", "band"):
+        await config.update_one({"_id": "asblinks"}, {"$set": {"on": False}}, upsert=True)
+        await sl2x_cfg(True)
+        await bot.send_message(m.chat.id, "⏸ Spin x2 band.")
+        return
+    if arg.lower() in ("on", "chalu"):
+        await config.update_one({"_id": "asblinks"}, {"$set": {"on": True}}, upsert=True)
+        c = await sl2x_cfg(True)
+        await bot.send_message(m.chat.id, "▶️ Spin x2 chalu." if c["on"] else "⚠️ Pehle key do: <code>/asblinks APNI_API_KEY</code>")
+        return
+    if not arg:
+        c = await sl2x_cfg(True)
+        done = await sl2x_col.count_documents({"day": today_ist(), "st": "done"})
+        await bot.send_message(m.chat.id, (f"🔗 ASB Links x2: {'✅ chalu' if c['on'] else '⏸ band'}\n"
+                                           f"Aaj double hue: {done} · roz max {c['cap']} / user · {c['max_p']} pts tak ke inam\n"
+                                           f"Link ka aakhri page: {sl2x_dest() or '⚠️ KOYEB_PUBLIC_DOMAIN nahi mila'}\n\n"
+                                           "Key badalni ho: <code>/asblinks NAYI_KEY</code> · band: <code>/asblinks off</code>"))
+        return
+    key = re.sub(r"\s+", "", arg)[:120]
+    me = await asbl_api("GET", "/api/v1/me", key=key)
+    if not me or not me.get("ok"):
+        await bot.send_message(m.chat.id, f"❌ Key nahi chali ({(me or {}).get('error', 'net')}). ASB Links → API page se sahi key copy karo.")
+        return
+    await config.update_one({"_id": "asblinks"}, {"$set": {"key": key, "on": True, "at": now_utc()}}, upsert=True)
+    c = await sl2x_cfg(True)
+    await bot.send_message(m.chat.id, (f"✅ ASB Links jud gaya — account: <b>{html.escape(str(me.get('name') or ''))}</b>\n"
+                                       f"🎡 Ab spin ke baad \"x2 Double inam\" button aayega (roz {c['cap']} baar / user).\n"
+                                       "🔒 Tumhara message maine mita diya, key sirf database me hai."))
 
 
 # ---------------------------------------------------------------- v6: aaj ke 5 kaam
@@ -16035,6 +16228,7 @@ async def main() -> None:
         "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
+        "sl2x_start": sl2x_start_core, "sl2x_claim": sl2x_claim_core,
         "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "view_open": view_open_core, "view_mark": view_mark_core, "view_reward": view_reward_core, "cards_sync": cards_sync_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
@@ -16043,6 +16237,7 @@ async def main() -> None:
                               glv_tasks=[[k, v[0], v[1], v[2], v[3]] for k, v in GLV_TASKS.items()])
     site_ctx["hooks"]["boost"] = boost_info
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
+    site_ctx["hooks"]["sl2x_arrive"] = sl2x_arrive_core
     site_ctx["admin_api"] = APP_ADMIN_API
     site_ctx["hooks"]["credit"] = site_credit
     site_ctx["hooks"]["goal_bump"] = goal_bump

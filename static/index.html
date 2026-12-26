@@ -2654,7 +2654,7 @@ function showWithdraw(me,chk){
   });
 }
 function gplayAmt(bal){ var best=0, min=cfg.min_withdraw_p||5000; (cfg.gplay_denoms||[50,100,150,200,300,500,1000]).forEach(function(r){ var p=r*100; if(p<=bal&&p>=min&&p>best) best=p; }); return best; }
-var LED_LABEL={commission:"Dost ki kamai se %",ref_bonus:"Dost ke code ka bonus",spin:"Bonus Wheel",ad:"Task",video:"Video",level:"Badge",ad_watch:"Ad",expire:"Points expire (lambe samay inactive)",refer:"Dost ka refer",leaderboard:"Weekly leaderboard",card:"Reward card",withdraw:"Withdraw",refund:"Paisa wapas",admin_adjust:"Admin ne badla",clawback:"Refer cancel",opening:"Purana balance",spin:"Bonus Wheel",ad:"Sponsor Ad",gamer:"🎮 Gamer badge"};
+var LED_LABEL={commission:"Dost ki kamai se %",ref_bonus:"Dost ke code ka bonus",spin:"Bonus Wheel",ad:"Task",video:"Video",level:"Badge",ad_watch:"Ad",expire:"Points expire (lambe samay inactive)",refer:"Dost ka refer",leaderboard:"Weekly leaderboard",card:"Reward card",withdraw:"Withdraw",refund:"Paisa wapas",admin_adjust:"Admin ne badla",clawback:"Refer cancel",opening:"Purana balance",spin:"Bonus Wheel",spin2x:"🎡 Bonus Wheel x2",ad:"Sponsor Ad",gamer:"🎮 Gamer badge"};
 function showLedger(me){
   var bg=el("div","sheet-bg"); var sh=el("div","sheet wide");
   var li=ico("d_clock_list",84); li.style.cssText+="display:block;margin:0 auto 6px"; sh.appendChild(li); sh.appendChild(el("h3",null,t("💳 Mere Points"))); sh.appendChild(el("p","mut",t("Balance")+": "+money(me.balance_p)));
@@ -3771,6 +3771,7 @@ function finishSpin(r){
       var amt=el("div","amt"+(win?"":" sad"),win?"0 pts":t("Agli baar pakka!")); rc.appendChild(amt);
       if(win){ var tot=r.prize_p, t0=performance.now(); (function cnt(now){ var u=Math.min(1,(now-t0)/850); amt.textContent=money(Math.round(tot*(1-Math.pow(1-u,3)))); if(u<1) requestAnimationFrame(cnt); })(t0); }
       rc.appendChild(el("p",null,win?(t("Points aapke wallet me jud gaye")+" 💰"):t("Is baar khali — kal ki free spin se phir try karo!")));
+      if(win&&r.x2&&inTG) rc.appendChild(x2Btn(r));   /* v82: marzi ka x2 (ASB Links, sirf captcha) */
       var min=cfg.min_withdraw_p||5000, bal=r.balance_p||0;
       rc.appendChild(el("p",null,"💼 "+t("Balance")+": "+money(bal)));
       if(bal<min){ var bar=el("div","bar"); var bi2=el("i"); bi2.style.width=Math.min(100,Math.round(bal/min*100))+"%"; bar.appendChild(bi2); rc.appendChild(bar);
@@ -3783,6 +3784,75 @@ function finishSpin(r){
     });
   },win?650:500);
 }
+/* v82 · 🎡 x2 Double inam — ek chhota ASB Links link (sirf captcha). Bilkul marzi ka. Inam server tabhi deta hai jab
+   ASB Links ne visit asli gina ho (bot / VPN / bahut tez = nahi). */
+function x2Btn(r){
+  var b=el("button","btn gold x2b"); b.type="button";
+  var im=new Image(); im.src="/brand/ic2_x2.webp"; im.alt=""; im.className="x2i"; b.appendChild(im);
+  b.appendChild(el("span",null,t("Double inam")+" · +"+money(r.prize_p)));
+  b.addEventListener("click",function(){ haptic(); x2Flow(r,b); });
+  try{ setTimeout(function(){ window.ASBGuide&&ASBGuide.say&&ASBGuide.say("double"); },900); }catch(e){}
+  return b;
+}
+function x2Flow(r,srcBtn){
+  var poll=0, link="", stop=false;
+  sheet(function(sh,close){
+    function bye(){ stop=true; clearTimeout(poll); document.removeEventListener("visibilitychange",vis); close(); }
+    var ic=new Image(); ic.src="/brand/ic2_shield.webp"; ic.alt=""; ic.className="x2hero"; sh.appendChild(ic);
+    sh.appendChild(el("h3",null,t("Inam double karo")+" — +"+money(r.prize_p)));
+    var steps=el("div","x2steps");
+    [["ic2_unlock",t("Link kholo")],["ic2_check",t("Sirf captcha bharo")],["ic2_gift",t("Wapas aao, inam double")]].forEach(function(x){
+      var s_=el("div","x2s"); var i_=new Image(); i_.src="/brand/"+x[0]+".webp"; i_.alt=""; s_.appendChild(i_); s_.appendChild(el("span",null,x[1])); steps.appendChild(s_); });
+    sh.appendChild(steps);
+    var note=el("p","x2note","✅ "+t("Is page par sirf captcha bharna hai")); sh.appendChild(note);
+    var st=el("p","x2st",""); sh.appendChild(st);
+    var go_=B("🔗 "+t("Link kholo"),"gold",function(){ start(go_); }); sh.appendChild(go_);
+    var chk=B("✔ "+t("Maine poora kar liya"),"",function(){ check(true); }); chk.style.marginTop="8px"; chk.hidden=true; sh.appendChild(chk);
+    var cl=B(t("Baad me"),"",bye); cl.style.marginTop="8px"; sh.appendChild(cl);
+    try{ window.ASBGuide&&ASBGuide.say&&ASBGuide.say("captcha"); }catch(e){}
+    var MSG={off:"x2 abhi band hai",late:"⌛ Ye spin purani ho gayi — agli spin par x2 lo",tries:"Is spin par 3 koshish ho chuki",cap:"Aaj ka x2 poora — kal phir",
+      link_fail:"Link abhi nahi bana — thodi der baad try karo",not_found:"Is spin par x2 nahi hai",error:"Kuch gadbad hui, dobara try karo",net:"Network error"};
+    function start(btn){
+      if(link){ openLink(link); return; }
+      btn.disabled=true; st.textContent="⏳ "+t("Link ban raha hai…");
+      api("/api/sl2x/start",{n:r.n}).then(function(x){ btn.disabled=false;
+        if(x.status==="done"){ won(x); return; }
+        if(x.status!=="ok"||!x.short){ st.textContent=t(MSG[x.status]||MSG.error); return; }
+        link=x.short; openLink(link); btn.textContent="🔗 "+t("Link dobara kholo"); chk.hidden=false;
+        st.innerHTML=""; var hi=new Image(); hi.src="/brand/ic2_hour.webp"; hi.alt=""; hi.className="x2hour"; st.appendChild(hi); st.appendChild(document.createTextNode(" "+t("Link poora karke yahan wapas aao")));
+        poll=setTimeout(loop,6000);
+      }).catch(function(){ btn.disabled=false; st.textContent=t(MSG.net); });
+    }
+    function check(manual){
+      if(stop) return Promise.resolve();
+      return api("/api/sl2x/claim",{n:r.n}).then(function(x){
+        if(x.status==="done"){ won(x); return; }
+        if(manual){ st.textContent=x.status==="not_counted"?t("⚠️ Link poora count nahi hua — VPN band karke, isi phone aur net se link dobara kholo"):t("⏳ Abhi link poora nahi hua — captcha bharo aur aakhri page tak jao"); }
+        if(x.status==="not_counted"){ link=""; go_.textContent="🔗 "+t("Naya link kholo"); }
+      }).catch(function(){ if(manual) st.textContent=t(MSG.net); });
+    }
+    function loop(){ if(stop) return; if(!document.hidden) check(false).then(function(){ if(!stop) poll=setTimeout(loop,4000); }); else poll=setTimeout(loop,4000); }
+    function vis(){ if(!document.hidden&&link&&!stop){ clearTimeout(poll); check(false).then(function(){ if(!stop) poll=setTimeout(loop,4000); }); } }
+    document.addEventListener("visibilitychange",vis);
+    function won(x){ stop=true; clearTimeout(poll); document.removeEventListener("visibilitychange",vis);
+      if(x.balance_p!=null){ S.data.me.balance_p=x.balance_p; S.dirty.home=1; S.dirty.me=1; }
+      notify("success"); try{ confetti(); }catch(e){} toast("🎉 "+t("Inam double!")+" +"+money(x.p||r.prize_p));
+      try{ window.ASBGuide&&ASBGuide.say&&ASBGuide.say("done"); }catch(e){}
+      if(srcBtn){ srcBtn.disabled=true; srcBtn.querySelector("span").textContent="✅ "+t("Double ho gaya"); }
+      setTimeout(close,500); }
+  });
+}
+(function(){ var st=document.createElement("style"); st.textContent=
+  ".x2b{display:flex!important;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;position:relative;overflow:hidden;animation:asbglow 2s ease-in-out infinite}"+
+  ".x2b .x2i{width:30px;height:30px;object-fit:contain;animation:x2wob 1.6s ease-in-out infinite}.x2b:disabled{animation:none}"+
+  ".x2b::after{content:'';position:absolute;top:0;left:0;width:35%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:asbshine 2.6s ease-in-out infinite;pointer-events:none}"+
+  "@keyframes x2wob{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}"+
+  ".x2hero{display:block;width:74px;height:auto;margin:0 auto 6px;animation:x2wob 2.4s ease-in-out infinite}"+
+  ".x2steps{display:flex;gap:8px;justify-content:center;margin:10px 0 6px}.x2s{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.74rem;font-weight:700;color:var(--muted)}"+
+  ".x2s img{width:40px;height:40px;object-fit:contain}.x2note{font-weight:800;margin:8px 0 4px}.x2st{min-height:1.4em;font-size:.84rem;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}"+
+  ".x2hour{width:22px;height:22px;object-fit:contain;animation:x2spin 1.8s linear infinite}@keyframes x2spin{to{transform:rotate(360deg)}}"+
+  "@media (prefers-reduced-motion:reduce){.x2b,.x2b .x2i,.x2b::after,.x2hero,.x2hour{animation:none}}";
+  document.head.appendChild(st); })();
 function earnPanel(){
   var me=S.data.me;
   wPanel(function(p){

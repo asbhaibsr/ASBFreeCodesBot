@@ -2327,6 +2327,43 @@ def create_app(ctx: dict) -> web.Application:
     async def api_wdcheck(request):
         return await action(request, "wdcheck", lambda uid, b: (uid,))
 
+    # v82: 🎡 spin x2 — ASB Links chhota link (sirf captcha). Inam app me (login wala) milta hai, link ka aakhri page sirf "pahunch gaye" likhta hai.
+    def _spin_n(uid, b):
+        try:
+            n = int(b.get("n"))
+        except (TypeError, ValueError):
+            return None
+        return (uid, n) if 0 < n < 10_000_000 else None
+
+    async def api_sl2x_start(request):
+        return await action(request, "sl2x_start", _spin_n)
+
+    async def api_sl2x_claim(request):
+        return await action(request, "sl2x_claim", _spin_n)
+
+    async def sl2x_done_page(request):
+        sec = request.match_info.get("sec", "")
+        fn = ctx.get("hooks", {}).get("sl2x_arrive")
+        try:
+            r = await fn(sec) if fn else {"status": "bad"}
+        except Exception:
+            logger.exception("sl2x arrive")
+            r = {"status": "bad"}
+        st = r.get("status")
+        back = htmllib.escape(str(ctx["public"].get("miniapp_link") or ctx["public"].get("bot_link") or "/"))
+        msg = {"ok": ("✅", "Ho gaya!", "Ab ASB Rewards app me wapas jao — inam apne aap double ho jayega."),
+               "done": ("🎉", "Inam mil chuka hai", "Ye link pehle hi poora ho chuka hai."),
+               "fast": ("⏳", "Thoda jaldi aa gaye", "Link ka har page poora karo, phir dobara aao.")}.get(st, ("⚠️", "Link purana hai", "App me spin ke baad naya x2 link lo."))
+        body = ('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<meta name="robots" content="noindex"><title>ASB Rewards x2</title><style>'
+                'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0,#3b1d8f,#0d0a24 70%);color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center}'
+                '.c{padding:28px 22px;max-width:340px;animation:u .6s cubic-bezier(.34,1.56,.64,1)}@keyframes u{from{opacity:0;transform:translateY(30px) scale(.9)}}'
+                '.i{font-size:64px;animation:p 1.4s ease-in-out infinite}@keyframes p{50%{transform:scale(1.12)}}h1{margin:8px 0 4px;font-size:1.5rem}p{color:#cfc8f5;margin:0 0 20px}'
+                'a{display:inline-block;padding:14px 26px;border-radius:99px;background:linear-gradient(135deg,#ffc83d,#ff9f1c);color:#2a1400;font-weight:800;text-decoration:none}'
+                '@media (prefers-reduced-motion:reduce){.c,.i{animation:none}}</style></head><body><div class="c">'
+                f'<div class="i">{msg[0]}</div><h1>{msg[1]}</h1><p>{msg[2]}</p><a href="{back}">ASB Rewards kholo</a></div></body></html>')
+        return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
+
 
     # ------------------------------------------------ app login: signup / login
     async def ensure_user_doc(uid: int, name: str, ref_by=None):
@@ -5755,6 +5792,9 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/settings", api_settings)
     app.router.add_post("/api/ai/chat", api_ai_chat)     # v16.7: AI Madad
     app.router.add_post("/api/spin", api_spin)
+    app.router.add_post("/api/sl2x/start", api_sl2x_start)
+    app.router.add_post("/api/sl2x/claim", api_sl2x_claim)
+    app.router.add_get("/sl/{sec}", sl2x_done_page)
     app.router.add_post("/api/ad/open", api_ad_open)
     app.router.add_post("/api/ad/done", api_ad_done)
     app.router.add_post("/api/wdcheck", api_wdcheck)
