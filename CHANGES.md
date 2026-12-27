@@ -1,3 +1,10 @@
+## v91 — 🎮 har page par upar gol "Games" button + Games me bade card
+- Mini App ke har tab (Home, Drops, Kamao, Top, Profile) ke header me 🔍 ➕ ⚙ ke saath gol 🎮 button: ghoomti rang-birangi ring, halki chamak, 🎮 halka uchhalta. Dabao = Games khulte hain (Mini App me Chrome me, website par /tn/games).
+- Website ke upar wale patte (🌙 EN 👤) me bhi wahi button. Light + dark dono me.
+- Chhote phone (360px) par kuch nahi katta: naam lamba ho to "…", ➕ se saare icon khulein to button thode chhote. "Kam animation" wale phone par animation band.
+- Games section (/tn/games, /games): har game ka card bada — square tasveer, bada naam (2 line tak), saaf likha, bada ▶ button. Bade screen par 3 card ek line me.
+- SW cache asb-shell-v135. Koi game ka khel, koi tasveer nahi badli.
+
 ## v90.9 — 🎯 Sponsor kaam: card waisa hi rahe, chhupa timer sirf bahar rehne par, 5 sec me apne aap "Inaam lo"
 - Wapas aane par wahi ad, wahi "Karo" button — na ad badalta, na ✅ tick, na koi chetavni.
 - Chhupa 15 sec timer sirf tab chalta hai jab user bahar (bot / channel me) ho; jaldi wapas aaye to ruk jata hai.
