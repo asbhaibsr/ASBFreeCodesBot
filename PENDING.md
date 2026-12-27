@@ -39,13 +39,6 @@ Saath wale files (folder `pending/`):
 - Google Play Console ka $25 (Visa/Mastercard card chahiye).
 
 **Asad ki "haan" ka intezaar (idea diya, banaya nahi):**
-- 💸 Withdraw ki nayi shartein (amount ke hisaab se):
-  - ₹50 tak — jaisa abhi.
-  - ₹50–100 — account 7 din purana + 5 din check-in + pichhle withdraw ke baad 1 refer YA 10 task.
-  - ₹100–200 — ek level poora + 2 active refer + pichhle withdraw se 7 din gap.
-  - ₹200+ — uncha level + ek user hafte me max ₹200.
-  - Drop se mile points tabhi nikle jab user ne utne hi points khud ke kaam se kamaye hon.
-  - Hafte ka total payout budget fix — khatam ho to baaki request agle hafte.
 - Lyric video tool — sirf idea diya, banana baaki.
 - Camera War (cw81 branch: portal zip + copy lock) — push nahi kiya (Asad ne nahi bola).
 
@@ -60,16 +53,15 @@ Saath wale files (folder `pending/`):
 - ASB Links repo, movie bot, Duniya Engine me v80 wali security list.
 - Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
 
-### 📺 AdsGram (27 Dec) — Asad ka faisla: kamai sirf AdsGram se
-- **Asad kar rahe hain:** partner.adsgram.ai par TMA platform (App name ASBFreeCodesBot · Telegram direct link BotFather /myapps se · Web app url https://asbrewards.online · Bot ID = token me ":" se pehle wale ank · Test platform tick NAHI). Approval aksar 4–6 ghante (kaam ke din).
-- Approval ke baad AdsGram me 3 Block banao: **Reward** (inaam wala video), **Interstitial** (beech wala), **Task** — teeno ke Block ID Claude ko bhejo.
-- **Bot** wala platform bhi banana hai (bot me ad message). **Channel** tabhi jab channel 3 mahine purana + 1,500+ subscriber + 14 din me post ho. Chautha type (Alternative client = Telegram ke doosre app) hamare kaam ka nahi.
-- **Claude karega (Block ID aate hi):** Mini App me AdsGram SDK — "Ad dekho" / Khazana / x2 me Reward, Monetag In-App ki jagah Interstitial, kaam list me Task; bot me AdsGram message; phir Mini App se Monetag hatana. **Monetag abhi mat hatao** — AdsGram approve + chalu hone ke baad hi.
-- Website (asbrewards.online) aur ASB Links (shortlink site) par AdsGram nahi chalta (sirf Telegram). Wahan Monetag rahega; baad me AdsGram ka web partner HilltopAds try kar sakte hain.
-- 💸 Withdraw ka naya hisaab (sirf ad ki kamai se, user ko aadha, hafte ka khazana + line, free points = coins) — AdsGram chalu hone ke baad, Asad ke "haan" par.
+### 🆕 v90 (27 Dec) — baaki (sirf Asad ke haath wala)
+- 🤖 Bot wala AdsGram block bana kar uska number bot me bhejo: `/adsgram bot 12345`. AdsGram → Profile ka token bot me: `/adsgram token XXXX` (bot message mita deta hai — Claude ko mat bhejna). Tab tak bot me ad nahi jaata, Mini App me AdsGram chalu hai.
+- AdsGram platform ka approval (moderation) — approve hone tak asli ad kam / nahi aayenge, users ko "Abhi koi ad available nahi" dikhega.
+- AdsGram paisa USDT (TON network) me deta hai — TON wallet (Telegram Wallet / Tonkeeper) ka address AdsGram me daalo. Kam se kam 10 USDT, mahine ki 1–5 tareekh.
+- 💰 Khazana: har hafte (Somvaar ke baad) chaho to `/payout 0.54` — AdsGram dashboard me pichle hafte ki asli kamai ($). Na daalo to bot apne aap andaza lagata hai (inaam wale ad ki ginti × $0.5 / 1000 + task). Apni jeb se: `/payout rs 100`. Pura band: `/payout off`.
+- Asli phone par dekhna: AdsGram ad, Kamao me "Naye sponsor kaam", withdraw par khazana / line wala sheet, Seventh Gun tedha khel.
 
 ### 🆕 v89 (27 Dec) — baaki
-- 🔫 Seventh Gun (branch `sg89`, main par NAHI): tedha (landscape) khel apne aap, Asad ke button icon (Fire, Nishana, Bandook badlo, Ruko), bayen haath ka Fire, neeche ke 7 khane tap = bandook, Nishana zoom, halka aim-assist, hit / kill nishaan + DOUBLE / TRIPLE KILL patti, vibration, map beej (seed) ka chhota naksha + "Aaj ka map". **Asad ke "haan" ke baad hi live.**
+- 🔫 Seventh Gun — v90 me live ho gaya (Asad: "sab kardo").
 - Asli phone par dekhna: x2 link, captcha, website kona / theme, games hub ki ghoomti list, banner background, entry animation.
 - Admin ko ab har chhoti galti ka message aayega — pehle din zyada aa sakte hain; jo bekaar lagein bata dena, unhe chup karwa denge.
 

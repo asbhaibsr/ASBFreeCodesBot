@@ -15,6 +15,13 @@ s = s.replace(anchor, "<script>/*x88*/" + boot + "</script>\n" + anchor, 1)
 end = "\nboot();\n})();"
 assert s.count(end) == 1
 s = s.replace(end, "\n/*b88{*/" + bridge + "/*}b88*/\n" + end, 1)
+# v90: AdsGram — head me chhota jaal (Monetag ke call pakadta hai) + IIFE ke andar asli code
+ag = mini("tools/v88/ag90.src.js")
+s = re.sub(r"/\*ag90\{\*/.*?/\*\}ag90\*/\n", "", s, flags=re.S)
+s = s.replace(end, "\n/*ag90{*/" + ag + "/*}ag90*/\n" + end, 1)
+s = re.sub(r"<script>/\*ag90h\*/.*?</script>\n", "", s, flags=re.S)          # v90: purana jaal hata (Monetag ab Mini App me nahi)
+lt = '<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>\n'
+s = s.replace(lt, "")                                                        # v90: Telegram Mini App se Monetag SDK hata — ab sirf AdsGram
 s = re.sub(r"/play/ui82\.v[0-9-]+\.js", "/play/ui82.v88-0-0.js", s)
 s = re.sub(r"/play/v88\.v[0-9-]+\.js", "/play/v88.v89-0-0.js", s)
 if "/play/v88.v" not in s:

@@ -1592,6 +1592,8 @@ def create_app(ctx: dict) -> web.Application:
     app["waiting"] = 0
     app["flood_limiter"] = RateLimiter(int(os.getenv("FLOOD_RATE", "2400")))   # v88: har /api par ek IP ki kul had
     app["cerr_limiter"] = RateLimiter(10)
+    app["agping_limiter"] = RateLimiter(60)     # v90: AdsGram ginti
+    app["agrew_limiter"] = RateLimiter(120)    # v90: AdsGram Reward URL
     app["ip_limiter"] = RateLimiter(int(os.getenv("IP_RATE", "900")))      # Jio/Airtel: ek IP ke peeche bahut log (CGNAT)
     app["state_limiter"] = RateLimiter(int(os.getenv("STATE_RATE", "1500")))
     app["uid_limiter"] = RateLimiter(90)
@@ -3143,6 +3145,49 @@ def create_app(ctx: dict) -> web.Application:
         return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
 
     cerr_log = logging.getLogger("asb-miniapp")
+
+    async def api_ag_task(request):            # v90: Mini App ka AdsGram Task poora → points (roz ki had bot me)
+        return await action(request, "agtask", lambda uid, b: (uid,))
+
+    async def api_ag_ping(request):            # v90: AdsGram chala / nahi mila / Monetag backup — sirf ginti
+        if not app["agping_limiter"].allow(client_ip(request)):
+            return web.json_response({"ok": True})
+        k = ""
+        try:
+            if (request.content_type or "").startswith("application/json"):
+                b = await request.json()
+                k = str((b or {}).get("k") or "") if isinstance(b, dict) else ""
+            else:
+                k = str((await request.post()).get("k") or "")
+        except Exception:
+            k = ""
+        fn = ctx.get("actions", {}).get("agping")
+        if fn and re.fullmatch(r"[a-z_]{2,16}", k):
+            try:
+                await fn(0, k)
+            except Exception:
+                pass
+        return web.json_response({"ok": True})
+
+    async def api_ag_reward(request):          # v90: AdsGram Reward URL (bot wala kaam) — GET ?uid=[userId]&b=bot
+        if not app["agrew_limiter"].allow(client_ip(request)):
+            return web.json_response({"ok": False}, status=429)
+        q = request.query
+        try:
+            uid = int(re.sub(r"\D", "", str(q.get("uid") or q.get("userid") or ""))[:15] or 0)
+        except ValueError:
+            uid = 0
+        fn = ctx.get("actions", {}).get("agrew")
+        if not fn or uid <= 0:
+            return web.json_response({"ok": False})
+        try:
+            res = await fn(uid, str(q.get("b") or "")[:8])
+        except Exception:
+            logger.exception("adsgram reward")
+            return web.json_response({"ok": False})
+        if res.get("status") == "ok":
+            _invalidate(uid)
+        return web.json_response({"ok": res.get("status") == "ok"}, headers={"Cache-Control": "no-store"})
 
     async def api_cerr(request):
         """v88: Mini App / website me JS galti — admin ko (bot ka errwatch batch karta hai). Ek IP 10/min."""
@@ -4993,7 +5038,7 @@ def create_app(ctx: dict) -> web.Application:
     AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
     AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
     AD_DAILY = max(1, int(os.getenv("AD_DAILY_MAX", "10")))
-    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "15")))   # v43: 15 sec se pehle wapas = kuch nahi (Asad)
+    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "6")))    # v90: AdsGram ad poora dekhne par hi "done" deta hai — chhote ad (6-10 sec) bhi gine
     ad_nonce: dict = {}
 
     def ist_day() -> str:
@@ -5893,6 +5938,9 @@ def create_app(ctx: dict) -> web.Application:
 
     app.router.add_get("/api/proofs", api_proofs)
     app.router.add_post("/api/cerr", api_cerr)
+    app.router.add_post("/api/adsgram/task", api_ag_task)      # v90
+    app.router.add_post("/api/adsgram/ping", api_ag_ping)
+    app.router.add_get("/api/adsgram/reward", api_ag_reward)
     app.router.add_get("/api/proofs/img/{wid}", api_proof_img)
     app.router.add_get("/proofs", proofs_page)
     app.router.add_get("/api/whoami", whoami)

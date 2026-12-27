@@ -1,0 +1,120 @@
+/* ================= v90 (Asad) · Copyright by - @asbhaibsr — Telegram Mini App me sirf AdsGram (Monetag hata) =================
+   Website par AdsGram nahi chalta, wahan Monetag (web zone) waisa hi. ASB Games app me koi ad nahi.
+   - Inaam wala ad (spin, Khazana, x2…): AdsGram Reward 68305
+   - Beech wala ad (apne aap, purani gap / ghante ki had ke saath): AdsGram Interstitial int-68306
+   - Kamao me "Naye sponsor kaam": AdsGram Task task-68307 → points server deta hai (roz ki had)
+   Purana code jo bhi Monetag (show_12395325) bulata tha, ab wahi AdsGram ko bulata hai. */
+(function(){try{
+  if(!inTG||window.__ASBAPP||window.ASBNative||/^\/tn\//.test(location.pathname)) return;
+  var AG={R:"68305",I:"int-68306",T:"task-68307",sdk:0,pass:0,miss:0,inapp:null,inOn:0};
+  window.__ag90=AG;
+  function stat(k){ try{ var b=new URLSearchParams(); b.set("k",k); if(navigator.sendBeacon) navigator.sendBeacon("/api/adsgram/ping",b); else fetch("/api/adsgram/ping",{method:"POST",body:b,keepalive:true}).catch(function(){}); }catch(e){} }
+  function ready(){ return !!(window.Adsgram&&window.Adsgram.init); }
+  function load(ms){ return new Promise(function(res){
+      if(ready()) return res(true);
+      if(!AG.sdk){ AG.sdk=1; var s=document.createElement("script"); s.src="https://sad.adsgram.ai/js/sad.min.js"; s.async=true; s.onerror=function(){ AG.sdk=2; }; (document.head||document.documentElement).appendChild(s); }
+      var t0=Date.now(); (function w(){ if(ready()) return res(true); if(AG.sdk===2||Date.now()-t0>ms) return res(false); setTimeout(w,200); })(); }); }
+  setTimeout(function(){ load(15000); },1500);          /* app khulne ke thodi der baad pehle se laa kar rakho */
+  /* ek ad dikhao — why: nofill (ad hi nahi), skip (user ne band kiya), error, nosdk */
+  function show(id){ return load(4500).then(function(ok){ if(!ok) throw {why:"nosdk"};
+    return new Promise(function(res,rej){ var c, why="", L=[];
+      try{ c=window.Adsgram.init({blockId:id}); }catch(e){ return rej({why:"error"}); }
+      function on(ev,w){ var f=function(){ if(!why) why=w; }; try{ c.addEventListener(ev,f); L.push([ev,f]); }catch(e){} }
+      on("onBannerNotFound","nofill"); on("onTooLongSession","nofill"); on("onNonStopShow","nofill"); on("onError","error"); on("onSkip","skip");
+      function off(){ L.forEach(function(x){ try{ c.removeEventListener(x[0],x[1]); }catch(e){} }); }
+      var p; try{ p=c.show(); }catch(e){ off(); return rej({why:"error"}); }
+      Promise.resolve(p).then(function(r){ off(); res(r||{}); },function(r){ off(); rej({why:why||(r&&r.error?"error":"skip"),r:r}); });
+    }); }); }
+  AG.show=show;
+  /* 1) inaam wala ad — sirf AdsGram */
+  function noAd(){ return new Error("no ad"); }
+  if(typeof ADS!=="undefined"&&ADS){
+    ADS.rewarded=function(o){ var self=this;
+      try{ self.busy=true; }catch(e){}
+      function fin(){ try{ self.busy=false; if(self.mark) self.mark(); if(self.schedule) self.schedule(); }catch(e){} }
+      return show(AG.R).then(function(){ fin(); stat("rw_ag"); return true; },function(e){ fin(); var w=(e&&e.why)||"x";
+        stat("rw_"+w); if(w==="skip") throw new Error("short"); if(w==="nosdk") throw new Error("nosdk"); throw noAd(); });
+    };
+    ADS.userShow=function(){ var self=this; try{ self.schedule&&self.schedule(); self.busy=true; }catch(e){}
+      return show(AG.I).then(function(){ stat("in_ag"); },function(e){ stat("in_"+((e&&e.why)||"x")); }).then(function(){ try{ self.busy=false; }catch(e){} });
+    };
+    ADS.sdk=function(){ return ready(); };
+    ADS.show=function(){ var self=this; try{ self.busy=true; self.mark&&self.mark(); }catch(e){}
+      show(AG.I).then(function(){ stat("in_ag"); },function(e){ stat("in_"+((e&&e.why)||"x")); }).then(function(){ try{ self.busy=false; }catch(e){} }); };
+    try{ ADS.inAppOn=false; }catch(e){}
+  }
+  /* 2) purane code ke seedhe Monetag call → AdsGram (Monetag ka script ab load hi nahi hota) */
+  try{ window.show_12395325=function(x){
+      if(x&&typeof x==="object"&&x.type) return Promise.reject(new Error("ag90"));          /* Monetag ka auto-mode / preload — band */
+      var rew=!!(x&&typeof x==="object"&&x.ymid)||x==="pop";
+      return show(rew?AG.R:AG.I).then(function(r){ stat(rew?"rw_ag":"in_ag"); return rew?{reward_event_type:"valued"}:r; },function(e){
+        var w=(e&&e.why)||"x"; stat((rew?"rw_":"in_")+w); if(rew) throw (w==="skip"?new Error("short"):noAd()); return {}; }); }; }catch(e){}
+  try{ adFallback=function(){ return Promise.reject(noAd()); }; }catch(e){}           /* Monetag ka sponsor page ab nahi */
+  try{ var _AD90=AD; AD=function(){ var r=_AD90(); r.direct=[]; r.banner="off"; return r; }; }catch(e){}
+  /* 3) Kamao me AdsGram task */
+  var css=document.createElement("style");
+  css.textContent=".ag90t{margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.2),rgba(34,195,238,.1));border:1px solid rgba(255,255,255,.12)}"+
+    ".ag90h{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ag90h img{width:44px;height:44px;flex:none}.ag90h b{display:block;font-size:1.05rem}.ag90h small{display:block;opacity:.8;line-height:1.35;margin-top:2px}"+
+    ".ag90k{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-size:46px;--adsgram-task-icon-title-gap:12px;--adsgram-task-icon-border-radius:12px;--adsgram-task-button-width:92px}"+
+    ".ag90r{font-weight:800;color:#ffd54d}.ag90b{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:12px;font-weight:800;background:linear-gradient(135deg,#ffd54d,#ff9f1c);color:#2a1600}"+
+    ".ag90c{background:linear-gradient(135deg,#19c98b,#22c3ee);color:#03241a}.ag90d{font-size:22px;text-align:center}";
+  document.head.appendChild(css);
+  function taskCard(){ var host=document.getElementById("t-earn"); if(!host||host.querySelector(".ag90t")) return;
+    var box=document.createElement("div"); box.className="ag90t"; box.setAttribute("data-noemo","");
+    box.innerHTML='<div class="ag90h"><img src="/icons/l_tasks.webp?v=6" alt=""><div><b></b><small></small></div></div>';
+    box.querySelector("b").textContent=t("Naye sponsor kaam");
+    box.querySelector("small").textContent=t("Channel join karo ya app kholo — kaam poora hote hi points");
+    var el=document.createElement("adsgram-task"); el.setAttribute("data-block-id",AG.T); el.className="ag90k";
+    el.innerHTML='<span slot="reward" class="ag90r">🎁 '+t("Points")+'</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b ag90c">'+t("Inaam lo")+'</div><div slot="done" class="ag90d">✅</div>';
+    el.addEventListener("reward",function(){ stat("tk_done");
+      api("/api/adsgram/task",{}).then(function(d){ d=d||{};
+        if(d.status==="ok"){ toast("✅ +"+d.p+" points"); try{ haptic("success"); }catch(e){} try{ S.lastLoad=0; }catch(e){} }
+        else if(d.status==="cap") toast("⏳ "+t("Aaj ke sponsor kaam ka inaam poora — kal phir"));
+        else if(d.status==="unverified") toast("⚠️ "+t("Pehle account verify karo"));
+      }).catch(function(){}); });
+    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el.addEventListener(ev,function(){ box.style.display="none"; if(ev==="onBannerNotFound") stat("tk_none"); }); });
+    box.appendChild(el);
+    var top=host.querySelector(".e84top"); if(top&&top.parentNode===host&&top.nextSibling) host.insertBefore(box,top.nextSibling); else host.insertBefore(box,host.firstChild);
+  }
+  setInterval(function(){ try{ var h=document.getElementById("t-earn"); if(h&&h.offsetParent&&!h.querySelector(".ag90t")) load(6000).then(function(ok){ if(ok) taskCard(); }); }catch(e){} },1500);
+  try{ Object.assign(EN,{"Naye sponsor kaam":"New sponsor tasks","Channel join karo ya app kholo — kaam poora hote hi points":"Join a channel or open an app — points as soon as it's done","Karo":"Do it","Inaam lo":"Claim","Aaj ke sponsor kaam ka inaam poora — kal phir":"Today's sponsor task rewards are done — come back tomorrow","Pehle account verify karo":"Verify your account first"}); }catch(e){}
+}catch(e){}})();
+
+/* ================= v90 (Asad): withdraw kamai ki had me — "hafte ka khazana" + line + level ki hafte ki had =================
+   Server /api/wdcheck aur /api/withdraw ab "pool" (khazana khali, aap line me #N) ya "weekcap" (is hafte ki had poori) bhi bolte hain. */
+(function(){try{
+  if(window.__ASBAPP) return;
+  var last=null;
+  function rs(p){ try{ return money(p); }catch(e){ return "₹"+(Math.round((+p||0))/100).toFixed(0); } }
+  function poolSheet(x){ return sheet(function(sh,close){
+      var pool=x.status==="pool";
+      sh.appendChild(el("div",null,pool?"⏳":"📅")).style.fontSize="3rem";
+      sh.appendChild(el("h3",null,pool?t("Is hafte ka khazana abhi khali hai"):t("Is hafte ki had poori ho gayi")));
+      if(pool){
+        sh.appendChild(el("p","mut",t("Hum utna hi baant'te hain jitna ads se kamate hain — taaki sabko hamesha paisa mile.")));
+        sh.appendChild(el("p",null,t("Aap line me")+" #"+(x.pos||1)+" "+t("ho")+" · "+t("khazane me abhi")+" "+rs(x.avail_p||0)+" · "+t("aapko chahiye")+" "+rs(x.need_p||0)));
+        sh.appendChild(el("p","mut small",t("Khazana bharte hi bot aapko message karega — tab 48 ghante tak aapki baari pakki. Aapke points surakshit hain 💼")));
+      } else {
+        sh.appendChild(el("p","mut",t("Aapke level")+" ("+(x.lvl||"")+") "+t("par hafte me")+" "+rs(x.cap_p||0)+" "+t("tak nikal sakte ho.")));
+        sh.appendChild(el("p","mut small",t("Agla hafta:")+" "+(x.next_day||"")+" · "+t("Level badhao to had badhegi. Aapke points surakshit hain 💼")));
+      }
+      var c=B(t("Theek hai"),"gold",close); c.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(c); }); }
+  window.__wd90=poolSheet;
+  var _a=api;
+  api=function(path){ var p=String(path||"");
+    if(p==="/api/wdcheck"&&last&&Date.now()-last.t<3000){ var v=last.v; last=null; return Promise.resolve(v); }
+    var pr=_a.apply(this,arguments);
+    if(p==="/api/withdraw") pr.then(function(d){ if(d&&(d.status==="pool"||d.status==="weekcap")) poolSheet(d); }).catch(function(){});
+    return pr; };
+  var _wf=wdFlow;
+  wdFlow=function(btn){ var self=this, args=arguments; if(btn) btn.disabled=true;
+    _a("/api/wdcheck").then(function(x){ if(btn) btn.disabled=false;
+      if(x&&(x.status==="pool"||x.status==="weekcap")){ poolSheet(x); return; }
+      last={t:Date.now(),v:x}; _wf.apply(self,args); }).catch(function(){ if(btn) btn.disabled=false; _wf.apply(self,args); }); };
+  try{ Object.assign(EN,{"Is hafte ka khazana abhi khali hai":"This week's payout pool is empty for now","Is hafte ki had poori ho gayi":"You've reached this week's limit",
+    "Hum utna hi baant'te hain jitna ads se kamate hain — taaki sabko hamesha paisa mile.":"We pay out only what we earn from ads — so everyone always gets paid.",
+    "Aap line me":"You are","ho":"in line","khazane me abhi":"pool now","aapko chahiye":"you need",
+    "Khazana bharte hi bot aapko message karega — tab 48 ghante tak aapki baari pakki. Aapke points surakshit hain 💼":"When the pool fills, the bot will message you — your turn is held for 48 hours. Your points are safe 💼",
+    "Aapke level":"At your level","par hafte me":"you can withdraw up to","tak nikal sakte ho.":"per week.","Agla hafta:":"Next week:",
+    "Level badhao to had badhegi. Aapke points surakshit hain 💼":"Level up to raise the limit. Your points are safe 💼"}); }catch(e){}
+}catch(e){}})();

@@ -2508,6 +2508,7 @@ LEDGER_LABEL = {
     "spin": "Bonus Wheel",
     "spin2x": "Bonus Wheel x2",
     "ad": "Sponsor Ad",
+    "adsgram": "Sponsor kaam (AdsGram)",
     "gamer": "Gamer badge",
     "chgoal": "Channel goal bonus",
     "gw_win": "Giveaway jeeta", "drop_win": "Drop jeeta",
@@ -3419,6 +3420,8 @@ async def cmd_start(m: Message, command: CommandObject):
         await tg_login_confirm(m, args[6:])
         return
     await start_ref_link(m.from_user, args, is_new)
+    if not is_new:
+        spawn(ag_bot_later(uid, m.from_user.language_code))     # v90: thodi der baad AdsGram ka ek ad (4 ghante me ek)
 
     if args.startswith("p_"):           # v12: creator post ka link
         _ALLOW_CID.set(uid)
@@ -9496,6 +9499,9 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         return {"status": "invalid", "field": err}
     if await withdrawals.find_one({"uid": uid, "status": "pending"}):
         return {"status": "has_pending"}
+    lim, blk = await wd_limit(uid, u, MIN_WITHDRAW_PAISE)      # v90: khazana / hafte ki had
+    if blk:
+        return blk
     gplay = clean["method"] == "gplay"
     dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
     if not gplay and await payout_taken(uid, dkey, clean["detail"]):
@@ -9510,6 +9516,8 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         bal = int(cur.get("balance_p", 0))
         if bal < MIN_WITHDRAW_PAISE:
             return {"status": "low", "balance_p": bal, "min_p": MIN_WITHDRAW_PAISE}
+        if lim is not None:
+            bal = min(bal, lim)     # v90: khazane / hafte ki had se zyada nahi — baaki points balance me rehte hain
         if gplay:       # code ki poori value + charges katte hain, baaki balance me
             bill = gplay_bill(bal, lvl)
             if not bill:
@@ -9540,6 +9548,7 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         logger.exception("withdraw insert fail")
         return {"status": "busy"}
     site_invalidate(uid)
+    spawn(wd_pool_done(uid))
     spawn(notify_withdrawal(w))
     return {"status": "ok", "id": wid, "amount_p": bill["net_p"], "gross_p": bal, "fee_p": bill["fee_p"]}
 
@@ -9558,6 +9567,9 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
     lock = await phone_wd_lock(uid)      # v49
     if lock:
         return lock
+    _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: pehla ₹10 bhi khazane se
+    if blk:
+        return blk
     clean, err = clean_payout(method, detail, holder)
     if not clean:
         return {"status": "invalid", "field": err}
@@ -9593,6 +9605,7 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
         return {"status": "busy"}
     site_invalidate(uid)
     spawn(notify_withdrawal(w))
+    spawn(wd_pool_done(uid))
     return {"status": "ok", "id": wid, "amount_p": amt, "gross_p": amt, "fee_p": 0, "starter": True}
 
 
@@ -11938,6 +11951,198 @@ async def cmd_asblinks(m: Message, command: CommandObject):
                                        "🔒 Tumhara message maine mita diya, key sirf database me hai."))
 
 
+# ---------------------------------------------------------------- v90: 📺 AdsGram (Asad: kamai ab AdsGram se)
+# Mini App: Reward 68305 · Interstitial int-68306 · Task task-68307 (Monetag sirf backup). Bot: in-chat ad (block + token /adsgram se).
+AG_TASK_P = int(os.getenv("AG_TASK_P", "5") or 5)          # Mini App ka AdsGram task = itne points (100 = ₹1)
+AG_TASK_DAY = int(os.getenv("AG_TASK_DAY", "5") or 5)      # roz max itne task ka inaam
+AG_BOT_P = int(os.getenv("AG_BOT_P", "5") or 5)            # bot wale AdsGram kaam ka inaam
+AG_BOT_GAP_H = float(os.getenv("AG_BOT_GAP_H", "4") or 4)  # ek user ko bot me ad kam se kam itne ghante baad
+AG_STAT_KEYS = re.compile(r"[a-z_]{2,16}")
+_ag_cache: dict = {"t": 0.0, "v": {}}
+_ag_last_task: dict = {}
+
+
+async def ag_cfg(fresh: bool = False) -> dict:
+    if not fresh and time.monotonic() - _ag_cache["t"] < 60:
+        return _ag_cache["v"]
+    d = await config.find_one({"_id": "adsgram"}) or {}
+    v = {"on": d.get("on", True) is not False, "token": str(d.get("token") or ""), "bot": str(d.get("bot") or "")}
+    _ag_cache.update(t=time.monotonic(), v=v)
+    return v
+
+
+async def ag_stat(key: str, n: int = 1) -> None:
+    try:
+        await config.update_one({"_id": f"agstat:{today_ist()}"}, {"$inc": {key: n}, "$setOnInsert": {"at": now_utc()}}, upsert=True)
+    except Exception:
+        pass
+
+
+async def ag_ping_core(uid: int, key: str) -> dict:
+    """Mini App batata hai: AdsGram ad chala / nahi mila / Monetag backup chala — sirf ginti (admin /adsgram me dekhe)."""
+    if AG_STAT_KEYS.fullmatch(key or ""):
+        await ag_stat(key)
+    return {"status": "ok"}
+
+
+async def _ag_give(uid: int, pts: int, ref: str, note: str) -> Optional[int]:
+    res = await wallet_apply(uid, pts, "adsgram", ref=ref, note=note, earned_delta=pts)
+    if not res.get("ok"):
+        return None
+    await users.update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # withdraw / level ke "task" me ginta hai
+    spawn(mis_mark(uid, "task"))
+    spawn(maybe_credit_referral(uid))
+    site_invalidate(uid)
+    return int(res["balance_p"])
+
+
+async def ag_task_core(uid: int) -> dict:
+    """Mini App ka AdsGram Task poora hua → points. Roz AG_TASK_DAY tak, do task ke beech 15 sec."""
+    u = await get_user_cached(uid)
+    if not u:
+        return {"status": "unregistered"}
+    if u.get("banned"):
+        return {"status": "banned"}
+    if not u.get("verified"):
+        return {"status": "unverified"}
+    mono = time.monotonic()
+    if mono - _ag_last_task.get(uid, -1e9) < 15:
+        return {"status": "wait"}
+    if len(_ag_last_task) > 50000:
+        _ag_last_task.clear()
+    _ag_last_task[uid] = mono
+    day = today_ist()
+    r = await users.find_one_and_update({"_id": uid, "agt.d": day, "agt.n": {"$lt": AG_TASK_DAY}}, {"$inc": {"agt.n": 1}},
+                                        projection={"agt": 1}, return_document=ReturnDocument.AFTER)
+    if not r:
+        r = await users.find_one_and_update({"_id": uid, "agt.d": {"$ne": day}}, {"$set": {"agt": {"d": day, "n": 1}}},
+                                            projection={"agt": 1}, return_document=ReturnDocument.AFTER)
+    if not r:
+        return {"status": "cap", "cap": AG_TASK_DAY}
+    n = int((r.get("agt") or {}).get("n") or 1)
+    bal = await _ag_give(uid, AG_TASK_P, f"agt:{uid}:{day}:{n}", "AdsGram task")
+    if bal is None:
+        return {"status": "error"}
+    spawn(ag_stat("tk_paid"))
+    return {"status": "ok", "p": AG_TASK_P, "left": max(0, AG_TASK_DAY - n), "balance_p": bal}
+
+
+async def ag_reward_core(uid: int, kind: str) -> dict:
+    """AdsGram ka Reward URL (GET ?uid=[userId]&b=bot). Inaam tabhi jab humne sach me us user ko bot me ad bheja ho
+    (24 ghante ke andar) aur abhi tak claim na hua ho — URL koi aur bhi khole to kisi ko muft points nahi."""
+    if kind != "bot" or uid <= 0:
+        return {"status": "ignored"}
+    since = now_utc() - timedelta(hours=24)
+    d = await users.find_one_and_update({"_id": uid, "agb.claimed": False, "agb.at": {"$gte": since}},
+                                        {"$set": {"agb.claimed": True, "agb.cat": now_utc()}}, projection={"agb": 1, "banned": 1})
+    if not d or d.get("banned"):
+        return {"status": "no"}
+    bal = await _ag_give(uid, AG_BOT_P, f"agb:{uid}:{int(_aware(d['agb']['at']).timestamp())}", "AdsGram bot kaam")
+    if bal is None:
+        return {"status": "error"}
+    spawn(ag_stat("bot_paid"))
+    try:
+        await bot.send_message(uid, f"✅ Sponsor kaam ka inaam: <b>+{AG_BOT_P} points</b> mil gaye 🎉")
+    except Exception:
+        pass
+    return {"status": "ok"}
+
+
+async def ag_bot_later(uid: int, lang: Optional[str]) -> None:
+    """/start ke thodi der baad (menu ke baad) AdsGram ka ek ad — har user ko AG_BOT_GAP_H ghante me ek hi baar."""
+    try:
+        await asyncio.sleep(6)
+        c = await ag_cfg()
+        if not c["on"] or not c["token"] or not re.fullmatch(r"\d{1,12}", c["bot"]):
+            return
+        u = await users.find_one({"_id": uid}, {"agb": 1, "banned": 1, "verified": 1})
+        if not u or u.get("banned") or not u.get("verified"):
+            return
+        last = (u.get("agb") or {}).get("at")
+        if last and now_utc() - _aware(last) < timedelta(hours=AG_BOT_GAP_H):
+            return
+        lg = re.sub(r"[^a-z]", "", str(lang or "en").lower())[:2] or "en"
+        url = "https://api.adsgram.ai/advbot"
+        prm = {"tgid": str(uid), "blockid": c["bot"], "language": lg, "token": c["token"]}
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as cs:
+            async with cs.get(url, params=prm) as r:
+                if r.status != 200:
+                    spawn(ag_stat("bot_none"))
+                    return
+                ad = await r.json(content_type=None)
+        if not isinstance(ad, dict) or not ad.get("text_html"):
+            spawn(ag_stat("bot_none"))
+            return
+        rows = []
+        if ad.get("button_name") and str(ad.get("click_url") or "").startswith("https://"):
+            rows.append([InlineKeyboardButton(text=str(ad["button_name"])[:60], url=str(ad["click_url"]))])
+        if ad.get("button_reward_name") and str(ad.get("reward_url") or "").startswith("https://"):
+            rows.append([InlineKeyboardButton(text=str(ad["button_reward_name"])[:60], url=str(ad["reward_url"]))])
+        kb = InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+        txt, img = str(ad["text_html"]), str(ad.get("image_url") or "")
+        if img.startswith("https://") and len(txt) <= 1000:
+            await bot.send_photo(uid, img, caption=txt, parse_mode="HTML", reply_markup=kb, protect_content=True)
+        else:
+            await bot.send_message(uid, txt[:4000], parse_mode="HTML", reply_markup=kb, protect_content=True)
+        await users.update_one({"_id": uid}, {"$set": {"agb": {"at": now_utc(), "claimed": False}}})
+        spawn(ag_stat("bot_sent"))
+    except Exception as e:      # ad na jaye to user ka kuch nahi bigadta — sirf ginti
+        logger.info("adsgram bot ad nahi gaya: %s", type(e).__name__)
+
+
+@router.message(Command("adsgram"))
+async def cmd_adsgram(m: Message, command: CommandObject):
+    """👑 /adsgram — haal · /adsgram token XXXX (bot ad ke liye) · /adsgram bot 12345 · /adsgram off|on"""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    parts = arg.split(maxsplit=1)
+    sub = parts[0].lower() if parts else ""
+    val = parts[1].strip() if len(parts) > 1 else ""
+    if sub == "token":
+        try:
+            await m.delete()                  # token chat me na rahe
+        except Exception:
+            pass
+        tok = re.sub(r"\s+", "", val)[:200]
+        if len(tok) < 8:
+            await bot.send_message(m.chat.id, "❌ Token chhota hai. AdsGram → Profile se poora token copy karke: <code>/adsgram token TOKEN</code>")
+            return
+        await config.update_one({"_id": "adsgram"}, {"$set": {"token": tok, "tat": now_utc()}}, upsert=True)
+        await ag_cfg(True)
+        await bot.send_message(m.chat.id, "✅ AdsGram token save ho gaya. 🔒 Aapka message maine mita diya.")
+        return
+    if sub == "bot":
+        bid = re.sub(r"\D", "", val)[:12]
+        if not bid:
+            await bot.send_message(m.chat.id, "❌ Bot block ka number do: <code>/adsgram bot 12345</code>")
+            return
+        await config.update_one({"_id": "adsgram"}, {"$set": {"bot": bid}}, upsert=True)
+        await ag_cfg(True)
+        await bot.send_message(m.chat.id, f"✅ Bot block <code>{bid}</code> save ho gaya.")
+        return
+    if sub in ("off", "band", "on", "chalu"):
+        on = sub in ("on", "chalu")
+        await config.update_one({"_id": "adsgram"}, {"$set": {"on": on}}, upsert=True)
+        await ag_cfg(True)
+        await bot.send_message(m.chat.id, "▶️ Bot me AdsGram ad chalu." if on else "⏸ Bot me AdsGram ad band (Mini App wale chalte rahenge).")
+        return
+    c = await ag_cfg(True)
+    st = await config.find_one({"_id": f"agstat:{today_ist()}"}) or {}
+    g = lambda k: int(st.get(k) or 0)  # noqa: E731
+    await bot.send_message(m.chat.id, (
+        "📺 <b>AdsGram — aaj ka haal</b>\n\n"
+        f"🎁 Inaam wala video: AdsGram {g('rw_ag')} · nahi mila {g('rw_nofill') + g('rw_nosdk') + g('rw_error')} · skip {g('rw_skip')}\n"
+        f"🖼 Beech wala ad: AdsGram {g('in_ag')} · nahi mila {g('in_nofill') + g('in_nosdk') + g('in_error')}\n"
+        f"📋 Task: inaam diya {g('tk_paid')} · task hi nahi tha {g('tk_none')}\n"
+        f"🤖 Bot ad: bheja {g('bot_sent')} · inaam {g('bot_paid')} · ad nahi mila {g('bot_none')}\n"
+        "(AdsGram me ad na mile to Monetag apne aap chalta hai)\n\n"
+        f"Bot ad: {'✅ chalu' if c['on'] else '⏸ band'} · token {'✅' if c['token'] else '❌ nahi'} · block {c['bot'] or '❌ nahi'}\n"
+        "• <code>/adsgram token TOKEN</code> (AdsGram → Profile)\n• <code>/adsgram bot 12345</code> (bot block ka number)\n"
+        "• <code>/adsgram off</code> / <code>/adsgram on</code>\n"
+        "Bot block ka Reward URL: <code>https://asbrewards.online/api/adsgram/reward?uid=[userId]&amp;b=bot</code>"))
+
+
 # ---------------------------------------------------------------- v6: aaj ke 5 kaam
 _mis_seen: set = set()
 
@@ -12699,6 +12904,217 @@ async def cmd_wdunlock(m: Message, command: CommandObject):
     await m.answer("✅ Is account ka withdraw khol diya." if r.matched_count else "❌ Ye user nahi mila.")
 
 
+# ---------------------------------------------------------------- v90: 💰 hafte ka khazana (withdraw kamai ki had me)
+# Asad: "paise dunga lekin had me — ek saath 10 log aa gaye to kahan se dunga". Har hafte (Som–Ravi, IST) ka khazana =
+# pichle hafton ki ad kamai ka WD_POOL_SHARE (50%) + admin ka apna daala paisa − jitna withdraw ho chuka. Khazana kam ho to
+# user line me (#N) — bharte hi bot message. Har level ki hafte ki had alag. /payout se dekho / asli kamai daalo.
+WD_POOL_SHARE = min(1.0, max(0.0, float(os.getenv("WD_POOL_SHARE", "0.5") or 0.5)))
+USD_INR = float(os.getenv("USD_INR", "85") or 85)
+AG_EST_RW_CPM = float(os.getenv("AG_EST_RW_CPM", "0.5") or 0.5)      # andaza: $ har 1000 inaam wale ad par (asli /payout se)
+AG_EST_TASK_USD = float(os.getenv("AG_EST_TASK_USD", "0.01") or 0.01)
+WD_WEEK_CAP_RS = [int(x) for x in os.getenv("WD_WEEK_CAP_RS", "50,100,150,200,200,300,300,400,400,500").split(",") if x.strip().isdigit()] or [50]
+WD_HOLD_H = 48            # khazana bharne par line wale ki baari itne ghante pakki
+_pool_cache: dict = {"t": 0.0, "v": None}
+
+
+def wk_start(dt: Optional[datetime] = None) -> datetime:
+    """IST hafte (Somvaar 00:00) ki shuruaat — UTC me."""
+    d = (dt or now_utc()).astimezone(IST)
+    m = (d - timedelta(days=d.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    return m.astimezone(timezone.utc)
+
+
+def wk_key(dt: datetime) -> str:
+    return dt.astimezone(IST).strftime("%Y%m%d")
+
+
+def week_cap_p(lvl: int) -> int:
+    return WD_WEEK_CAP_RS[max(0, min(int(lvl), len(WD_WEEK_CAP_RS) - 1))] * 100
+
+
+def wd_pool_db():
+    return config.database["wd_queue"]
+
+
+async def wk_est_usd(start: datetime) -> float:
+    """Ek hafte ki kamai ka andaza — sirf server ki pakki gintiyan (inaam wale ad ka claim, AdsGram task / bot)."""
+    days = [(start + timedelta(days=i)).astimezone(IST).strftime("%Y%m%d") for i in range(7)]
+    rw = 0
+    ar = config.database["ad_rewards"]
+    for dy in days:
+        try:
+            async for d in ar.aggregate([{"$match": {"_id": {"$regex": f":{dy}$"}}}, {"$group": {"_id": None, "n": {"$sum": "$n"}}}]):
+                rw += int(d.get("n") or 0)
+        except Exception:
+            pass
+    tk = bs = 0
+    for dy in [(start + timedelta(days=i)).astimezone(IST).strftime("%Y-%m-%d") for i in range(7)] + days:
+        st = await config.find_one({"_id": f"agstat:{dy}"}) or {}
+        tk += int(st.get("tk_paid") or 0) + int(st.get("bot_paid") or 0)
+        bs += int(st.get("bot_sent") or 0)
+    return round((rw + bs) * AG_EST_RW_CPM / 1000 + tk * AG_EST_TASK_USD, 4)
+
+
+async def pool_state(fresh: bool = False) -> dict:
+    if not fresh and _pool_cache["v"] and time.monotonic() - _pool_cache["t"] < 60:
+        return _pool_cache["v"]
+    cur = wk_start()
+    d = await config.find_one({"_id": "wdpool"})
+    if not d:
+        d = {"_id": "wdpool", "on": True, "start": wk_key(cur), "weeks": {}, "topup_p": 0, "at": now_utc()}
+        await config.update_one({"_id": "wdpool"}, {"$setOnInsert": d}, upsert=True)
+        d = await config.find_one({"_id": "wdpool"}) or d
+    start = datetime.strptime(d.get("start") or wk_key(cur), "%Y%m%d").replace(tzinfo=IST).astimezone(timezone.utc)
+    weeks = dict(d.get("weeks") or {})
+    budget, rows, w = 0, [], start - timedelta(days=7)        # system shuru hone se pehle wala hafta bhi ginta hai
+    changed = {}
+    while w < cur:
+        k = wk_key(w)
+        e = weeks.get(k) or {}
+        if "usd" in e and (e.get("src") == "admin" or e.get("final")):
+            usd = float(e["usd"])
+        else:
+            usd = await wk_est_usd(w)
+            changed[f"weeks.{k}"] = {"usd": usd, "src": "est", "final": True}
+        add = int(round(WD_POOL_SHARE * usd * USD_INR * 100))
+        budget += add
+        rows.append((k, usd, (e.get("src") if "usd" in e and e.get("src") == "admin" else "est"), add))
+        w += timedelta(days=7)
+    if changed:
+        await config.update_one({"_id": "wdpool"}, {"$set": changed})
+    budget += int(d.get("topup_p") or 0)
+    used = 0
+    async for g in withdrawals.aggregate([{"$match": {"created_at": {"$gte": start}, "status": {"$in": WD_COUNT_STATUS}}},
+                                          {"$group": {"_id": None, "s": {"$sum": {"$ifNull": ["$gross_p", "$amount_p"]}}}}]):
+        used = int(g.get("s") or 0)
+    v = {"on": d.get("on", True) is not False, "budget_p": budget, "used_p": used, "avail_p": budget - used,
+         "start": d.get("start"), "rows": rows[-6:], "topup_p": int(d.get("topup_p") or 0),
+         "this_est": await wk_est_usd(cur)}
+    _pool_cache.update(t=time.monotonic(), v=v)
+    return v
+
+
+async def wd_limit(uid: int, u: dict, need_p: int) -> tuple:
+    """(kitna tak nikal sakta hai, rukawat). Rukawat: weekcap (level ki hafte ki had) ya pool (khazana khali → line)."""
+    st = await pool_state()
+    if not st["on"]:
+        return None, None
+    lvl = level_best(u)
+    ws = wk_start()
+    mine = 0
+    async for g in withdrawals.aggregate([{"$match": {"uid": uid, "created_at": {"$gte": ws}, "status": {"$in": WD_COUNT_STATUS}}},
+                                          {"$group": {"_id": None, "s": {"$sum": {"$ifNull": ["$gross_p", "$amount_p"]}}}}]):
+        mine = int(g.get("s") or 0)
+    cap = week_cap_p(lvl)
+    cap_left = cap - mine
+    if cap_left < need_p:
+        nxt = (ws + timedelta(days=7)).astimezone(IST).strftime("%d %b")
+        return 0, {"status": "weekcap", "cap_p": cap, "used_p": mine, "lvl": LEVELS[min(lvl, len(LEVELS) - 1)]["n"], "next_day": nxt}
+    q = wd_pool_db()
+    now = now_utc()
+    me = await q.find_one({"_id": uid})
+    ahead, pos = 0, 1
+    async for e in q.find({}).sort("at", 1):
+        if e["_id"] == uid:
+            break
+        n_at = e.get("notified")
+        if n_at and now - _aware(n_at) > timedelta(hours=WD_HOLD_H):
+            continue
+        if me is None or _aware(e["at"]) <= _aware(me["at"]):
+            ahead += int(e.get("need_p") or 0)
+            pos += 1
+    room = st["avail_p"] - ahead
+    if room < need_p:
+        if me is None:
+            await q.update_one({"_id": uid}, {"$setOnInsert": {"at": now, "need_p": need_p, "notified": None}}, upsert=True)
+        elif int(me.get("need_p") or 0) != need_p:
+            await q.update_one({"_id": uid}, {"$set": {"need_p": need_p}})
+        return 0, {"status": "pool", "pos": pos, "avail_p": max(0, room), "need_p": need_p}
+    return min(cap_left, room), None
+
+
+async def wd_pool_done(uid: int) -> None:
+    """Withdraw ho gaya — line se hatao, khazana dobara gino."""
+    try:
+        await wd_pool_db().delete_one({"_id": uid})
+    except Exception:
+        pass
+    _pool_cache["t"] = 0.0
+
+
+async def wdpool_loop() -> None:
+    """Har 30 min: khazana bhara to line me sabse pehle wale ko bot message (48 ghante baari pakki)."""
+    await asyncio.sleep(120)
+    while True:
+        try:
+            st = await pool_state(True)
+            if st["on"]:
+                room, now = st["avail_p"], now_utc()
+                async for e in wd_pool_db().find({}).sort("at", 1):
+                    n_at = e.get("notified")
+                    if n_at and now - _aware(n_at) > timedelta(hours=WD_HOLD_H):
+                        await wd_pool_db().delete_one({"_id": e["_id"]})      # baari nikal gayi — dobara dabayenge to phir line me
+                        continue
+                    need = int(e.get("need_p") or 0)
+                    if room < need:
+                        break
+                    room -= need
+                    if not n_at:
+                        try:
+                            await bot.send_message(int(e["_id"]), "✅ <b>Khushkhabri! Aapka withdraw ab khul gaya.</b>\n\n"
+                                                                    f"App me <b>Redeem / Withdraw</b> dabao — {WD_HOLD_H} ghante tak aapki baari pakki hai.")
+                        except Exception:
+                            pass
+                        await wd_pool_db().update_one({"_id": e["_id"]}, {"$set": {"notified": now}})
+        except Exception:
+            logger.exception("wdpool loop")
+        await asyncio.sleep(1800)
+
+
+@router.message(Command("payout"))
+async def cmd_payout(m: Message, command: CommandObject):
+    """👑 /payout — khazana · /payout 0.54 (pichle hafte ki asli ad kamai $) · /payout rs 100 (apna paisa daalo) · /payout off|on"""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip().lower()
+    prev = wk_key(wk_start() - timedelta(days=7))
+    if arg in ("off", "band", "on", "chalu"):
+        on = arg in ("on", "chalu")
+        await config.update_one({"_id": "wdpool"}, {"$set": {"on": on}}, upsert=True)
+        _pool_cache["t"] = 0.0
+        await bot.send_message(m.chat.id, "▶️ Khazana chalu — withdraw kamai ki had me." if on else
+                               "⏸ Khazana band — withdraw purane jaisa (bina had). Dhyan: paisa kamai se zyada ja sakta hai.")
+        return
+    mm = re.fullmatch(r"(?:rs|₹)\s*(-?\d{1,6}(?:\.\d{1,2})?)", arg)
+    if mm:
+        add = int(round(float(mm.group(1)) * 100))
+        await pool_state()
+        await config.update_one({"_id": "wdpool"}, {"$inc": {"topup_p": add}}, upsert=True)
+        _pool_cache["t"] = 0.0
+        await bot.send_message(m.chat.id, f"✅ Khazane me ₹{add / 100:.2f} {'jode' if add >= 0 else 'ghataye'}.")
+        arg = ""
+    mu = re.fullmatch(r"\$?\s*(\d{1,6}(?:\.\d{1,4})?)\s*\$?", arg)
+    if mu:
+        usd = float(mu.group(1))
+        await pool_state()
+        await config.update_one({"_id": "wdpool"}, {"$set": {f"weeks.{prev}": {"usd": usd, "src": "admin", "final": True}}}, upsert=True)
+        _pool_cache["t"] = 0.0
+        await bot.send_message(m.chat.id, f"✅ Pichle hafte ({prev[6:8]}/{prev[4:6]} wala) ki kamai ${usd} likh di — "
+                                          f"khazane me ₹{WD_POOL_SHARE * usd * USD_INR:.2f} ({int(WD_POOL_SHARE * 100)}%).")
+    st = await pool_state(True)
+    qn = await wd_pool_db().count_documents({})
+    rows = "\n".join(f"• {k[6:8]}/{k[4:6]}: ${usd:g} ({'aapne likha' if src == 'admin' else 'andaza'}) → ₹{add / 100:.2f}" for k, usd, src, add in st["rows"]) or "• abhi koi hafta poora nahi hua"
+    caps = ", ".join(f"{LEVELS[i]['n']} ₹{WD_WEEK_CAP_RS[min(i, len(WD_WEEK_CAP_RS) - 1)]}" for i in range(min(len(LEVELS), 6)))
+    await bot.send_message(m.chat.id, (
+        f"💰 <b>Hafte ka khazana</b> — {'✅ chalu' if st['on'] else '⏸ band'}\n\n"
+        f"Kul khazana: ₹{st['budget_p'] / 100:.2f} (ad kamai ka {int(WD_POOL_SHARE * 100)}% + aapka daala ₹{st['topup_p'] / 100:.2f})\n"
+        f"Ab tak withdraw: ₹{st['used_p'] / 100:.2f}\n<b>Baaki: ₹{st['avail_p'] / 100:.2f}</b> · line me {qn} log\n\n"
+        f"Hafte:\n{rows}\nIs hafte ab tak ka andaza: ${st['this_est']:g}\n\n"
+        f"Level ki hafte ki had: {caps}…\n\n"
+        "• <code>/payout 0.54</code> — AdsGram dashboard me pichle hafte (Som–Ravi) ki asli kamai $ me (andaze ki jagah)\n"
+        "• <code>/payout rs 100</code> — apni jeb se ₹100 khazane me\n• <code>/payout off</code> / <code>/payout on</code>"))
+
+
 async def wd_gate(uid: int) -> Optional[dict]:
     if not await google_ok(uid):
         return {"status": "need_google"}
@@ -12731,6 +13147,9 @@ async def wdcheck_core(uid: int) -> dict:
                 lock = await phone_wd_lock(uid)      # v49: tabhi dikhe jab withdraw sach me ho sakta tha
                 if lock:
                     return lock
+                _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: khazana / hafte ki had
+                if blk:
+                    return blk
                 b = starter_bill(STARTER_WD_P)
                 return {"status": "ok", "starter": True, "bill": b, "gplay": b, "level": 0, "free_left": 0, "every": WD_REF_EVERY}
             if not st["google"]:
@@ -12741,6 +13160,11 @@ async def wdcheck_core(uid: int) -> dict:
     if gate:
         return gate
     lvl = level_best(u)
+    lim, blk = await wd_limit(uid, u, MIN_WITHDRAW_PAISE)      # v90: khazana khali → line · level ki hafte ki had
+    if blk:
+        return blk
+    if lim is not None:
+        bal = min(bal, lim)
     g = await wd_info(uid)
     return {"status": "ok", "bill": wd_bill(bal, lvl), "gplay": gplay_bill(bal, lvl), "level": lvl,
             "free_left": g.get("free_left", 0), "every": WD_REF_EVERY}
@@ -16910,6 +17334,7 @@ async def main() -> None:
         "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
         "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
         "sl2x_start": sl2x_start_core, "sl2x_claim": sl2x_claim_core,
+        "agtask": ag_task_core, "agrew": ag_reward_core, "agping": ag_ping_core,   # v90: AdsGram
         "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "view_open": view_open_core, "view_mark": view_mark_core, "view_reward": view_reward_core, "cards_sync": cards_sync_core,
     }
     site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
@@ -16984,6 +17409,7 @@ async def main() -> None:
     await asyncio.gather(ledger_opening_once(), resume_drops())
     spawn(monitor_loop())
     spawn(errwatch_loop())
+    spawn(wdpool_loop())       # v90: khazana bhara to line wale ko message
     spawn(rewards_watch_loop())
     spawn(streak_remind_loop())
     spawn(nudge_loop())

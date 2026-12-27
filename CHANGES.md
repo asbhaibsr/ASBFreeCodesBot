@@ -1,3 +1,11 @@
+## v90 — 📺 Telegram me sirf AdsGram, 💰 withdraw kamai ki had me (hafte ka khazana + line), 🔫 Seventh Gun live
+- Telegram Mini App se Monetag poora hata (SDK, auto-ad, sponsor link). Ab: inaam wala ad = AdsGram Reward 68305, apne aap wala beech ka ad = AdsGram Interstitial int-68306 (purani gap / ghante ki had ke saath), Kamao me "Naye sponsor kaam" = AdsGram Task task-68307 (har kaam +5 points, roz 5 tak, "task" me ginta hai). Website / ASB Links par Monetag waisa hi (AdsGram wahan nahi chalta).
+- Inaam wale ad me ab 6 sec ka niyam (AdsGram poora dekhne par hi "done" deta hai) — pehle 15 sec tha.
+- Bot me AdsGram ad: /start ke thodi der baad, ek user ko 4 ghante me ek. Kaam karke "Claim" dabaya to AdsGram Reward URL (/api/adsgram/reward?uid=[userId]&b=bot) → +5 points + bot message. Sirf usi ko jise sach me ad gaya ho (24 ghante, ek baar). 👑 /adsgram — aaj ki ginti, token, block, on/off.
+- 💰 Hafte ka khazana: withdraw sirf utna jitna ads se kamaya — pichle hafton ki kamai ka 50% (+ admin ka daala paisa) − jitna nikal chuka. Kam pade to user ko "Aap line me #N" (points surakshit), khazana bharte hi bot message aur 48 ghante baari pakki. Har level ki hafte ki had: Bronze ₹50, Silver ₹100, Gold ₹150, Emerald/Sapphire ₹200, Ruby/Diamond ₹300, Platinum/Legend ₹400, Cosmic ₹500 (zyada balance ho to utna hi, baaki points rehte hain). Pehla ₹10 bhi khazane se. 👑 /payout — haal, asli kamai daalo, apna paisa jodo, on/off.
+- 🔫 Seventh Gun (sg89) live: tedha khel, Asad ke button icon, bayen haath ka Fire, 7 khane tap = bandook, nishana zoom, halka aim-assist, kill patti, map beej ka chhota naksha + "Aaj ka map".
+- sw v128.
+
 ## v89.1 — 🔗 Inam x2: "bad_url" ki asli wajah
 - Bot x2 ka aakhri page Koyeb wale pate par banata tha; ASB Links us pate ko bhi "apna hi link" maan kar mana karta tha. Ab ASB Links (v74.1) Koyeb aur asbrewards.online dono ka /sl/ maanta hai, aur bot bad_url aane par apne aap asbrewards.online wala pata try karta hai. Admin message me ab pata bhi likha aata hai.
 
