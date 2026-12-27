@@ -60,6 +60,12 @@ Saath wale files (folder `pending/`):
 - ASB Links repo, movie bot, Duniya Engine me v80 wali security list.
 - Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
 
+### 🆕 v88 (27 Dec) — baaki
+- Asli phone par dekhna: naya loading (3D sikka, 2 button), Kamao card, Profile hisse, har 2 min wali cheez, guide ki awaaz, website login captcha.
+- Movie bot (asfilter): 🔗 Links mode chalu hai — ab koi bhi movie likhe to result nahi, sirf aapke channel + kamai ke button. Wapas search chahiye to bot me `/linksmode off`. Auto message har 12 ghante groups me (`/links` me badlo / band karo).
+- ASB Links: naya logo (link wala) Google search me badalne me kuch din lagte hain (Google khud dobara padhta hai).
+- Koi nayi tasveer / prompt nahi chahiye tha — sab code se bana.
+
 ### ✅ v87 (27 Dec)
 - Main channel par chhota proof (naam + amount) + button jo Payment Proof channel kholta hai; `/proof` se purani payment ka proof.
 

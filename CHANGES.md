@@ -1,3 +1,17 @@
+## v88 — 🚀 naya 3D loading + 2 button, ek call me data, Kamao ke card, Profile ke hisse, har 2 min ek cheez, guide poora bolta hai, website/ASB Links/bio page naye
+- Mini App loading: 3D ghoomta sikka (ASB face / ₹ peeche), uske chaaron taraf ghoomte cards (Daily Bonus, 8 PM Drop…), warp tare, har akshar alag disha se aata naam, badalti line (purani bayein udti, nayi daayein se), asli % (data + tasveerein loading ke andar hi). Phir 2 button: ✈️ Telegram se chalo (naam + ID ke saath, 7 sec me apne aap) aur G Google se login (website par login khud khulta hai). Telegram dabate hi button udkar upar avatar me, sikka zoom, poori screen avatar me simat jaati hai. Net dheema = "Dobara / Aage badho". Deep link par button nahi.
+- Ek call: /api/app ab squad + khazana + post mile + post feed bhi saath laata hai — app khulte hi 10 ki jagah 5 request (Koyeb / MongoDB par kam bojh).
+- Wallpaper hata (saaf gehra rang). Header poora dhaka — neeche ki cheez uske peeche se nahi dikhti, naam button ke neeche nahi jaata. Neeche nav ke peeche / neeche content nahi dikhta.
+- Aaj ka Khazana sirf Home par, chhota (3 kaam ek line me). Kamao se upar ka balance hata; Video banao bada card; kamane ke tareeke 2-2 card me — icon upar (halka tairta), naam, chhoti line, beech me button "Kholo", chamak.
+- Profile: 4 hisse (💰 Wallet · 📊 Hisaab · 🏅 Badge · ⚙️ Aur) — scroll bahut kam.
+- App khulte hi "sab kaam ek saath" wala popup band — ab har 2 minute me EK cheez upar se ghoom kar aati hai (icon door se udkar, shabd ek-ek karke), 7 sec baad khud jaati hai.
+- Tab badalte hi cards 3D me udte hue aate hain, nav ka icon udkar page ke title tak jaata hai. Har tap par chamak + chingari (Mini App + website).
+- Guide: jab tak poora na bole band nahi; hilane / tab badalne / bubble tap se awaaz nahi kat'ti (line me lagta hai).
+- Website: upar ke "Earn Money / My account" button hate; neeche ke button ek line me (icon kat'ta nahi); games me Download ke saath "▶ Online khelo"; login par captcha code + "sharten padh li" tick (Google, Telegram, email sab par); login ki cheezein alag-alag disha se udkar aati hain; Google button kabhi kat'ta nahi.
+- Bio page (/join): tiles par ghoomti chamakti border, 3D jhukaav, girte ₹ sikke, mascot hilta hai, live payment patti (/proofs).
+- Server: ek IP se 1 minute me 2400+ /api request = 429 (attack / bot se bachao, Jio/Airtel CGNAT ke liye had badi).
+- Bot /start chhota aur saaf + "✅ Payment proof" button.
+
 ## v87 — 📢 Main channel par bhi proof, /proof se purani payment ka proof
 - Proof channel par post hote hi main channel (@asfreecodes) par chhota message: "✅ Payment ho gaya! 👤 Naam ko ₹X mila — ASB Rewards se" + "📸 Payment proof dekho" (Payment Proof channel ka link) + "🎁 Aap bhi kamao". Ek withdraw ka ek hi baar. `PROOF_MAIN=off` = band.
 - Naya 👑 `/proof`: haal ke 8 paid withdraw ki list (✅ proof channel par · 📢 main par bhi · — kahin nahi). Dabao → screenshot photo bhejo → dono jagah. Pehle text post tha to screenshot aane par purana hata kar naya photo post. ⏭ = bina screenshot (pehle se proof hai to sirf main channel).

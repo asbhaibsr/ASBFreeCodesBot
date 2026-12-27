@@ -291,7 +291,7 @@ function guideInit(){
     if(app&&!app.hidden&&!$("#t-home .sk")&&!$("#mgate")){ setTimeout(start,1400); return; }
     if(tries<200) setTimeout(wait,600); })();
 }
-var root,av,bub,face,fimg,fimg2,tx,nm,wave,mu,audio=null,cur=null,qq=[],hideT=0,lipT=0,blinkT=0;
+var root,av,bub,face,fimg,fimg2,tx,nm,wave,mu,audio=null,cur=null,qq=[],hideT=0,lipT=0,blinkT=0,talkDone=true;
 function start(){
   GD.ready=true;
   if(GS.off) return;
@@ -339,7 +339,7 @@ function build(){
   bub.appendChild(face); bub.appendChild(tw); bub.appendChild(wave); bub.appendChild(mu); bub.appendChild(x);
   root.appendChild(bub); root.appendChild(av); D.body.appendChild(root);
   drag(av,true); drag(face,false);
-  bub.addEventListener("click",function(e){ if(e.target===x||e.target===mu) return; if(!cur) return; clearTimeout(hideT); hideT=setTimeout(hide,2500); });
+  bub.addEventListener("click",function(e){ if(e.target===x||e.target===mu) return; if(!cur||!talkDone) return; clearTimeout(hideT); hideT=setTimeout(hide,2500); });   /* v88: bolte waqt tap = beech me band nahi */
   W.addEventListener("resize",function(){ place(GS.x,GS.y); });
   /* v85: koi sheet / drawer / game khule to guide turant chup + kinare me; band ho to baaki baat */
   try{ var wasBusy=false; new MutationObserver(function(){ var b=busyUI(); if(b!==wasBusy){ topIfBusy(); if(b&&!cur) dock(); } wasBusy=b; }).observe(D.body,{childList:true}); }catch(e){}
@@ -369,12 +369,15 @@ function drag(el,isTap){
     if(!mv&&Math.abs(dx)+Math.abs(dy)>7){ mv=true; if(cur) { clearTimeout(hideT); } }
     if(mv){ place(ox+dx,oy+dy); } });
   function up(e){ if(id!==e.pointerId) return; id=null;
-    if(mv){ GS.x=root.__x; GS.y=root.__y; gsave(); if(cur){ clearTimeout(hideT); hideT=setTimeout(hide,2500); } }
+    if(mv){ GS.x=root.__x; GS.y=root.__y; gsave(); if(cur&&talkDone){ clearTimeout(hideT); hideT=setTimeout(hide,2500); } }   /* v88: hilane se awaaz nahi kat'ti */
     else if(isTap){ if(el.__undock&&now()-el.__undock<600) return; var a=$("section.tab.active"), k=a&&TABK[tabId(a)]; say(k||"tap",{force:1}); } }
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
 }
 function show(){ clearTimeout(hideT); root.classList.remove("dock"); root.classList.add("talk"); }
-function hide(){ clearTimeout(hideT); stopAudio(); cur=null; if(root){ root.classList.remove("talk"); if(root.__wake) root.__wake(); } setFace(0); if(qq.length){ var n=qq.shift(); setTimeout(function(){ say(n[0],n[1]); },250); } }
+function hide(force){ clearTimeout(hideT);
+  /* v88 (Asad): jab tak poora na bole tab tak band nahi — awaaz chal rahi ho to thoda ruk kar dobara dekho */
+  if(force!==true&&cur){ var busyA=false; try{ busyA=!!(audio&&!audio.ended&&!audio.paused)||!!(W.speechSynthesis&&W.speechSynthesis.speaking); }catch(e){} if(busyA&&(now()-(root&&root.__t0||0))<40000){ hideT=setTimeout(hide,700); return; } }
+  stopAudio(); cur=null; talkDone=true; if(root){ root.classList.remove("talk"); if(root.__wake) root.__wake(); } setFace(0); if(qq.length){ var n=qq.shift(); setTimeout(function(){ say(n[0],n[1]); },250); } }
 function setFace(l){ if(!fimg) return; var c=GS.c||"g", s="/brand/gd_"+c+"f_"+l+".webp"; if(fimg.__l===l) return; fimg.__l=l; fimg.src=s; }
 function stopAudio(){ clearInterval(lipT); clearTimeout(blinkT); if(audio){ try{ audio.pause(); }catch(e){} audio=null; } try{ W.speechSynthesis&&W.speechSynthesis.cancel(); }catch(e){} $$("i",wave).forEach(function(i){ i.style.height="3px"; }); }
 function lip(lv){ setFace(lv); var hs=lv===2?[8,12,9,11,7]:lv===1?[5,7,6,8,4]:[3,3,3,3,3]; $$("i",wave).forEach(function(i,j){ i.style.height=(hs[j]+(lv?Math.random()*3:0)|0)+"px"; }); }
@@ -388,12 +391,12 @@ function say(k,o){
   if(o.q&&cur){ qq.push([k,o]); return; }
   if(!o.q) qq=qq.filter(function(x){ return x[0]!==k; });
   GS.seen[k]=1; gsave();
-  stopAudio(); cur=k; var c=GS.c||"g";
+  stopAudio(); cur=k; talkDone=false; root.__t0=now(); var c=GS.c||"g";
   tx.textContent=txt(k,c); show();
   A(tx,[{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{d:320});
   blink();
   var V=W.__GDV, info=V&&V[c]&&V[c][k], done=false;
-  function fin(){ if(done||cur!==k) return; done=true; clearInterval(lipT); lip(0); hideT=setTimeout(hide,qq.length?900:3200); }
+  function fin(){ if(done||cur!==k) return; done=true; talkDone=true; clearInterval(lipT); lip(0); hideT=setTimeout(hide,qq.length?900:3200); }
   if(GS.mute){ setTimeout(fin,Math.max(2200,txt(k,c).length*60)); return; }
   if(info){
     var au=new Audio("/play/gd"+c+"_"+k+".v"+(V.v||1)+".mp3"); audio=au; au.preload="auto";
@@ -401,7 +404,7 @@ function say(k,o){
     var e=info.e||"";
     lipT=setInterval(function(){ if(audio!==au) return; var i=Math.floor(au.currentTime/0.06); lip(+(e.charAt(i)||0)); },60);
     var p=au.play(); if(p&&p.catch) p.catch(function(){ if(audio===au){ audio=null; clearInterval(lipT); tts(k,c,fin); } });
-    setTimeout(fin,(info.d||4)*1000+2500);
+    setTimeout(function(){ if(audio===au&&!au.ended&&!au.paused){ var left=(au.duration&&isFinite(au.duration))?(au.duration-au.currentTime):3; setTimeout(fin,Math.max(600,left*1000+400)); return; } fin(); },(info.d||4)*1000+2500);
   } else tts(k,c,fin);
 }
 function tts(k,c,fin){
@@ -409,14 +412,14 @@ function tts(k,c,fin){
   try{ var u=new SpeechSynthesisUtterance(deva(k,c)); u.lang="hi-IN"; u.rate=1.02; u.pitch=c==="g"?1.15:0.9;
     var vs=ss.getVoices().filter(function(v){ return /^hi/i.test(v.lang); }); if(vs.length) u.voice=vs[0];
     clearInterval(lipT); var on=true; lipT=setInterval(function(){ if(on) lip(Math.random()<.35?0:(Math.random()<.5?1:2)); },110);
-    u.onend=u.onerror=function(){ on=false; fin(); }; ss.speak(u); setTimeout(function(){ on=false; fin(); },9000); }catch(e){ setTimeout(fin,2600); }
+    u.onend=u.onerror=function(){ on=false; fin(); }; ss.speak(u); setTimeout(function(){ if(ss.speaking) return; on=false; fin(); },Math.max(9000,deva(k,c).length*120)); }catch(e){ setTimeout(fin,2600); }
 }
 var TABV={}; for(var _k in TABK) TABV[TABK[_k]]=1;
 GD.onTab=function(id){ var k=TABK[id]; if(!k||!root||root.hidden||GS.off||GS.seen[k]) return;
   qq=qq.filter(function(x){ return !TABV[x[0]]; });
-  if(cur&&(TABV[cur]||cur==="move")) say(k); else say(k,{q:!!cur}); };
-GD.gameCheck=function(){ if(!root) return; var g=!!$(".rmw:not(.gxhome)"); if(g!==!!root.__g){ root.__g=g; root.style.display=g?"none":""; if(g) hide(); } };
-GD.off=function(){ GS.off=1; gsave(); qq=[]; stopAudio(); cur=null;
+  say(k,{q:!!cur&&!talkDone}); };   /* v88: bolte guide ko tab badalne se beech me mat roko — line me lagao */
+GD.gameCheck=function(){ if(!root) return; var g=!!$(".rmw:not(.gxhome)"); if(g!==!!root.__g){ root.__g=g; root.style.display=g?"none":""; if(g) hide(true); } };
+GD.off=function(){ GS.off=1; gsave(); qq=[]; stopAudio(); cur=null; talkDone=true;
   if(root){ var r=root; r.classList.remove("talk"); A(av,[{opacity:1,transform:"none"},{opacity:0,transform:"scale(.2) rotate(30deg)"}],{d:320,f:"forwards"}); setTimeout(function(){ r.hidden=true; },330); }
   try{ var t=$("#toast"); if(t){ t.textContent="🧑‍🏫 Guide band. Wapas chahiye to ⋮ Menu me 'Guide' dabao"; t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); },3200); } }catch(e){}
 };

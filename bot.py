@@ -3206,17 +3206,16 @@ async def send_photo_or_text(m: Message, text: str, markup) -> None:
 async def start_silent(m: Message) -> None:
     """v12: /start — photo (admin ki /link wali) + chhota saaf message + Mini App button."""
     name = esc((m.from_user.first_name or "Dost")[:30])
-    text = (f"👋 <b>Salaam {name}!</b>\n\n"
-            "🎁 Daily Bonus · 🎡 Bonus Wheel · ⚡ Free code drops · 🏆 Giveaway\n"
-            "📤 Apni post daalo, views par points kamao\n👀 Dusron ki post dekho, har post par +10 pts\n"
-            + ("💎 <b>Aaj ka Khazana</b>: ad + post + game ke 3 kaam = roz extra inaam\n" if QUEST_CFG["on"] else "")
-            + "📱 Dost apne phone se aaye to refer ginta hai — isi phone ke doosre account ka nahi\n"
-            + "\n👇 Sab kuch Mini App me hai")
+    text = (f"👋 <b>Salaam {name}!</b> ASB Rewards me swagat 🎉\n\n"      # v88: chhota aur saaf (Asad)
+            "🎁 Roz bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
+            "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
+            + ("💎 Aaj ka Khazana: 3 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
+            + "\n👇 Sab kuch Mini App me")
     base = WEBSITE_URL.rstrip("/")
     # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
     await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
                                          [btn("💎 Aaj ka Khazana", web_app=f"{base}/?go=khazana"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
-                                         [btn("🌐 Website kholo", url=f"{base}/"), btn("🕹 ASB Games app", url=f"{base}/tn/games")]))
+                                         [btn("✅ Payment proof", url=PAYPROOF_LINK or f"{base}/proofs"), btn("🌐 Website", url=f"{base}/")]))
 
 
 async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:

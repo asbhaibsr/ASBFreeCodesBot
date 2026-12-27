@@ -1440,6 +1440,14 @@ def create_app(ctx: dict) -> web.Application:
             return web.Response(status=503, text="Server thoda busy hai — kuch second baad dobara kholo 🙏",
                                 headers={"Retry-After": "5"})
 
+    @web.middleware
+    async def flood_guard(request, handler):
+        """v88: ek IP se ek minute me bahut zyada /api request (attack / bot) = thodi der ruko. Jio/Airtel CGNAT ke liye had badi rakhi."""
+        if request.path.startswith("/api/") and not app["flood_limiter"].allow(client_ip(request)):
+            return web.json_response({"ok": False, "error": "busy", "code": "rate"}, status=429,
+                                     headers={"Retry-After": "20", "Cache-Control": "no-store"})
+        return await handler(request)
+
     _nok = _notice_ok()
 
     _go_page = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>ASB Rewards</title>"
@@ -1571,7 +1579,7 @@ def create_app(ctx: dict) -> web.Application:
                 logger.warning(json.dumps({"ev": "slow" if status < 500 else "err", "path": path[:80], "ms": round(ms), "st": status,
                                            "ip": client_ip(request)[-12:]}))
 
-    app = web.Application(client_max_size=64 * 1024, middlewares=[notice_guard, prod_guard, seo_guard, db_guard])
+    app = web.Application(client_max_size=64 * 1024, middlewares=[flood_guard, notice_guard, prod_guard, seo_guard, db_guard])
     app["ctx"] = ctx
     app["shared"] = {"t": 0.0, "v": -1, "data": None}
     app["shared_lock"] = asyncio.Lock()
@@ -1582,6 +1590,7 @@ def create_app(ctx: dict) -> web.Application:
     app["bg_tasks"] = set()
     app["sem"] = asyncio.Semaphore(20)
     app["waiting"] = 0
+    app["flood_limiter"] = RateLimiter(int(os.getenv("FLOOD_RATE", "2400")))   # v88: har /api par ek IP ki kul had
     app["ip_limiter"] = RateLimiter(int(os.getenv("IP_RATE", "900")))      # Jio/Airtel: ek IP ke peeche bahut log (CGNAT)
     app["state_limiter"] = RateLimiter(int(os.getenv("STATE_RATE", "1500")))
     app["uid_limiter"] = RateLimiter(90)
@@ -2133,6 +2142,21 @@ def create_app(ctx: dict) -> web.Application:
                 me["wdg"] = ex["wdg"]
         if daily_spin:
             payload["daily_spin"] = daily_spin
+        # v88: app khulte hi jo 3 chhote request alag jaate the (squad, khazana, post mile) — ab isi ek jawab me (Koyeb par kam request)
+        wl = _body.get("with") if isinstance(_body, dict) else None
+        if isinstance(wl, list) and wl:
+            acts = ctx.get("actions") or {}
+            bundle = {"squad": (uid, "me", "", "", -1), "quest": (uid, False), "post_mile": (uid,), "post_feed": (uid, "new", 0)}
+            names = [n for n in dict.fromkeys(str(x)[:12] for x in wl[:6]) if n in bundle and acts.get(n)]
+
+            async def _one(n):
+                try:
+                    return n, {"ok": True, **(await acts[n](*bundle[n]))}
+                except Exception:
+                    logger.exception("bundle %s", n)
+                    return n, None
+            if names:
+                payload["_with"] = {n: v for n, v in await asyncio.gather(*[_one(n) for n in names]) if v is not None}
         if pack is not None:
             gz = "gzip" in request.headers.get("Accept-Encoding", "")
             h = {"Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", "Vary": "Accept-Encoding"}
