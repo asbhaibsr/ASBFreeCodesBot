@@ -9773,6 +9773,8 @@ async def post_proof_v86(w: dict, file_id: Optional[str], is_doc: bool = False) 
                                         f"(post karne ki permission).\n<code>{esc(str(e)[:160])}</code>", cooldown=3600))
         return False
     upd = {"proof_msg_id": msg.message_id, "proof_ch": ch, "proof_at": now_utc()}
+    if w.get("proof_msg_id") and not w.get("proof_ch") and not w.get("main_msg_id"):
+        upd["main_msg_id"] = w["proof_msg_id"]     # v86 se pehle ka poora proof pehle hi main channel par hai — dobara nahi
     if file_id and not is_doc and msg.photo:
         upd["proof_file"] = msg.photo[-1].file_id
     await withdrawals.update_one({"_id": w["_id"]}, {"$set": upd})
@@ -9800,7 +9802,8 @@ async def post_proof_main(w: dict) -> bool:
 
 
 def _pp_row(w: dict) -> list:
-    mark = ("✅" if w.get("proof_msg_id") else "—") + ("📢" if w.get("main_msg_id") else "")
+    old_main = bool(w.get("proof_msg_id")) and not w.get("proof_ch")      # v86 se pehle: proof sirf main channel par
+    mark = ("✅" if w.get("proof_ch") else "—") + ("📢" if (w.get("main_msg_id") or old_main) else "")
     t = w.get("paid_at")
     parts = fmt_ist(t).split(", ") if t else [""]
     when = (parts[0][:6] + " " + (parts[1] if len(parts) > 1 else "")).strip()
