@@ -1,3 +1,11 @@
+## v92 — 🎮 Games ab Mini App ke andar hi + neeche gol tairta 🎮 button + Games page ki galti theek
+- Mini App me 🎮 dabao → Games Mini App ke andar hi khulte hain (pehle Chrome me jaate the). Wahi account, login apne aap.
+- Mini App ke andar games me ad = sirf Mini App wala AdsGram (inaam wale ad). Monetag ka koi ad / link wahan load nahi hota. Website par games pehle jaise, Monetag ke saath.
+- Telegram ka "Peeche": khula popup band → game band karke games ki list → phir Mini App. Ad chalte waqt games ki screen peeche, ad ke baad wahi game.
+- Header wala gol 🎮 button hata ke neeche daayein, tab bar ke theek upar: bada (66px), ghoomti ring, uchhalta 🎮, "GAMES" patti. Har tab par, scroll karne par bhi wahin. Popup / game / guide chuno khula ho to chhup jata hai. Riya / Kabir guide uske peeche nahi chhupte. "Kam animation" wale phone par animation band. Website ke upar wale patte ka button waisa hi.
+- Galti theek: "Cannot read properties of undefined (reading 'initData')" — Games page login se pehle (?lt= link) crash nahi karta.
+- TRUST NOTHING (/tn/) Mini App ke andar khule to bhi Monetag nahi. SW cache asb-shell-v136.
+
 ## v91 — 🎮 har page par upar gol "Games" button + Games me bade card
 - Mini App ke har tab (Home, Drops, Kamao, Top, Profile) ke header me 🔍 ➕ ⚙ ke saath gol 🎮 button: ghoomti rang-birangi ring, halki chamak, 🎮 halka uchhalta. Dabao = Games khulte hain (Mini App me Chrome me, website par /tn/games).
 - Website ke upar wale patte (🌙 EN 👤) me bhi wahi button. Light + dark dono me.

@@ -12,6 +12,7 @@
 <meta name="monetag" content="6b0e2933baa2900be3b2a1406674c059">
 <meta name="monetag" content="25b64614bb11faf66abec1239e5769a5">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>/*tm93*/window.__tma93=(function(){try{return window.top!==window&&window.top.__tmaG93===true;}catch(e){return false;}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ASB Rewards — Earn Money Online, Free Redeem Code & Games | India</title>
 <meta name="description" content="ASB Rewards — roz free points kamao: Daily Check-in, Bonus Wheel, free redeem code drops, giveaway, ASB Links (link banao, kamao) aur ASB Games. 100 points = ₹1, UPI / Google Play code me redeem. 100% free, 18+.">
@@ -5090,7 +5091,7 @@ window.addEventListener("online",function(){ if(NET.kind) netCheck(); });
 
 /* api: 25 sec timeout, server so raha ho (Koyeb 503) to khud 2 baar dobara, net band ho to saaf message */
 api=function(path,extra){
-  var body=JSON.stringify(Object.assign({initData:tg.initData||"",token:(SESSION&&SESSION.token)||""},extra||{}));
+  var body=JSON.stringify(Object.assign({initData:(tg&&tg.initData)||"",token:(SESSION&&SESSION.token)||""},extra||{}));
   var readOnly=/^\/api\/(app|profile|board|top|leader|me)\b/.test(path), tries=0;
   function once(){
     var ctl=("AbortController" in window)?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },25000):0;
@@ -5312,7 +5313,7 @@ var IC_BACK='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" strok
 ".hp details{border-top:1px solid rgba(255,255,255,.07);padding:12px 0}.hp details:first-of-type{border-top:0}.hp summary{font-weight:600;font-size:.92rem;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}.hp summary::after{content:'+';color:var(--muted);font-weight:400}.hp details[open] summary::after{content:'–'}.hp details p{color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:8px}";
 document.head.appendChild(st); })();
 function mailSupport(subject){
-  var uid=(SESSION&&SESSION.uid)||((tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||"");
+  var uid=(SESSION&&SESSION.uid)||((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||"");
   var u="mailto:"+SUPPORT_EMAIL+"?subject="+encodeURIComponent(subject||"ASB Rewards — madad chahiye")+(uid?"&body="+encodeURIComponent("Mera ASB ID: "+uid+"\n\nDikkat: "):"");
   try{ if(inTG&&tg.openLink){ tg.openLink(u); return; } }catch(e){}
   location.href=u;
@@ -11149,14 +11150,14 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   adBox=function(){ var d=el("div"); d.hidden=true; return d; };
   try{ var _sdk161=ADS.sdk; ADS.sdk=function(){ return !!inTG&&_sdk161.call(this); }; }catch(e){}      /* TMA SDK ke ads sirf Telegram ke andar */
   /* v58 (Asad): website ke main pages par ad nahi — website ad sirf games wale page (asbrewards.online/games → /tn/games) par, browser me. ASB Games Android app aur Telegram Mini App me ye nahi chalta. */
-  function webAd(){ if(webAd.d||inTG||!/^\/(tn\/games|games)(\/|$)/.test(location.pathname)||window.ASBNative||/ASBGamesApp\//.test(navigator.userAgent)) return; webAd.d=1;
+  function webAd(){ if(webAd.d||inTG||window.__tma93||!/^\/(tn\/games|games)(\/|$)/.test(location.pathname)||window.ASBNative||/ASBGamesApp\//.test(navigator.userAgent)) return; webAd.d=1;
     fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.on) return;
       (j.tags&&j.tags.length?j.tags:[{src:j.src,zone:j.zone}]).forEach(function(tg_){ if(!tg_||!/^https:\/\/[\w.-]+\//.test(tg_.src||"")) return;
         var sc=document.createElement("script"); sc.src=tg_.src; sc.async=true; sc.setAttribute("data-cfasync","false"); sc.onerror=function(){ try{ window.__asbAB&&__asbAB.scriptError(); }catch(e){} };
         if(tg_.zone&&tg_.src.indexOf("/"+tg_.zone)<0) sc.setAttribute("data-zone",String(tg_.zone));
         (document.body||document.documentElement).appendChild(sc); }); try{ window.__asbAB&&__asbAB.check({waitMs:4000}); }catch(e){} }).catch(function(){}); }
   /* v16.2: website (browser) par Sponsor button = website ka Direct Link; Telegram me pehle wala */
-  try{ var _AD162=AD; AD=function(){ var r=_AD162(); if(!inTG){ var a=(S.data&&S.data.ads_cfg)||{}; r.direct=[]; if(/^\/tn\/games/.test(location.pathname)&&a.web_link&&/^https:\/\//.test(a.web_link)) r.direct=[a.web_link]; } return r; }; }catch(e){}
+  try{ var _AD162=AD; AD=function(){ var r=_AD162(); if(!inTG){ var a=(S.data&&S.data.ads_cfg)||{}; r.direct=[]; if(/^\/tn\/games/.test(location.pathname)&&!window.__tma93&&a.web_link&&/^https:\/\//.test(a.web_link)) r.direct=[a.web_link]; } return r; }; }catch(e){}
   window.addEventListener("load",function(){ setTimeout(webAd,1500); });
 })();
 /* ===== v16.1 · 🪟 jo bhi naya khule wo SABSE UPAR khule (pehle kuch sheet / page peeche khul jaate the — "Back" dabane par dikhte the)
@@ -12971,13 +12972,13 @@ var GS=(function(){
     document.documentElement.classList.add("webg38");
     try{ gmIsApp=function(){ return true; }; }catch(e){}
     var LINK="", AT=0;
-    function loadAds(){ fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j) return; LINK=j.link||"";
+    function loadAds(){ if(window.__tma93) return; fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j) return; LINK=j.link||"";
         if(!j.on) return; (j.tags&&j.tags.length?j.tags:[{src:j.src,zone:j.zone}]).forEach(function(tg_){ if(!tg_||!/^https:\/\/[\w.-]+\//.test(tg_.src||"")) return;
           var sc=document.createElement("script"); sc.src=tg_.src; sc.async=true; sc.setAttribute("data-cfasync","false");
           if(tg_.zone&&tg_.src.indexOf("/"+tg_.zone)<0) sc.setAttribute("data-zone",String(tg_.zone)); (document.body||document.documentElement).appendChild(sc); }); }).catch(function(){}); }
     window.addEventListener("load",function(){ setTimeout(loadAds,1200); });
     /* 3) "ad dekho → inaam" website par: Monetag Direct Link naye tab me, 15 sec ke baad wapas aao = inaam */
-    function webReward(cb){ cb=cb||function(){}; if(!LINK){ toast("⏳ "+t("Ad abhi taiyaar nahi — thodi der baad try karo")); cb(false); return; }
+    function webReward(cb){ cb=cb||function(){}; if(window.__tma93&&window.__tmaReward93){ window.__tmaReward93(cb); return; } if(!LINK){ toast("⏳ "+t("Ad abhi taiyaar nahi — thodi der baad try karo")); cb(false); return; }
       sheet(function(sh,close){ var done=false; sh.appendChild(el("div",null,"📺")).style.fontSize="2.6rem"; sh.appendChild(el("h3",null,t("Chhota sa ad")));
         sh.appendChild(el("p","mut",t("Ad naye tab me khulega — 15 second dekho, phir yahan wapas aao. Inaam apne aap mil jayega.")));
         var go=B("▶ "+t("Ad kholo"),"gold",function(){ var t0=Date.now(); try{ window.open(LINK,"_blank"); }catch(e){} go.disabled=true; go.textContent="⏳ "+t("Ad dekh rahe ho…");
@@ -12992,7 +12993,7 @@ var GS=(function(){
     try{ var _la=lifeAd; lifeAd=function(g,after){ webReward(function(ok){ if(ok){ try{ if(typeof after==="function") after(true); }catch(e){} toast("❤️ +1"); } else { try{ _la.apply(null,arguments); }catch(e){} } }); }; }catch(e){}
     /* har 2 jeet par: ad dekho → +20 sikke (marzi se) */
     var wins=0; try{ var _wd=gmWinDeco; gmWinDeco=function(o,title){ var r=_wd.apply(this,arguments);
-        try{ if(o&&!/^(💔|⏰|😢|⌛|😵|💥)/.test(String(title||""))&&(++wins)%2===0&&LINK&&Date.now()-AT>60000){ var sh=document.querySelector(".sheet")||document.querySelector(".rmw .rmwin")||null;
+        try{ if(o&&!/^(💔|⏰|😢|⌛|😵|💥)/.test(String(title||""))&&(++wins)%2===0&&(LINK||window.__tma93)&&Date.now()-AT>60000){ var sh=document.querySelector(".sheet")||document.querySelector(".rmw .rmwin")||null;
             var host=(o&&o.nodeType===1)?o:sh; if(host&&!host.querySelector(".adw38")){ var ab=B("🎬 "+t("Ad dekho → +20 sikke"),"vio adw38",function(){ ab.disabled=true; webReward(function(ok){ ab.disabled=false; if(!ok) return;
                 try{ var C=ASBG.coin, g=ASBG.gkey&&ASBG.gkey(); if(g&&C.addTo) C.addTo(g,20); else C.add(20); SFX.play("coin"); }catch(e){} ab.remove(); toast("+20 🪙"); }); }); ab.style.cssText+="width:100%;margin-top:8px"; host.appendChild(ab); } } }catch(e){}
         return r; }; }catch(e){}
@@ -13405,7 +13406,7 @@ document.head.appendChild(st); })();
   var GP=/^\/tn\/games/.test(location.pathname), NAT=!!window.ASBNative;
   /* 🌐 Telegram se games → Chrome me (Telegram ke andar wale browser me nahi) */
   function openExt(u){ try{ if(inTG&&tg&&tg.openLink){ tg.openLink(u,{try_browser:"chrome"}); return; } }catch(e){} openLink(u); }
-  function webGames(k){ try{ haptic(); }catch(e){} var q=k?("?g="+k):"";
+  function webGames(k){ if(!GP&&inTG&&window.__tmaOpen93){ window.__tmaOpen93(k||""); return; } try{ haptic(); }catch(e){} var q=k?("?g="+k):"";
     if(GP&&k){ openHere(k); return; } if(!inTG){ location.href="/tn/games"+q; return; }
     try{ window.asbLoader&&asbLoader.show("🎮 "+t("Games khul rahe hain…"),4000); }catch(e){}
     api("/api/auth/handoff",{next:"/tn/games",g:k||""}).then(function(r){ openExt((r&&r.ok&&r.url)||("https://asbrewards.online/tn/games"+q)); }).catch(function(){ openExt("https://asbrewards.online/tn/games"+q); }); }
@@ -13488,7 +13489,7 @@ document.head.appendChild(st); })();
         else toast("⚠️ "+t("Ad poora nahi hua — dobara try karo")); cb(false,"fail"); }); }; }catch(e){}
 
   /* 2) games website: Vignette pehle natural break (game khatam) par, doosra tag games ki list par — khel ke beech shuru nahi */
-  if(GP&&!NAT&&!APPQ){
+  if(GP&&!NAT&&!APPQ&&!window.__tma93){
     var Z=null, LK="", vig=false, pop=false, t0=Date.now(), nres=0;
     function inject(z){ try{ var sc=document.createElement("script"); sc.dataset.zone=String(z.zone); sc.src=z.src; sc.async=true; (document.body||document.documentElement).appendChild(sc); }catch(e){} }
     fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ Z={}; (j&&j.games||[]).forEach(function(g){ Z[g.k]=g; }); LK=(j&&j.link)||""; }).catch(function(){});
@@ -15027,18 +15028,137 @@ try{
   function add(){
     /* website ka upar wala patta (login se pehle wala page): 🌙 EN 👤 se pehle */
     try{ var tb=document.querySelector("#mgate .w4nav .tb89"); if(tb&&!tb.querySelector(".g91btn")){ var ow=document.getElementById("webGames"); if(ow) ow.remove(); tb.insertBefore(mkBtn("webGames"),tb.firstChild); } }catch(e){}
-    var h=document.querySelector("#app header.top"); if(!h) return false; if(h.querySelector(".g91btn")) return true;
+    /* v92 (Asad): Mini App / app ke header se hata ke neeche tab bar ke upar gol tairta button (neeche tm93) */
     var oh=document.getElementById("hdrGames"); if(oh) oh.remove();
-    var b=mkBtn("hdrGames");
-    /* 🔍 ➕ ⚙ wale gol buttons se theek pehle */
-    var ref=h.querySelector("#hdrSearch")||h.querySelector(".h15t")||h.querySelector("#hdrMenu");
-    if(ref) h.insertBefore(b,ref); else h.appendChild(b);
+    try{ if(!document.getElementById("gfab93")&&window.__gfab93) window.__gfab93(mkBtn("gfab93")); }catch(e){}
     return true; }
   add(); setTimeout(add,300); setInterval(add,1500);      /* header / website patta baad me bane ya dobara bane, tab bhi button rahe (sirf ek querySelector — halka) */
   /* kisi ne header dobara banaya to button wapas */
   try{ var _go91=go; go=function(){ var r=_go91.apply(this,arguments); try{ add(); }catch(e){} return r; }; }catch(e){}
 })();
 /*}gb91*/
+/*tm93{*/
+/* ================= v92 (Asad, 28 Dec): 🎮 Games Mini App ke ANDAR hi khulein (Chrome me nahi) — wahan sirf Mini App (AdsGram) ke ads ·
+   website par games pehle jaise (Monetag) · gol chalta 🎮 button neeche tab bar ke upar, har tab par, scroll karne par bhi wahin
+   Copyright by - @asbhaibsr */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  var GP=/^\/tn\//.test(location.pathname);
+
+  /* ---------- A) games page jo Mini App ke andar khula hai (iframe) ---------- */
+  if(window.__tma93){
+    var T=window.top;
+    document.documentElement.classList.add("tma93");
+    /* ad ke badle inaam: Mini App wala AdsGram (upar wale page me chalta hai) — Monetag ka link yahan kabhi nahi */
+    window.__tmaReward93=function(cb){ cb=cb||function(){};
+      var ag=null; try{ ag=T.__ag90; }catch(e){}
+      if(navigator.onLine===false){ toast("📶 "+L("Net chalu karo — ad ke liye internet chahiye","Turn on the internet — ads need it")); cb(false); return; }
+      if(!ag||typeof ag.show!=="function"){ toast("⏳ "+L("Ad abhi taiyaar nahi — thodi der baad try karo","Ad not ready — try again in a bit")); cb(false); return; }
+      try{ asbLoader.show("📺 "+L("Ad aa raha hai…","Loading ad…"),9000); }catch(e){}
+      var fin=function(){ try{ asbLoader.hide(); }catch(e){} try{ T.__tmaAd93(false); }catch(e){} };
+      try{ T.__tmaAd93(true); }catch(e){}
+      Promise.resolve().then(function(){ return ag.show(ag.R); }).then(function(){ fin(); cb(true); },function(e){ fin(); var w=e&&e.why;
+        toast(w==="skip"?"⏳ "+L("Ad poora dekho — tabhi inaam milega","Watch the full ad to get the reward")
+          :w==="nofill"?"⏳ "+L("Abhi koi ad available nahi — 1-2 min baad try karo","No ad right now — try in 1-2 min")
+          :"📶 "+L("Ad load nahi hua — net check karke dobara try karo","Ad didn't load — check the net and try again"));
+        cb(false); }); };
+    function hook(){
+      window.asbNatReward=function(cb){ window.__tmaReward93(cb); };
+      try{ rewardedAd=function(o,cb){ window.__tmaReward93(function(ok){ cb(ok,ok?"":"cancel"); }); }; }catch(e){}
+      try{ ADS.rewarded=function(){ return new Promise(function(res,rej){ window.__tmaReward93(function(ok){ ok?res(true):rej(new Error("short")); }); }); }; }catch(e){}
+    }
+    hook(); try{ var _gb93=gmBoot; gmBoot=function(){ var r=_gb93.apply(this,arguments); try{ hook(); }catch(e){} return r; }; }catch(e){}
+    /* Telegram ka "Peeche" (upar wala page bulata hai): sheet → band · game → games ki list · list → Mini App */
+    window.__tmaBack93=function(){
+      try{ var sb=document.querySelectorAll(".sheet-bg"); if(sb.length){ sb[sb.length-1].remove(); return true; } }catch(e){}
+      try{ var ws=document.querySelectorAll("body>.rmw"); var w=ws[ws.length-1]; if(w&&!w.classList.contains("gxhome")&&!(w.classList.contains("oghubw")&&w.classList.contains("gmhub"))){ ogClose(); return true; } }catch(e){}
+      return false; };
+    /* bahar ke link: Telegram khud khole · apni website ka home = Mini App par wapas */
+    document.addEventListener("click",function(e){ var a=e.target&&e.target.closest&&e.target.closest("a[href]"); if(!a) return; var u; try{ u=new URL(a.getAttribute("href"),location.href); }catch(x){ return; }
+      if(u.protocol!=="https:"&&u.protocol!=="http:") return; var same=u.origin===location.origin;
+      if(same&&(/^\/tn\//.test(u.pathname)||/^\/g\//.test(u.pathname))) return;
+      e.preventDefault(); e.stopPropagation();
+      if(same&&(u.pathname==="/"||u.pathname==="/games")){ try{ T.__tmaClose93(); }catch(x){} return; }
+      try{ T.Telegram.WebApp.openLink(u.href); }catch(x){} },true);
+    try{ var _wo=window.open; window.open=function(u){ try{ var x=new URL(String(u||""),location.href); if(/^https?:$/.test(x.protocol)){ T.Telegram.WebApp.openLink(x.href); return null; } }catch(e){} return _wo.apply(window,arguments); }; }catch(e){}
+    try{ localStorage.setItem("asb_gmask38","1"); }catch(e){}       /* login wahi Mini App wala (apne aap) — alag "login karo" popup nahi */
+    var st0=document.createElement("style"); st0.textContent="html.tma93 .tgc38{display:none!important}"; document.head.appendChild(st0);
+    return;
+  }
+
+  /* ---------- B) Mini App (Telegram ke andar) / website ka app: gol 🎮 tairta button ---------- */
+  if(GP||window.ASBNative) return;
+  var st=document.createElement("style"); st.textContent=
+    "html body #gfab93.g91btn{position:fixed!important;right:14px!important;bottom:96px;z-index:960!important;width:66px!important;height:66px!important;filter:drop-shadow(0 8px 16px rgba(76,29,149,.65));animation:g93f 2.6s ease-in-out infinite;transition:opacity .2s,transform .2s}"+
+    "html body #gfab93.g91btn .g91d{inset:4px}html body #gfab93.g91btn .g91s{inset:4px}"+
+    "html body #gfab93.g91btn .g91i{width:42px!important;height:42px!important}html body #gfab93.g91btn .g91e{font-size:32px}"+
+    "html body #gfab93.g91btn::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(255,210,63,.75);animation:g93w 2s ease-out infinite;pointer-events:none}"+
+    "#gfab93 .g93l{position:absolute;z-index:4;left:50%;bottom:-7px;transform:translateX(-50%);padding:2px 8px;border-radius:99px;background:linear-gradient(#ffe066,#ffb000);color:#2a1400;font:900 9.5px/1.35 system-ui,sans-serif;letter-spacing:.6px;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap;pointer-events:none}"+
+    "html body #gfab93.g91btn.off{opacity:0!important;pointer-events:none!important;transform:scale(.5)!important}"+
+    "html body #gfab93.g91btn:active{transform:scale(.9)}"+
+    "@keyframes g93f{0%,100%{translate:0 0}50%{translate:0 -4px}}"+
+    "@keyframes g93w{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.32);opacity:0}}"+
+    "@media (prefers-reduced-motion:reduce){html body #gfab93.g91btn,html body #gfab93.g91btn::before{animation:none!important}}"+
+    /* page ke aakhri card button ke neeche na chhupein */
+    "body.gfab93 #app .tab::after{content:'';display:block;height:78px}"+
+    /* Mini App ke andar games ki poori screen */
+    "#tma93{position:fixed;inset:0;z-index:9600;background:#0c0a20;display:flex}#tma93 iframe{flex:1;width:100%;height:100%;border:0;display:block;background:#0c0a20}"+
+    "#tma93 .t93l{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:800 15px system-ui,sans-serif;background:radial-gradient(120% 80% at 50% 30%,#3b1d8f 0%,#170a3d 55%,#07041a 100%);transition:opacity .3s}"+
+    "#tma93 .t93l img{width:110px;height:110px;object-fit:contain;animation:g91b 1.6s ease-in-out infinite}#tma93 .t93l i{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#ffd23f;animation:g91s .8s linear infinite}"+
+    "#tma93 .t93l.hide{opacity:0;pointer-events:none}body.tma93o{overflow:hidden}";
+  document.head.appendChild(st);
+  var FAB=null;
+  window.__gfab93=function(b){ if(FAB&&FAB.isConnected) return; FAB=b; var lb=document.createElement("span"); lb.className="g93l"; lb.textContent=L("GAMES","GAMES"); b.appendChild(lb);
+    document.body.appendChild(b); document.body.classList.add("gfab93"); place(); };
+  var HIDE=".sheet-bg,body>.rmw,.drawer-bg,.wbg,.cpw,.hp,.gmw,.vuw,.ag90cs,#tma93,#ld38,#u82ch";
+  function place(){ if(!FAB) return; try{
+      var nav=document.getElementById("nav"), app=document.getElementById("app"), nr=nav&&nav.getClientRects().length&&getComputedStyle(nav).display!=="none"?nav.getBoundingClientRect():null;
+      var off=!app||app.hidden||!nr||!!document.querySelector(HIDE)||(document.getElementById("boot")&&!document.getElementById("boot").classList.contains("hide"));
+      var ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) off=true;
+      if(nr){ var b=Math.max(12,Math.round(window.innerHeight-nr.top+14)); if(FAB.__b!==b){ FAB.__b=b; FAB.style.bottom=b+"px"; } }
+      FAB.classList.toggle("off",off);
+      /* guide (Riya / Kabir) ka chehra button ke peeche na chhupe — thoda upar */
+      var gd=document.getElementById("u82g"); if(gd&&!off&&!GDRAG&&FAB.__b){ var g=gd.getBoundingClientRect(), top=window.innerHeight-FAB.__b-66, left=window.innerWidth-14-66;
+        if(g.width&&g.right>left-6&&g.bottom>top-6&&g.top<top+66+6){ var y=Math.max(70,Math.round(top-78)), x=gd.__x!=null?gd.__x:Math.round(g.left); gd.style.transform="translate3d("+x+"px,"+y+"px,0)"; gd.__y=y; } }
+    }catch(e){} }
+  var GDRAG=0; document.addEventListener("pointerdown",function(e){ if(e.target&&e.target.closest&&e.target.closest("#u82g")) GDRAG=1; },true);
+  document.addEventListener("pointerup",function(){ if(GDRAG) setTimeout(function(){ GDRAG=0; },1500); },true);
+  setInterval(place,400); window.addEventListener("resize",place); document.addEventListener("focusin",place); document.addEventListener("focusout",function(){ setTimeout(place,60); });
+
+  /* ---------- C) Mini App: Games yahin (iframe) — Chrome me nahi ---------- */
+  if(!inTG||window.__ASBAPP) return;
+  var OV=null, F=null;
+  function close(){ if(!OV) return; var o=OV; OV=F=null; window.__tmaG93=false; try{ o.remove(); }catch(e){} document.body.classList.remove("tma93o");
+    try{ if(NAVIDS[S.tab]) tg.BackButton.hide(); }catch(e){} try{ ADS.quiet=Date.now()+60000; }catch(e){} place(); }
+  function open(k){ if(OV) return; try{ haptic(); }catch(e){}
+    if(navigator.onLine===false){ toast("📶 "+L("Net chalu karo — games ke liye internet chahiye","Turn on the internet to open games")); return; }
+    window.__tmaG93=true;
+    OV=document.createElement("div"); OV.id="tma93"; OV.setAttribute("data-asb-gameplay","");
+    var ld=document.createElement("div"); ld.className="t93l"; var im=new Image(); im.src="/icons/e_game.webp?v=6"; im.alt=""; ld.appendChild(im); ld.appendChild(document.createElement("i"));
+    ld.appendChild(el("span",null,"🎮 "+L("Games khul rahe hain…","Opening games…")));
+    F=document.createElement("iframe"); F.setAttribute("allow","autoplay; fullscreen; gamepad; clipboard-write"); F.setAttribute("allowfullscreen",""); F.title="ASB Games";
+    OV.appendChild(F); OV.appendChild(ld); document.body.appendChild(OV); document.body.classList.add("tma93o"); place();
+    try{ tg.BackButton.show(); }catch(e){}
+    var f=F, gq=/^[a-z0-9]{2,12}$/.test(k||"")?k:"", def="/tn/games"+(gq?"?g="+gq:"");
+    var hideLd=function(){ ld.classList.add("hide"); setTimeout(function(){ if(ld.parentNode) ld.remove(); },350); };
+    f.addEventListener("load",function(){ if(f!==F) return; try{ var p=f.contentWindow.location.pathname; if(p==="/"||p==="/games"){ close(); return; } }catch(e){}
+      var n=0; (function w(){ if(f!==F) return; var ok=false; try{ var b=f.contentWindow.document.getElementById("boot"); ok=!b||b.classList.contains("hide"); }catch(e){ ok=true; } if(ok||++n>60) hideLd(); else setTimeout(w,200); })(); });
+    var go_=function(u){ if(f===F) f.src=u; };
+    api("/api/auth/handoff",{next:"/tn/games",g:gq}).then(function(r){ var u=def; try{ if(r&&r.ok&&r.url){ var x=new URL(r.url); if(/^\/tn\/games/.test(x.pathname)) u=x.pathname+x.search; } }catch(e){} go_(u); },function(){ go_(def); });
+  }
+  window.__tmaOpen93=open; window.__tmaClose93=close;
+  /* ad chalte waqt games ki screen peeche (AdsGram ka ad sabse upar dikhe), ad ke baad wapas wahi game */
+  window.__tmaAd93=function(on){ if(OV) OV.style.visibility=on?"hidden":""; };
+  var og=function(){ open(""); };
+  try{ openGames=ogHub=gamesChooser=og; gamesAppSheet14=og; gamesDl=og; }catch(e){}
+  /* Telegram ka Peeche: andar game/sheet ho to wo band, warna games band karke Mini App */
+  try{ var _bk93=back; back=function(){ if(OV){ try{ var w=F.contentWindow, p=w.location.pathname;
+          if(/^\/tn\/games/.test(p)){ if(w.__tmaBack93&&w.__tmaBack93()) return; }
+          else if(/^\/(tn|g)\//.test(p)){ w.location.href="/tn/games"; return; } }catch(e){} close(); return; }
+      return _bk93.apply(this,arguments); }; }catch(e){}
+  try{ var _go93=go; go=function(){ if(OV) close(); return _go93.apply(this,arguments); }; }catch(e){}
+})();
+/*}tm93*/
 boot();
 })();
 

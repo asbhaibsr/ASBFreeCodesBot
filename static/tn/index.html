@@ -1039,7 +1039,7 @@ function step(dt){
   camUpd(dt); }
 
 /* ---------- jeet ---------- */
-var __tz=null,__tv=0,__t0=Date.now(); try{ if(!window.ASBNative&&!/[?&]src=app/.test(location.search)&&!/ASBGamesApp\//.test(navigator.userAgent)) fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ (j&&j.games||[]).forEach(function(g){ if(g.k==="vig") __tz=g; }); }).catch(function(){}); }catch(e){}
+var __tz=null,__tv=0,__t0=Date.now(); var __tma93=(function(){try{return window.top!==window&&window.top.__tmaG93===true;}catch(e){return false;}})(); try{ if(!window.ASBNative&&!__tma93&&!/[?&]src=app/.test(location.search)&&!/ASBGamesApp\//.test(navigator.userAgent)) fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ (j&&j.games||[]).forEach(function(g){ if(g.k==="vig") __tz=g; }); }).catch(function(){}); }catch(e){}
 function tnAdBreak(){ try{ if(!__tz||__tv||Date.now()-__t0<60000) return; __tv=1; setTimeout(function(){ var sc=document.createElement("script"); sc.dataset.zone=String(__tz.zone); sc.src=__tz.src; sc.async=true; document.body.appendChild(sc); },1200); }catch(e){} }   /* v43: Vignette sirf level khatam hone par, ek baar */
 /* v43: weekly contest — TRUST NOTHING khelne ka time bhi (login ho to) */
 var __pa=0,__pl=0; try{ ["pointerdown","keydown","touchstart"].forEach(function(ev){ document.addEventListener(ev,function(){ __pl=Date.now(); },{passive:true,capture:true}); });
@@ -2389,7 +2389,7 @@ function openSafar(){ audioUnlock(); if(window.SAFAR){ window.SAFAR.open(); retu
 function tnIsApp(){ var a=false; try{ a=/[?&]src=app/.test(location.search)||document.referrer.indexOf("android-app://")===0||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches;
   if(a) localStorage.setItem("asb_isapp","1"); else a=localStorage.getItem("asb_isapp")==="1"; }catch(e){} return a; }
 /* v38 (Asad): TRUST NOTHING website par bhi chalta hai — wahan Monetag (website zone) ads */
-if(!tnIsApp()&&!window.ASBNative){ window.addEventListener("load",function(){ setTimeout(function(){ try{ fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.on) return;
+if(!tnIsApp()&&!window.ASBNative&&!__tma93){ window.addEventListener("load",function(){ setTimeout(function(){ try{ fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.on) return;
   (j.tags&&j.tags.length?j.tags:[{src:j.src,zone:j.zone}]).forEach(function(g){ if(!g||!/^https:\/\/[\w.-]+\//.test(g.src||"")) return; var sc=document.createElement("script"); sc.src=g.src; sc.async=true; sc.setAttribute("data-cfasync","false");
     if(g.zone&&g.src.indexOf("/"+g.zone)<0) sc.setAttribute("data-zone",String(g.zone)); document.body.appendChild(sc); }); }).catch(function(){}); }catch(e){} },1500); }); }
 if(window.__tnWebOff&&!tnIsApp()&&!window.__tnTest){ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;background:#0c0a20;color:#fff;text-align:center;padding:22px 18px;font-family:system-ui,sans-serif">'+
