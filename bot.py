@@ -933,6 +933,24 @@ def app_link() -> str:
     return MINIAPP_LINK or f"https://t.me/{BOT_USERNAME}?start=drop"
 
 
+def prof_link(uid: int) -> str:
+    """v90.5: user ki public profile ka Telegram link (proof me naam dabao → Mini App me uski profile khule)."""
+    pid = site_app._pid(uid)
+    base = (MINIAPP_LINK or f"https://t.me/{BOT_USERNAME}/Asbrewards").split("?")[0]
+    return f"{base}?startapp=u_{pid}" if pid else app_link()
+
+
+async def prof_link_save(uid: int) -> str:
+    """Link ke saath pid DB me bhi — bot restart ke baad bhi purane proof ka link chale."""
+    pid = site_app._pid(uid)
+    if pid:
+        try:
+            await users.update_one({"_id": int(uid)}, {"$set": {"pid": pid}})
+        except Exception:
+            pass
+    return prof_link(uid)
+
+
 # ---------------------------------------------------------------- keyboards
 def main_menu_kb(verified: bool = True, c: Optional[dict] = None) -> InlineKeyboardMarkup:
     """v22 main menu. Upar: verify (zaroorat ho to) → LIVE giveaway entry (jab chalu ho) → app → video program.
@@ -1369,6 +1387,7 @@ async def init_db() -> None:
         posts.create_index([("status", 1), ("views", -1)]),
         posts.create_index([("uid", 1), ("status", 1)]),
         users.create_index([("tn_best", -1)], sparse=True),
+        users.create_index("pid", sparse=True),            # v90.5: proof me naam → profile (restart ke baad bhi)
         squads.create_index("members"),
         states.create_index("expires_at", expireAfterSeconds=0),  # TTL auto-clean
         users.create_index("junk"),
@@ -9482,16 +9501,17 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         return {"status": "busy"}
     if starter:
         return await starter_withdraw(uid, method, detail, holder)
-    u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "banned": 1, "balance_p": 1, "lv_done": 1, "lv_best": 1})
+    u = await users.find_one({"_id": uid}, {"name": 1, "username": 1, "banned": 1, "balance_p": 1, "lv_done": 1, "lv_best": 1, "wd_free": 1})
     if not u:
         return {"status": "unregistered"}
     if u.get("banned"):
         return {"status": "banned"}
+    free = bool(u.get("wd_free"))
     lvl = level_best(u)
     gate = await wd_gate(uid)   # rule: pakke dost (refer loop)
     if gate:
         return gate
-    lock = await phone_wd_lock(uid)      # v49: is phone se doosre account ka withdraw pehle ho chuka
+    lock = None if free else await phone_wd_lock(uid)      # v49: is phone se doosre account ka withdraw pehle ho chuka
     if lock:
         return lock
     clean, err = clean_payout(method, detail, holder)
@@ -9504,7 +9524,7 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         return blk
     gplay = clean["method"] == "gplay"
     dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
-    if not gplay and await payout_taken(uid, dkey, clean["detail"]):
+    if not gplay and not free and await payout_taken(uid, dkey, clean["detail"]):
         spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI {UPI_MAX_ACCTS} se zyada account me</b>: <code>{uid}</code> ne "
                                           f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.",
                           cooldown=3600))
@@ -9562,9 +9582,10 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
     st = await starter_info(uid, u)
     if not st.get("avail"):
         return {"status": "starter_used"}
-    if not st["ready"]:
+    free = bool(u.get("wd_free"))
+    if not st["ready"] and not free:
         return {"status": "starter_need", **st}
-    lock = await phone_wd_lock(uid)      # v49
+    lock = None if free else await phone_wd_lock(uid)      # v49
     if lock:
         return lock
     _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: pehla ₹10 bhi khazane se
@@ -9577,7 +9598,7 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
         return {"status": "has_pending"}
     gplay = clean["method"] == "gplay"
     dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
-    if not gplay and await payout_taken(uid, dkey, clean["detail"]):
+    if not gplay and not free and await payout_taken(uid, dkey, clean["detail"]):
         spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI {UPI_MAX_ACCTS} se zyada account me</b> (pehla ₹10): <code>{uid}</code> ne "
                                           f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.", cooldown=3600))
         return {"status": "payout_taken"}
@@ -9818,18 +9839,20 @@ def proof_stats_url() -> str:
 async def post_proof_v86(w: dict, file_id: Optional[str], is_doc: bool = False) -> bool:
     """v86: Payment Proof channel — naam + 'ASB Rewards se kamaya' + amount, screenshot ho to photo, neeche 'poore stats' ka button."""
     _paid_cache["t"] = -1e9
+    plink = await prof_link_save(int(w.get("uid") or 0)) if w.get("uid") else app_link()    # v90.5: naam dabao → profile
     try:
         total_p, n = await paid_stats()
     except Exception:
         total_p, n = 0, 0
     cap = (
         "✅ <b>PAYMENT PROOF</b>\n" + POST_LINE + "\n"
-        f"👤 <b>{esc(disp_name(w.get('name'))[:40])}</b> ne <b>ASB Rewards</b> se kamaya 🎉\n"
+        f"👤 <b><a href=\"{esc(plink)}\">{esc(disp_name(w.get('name'))[:40])}</a></b> ne <b>ASB Rewards</b> se kamaya 🎉\n"
         f"💰 <b>{rs(w['amount_p'])}</b> · {METHOD_LABEL.get(w.get('method'), w.get('method') or '')}\n"
         f"🕒 {fmt_ist(w.get('paid_at') or now_utc())}\n" + POST_LINE + "\n"
         f"📊 Ab tak total: <b>{rs(total_p)}</b> · {n} payments"
     )
-    rows = kb([btn("📊 Poore payment stats", url=proof_stats_url())], [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
+    rows = kb([btn("👤 " + disp_name(w.get("name"))[:24] + " ki profile", url=plink)],
+              [btn("📊 Poore payment stats", url=proof_stats_url())], [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
     ch = PAYPROOF_CH or PROOF_CHANNEL_ID
     already = bool(w.get("proof_msg_id")) and int(w.get("proof_ch") or 0) == ch
     if already and not file_id:          # v87: pehle se channel par hai — dobara text post nahi, sirf main channel dekho
@@ -9868,8 +9891,9 @@ async def post_proof_main(w: dict) -> bool:
     main = PROOF_CHANNEL_ID
     if not PROOF_MAIN_ON or not main or main == (PAYPROOF_CH or 0) or w.get("main_msg_id"):
         return False
+    plink = await prof_link_save(int(w.get("uid") or 0)) if w.get("uid") else app_link()    # v90.5
     text = (f"✅ <b>Payment ho gaya!</b>\n"
-            f"👤 <b>{esc(disp_name(w.get('name'))[:40])}</b> ko <b>{rs(w['amount_p'])}</b> mila — <b>ASB Rewards</b> se 🎉\n"
+            f"👤 <b><a href=\"{esc(plink)}\">{esc(disp_name(w.get('name'))[:40])}</a></b> ko <b>{rs(w['amount_p'])}</b> mila — <b>ASB Rewards</b> se 🎉\n"
             "📸 Screenshot proof neeche button me 👇")
     rows = kb([btn("📸 Payment proof dekho", url=PAYPROOF_LINK or proof_stats_url())],
               [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
@@ -11953,8 +11977,8 @@ async def cmd_asblinks(m: Message, command: CommandObject):
 
 # ---------------------------------------------------------------- v90: 📺 AdsGram (Asad: kamai ab AdsGram se)
 # Mini App: Reward 68305 · Interstitial int-68306 · Task task-68307 (Monetag sirf backup). Bot: in-chat ad (block + token /adsgram se).
-AG_TASK_P = int(os.getenv("AG_TASK_P", "5") or 5)          # Mini App ka AdsGram task = itne points (100 = ₹1)
-AG_TASK_DAY = int(os.getenv("AG_TASK_DAY", "5") or 5)      # roz max itne task ka inaam
+AG_TASK_P = int(os.getenv("AG_TASK_P", "10") or 10)        # Mini App ka AdsGram task = itne points (100 = ₹1) · v90.4: 5 → 10 (paisa khazane se hi bahar jaata hai)
+AG_TASK_DAY = int(os.getenv("AG_TASK_DAY", "10") or 10)    # roz max itne task ka inaam (v90.4: 5 → 10)
 AG_BOT_P = int(os.getenv("AG_BOT_P", "5") or 5)            # bot wale AdsGram kaam ka inaam
 AG_BOT_GAP_H = float(os.getenv("AG_BOT_GAP_H", "4") or 4)  # ek user ko bot me ad kam se kam itne ghante baad
 AG_STAT_KEYS = re.compile(r"[a-z_]{2,16}")
@@ -13004,6 +13028,8 @@ async def pool_state(fresh: bool = False) -> dict:
 
 async def wd_limit(uid: int, u: dict, need_p: int) -> tuple:
     """(kitna tak nikal sakta hai, rukawat). Rukawat: weekcap (level ki hafte ki had) ya pool (khazana khali → line)."""
+    if u.get("wd_free"):                  # v90.4: admin ka "bina rok" user — khazana / hafte ki had nahi
+        return None, None
     st = await pool_state()
     if not st["on"]:
         return None, None
@@ -13124,6 +13150,8 @@ async def cmd_payout(m: Message, command: CommandObject):
 
 
 async def wd_gate(uid: int) -> Optional[dict]:
+    if (await users.find_one({"_id": uid}, {"wd_free": 1}) or {}).get("wd_free"):     # v90.4: admin ne "bina rok" kiya
+        return None
     if not await google_ok(uid):
         return {"status": "need_google"}
     if WD_ALT_ON:
@@ -13151,8 +13179,8 @@ async def wdcheck_core(uid: int) -> dict:
     if bal < MIN_WITHDRAW_PAISE or (gate and gate.get("status") in ("need_refs", "sunday")):
         st = await starter_info(uid, u)
         if st.get("avail"):                    # 🎁 pehla ₹10 — normal rule se pehle
-            if st["ready"]:
-                lock = await phone_wd_lock(uid)      # v49: tabhi dikhe jab withdraw sach me ho sakta tha
+            if st["ready"] or u.get("wd_free"):
+                lock = None if u.get("wd_free") else await phone_wd_lock(uid)      # v49: tabhi dikhe jab withdraw sach me ho sakta tha
                 if lock:
                     return lock
                 _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: khazana / hafte ki had
@@ -14227,12 +14255,13 @@ async def aa_user_find(by: dict, b: dict) -> dict:
         flt = {"name": {"$regex": re.escape(q[:30]), "$options": "i"}}
     rows = []
     async for u in users.find(flt, {"name": 1, "balance_p": 1, "spins": 1, "ref_count": 1, "banned": 1, "verified": 1,
-                                    "last_seen": 1, "earned_p": 1, "withdrawn_p": 1, "avatar_v": 1}).limit(10):
+                                    "last_seen": 1, "earned_p": 1, "withdrawn_p": 1, "avatar_v": 1, "task_n": 1, "wd_free": 1}).limit(10):
         ls = u.get("last_seen")
         rows.append({"uid": int(u["_id"]), "name": u.get("name") or "User", "balance_p": int(u.get("balance_p") or 0),
                      "spins": int(u.get("spins") or 0), "refs": int(u.get("ref_count") or 0), "banned": bool(u.get("banned")),
                      "verified": bool(u.get("verified")), "earned_p": int(u.get("earned_p") or 0),
                      "withdrawn_p": int(u.get("withdrawn_p") or 0), "app": int(u["_id"]) >= APP_UID_BASE,
+                     "task_n": int(u.get("task_n") or 0), "wd_free": bool(u.get("wd_free")),
                      "last_seen": ls.isoformat() if hasattr(ls, "isoformat") else "",
                      "av": (f"/av/{site_app._pid(u['_id'])}.jpg?v={int(u['avatar_v'])}" if u.get("avatar_v") else "")})
     return {"ok": True, "rows": rows}
@@ -14271,6 +14300,40 @@ async def aa_user_act(by: dict, b: dict) -> dict:
             return _aa_err("1 se 100 spin")
         await grant_spins(uid, n, f"adm:{uid}:{int(time.time())}", "admin")
         return {"ok": True, "msg": f"🎡 +{n} spin de diye"}
+    if act in ("tasks", "wdfree"):              # v90.4: sirf maalik (Asad) — task ginti badhao / withdraw bina rok
+        if int(by.get("uid") or 0) != ADMIN_ID:
+            return _aa_err("Ye sirf maalik kar sakta hai")
+        if act == "tasks":
+            try:
+                n = int(b.get("amount"))
+            except (TypeError, ValueError):
+                return _aa_err("Task ginti number me likho (minus bhi chalega)")
+            if not n or abs(n) > 1000:
+                return _aa_err("1 se 1000 ke beech")
+            r = await users.find_one_and_update({"_id": uid}, {"$inc": {"task_n": n}}, projection={"task_n": 1}, return_document=ReturnDocument.AFTER)
+            if not r:
+                return _aa_err("User nahi mila")
+            if int(r.get("task_n") or 0) < 0:
+                await users.update_one({"_id": uid}, {"$set": {"task_n": 0}})
+            spawn(maybe_credit_referral(uid))
+            msg = f"📋 Task ginti ab {max(0, int(r.get('task_n') or 0))}"
+        else:
+            on = bool(b.get("on"))
+            r = await users.update_one({"_id": uid}, {"$set": {"wd_free": on, "wdf_at": now_utc()}})
+            if not r.matched_count:
+                return _aa_err("User nahi mila")
+            if on:
+                await wd_pool_done(uid)
+            msg = "🔓 Is user ka withdraw ab bina rok (khazana, hafte ki had, dost / task / Sunday sharte nahi)" if on else "🔒 Withdraw wapas normal shart ke saath"
+        try:
+            await config.update_one({"_id": "admlog"}, {"$push": {"items": {"$each": [{"at": now_utc(), "by": int(by.get("uid") or 0), "uid": uid,
+                                                                                           "act": act, "v": b.get("amount") if act == "tasks" else bool(b.get("on"))}],
+                                                                              "$slice": -300}}}, upsert=True)
+        except Exception:
+            pass
+        invalidate_user(uid)
+        site_invalidate(uid)
+        return {"ok": True, "msg": msg}
     if act == "avatar_del":
         r = await avatar_core(uid, "del", b"", by_admin=True)
         return {"ok": True, "msg": "🖼 Photo hata di" if r.get("status") == "ok" else "Is user ki photo nahi hai"}

@@ -1,3 +1,9 @@
+## v90.4 / v90.5 — 📋 AdsGram task zyada, 👑 admin ke naye button, 👤 proof me naam = profile
+- AdsGram Task: ek kaam hote hi agla apne aap; har kaam +10 points, roz 10 kaam tak (pehle +5, 5 tak) — paisa phir bhi khazane ki had me hi bahar jaata hai. Home par "Naye sponsor kaam" ki patti → Kamao.
+- 👑 Admin → Users → user card (sirf maalik): "📋 Task jodo / ghatao" (task ginti), "🔓 Withdraw bina rok" (khazana, hafte ki had, dost / task / Sunday / Google / ek-phone / same-UPI rok nahi). Points do/lo pehle se. Har badlav ka log (admlog).
+- ✅ Payment proof (proof channel + main channel): user ka naam ab link hai + "👤 … ki profile" button → Mini App me us user ki profile khulti hai (t.me/…/Asbrewards?startapp=u_<id>). Bot restart ke baad bhi chale isliye id DB me.
+- sw v131.
+
 ## v90.3 — 🔧 Withdraw "Kuch gadbad hui" theek
 - Khazana ka hisaab (database ka jod) galat tareeke se bulaya ja raha tha → withdraw / wdcheck par server tootta tha. Theek. Inaam wale ad ki ginti bhi ab sahi judti hai (pehle chup-chaap 0 aata tha).
 - Galti ka message admin ko ab 30 sec me (pehle 60). User ko "Kuch gadbad hui" / "Network error" dikhe to admin ko bhi message — kaunsi API aur kya jawab aaya. sw v130.

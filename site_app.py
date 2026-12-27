@@ -5825,7 +5825,13 @@ def create_app(ctx: dict) -> web.Application:
         uid, _tg, body, err = await authed(request, app["uid_limiter"])
         if err:
             return err
-        target = PID_MAP.get(str(body.get("pid") or "")[:12])
+        pid_ = str(body.get("pid") or "")[:12]
+        target = PID_MAP.get(pid_)
+        if not target and re.fullmatch(r"[0-9a-f]{12}", pid_):      # v90.5: proof wala link — bot restart ke baad DB se
+            d_ = await ctx["db"]["users"].find_one({"pid": pid_}, {"_id": 1})
+            if d_:
+                target = int(d_["_id"])
+                PID_MAP[pid_] = target
         if not target:
             return jerr("profile nahi mili", 404)
         u = await ctx["db"]["users"].find_one({"_id": target}, {"name": 1, "joined_at": 1, "earned_p": 1, "ref_count": 1, "lv_base": 1,
