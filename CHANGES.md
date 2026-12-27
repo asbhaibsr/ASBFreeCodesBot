@@ -1,3 +1,7 @@
+## v90.3 — 🔧 Withdraw "Kuch gadbad hui" theek
+- Khazana ka hisaab (database ka jod) galat tareeke se bulaya ja raha tha → withdraw / wdcheck par server tootta tha. Theek. Inaam wale ad ki ginti bhi ab sahi judti hai (pehle chup-chaap 0 aata tha).
+- Galti ka message admin ko ab 30 sec me (pehle 60). User ko "Kuch gadbad hui" / "Network error" dikhe to admin ko bhi message — kaunsi API aur kya jawab aaya. sw v130.
+
 ## v90.2 — 📺 AdsGram ki galti sirf admin ko
 - Block abhi chalu nahi (moderation) / ad nahi mila wala AdsGram ka apna popup users ko kabhi nahi dikhta — admin ko Mini App me ek baar popup + bot me message (har block 6 ghante me ek baar). Band block ko 30 min dobara nahi chheda jaata (baar baar popup / request band). Ad 90 sec me na aaye to chhod diya jaata hai. sw v129.
 

@@ -124,10 +124,15 @@
       }
       var c=B(t("Theek hai"),"gold",close); c.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(c); }); }
   window.__wd90=poolSheet;
-  var _a=api;
+  var _a=api, LAST={p:"",s:""};
+  /* v90.3: user ko "Kuch gadbad hui" / "Network error" dikhe to admin ko bhi pata chale (kaunsi API, kya jawab) */
+  try{ var _to=toast; toast=function(m){ try{ var x=String(m||""); if(/Kuch gadbad|Something went wrong|Network error|dobara try/i.test(x)){
+        var b=JSON.stringify({m:"User ko dikha: "+x.slice(0,70)+" · API "+(LAST.p||"?")+" → "+(LAST.s||"?"),s:"toast",p:(typeof inTG!=="undefined"&&inTG)?"tma":"web",l:"0",ua:navigator.userAgent.slice(0,60)});
+        if(navigator.sendBeacon) navigator.sendBeacon("/api/cerr",new Blob([b],{type:"application/json"})); } }catch(e){} return _to.apply(this,arguments); }; }catch(e){}
   api=function(path){ var p=String(path||"");
     if(p==="/api/wdcheck"&&last&&Date.now()-last.t<3000){ var v=last.v; last=null; return Promise.resolve(v); }
     var pr=_a.apply(this,arguments);
+    try{ pr.then(function(d){ LAST={p:p,s:(d&&d.status)||(d&&d.ok===false?("fail "+(d.error||"")):"ok")}; },function(e){ LAST={p:p,s:"net "+String((e&&e.message)||e||"").slice(0,40)}; }); }catch(e){}
     if(p==="/api/withdraw") pr.then(function(d){ if(d&&(d.status==="pool"||d.status==="weekcap")) poolSheet(d); }).catch(function(){});
     return pr; };
   var _wf=wdFlow;

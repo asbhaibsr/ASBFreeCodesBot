@@ -2299,7 +2299,7 @@ async def monitor_loop() -> None:
 async def errwatch_loop() -> None:
     """v88: har minute jamaa hui galtiyan ek message me admin ko (bot / website / Mini App — sab)."""
     while True:
-        await asyncio.sleep(60)
+        await asyncio.sleep(30)          # v90.3: 60 → 30 sec, galti jaldi pahunche
         try:
             q = ERRWATCH["q"]
             if not q or bot is None:
@@ -12951,10 +12951,10 @@ async def wk_est_usd(start: datetime) -> float:
     ar = config.database["ad_rewards"]
     for dy in days:
         try:
-            async for d in ar.aggregate([{"$match": {"_id": {"$regex": f":{dy}$"}}}, {"$group": {"_id": None, "n": {"$sum": "$n"}}}]):
+            async for d in await ar.aggregate([{"$match": {"_id": {"$regex": f":{dy}$"}}}, {"$group": {"_id": None, "n": {"$sum": "$n"}}}]):
                 rw += int(d.get("n") or 0)
         except Exception:
-            pass
+            logger.exception("khazana: inaam wale ad ki ginti nahi hui")
     tk = bs = 0
     for dy in [(start + timedelta(days=i)).astimezone(IST).strftime("%Y-%m-%d") for i in range(7)] + days:
         st = await config.find_one({"_id": f"agstat:{dy}"}) or {}
@@ -12992,7 +12992,7 @@ async def pool_state(fresh: bool = False) -> dict:
         await config.update_one({"_id": "wdpool"}, {"$set": changed})
     budget += int(d.get("topup_p") or 0)
     used = 0
-    async for g in withdrawals.aggregate([{"$match": {"created_at": {"$gte": start}, "status": {"$in": WD_COUNT_STATUS}}},
+    async for g in await withdrawals.aggregate([{"$match": {"created_at": {"$gte": start}, "status": {"$in": WD_COUNT_STATUS}}},
                                           {"$group": {"_id": None, "s": {"$sum": {"$ifNull": ["$gross_p", "$amount_p"]}}}}]):
         used = int(g.get("s") or 0)
     v = {"on": d.get("on", True) is not False, "budget_p": budget, "used_p": used, "avail_p": budget - used,
@@ -13010,7 +13010,7 @@ async def wd_limit(uid: int, u: dict, need_p: int) -> tuple:
     lvl = level_best(u)
     ws = wk_start()
     mine = 0
-    async for g in withdrawals.aggregate([{"$match": {"uid": uid, "created_at": {"$gte": ws}, "status": {"$in": WD_COUNT_STATUS}}},
+    async for g in await withdrawals.aggregate([{"$match": {"uid": uid, "created_at": {"$gte": ws}, "status": {"$in": WD_COUNT_STATUS}}},
                                           {"$group": {"_id": None, "s": {"$sum": {"$ifNull": ["$gross_p", "$amount_p"]}}}}]):
         mine = int(g.get("s") or 0)
     cap = week_cap_p(lvl)
