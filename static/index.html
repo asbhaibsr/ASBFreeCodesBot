@@ -15044,7 +15044,7 @@ try{
 (function(){
   function L(h,e){ return S.lang==="en"?e:h; }
   var GP=/^\/tn\//.test(location.pathname);
-  try{ GV="93.0.0"; ASBG.v=GV; }catch(e){}     /* v93: games ki nayi files (dukaan wali) phone tak pahunchein */
+  try{ GV="94.0.0"; ASBG.v=GV; }catch(e){}     /* v94: games ki nayi files (dukaan wali) phone tak pahunchein */
 
   /* ---------- 0) games page (website / Mini App ke andar / app): inaam wala ad sirf Mini App (AdsGram) aur app (AdMob) me — website par Monetag ki policy ---------- */
   if(GP){
@@ -15056,6 +15056,8 @@ try{
       try{ lifeAd=function(g,after){ if(!canAd()){ toast("ℹ️ "+L("Website par ad se dil nahi milta — sikke se lo ya thoda ruko","No lives from ads on the website — use coins or wait")); return; }
           window.asbNatReward(function(ok){ if(!ok) return; try{ LIFE.set(g,LIFE.MAX); }catch(e){} try{ SFX.play("coin"); }catch(e){} toast("❤️ "+L("Saare dil wapas!","Lives refilled!")); try{ after&&after(true); }catch(e){} }); }; }catch(e){}
     };
+    /* v94: bade games (Camera War, Chupke) ka dil + dukaan — apni file me */
+    try{ var s94=document.createElement("script"); s94.src="/play/sh93.v"+String(GV).replace(/\./g,"-")+".js"; s94.async=true; document.head.appendChild(s94); }catch(e){}
     apply(); try{ var _gb92=gmBoot; gmBoot=function(){ var r=_gb92.apply(this,arguments); try{ apply(); }catch(e){} return r; }; }catch(e){}
     /* dil khatam wali screen: ad (jahan chalta hai) + 🪙 sikke se 1 dil */
     try{ var _lw92=lifeWall; lifeWall=function(G){ var r=_lw92.apply(this,arguments);

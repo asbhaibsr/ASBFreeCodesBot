@@ -1,3 +1,11 @@
+## v94 — 🍉 Phal Dhamaka round 3 + 📸 Camera War / 🥷 Chupke Chupke me dil aur dukaan
+- Phal Dhamaka: phal badalte waqt chikna khiskna (galat chaal par wapas khisakta hai + halka jhatka), girte phal zameen par uchhalte hain.
+- Naya level type 🌰 Akhrot: akhrot ko sabse neeche ki line tak laao (uske neeche ke phal todo), +500 score har akhrot.
+- Naya rukawat 🟫 Keechad (level 15 ke baad): bagal me match karo to hatega; nahi kiya to har chaal par ek khaana aur kha jaata hai.
+- Khel ke upar ki ginti 4 se zyada ho to 2 line me (pehle "M…" jaise kat jaati thi) — saare kit games me.
+- 📸 Camera War aur 🥷 Chupke Chupke: ❤️ 5 dil (haarne par 1 kam, har 20 min 1 wapas), haar ki screen par ❤️ ginti + 🛒 Dukaan + (Mini App / app me) 🎬 ad se dil wapas. Dil khatam → game khulne se pehle dil wali screen. Nayi file /play/sh93.js. Data sirf phone me.
+- GV 94.0.0, SW asb-shell-v138.
+
 ## v93 — 🛒 Har game ki apni dukaan (kuch free nahi) + ❤️ dil ad se + 🏃 naya Rasta Daud 3D
 - 27 games (Bubble Shooter, Phal Dhamaka, Tile Master, Number Merge, Memory, Word Connect, Sudoku, Kholo Master, Khazana, Bhaago, Chaku Nishana, Stack Tower, Parking Jam, Bike, Gend, Paani, Dabba Dhakelo, Dhundo, Pul Banao, Line Se Bachao, Kaam Wala, Qila, Mini Jung, Rang Zameen, Neon Toofan, Fauj Control…): har game me 🛒 Dukaan (home par aur khel ke upar).
   - ❤️ 5 dil: haarne par 1 kam, har 20 min 1 wapas. Dil khatam → 🎬 ad dekho = 5 dil, ya 🪙 50 = 1 dil, ya ruko. Haar ki screen par "Ad dekho → dil wapas + phir se".
