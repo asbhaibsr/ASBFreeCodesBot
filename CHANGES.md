@@ -1,3 +1,7 @@
+## v100 — round 3 (batch 7)
+- 🎨 Rang Milao: timer wale level me ⏱ +20 sec (Extra: thaila / 🪙 / ad).
+- GV 100.0.0, SW v144.
+
 ## v99 — round 3 (batch 6): purane core games
 - 🍉 Phal Kaato: 🐢 Dheema (Power) aur ❤️ Dil wapas (Extra) button.
 - 🧱 Dabba Jodo: jagah khatam par ek baar "💥 Jagah banao, khel jaari" (sabse bhara 3x3 saaf, ❤️ wapas).
