@@ -154,6 +154,8 @@ function play(L,dy){
   bt.appendChild(B("↶ "+t("Wapas"),"",function(){ undo(); }));
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ if(G.done) return; save_(); G.paths=G.sol.map(function(){ return []; }); G.moves=0; draw(); stat(); }));
   G.hb=B("💡 "+t("Hint"),"vio",function(){ hint(); }); bt.appendChild(G.hb); if(A.inv) A.inv.tag(G.hb,"hint",L,G);
+  /* v98 round 3: 🎨 Do rang — ek Power me 2 rang ke sahi raaste ek saath (thaila / 🪙 / ad) */
+  if(A.en) A.en({"Do rang":"2 colours"}); if(A.inv){ var p2=B("🎨 "+t("Do rang"),"gold",function(){ if(!G||G.done) return; A.inv.use("power",L,function(){ if(!G||G.done) return false; G.hints=(G.hints|0)+2; var a=doHint(); if(a&&!G.done) doHint(); if(a){ try{ A.fx&&A.fx.ring&&A.fx.ring(innerWidth/2,innerHeight/2,"#ffd21f"); }catch(e){} } return a; },G); }); bt.appendChild(p2); A.inv.tag(p2,"power",L,G); }
   b.appendChild(bt);
   if(Bd.boss) A.toast("👑 "+t("BOSS level! Bada board, lambe raaste"));
   if(A.vo&&A.vo.say){ if(prev&&prev.done&&!prev.won) A.vo.say("phirse",{force:true}); else if(!prev||prev.won) A.vo.say("shuru"); }

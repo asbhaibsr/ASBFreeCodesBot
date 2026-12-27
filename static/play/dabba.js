@@ -11,6 +11,7 @@
 (function(){
 "use strict";
 var A=window.ASBG; if(!A||A.games.dabba) return;
+if(A&&A.en) A.en({"Jagah banao, khel jaari":"Make space, keep playing","💥 Jagah ban gayi — khelte raho!":"💥 Space made — keep playing!"});
 var el=A.el, t=A.t, B=A.B, N=8, KEY="asb_dj";
 var COLS=[["#c084fc","#9333ea","#6b21a8"],["#60a5fa","#2563eb","#1e3a8a"],["#4ade80","#16a34a","#14532d"],["#f87171","#dc2626","#7f1d1d"],
   ["#fde047","#eab308","#854d0e"],["#fdba74","#f97316","#9a3412"],["#67e8f9","#06b6d4","#155e75"],["#f9a8d4","#ec4899","#831843"]];
@@ -311,8 +312,13 @@ function stuck(){
   if(G.mode==="c"&&G.score>st.best){ st.best=G.score; save(st); }
   var btns=[];
   btns.push(["🔄 "+(G.mode==="m"?t("Mission dobara"):t("Naya game")),"gold",function(){ play(G.mode); }]);
-  btns.push(["🏠 "+t("Menu"),"",function(){ menu(); }]);
-  A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
+  /* v98 round 3: ek baar "💥 Jagah banao" — sabse bhara 3x3 saaf + chhote dabbe, khel wahin se jaari (➕ Extra: thaila / 🪙 / ad) */
+  var ov=null;
+  if(!G.cont1&&A.inv) btns.unshift(["💥 "+t("Jagah banao, khel jaari"),"vio",function(){ if(!G||!G.done) return; A.inv.use("extra",G.L,function(){
+      var best=-1, br=4, bc=4; for(var r=1;r<N-1;r++) for(var c=1;c<N-1;c++){ var n=0; for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++) if(G.board[(r+dr)*N+c+dc]) n++; if(n>best){ best=n; br=r; bc=c; } }
+      try{ ov&&ov.remove(); }catch(e){} [].forEach.call(document.querySelectorAll(".djw .rmover"),function(x){ x.remove(); });
+      G.cont1=true; G.done=false; G.failed=false; G.hearts=Math.min(3,(G.hearts|0)+1); A.hearts(G,true); easyTray(); doBoom(br,bc); A.toast("💥 "+t("Jagah ban gayi — khelte raho!")); },G); }]);
+  ov=A.over(wrap,"😵 "+t("Jagah khatam!"),G.mode==="m"?t("Koi dabba fit nahi ho raha — ek ❤️ gaya."):(t("Score")+": "+G.score+" · "+t("Best")+": "+Math.max(st.best,G.score)),null,btns);
 }
 function win(){
   G.done=true; G.won=true;

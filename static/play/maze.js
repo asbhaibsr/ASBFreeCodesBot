@@ -9,7 +9,7 @@
 (function(){
 "use strict";
 var A=window.ASBG; if(!A||A.games.maze) return;
-if(A&&A.en) A.en({"🔑 Pehle chaabi lao! Darwaza band hai":"🔑 Get the key first! The door is locked","🔑 Chaabi mil gayi! Ab darwaze tak":"🔑 Got the key! Now to the door","💰 Khazana! +":"💰 Treasure! +","🔦 Mashaal! Ab zyada dikhega":"🔦 Torch! You can see further now","⏳ +8 sec!":"⏳ +8 sec!","👻 Bhoot ne pakda! 6 kadam peeche":"👻 The ghost caught you! 6 steps back","Is maze me":"In this maze","🔑 chaabi":"🔑 key","💰 khazana":"💰 treasure","👻 bhoot":"👻 ghost","🔦 mashaal":"🔦 torch","⏳ ghadi":"⏳ hourglass","Kahin bhi swipe karo — ladka usi taraf agle mod tak daudega. Ya line ke sire se ungli kheencho. 🚩 tak pahuncho! Deewar ke aar-paar nahi ja sakte.":"Swipe anywhere — the boy runs that way to the next turn. Or drag from the end of the line. Reach the 🚩! You can't pass through walls."});
+if(A&&A.en) A.en({"Bhagao":"Scare","👻 Bhoot door bhaga — 12 sec aaram!":"👻 Ghost scared away — 12 sec rest!","🔑 Pehle chaabi lao! Darwaza band hai":"🔑 Get the key first! The door is locked","🔑 Chaabi mil gayi! Ab darwaze tak":"🔑 Got the key! Now to the door","💰 Khazana! +":"💰 Treasure! +","🔦 Mashaal! Ab zyada dikhega":"🔦 Torch! You can see further now","⏳ +8 sec!":"⏳ +8 sec!","👻 Bhoot ne pakda! 6 kadam peeche":"👻 The ghost caught you! 6 steps back","Is maze me":"In this maze","🔑 chaabi":"🔑 key","💰 khazana":"💰 treasure","👻 bhoot":"👻 ghost","🔦 mashaal":"🔦 torch","⏳ ghadi":"⏳ hourglass","Kahin bhi swipe karo — ladka usi taraf agle mod tak daudega. Ya line ke sire se ungli kheencho. 🚩 tak pahuncho! Deewar ke aar-paar nahi ja sakte.":"Swipe anywhere — the boy runs that way to the next turn. Or drag from the end of the line. Reach the 🚩! You can't pass through walls."});
 var el=A.el, t=A.t, B=A.B, KEY="asb_mz", G=null, SQ3=Math.sqrt(3);
 var KINDS=[["sq","⬛","Classic","Seedhi deewarein — sabse purana maze"],["circle","⭕","Gol","Chakkar wala maze — beech tak pahuncho"],["tri","🔺","Tikona","Tikon ke andar tikon"],["hex","⬢","Chhatta","Madhumakkhi ke chhatte jaisa"]];
 var COLS={sq:"#ff4d4d",circle:"#ffc83d",tri:"#3dd6ff",hex:"#b56bff"};
@@ -115,6 +115,9 @@ function play(kind,Lv,opt){ opt=opt||{};
   bar.appendChild(B("↺ "+t("Dobara"),"sm",function(){ G.path=[M.start]; draw(); }));
   /* v24: 💡 Raasta — sahi raaste ke agle kuch kadam khud chal deta hai (madad ke thaile se) */
   var hb=B("💡 "+t("Raasta"),"sm",function(){ hint(); }); bar.appendChild(hb); if(A.inv) A.inv.tag(hb,"hint",Math.max(L,3),G);
+  /* v98 round 3: race me ⏳ +12 sec (Extra) · bhoot wale maze me 👻 Bhoot bhagao (Power: bhoot 12 sec ke liye door) */
+  if(opt.race&&A.inv){ var xb=B("⏳ +12s","sm",function(){ if(!G||G.done) return; A.inv.use("extra",Math.max(L,5),function(){ if(!G||G.done) return false; G.lim+=12; A.sfx("coin"); A.toast("⏳ +12 sec!"); },G); }); bar.appendChild(xb); A.inv.tag(xb,"extra",Math.max(L,5),G); }
+  if(G.ghost&&A.inv){ var gb=B("👻 "+t("Bhagao"),"sm",function(){ if(!G||G.done||!G.ghost) return; A.inv.use("power",L,function(){ if(!G||G.done||!G.ghost) return false; G.ghost.c=(M.extra&&M.extra.length?M.extra[M.extra.length-1]:G.ghost.c); G.ghost.p=-1; G.ghost.t=0; G.ghost.frz=Date.now()+12000; A.sfx("coin"); A.toast("👻 "+t("Bhoot door bhaga — 12 sec aaram!")); draw(); },G); }); bar.appendChild(gb); A.inv.tag(gb,"power",L,G); }
   b.appendChild(bar);
   var wrap=el("div","rmcw mzcw"); b.appendChild(wrap); var cv=document.createElement("canvas"); cv.className="mzcv"; wrap.appendChild(cv); G.cv=cv; G.wrap=wrap;
   if(M.boss) A.toast("👑 "+t("BOSS maze! Sabse bada")); else if(M.fog) A.toast("🌫 "+t("Andhera maze! Sirf aas-paas dikhega"));
@@ -177,7 +180,7 @@ function item(c){ var I=G.items; if(!I) return; var q=G.cv?scrP(G.M.cells[c].c):
   if(I.chest===c&&!G.chestOk){ G.chestOk=1; var n=3+Math.min(7,Math.floor(G.L/5)); if(A.coin&&A.coin.add) A.coin.add(n); A.sfx("coin"); A.haptic&&A.haptic("medium"); A.toast(t("💰 Khazana! +")+n+" 🪙"); if(A.fx){ A.fx.burst(q[0],q[1],{n:22,shape:"star",colors:["#ffd54d","#fff3a0","#a855f7"],size:9}); A.fx.text(q[0],q[1]-18,"+"+n+" 🪙",{size:22}); } }
   if(I.torch===c&&!G.torchOk){ G.torchOk=1; A.sfx("gift"); A.toast(t("🔦 Mashaal! Ab zyada dikhega")); }
   if(I.glass===c&&!G.glassOk){ G.glassOk=1; if(G.lim) G.lim+=8; A.sfx("coin"); A.toast(t("⏳ +8 sec!")); } }
-function ghostStep(now){ var g=G.ghost; if(!g||G.done) return; if(now-g.t<g.sp){ ghostHit(now); return; } g.t=now; var M=G.M;
+function ghostStep(now){ var g=G.ghost; if(!g||G.done) return; if(g.frz&&now<g.frz) return; if(now-g.t<g.sp){ ghostHit(now); return; } g.t=now; var M=G.M;
   var outs=M.adj[g.c].filter(function(x){ return isOpen(M,g.c,x)&&x!==M.start&&x!==M.end; }), fw=outs.filter(function(x){ return x!==g.p; });
   var hero=G.path[G.path.length-1], pick=null;
   if(fw.length){ /* aadha waqt hero ki taraf jhukta hai */ if(Math.random()<.45){ var hc=M.cells[hero].c, bd=1e9; fw.forEach(function(x){ var cc=M.cells[x].c, d=Math.hypot(cc[0]-hc[0],cc[1]-hc[1]); if(d<bd){ bd=d; pick=x; } }); } else pick=fw[(Math.random()*fw.length)|0]; }

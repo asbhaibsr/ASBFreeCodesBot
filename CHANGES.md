@@ -1,3 +1,11 @@
+## v99 — round 3 (batch 6): purane core games
+- 🍉 Phal Kaato: 🐢 Dheema (Power) aur ❤️ Dil wapas (Extra) button.
+- 🧱 Dabba Jodo: jagah khatam par ek baar "💥 Jagah banao, khel jaari" (sabse bhara 3x3 saaf, ❤️ wapas).
+- ✏️ Ek Line: ✨ Raah — agle 3 sahi kadam khud (galat raaste par ho to shuru se).
+- 🌀 Maze: race me ⏳ +12 sec, bhoot wale maze me 👻 Bhagao (12 sec).
+- 🔷 Rang Shapes: 🎨 Do rang — ek Power me 2 rang ke sahi raaste.
+- GV 99.0.0, SW v143.
+
 ## v98 — round 3 (batch 5): 6 games
 - 🪂 Mini Jung: 💊 Dawai (+60 ❤️), 🚀 Rocket booster, 🔥 3 kill = Killing spree, 5 kill = 😡 10 sec double vaar, chot ki ginti udti, goli ki chamak.
 - 🪖 Fauj Control: ❄️ Jamao + 💣 Bomb ab dukaan wale (har level 1 muft, phir 🎬 / 🪙), 🎁 L3+ khazane ka darwaza (sipahi guzre = sikke).

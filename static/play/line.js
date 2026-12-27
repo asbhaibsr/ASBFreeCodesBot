@@ -9,6 +9,7 @@
 (function(){
 "use strict";
 var A=window.ASBG; if(!A||A.games.line) return;
+if(A&&A.en) A.en({"Raah":"Path","✨ Ye raasta atak jaata — shuru se sahi raah dikha raha hoon":"✨ That path gets stuck — showing the right way from the start"});
 var el=A.el, t=A.t, B=A.B, KEY="asb_ln", G=null;
 function load(){ var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){} s.lv=Math.max(1,s.lv|0); s.wins=s.wins|0; return s; }
 function body(){ return document.querySelector(".lnw .rmbody"); }
@@ -94,12 +95,29 @@ function play(L,dy){
     if(G.hint){ A.toast("💡 "+t("Chamakta bindu dekho — wahi shuruaat hai")); return; } if(A.inv) A.inv.use("hint",L,go,G); else go(); });
   bt.appendChild(hb); if(A.inv) A.inv.tag(hb,"hint",L,G);   /* v17: hint thaile se */
   bt.appendChild(B("↺ "+t("Dobara"),"",function(){ reset(); }));
+  /* v98 round 3: ✨ Raah — agle 3 sahi kadam khud kheench deta hai (Power: thaila / 🪙 / ad). Galat raaste par ho to pehle shuru se. */
+  var pw=B("✨ "+t("Raah"),"vio",function(){ if(!G||G.won) return; if(A.inv) A.inv.use("power",L,autoSteps,G); else autoSteps(); });
+  bt.appendChild(pw); if(A.inv) A.inv.tag(pw,"power",L,G);
   b.appendChild(bt);
   if(Lv.art.boss) A.toast("👑 "+t("BOSS jaal! Dhyan se"));
   if(A.vo&&A.vo.say) A.vo.say("shuru");
   requestAnimationFrame(function(){ size(); draw(); }); bind(cv); stat();
 }
 function stat(){ if(G&&G.cnt) G.cnt.textContent="✏️ "+Object.keys(G.done).length+" / "+G.Lv.E; }
+/* v98: Fleury — bacha jaal ek line me pura ho sakta hai? phir agla sahi kinara */
+function remDeg(v){ return G.Lv.adj[v].filter(function(x){ return !G.done[x[1]]; }).length; }
+function reach(v,skip){ var seen={}, st=[v], n=0; seen[v]=1; while(st.length){ var u=st.pop(); n++; G.Lv.adj[u].forEach(function(x){ if(G.done[x[1]]||x[1]===skip||seen[x[0]]) return; seen[x[0]]=1; st.push(x[0]); }); } return n; }
+function canFinish(){ var left=G.Lv.E-Object.keys(G.done).length; if(!left) return true; if(G.cur<0) return true; if(!remDeg(G.cur)) return false;
+  var odd=[], has=[]; G.Lv.art.p.forEach(function(_,i){ var d=remDeg(i); if(d) has.push(i); if(d%2) odd.push(i); });
+  if(!(odd.length===0||(odd.length===2&&odd.indexOf(G.cur)>=0))) return false;
+  var seen={}, stk=[G.cur]; seen[G.cur]=1; while(stk.length){ var u=stk.pop(); G.Lv.adj[u].forEach(function(x){ if(!G.done[x[1]]&&!seen[x[0]]){ seen[x[0]]=1; stk.push(x[0]); } }); }
+  return has.every(function(v){ return seen[v]; }); }
+function nextEdge(){ var c=G.cur, ed=G.Lv.adj[c].filter(function(x){ return !G.done[x[1]]; }); if(ed.length===1) return ed[0];
+  var r0=reach(c,-1); for(var i=0;i<ed.length;i++){ if(reach(c,ed[i][1])>=r0) return ed[i]; } return ed[0]; }
+function autoSteps(){ if(!G||G.won) return false;
+  if(!canFinish()){ reset(); A.toast("✨ "+t("Ye raasta atak jaata — shuru se sahi raah dikha raha hoon")); }
+  if(G.cur<0){ G.cur=G.Lv.odd.length?G.Lv.odd[0]:0; }
+  var n=0; (function step(){ if(!G||G.won||n>=3) { draw(); return; } var e=nextEdge(); if(!e){ draw(); return; } n++; tryMove(e[0]); draw(); setTimeout(step,260); })(); return true; }
 function reset(){ G.trail=[]; G.done={}; G.cur=-1; stat(); draw(); }
 function undo(){ if(!G.trail.length){ G.cur=-1; draw(); return; } var x=G.trail.pop(); delete G.done[x.e]; G.cur=x.from; if(!G.trail.length&&!Object.keys(G.done).length){} G.undo++; A.sfx("pick"); stat(); draw(); }
 function size(){ if(!G) return; var w=G.wrap.clientWidth||340, h=Math.max(260,G.wrap.clientHeight||w), p=G.Lv.art.p;
