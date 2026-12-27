@@ -104,7 +104,7 @@ function roll(){ if(!G||G.done) return; var s=cur();
   if(s.kind==="remote"){ toastS(L("Abhi "+s.name+" ki baari hai ⏳","It's "+s.name+"'s turn ⏳")); return; }
   if(s.kind==="bot"){ toastS(L("Computer ki baari — ruko","Computer's turn — wait")); return; }
   if(G.busy) return; if(G.rolled){ toastS(L("Pehle chamakti goti chalao 👆","Move a glowing piece first 👆")); return; }
-  warm(); var v=1+((Math.random()*6)|0); if(G.mode==="online") NET.send({t:"roll",v:v}); rollFor(v); }
+  warm(); var v=G.f6&&G.mode!=="online"?6:1+((Math.random()*6)|0); G.f6=false; if(G.mode==="online") NET.send({t:"roll",v:v}); rollFor(v); }
 function move(i,auto){ var c=cur().c; if(!can(c,i,G.v)) return; if(G.mode==="online"&&cur().kind==="me") NET.send({t:"move",i:i}); G.rolled=false; doMove(c,i,G.v); }
 function maybeBot(){ if(!G||G.done) return; var s=cur(); if(s.kind==="bot") setTimeout(function(){ if(G&&!G.done&&cur()===s&&!G.busy&&!G.rolled) rollFor(1+((Math.random()*6)|0)); },650); }
 function tap(px,py){ if(!G||G.done) return; var u=G.u, bx=(px-G.ox)/u, by=(py-G.oy)/u, d=G.dice;
@@ -263,6 +263,9 @@ function G0(mode,seats,resume){ var b=screen(); G=newGame(mode,seats); if(resume
   G.top=el("div","ldtop"); b.appendChild(G.top);
   var wrap=el("div","rmcw ldcw"), cv=document.createElement("canvas"); cv.className="ldcv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
   G.st=el("div","ldst"); b.appendChild(G.st);
+  /* v95: 🎯 Pakka 6 — agla dice 6 (dukaan stock, shuru me 3) · online me nahi, wahan sab barabar */
+  if(A.sh93&&mode!=="online"){ var p6=A.sh93.pbtn("ludo","six","🎯",L("Pakka 6","Sure 6"),3,function(){ var s=cur(); return (G.done||s.kind!=="me")?L("Apni baari par dabao","Tap on your turn"):(G.rolled||G.busy)?L("Dice phenkne se pehle dabao","Tap before you roll"):G.f6?L("Pehle se laga hai — dice ghumao 🎲","Already on — roll the dice 🎲"):""; },function(){ G.f6=true; toastS("🎯 "+L("Agla dice 6 aayega — dice ghumao!","Your next roll is a 6 — roll!")); });
+    p6.style.cssText="display:block;margin:6px auto 0;padding:8px 16px;border-radius:14px"; b.appendChild(p6); }
   G.rb=null;
   G.cv=cv; G.cx=cv.getContext("2d"); G.live=true; size(); hud(); warm();
   cv.addEventListener("pointerdown",function(e){ var r=cv.getBoundingClientRect(); tap(e.clientX-r.left,e.clientY-r.top); });

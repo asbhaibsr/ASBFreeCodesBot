@@ -1,3 +1,12 @@
+## v95 — round 3 (batch 2): board games ki dukaan, Seventh Gun ke dil, 3 games gehre
+- ♟ Chess (computer ke saath): 💡 Chaal (sabse achhi chaal chamakti hai, shuru me 3) + ↩ Wapas (shuru me 5) — khatam to 🎬 ad +3 (Mini App/app) ya 🪙 40 = +1.
+- 🎲 Ludo (computer / ek phone): 🎯 Pakka 6 — agla dice 6. 🎯 Carrom (computer / ek phone): 🔮 Raah dekho — agle 3 shot me striker aur pehli goti ka raasta. Online khel me koi power nahi (sab barabar).
+- 🔫 Seventh Gun: marne par ❤️ 1 kam, dil khatam to khel shuru hone se pehle dil wali screen (online Arena par nahi).
+- 🔪 Chaku Nishana: 🛡️ lohe ki patti (L10+, chaku uchhalta hai, utne faltu chaku), 🌟 sunehra seb +150, ⚡ COMBO, lakdi ke chhilke, nishana hilta hai, chaku ki lakeer, bache chaku = bonus.
+- 🗼 Stack Tower: 🐢 Dheema + 🎯 Seedha power, 💰 har 10wi manzil sunehri, perfect par lehar, girte tukde ghoomte, jhatka, manzil nishaan.
+- 🃏 Memory Match: 💣 bomb card (baaki card ghoomte), 🌟 sunehri jodi +200, L15+ har 4 galti par card ghoomte, ⏰ +15s booster, card ki chamak, sitaare.
+- GV 95.0.0, SW v139.
+
 ## v94 — 🍉 Phal Dhamaka round 3 + 📸 Camera War / 🥷 Chupke Chupke me dil aur dukaan
 - Phal Dhamaka: phal badalte waqt chikna khiskna (galat chaal par wapas khisakta hai + halka jhatka), girte phal zameen par uchhalte hain.
 - Naya level type 🌰 Akhrot: akhrot ko sabse neeche ki line tak laao (uske neeche ke phal todo), +500 score har akhrot.

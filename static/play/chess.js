@@ -181,7 +181,14 @@ function play(mode,o,resume){ var b=screen(); o=o||{}; G={mode:mode,s:resume?res
   G.top=el("div","csp"); b.appendChild(G.top);
   var wrap=el("div","rmcw cscw"), cv=document.createElement("canvas"); cv.className="cscv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
   G.bot=el("div","csp"); b.appendChild(G.bot); G.st=el("div","ldst"); b.appendChild(G.st);
-  var rw=el("div","rmbtns b3"); rw.appendChild(B("↩ "+L("Wapas","Undo"),"",function(){ if(mode!=="bot"||G.anim||G.think||!G.hist||!G.hist.length){ toastS(L("Sirf computer wale game me","Only vs computer")); return; } G.s=G.hist.pop(); G.sel=-1; G.moves=[]; hud(); persist(); }));
+  var rw=el("div","rmbtns b3"), P=A.sh93;
+  /* v95: ↩ Wapas aur 💡 Chaal — dukaan wala stock (shuru me 5 / 3), sirf computer ke saath */
+  function undo(){ G.s=G.hist.pop(); G.sel=-1; G.moves=[]; hud(); persist(); }
+  function canU(){ return (mode!=="bot"||G.anim||G.think||!G.hist||!G.hist.length)?L("Sirf computer wale game me, aapki chaal ke baad","Only vs computer, after your move"):""; }
+  if(P&&mode==="bot") rw.appendChild(P.pbtn("chess","undo","↩",L("Wapas","Undo"),5,canU,undo));
+  else rw.appendChild(B("↩ "+L("Wapas","Undo"),"",function(){ var w=canU(); if(w){ toastS(w); return; } undo(); }));
+  if(P&&mode==="bot"){ rw.className="rmbtns b4"; rw.appendChild(P.pbtn("chess","hint","💡",L("Chaal","Hint"),3,function(){ return (G.done||G.anim||G.think||!myTurn())?L("Apni baari par dabao","Tap on your turn"):""; },function(){
+      var m=best(G.s,2); if(!m){ toastS(L("Koi chaal nahi","No move")); return; } G.sel=m.f; G.moves=[m]; hud(); toastS("💡 "+L("Chamakti goti ko hare khaane par le jao","Move the glowing piece to the green square")); })); }
   rw.appendChild(B("🏳 "+L("Haar maano","Resign"),"",function(){ if(G.done||G.anim) return; G.done="mate"; G.s=Object.assign({},G.s,{t:mode==="local"?G.s.t:G.my}); if(mode==="online") NET.send({t:"bye"}); end(); }));
   rw.appendChild(B("🏠 Menu","",function(){ if(mode==="online") NET.stopPoll(); menu(); })); b.appendChild(rw);
   G.cv=cv; G.cx=cv.getContext("2d"); size(); hud(); warm(); G.hist=[];

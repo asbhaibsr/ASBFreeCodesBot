@@ -9,7 +9,8 @@
 (function(){
 "use strict";
 var A=window.ASBG; if(!A||window.__sh93) return; window.__sh93=1;
-var GM={camw:{k:"cam",n:"Camera War",e:"📸"},ccw:{k:"chupke",n:"Chupke Chupke",e:"🥷"}}, MAXH=5, REG=20*60000, COST=50;
+try{ var cs=document.createElement("style"); cs.textContent=".p93b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900}.rmbtns .p93b{font-size:.8rem;padding-left:4px;padding-right:4px}"; document.head.appendChild(cs); }catch(e){}
+var GM={camw:{k:"cam",n:"Camera War",e:"📸"},ccw:{k:"chupke",n:"Chupke Chupke",e:"🥷"},sgw:{k:"sg",n:"Seventh Gun",e:"🔫",fr:1}}, MAXH=5, REG=20*60000, COST=50;
 var LOSE=/^(💔|🚨|💀)/;
 function L(h,e){ try{ return (A.lang&&A.lang()==="en")?e:h; }catch(x){ return h; } }
 function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
@@ -55,10 +56,30 @@ var _ov=A.over; A.over=function(wrap,title){ var o=_ov.apply(this,arguments); tr
       b.addEventListener("click",function(e){ if(hearts(g.k)>0) return; e.preventDefault(); e.stopImmediatePropagation(); wall(g,function(){ try{ b.click(); }catch(x){} }); },true); });
   }catch(e){} return o; };
 /* game kholte waqt dil 0 → pehle dil wali screen */
-function gate(c){ var g=GM[c], G=A.games&&A.games[g.k]; if(!G||G.__h93) return !!G; G.__h93=1; var op=G.open; G.open=function(){ var self=this, args=arguments; if(hearts(g.k)<=0){ wall(g,function(){ op.apply(self,args); }); return; } return op.apply(this,args); }; return true; }
+function gate(c){ if(GM[c].fr) return true; var g=GM[c], G=A.games&&A.games[g.k]; if(!G||G.__h93) return !!G; G.__h93=1; var op=G.open; G.open=function(){ var self=this, args=arguments; if(hearts(g.k)<=0){ wall(g,function(){ op.apply(self,args); }); return; } return op.apply(this,args); }; return true; }
 /* hub ka card dabate hi (file aane se pehle bhi) */
 function gateGo(){ try{ var L_=A.gxb&&A.gxb.games&&A.gxb.games(); if(!L_) return false; L_.forEach(function(o){ var g=null; for(var c in GM) if(GM[c].k===o.k) g=GM[c]; if(!g||o.__h93) return; o.__h93=1; var go=o.go; o.go=function(){ var self=this, args=arguments; if(hearts(g.k)<=0){ wall(g,function(){ go.apply(self,args); }); return; } return go.apply(this,args); }; }); return true; }catch(e){ return false; } }
 var iv0=setInterval(function(){ if(gateGo()) clearInterval(iv0); },700); gateGo();
 var iv=setInterval(function(){ var ok=true; for(var c in GM) ok=gate(c)&&ok; if(ok) clearInterval(iv); },1000);
-A.sh93={hearts:hearts,set:setH,shop:shop,wall:wall};
+function byK(k){ for(var c in GM) if(GM[c].k===k) return GM[c]; return null; }
+/* 🎒 power ka stock (Ludo / Chess / Carrom — dil ki jagah, sirf computer / ek-phone wale khel me) */
+function stock(k,kind,def){ var o=st(k); if(typeof o.bo[kind]!=="number"){ o.bo[kind]=def|0; sv(k,o); } return o.bo[kind]; }
+function addStock(k,kind,n,def){ stock(k,kind,def); var o=st(k); o.bo[kind]=Math.max(0,(o.bo[kind]|0)+n); sv(k,o); return o.bo[kind]; }
+function buy(k,kind,label,def,done){ A.sheet(function(sh,close){ sh.style.textAlign="center"; sh.appendChild(el("h3",null,label));
+    sh.appendChild(el("p",null,L("Aapke paas: ","You have: ")+stock(k,kind,def)));
+    if(canAd()) sh.appendChild(btn("🎬 "+L("Ad dekho → +3","Watch an ad → +3"),"gold",function(){ ad(function(ok){ if(!ok) return; addStock(k,kind,3,def); close(); done&&done(true); }); }));
+    sh.appendChild(btn("🪙 40 "+L("sikke → +1","coins → +1"),canAd()?"":"gold",function(){ var C=A.coin; if(!C||!C.spend(40)){ try{ C.poor(40); }catch(e){} return; } addStock(k,kind,1,def); close(); done&&done(true); }));
+    if(!canAd()) sh.appendChild(el("p","mut small",L("ℹ️ Website par ad ke badle inaam nahi — sikke se lo.","ℹ️ No ad rewards on the website — use coins.")));
+    sh.appendChild(btn(L("Band karo","Close"),"",function(){ close(); done&&done(false); })); }); }
+/* use: stock ho to 1 kam karke fn(), warna khareedne ki sheet aur khareedte hi fn() */
+function use(k,kind,label,def,fn){ if(stock(k,kind,def)>0){ addStock(k,kind,-1,def); fn(); return; } buy(k,kind,label,def,function(ok){ if(ok){ addStock(k,kind,-1,def); fn(); } }); }
+/* power button: "💡 Chaal 3" jaisa, ginti ke saath */
+function pbtn(k,kind,ic,name,def,can,fn){ var b=el("button","btn p93b",""); b.type="button";
+  function upd(){ b.textContent=ic+" "+name+" · "+stock(k,kind,def); }
+  b.addEventListener("click",function(e){ e.stopPropagation(); try{ A.haptic&&A.haptic(); }catch(x){} var why=can(); if(why){ try{ A.toast(why); }catch(x){} return; } use(k,kind,ic+" "+name,def,function(){ fn(); (b.__upd2||upd)(); }); setTimeout(function(){ (b.__upd2||upd)(); },400); });
+  upd(); b.__upd=upd; return b; }
+/* iframe wale games (🔫 Seventh Gun) yahin se dil lete hain — same origin, window.parent.ASBG.sh93 */
+A.sh93={stock:stock,add:addStock,use:use,buy:buy,pbtn:pbtn,hearts:hearts,set:setH,shop:function(k){ var g=typeof k==="string"?byK(k):k; if(g) shop(g); },
+  wall:function(k,go){ var g=typeof k==="string"?byK(k):k; if(g) wall(g,go); },
+  lose:function(k){ setH(k,hearts(k)-1); var h=hearts(k), g=byK(k); try{ A.toast((h>0?"❤️ "+h+"/"+MAXH+" "+L("dil bache","lives left"):"💔 "+L("Dil khatam","Out of lives"))); }catch(e){} return h; }};
 })();

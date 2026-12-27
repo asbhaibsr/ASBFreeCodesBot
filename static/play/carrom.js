@@ -56,7 +56,7 @@ function placeOk(x,y){ return !G.c.some(function(o){ if(o.in) return false; var 
 function setStriker(x){ x=Math.max(BX0,Math.min(BX1,x)); G.sx=x; G.sOk=placeOk(x,baseY(who())); (G.sls||[]).forEach(function(z){ z.value=String(Math.round(x)); }); }
 function shoot(vx,vy,remote){ if(G.moving) return; if(!G.sOk&&!remote){ toastS(L("Striker kisi goti par hai — patti se thoda sarkao ↔","The striker overlaps a coin — slide it ↔")); return; }
   if(G.mode==="online"&&!remote) NET.send({t:"shot",x:G.sx,vx:vx,vy:vy});
-  var p=who(); G.st={k:"st",x:G.sx,y:baseY(p),vx:vx,vy:vy,r:RS,m:MS,in:0}; G.Wd={c:G.c,s:G.st,pot:[],ev:[]}; G.moving=true; G.steps=0; G.aim=null; snd("cr_strike",.9); try{ A.haptic&&A.haptic("medium"); }catch(e){} hud(); }
+  if(!remote&&G.gd>0){ G.gd--; if(G.gdb) G.gdb.__upd2(); } var p=who(); G.st={k:"st",x:G.sx,y:baseY(p),vx:vx,vy:vy,r:RS,m:MS,in:0}; G.Wd={c:G.c,s:G.st,pot:[],ev:[]}; G.moving=true; G.steps=0; G.aim=null; snd("cr_strike",.9); try{ A.haptic&&A.haptic("medium"); }catch(e){} hud(); }
 function settle(){ var W=G.Wd, p=who(), mine=colOf(p), pots=W.pot, foul=pots.some(function(o){ return o.k==="st"; }), own=pots.filter(function(o){ return o.k===mine; }).length, q=pots.some(function(o){ return o.k==="queen"; }), keep=false, msg="";
   G.moving=false; G.st=null;
   if(foul){ msg=L("Striker pocket me — foul! ❌","Striker pocketed — foul! ❌"); var back=G.c.filter(function(o){ return o.in&&o.k===mine; })[0]; if(back) respot(back); if(q) respot(G.c[0]); if(G.qp===p) { respot(G.c[0]); G.qp=-1; } }
@@ -139,6 +139,15 @@ function boardCv(S,dpr){ if(BCV&&BK===S*dpr) return BCV; var cv=document.createE
   PK.forEach(function(p,i){ var dx=p[0]<500?1:-1, dy=p[1]<500?1:-1; x.beginPath(); x.moveTo((p[0]+dx*70)*u,(p[1]+dy*70)*u); x.lineTo((p[0]+dx*250)*u,(p[1]+dy*250)*u); x.stroke();
     var pg=x.createRadialGradient(p[0]*u,p[1]*u,2,p[0]*u,p[1]*u,PR*1.15*u); pg.addColorStop(0,"#000"); pg.addColorStop(.8,"#1a1008"); pg.addColorStop(1,"#5a3a1a"); x.beginPath(); x.arc(p[0]*u,p[1]*u,PR*1.1*u,0,7); x.fillStyle=pg; x.fill(); });
   if(!tmp){ BCV=cv; BK=S*dpr; } return cv; }
+/* v95: 🔮 Raah dekho — isi physics se aage ka raasta (striker neela, pehli goti peeli) */
+function predict(p){ var a=G.aim, key=[Math.round(G.sx),a.x.toFixed(3),a.y.toFixed(3),a.p.toFixed(3)].join(","); if(G._pk===key) return G._pv;
+  var cs=G.c.map(function(o){ return Object.assign({},o); }), st0={k:"st",x:G.sx,y:baseY(p),vx:a.x*a.p*2600,vy:a.y*a.p*2600,r:RS,m:MS,in:0}, W={c:cs,s:st0,pot:[],ev:[]};
+  var ps=[[st0.x,st0.y]], pc=null, hit=-1, i, n;
+  for(n=0;n<260;n++){ stepSim(W); if(n%3===0) ps.push([st0.x,st0.y]);
+    if(hit<0) for(i=0;i<cs.length;i++){ if(!cs[i].in&&(cs[i].vx||cs[i].vy)){ hit=i; pc=[[G.c[i].x,G.c[i].y]]; break; } }
+    if(hit>=0&&n%3===0) pc.push([cs[hit].x,cs[hit].y]);
+    if(st0.in||(!st0.vx&&!st0.vy&&(hit<0||(!cs[hit].vx&&!cs[hit].vy)))) break; }
+  G._pk=key; G._pv={s:ps,c:pc}; return G._pv; }
 function draw(){ if(!G||!G.cv) return; var x=G.cx, now=performance.now(); x.setTransform(G.dpr,0,0,G.dpr,0,0); x.clearRect(0,0,G.W,G.H);
   var S=G.S, ox=G.ox, oy=G.oy, u=S/1000, fw=S*.06;
   x.shadowColor="rgba(0,0,0,.55)"; x.shadowBlur=28; x.shadowOffsetY=12; var fg=x.createLinearGradient(ox,oy,ox+S,oy+S); fg.addColorStop(0,"#7a3e16"); fg.addColorStop(1,"#3a1a07"); x.fillStyle=fg; x.fillRect(ox-fw,oy-fw,S+2*fw,S+2*fw); x.shadowColor="transparent";
@@ -150,6 +159,9 @@ function draw(){ if(!G||!G.cv) return; var x=G.cx, now=performance.now(); x.setT
   G.c.forEach(function(o){ if(o.in&&!o.tin) o.tin=now; if(!o.in) o.tin=0; coin(o,false); });
   var p=who(), st=G.st||(G.done==null&&!G.moving?{x:G.sx,y:baseY(p)}:null);
   if(st&&!G.moving&&G.done==null){ var pul=.5+.5*Math.sin(now/220); x.beginPath(); x.arc(st.x*u,st.y*u,(RS+8+pul*4)*u,0,7); x.strokeStyle=G.sOk?"rgba(46,204,113,.9)":"rgba(244,67,54,.95)"; x.lineWidth=4*u*2; x.stroke(); }
+  if(G.aim&&!G.moving&&G.gd>0){ try{ var pr=predict(p); x.lineWidth=3*u*2; x.setLineDash([4*u*2,6*u*2]);
+      [[pr.s,"rgba(56,189,248,.95)"],[pr.c,"rgba(250,204,21,.95)"]].forEach(function(z){ var q=z[0]; if(!q||q.length<2) return; x.beginPath(); x.moveTo(q[0][0]*u,q[0][1]*u); for(var i=1;i<q.length;i++) x.lineTo(q[i][0]*u,q[i][1]*u); x.strokeStyle=z[1]; x.stroke(); });
+      x.setLineDash([]); if(pr.c&&pr.c.length){ var e=pr.c[pr.c.length-1]; x.beginPath(); x.arc(e[0]*u,e[1]*u,RC*u,0,7); x.strokeStyle="rgba(250,204,21,.95)"; x.stroke(); } }catch(e){} }
   if(G.aim&&!G.moving){ var a=G.aim, len=(160+a.p*520)*u; x.setLineDash([10*u*2,8*u*2]); x.beginPath(); x.moveTo(G.sx*u,baseY(p)*u); x.lineTo(G.sx*u+a.x*len,baseY(p)*u+a.y*len); x.strokeStyle="rgba(255,255,255,.9)"; x.lineWidth=5*u*2; x.stroke(); x.setLineDash([]);
     x.beginPath(); x.arc(G.sx*u+a.x*len,baseY(p)*u+a.y*len,9*u*2,0,7); x.fillStyle="#ffd23f"; x.fill(); }
   if(st&&!(G.st&&G.st.in)) coin(G.st||{x:G.sx,y:baseY(p)},true);
@@ -182,6 +194,9 @@ function play(mode,o){ var b=screen(); G={mode:mode,seats:o.seats,names:o.names,
   G.sls=[]; if(mode==="local"){ var st2=mkSl(1); b.insertBefore(st2,G.top.nextSibling); G.sls.push(st2); }
   var sl=mkSl(mode==="online"?NET.seat:0); G.slider=sl; G.sls.push(sl); b.appendChild(sl);
   G.st_=el("div","ldst"); b.appendChild(G.st_);
+  /* v95: 🔮 Raah dekho — agle 3 shot me goti kahan jaayegi dikhe (dukaan stock, shuru me 3) · online me nahi */
+  G.gd=0; if(A.sh93&&mode!=="online"){ var gb=A.sh93.pbtn("carrom","guide","🔮",L("Raah dekho","Show path"),3,function(){ return (G.done||!myTurn())?L("Apni baari par dabao","Tap on your turn"):G.gd>0?L("Chalu hai — "+G.gd+" shot bache","On — "+G.gd+" shots left"):""; },function(){ G.gd=3; G._pk=""; gb.__upd2(); toastS("🔮 "+L("Ab kheencho — neela striker, peeli goti ka raasta","Now pull — blue striker, yellow coin path")); });
+    gb.__upd2=function(){ gb.__upd(); if(G&&G.gd>0) gb.textContent+=" · ✅ "+G.gd; }; G.gdb=gb; gb.style.cssText="display:block;margin:6px auto 0;padding:8px 16px;border-radius:14px"; b.appendChild(gb); }
   G.cv=cv; G.cx=cv.getContext("2d"); size(); bind(cv); warm(); hud(); window.addEventListener("resize",size); A.G={stop:stop}; tick();
   if(mode==="online"&&A.rchat){ G.chat=A.rchat(NET.send,NET.seat,function(si){ return G&&G.names[si]; }); b.appendChild(G.chat.btn); }
   if(mode==="online") NET.start(function(e){ if(e&&G&&G.chat&&G.chat.on(e)) return; if(e&&G&&G.mode==="online"&&e.s!==NET.seat&&e.d&&e.d.t==="shot") G.q.push(e.d); });

@@ -485,6 +485,11 @@ export class Game {
     }
     beginPlay(message) {
         if (!this.sim) return;
+        /* ❤️ ASB (v95): single-player me dil — khatam to ASB ki dil wali screen. Arena (online) par nahi. */
+        try {
+            const H = window.parent !== window && window.parent.ASBG && window.parent.ASBG.sh93;
+            if (H && this.runKind !== 'arena' && H.hearts('sg') <= 0) { H.wall('sg', ()=>this.beginPlay(message)); return; }
+        } catch (e) {}
         this.renderer.setRun(this.sim, this.runKind === 'campaign' ? campaignArtIdFromIndex(this.campaignIndex) : undefined);
         this.editor?.hide();
         this.screens.showMapLog(false);
@@ -942,6 +947,7 @@ export class Game {
         if (sim.phase === 'dying' && !this.deathHandled) {
             this.deathHandled = true;
             this.hud.died();
+            try { const H = window.parent !== window && window.parent.ASBG && window.parent.ASBG.sh93; if (H && this.runKind !== 'arena') H.lose('sg'); } catch (e) {}
         }
         if (sim.phase === 'dead' && this.phase !== 'dead' && this.deathHandled) {
             this.phase = 'dead';
