@@ -1,3 +1,7 @@
+## v87 — 📢 Main channel par bhi proof, /proof se purani payment ka proof
+- Proof channel par post hote hi main channel (@asfreecodes) par chhota message: "✅ Payment ho gaya! 👤 Naam ko ₹X mila — ASB Rewards se" + "📸 Payment proof dekho" (Payment Proof channel ka link) + "🎁 Aap bhi kamao". Ek withdraw ka ek hi baar. `PROOF_MAIN=off` = band.
+- Naya 👑 `/proof`: haal ke 8 paid withdraw ki list (✅ proof channel par · 📢 main par bhi · — kahin nahi). Dabao → screenshot photo bhejo → dono jagah. Pehle text post tha to screenshot aane par purana hata kar naya photo post. ⏭ = bina screenshot (pehle se proof hai to sirf main channel).
+
 ## v86 — ✅ Payment Proof channel, ek UPI = 2 account, drop me 3 drop ka gap, commands theek
 - ✅ Payment proof: admin "Paid" dabata hai to bot screenshot maangta hai (kya dikhana hai — amount, Successful, date, pehla naam; kya chhupana hai — poora UPI / mobile / account no., UTR, apna naam / balance). Screenshot photo bhejo → naye Payment Proof channel (-1005865377021) par: "👤 Naam ne ASB Rewards se kamaya", amount, time, total paid + "📊 Poore payment stats" aur "🎁 Aap bhi kamao" button. ⏭ = bina screenshot, 🚫 = channel par nahi. Google Play code wale apne aap text post.
 - Website par naya /proofs page (saare proof + total), website home par proof patti, Mini App Profile me proof patti (channel + sab dekho), ASB Links landing aur sidebar me bhi. User ko "paise bhej diye" message me proof channel ka link.

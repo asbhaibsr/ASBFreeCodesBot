@@ -1,4 +1,4 @@
-# ⏳ PENDING — jo kaam abhi baaki hai (25 Dec 2026, poori list)
+# ⏳ PENDING — jo kaam abhi baaki hai (27 Dec 2026, poori list)
 
 Ye file Asad ke Claude Code ("cloud") aur Claude Duet dono ke liye hai. Kuch bhi chhoda nahi gaya.
 Jab koi kaam ho jaye, use yahan se hata kar CHANGES.md me likho.
@@ -26,9 +26,45 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### 🔝 ABHI KI POORI BAAKI LIST (27 Dec, v87) — sab yahan ek jagah
+**Asad ke karne wale (account / phone unka hai):**
+- Bot ko naye 📸 Payment Proof channel (-1005865377021, https://t.me/+_AFQYKV8UNdjMjFl) me **ADMIN** banao — post karne ki permission ke saath. Iske bina proof post nahi hoga (bot admin ko khabar dega).
+- Bot main channel (@asfreecodes) me pehle se admin hai — wahan v87 se chhota proof message + "📸 Payment proof dekho" button jata hai.
+- Abhi wali / purani payment ka proof: bot me `/proof` bhejo → list me us withdraw par dabao → screenshot photo bhejo (ya ⏭ dabao). Proof channel + main channel dono par jayega.
+- `/asblinks <API key>` bot me dobara bhejo — command ab theek hai (pehle chalta hi nahi tha).
+- `/junkdb mongodb+srv://…` — purane BAND bot ka DB jodna (ho gaya to ✅ dabao).
+- ElevenLabs: free plan me commercial licence nahi — paid plan (Starter) lo ya guide ki awaaz paid plan par dobara banao.
+- 📣 `/oldbcast` (4000 purane users) — preview ke baad ✅ Bhejo, phir BotFather me purana token /revoke.
+- Google Search Console / Bing Webmaster verify + sitemap; Cloudflare me "Always Use HTTPS" ON.
+- Google Play Console ka $25 (Visa/Mastercard card chahiye).
+
+**Asad ki "haan" ka intezaar (idea diya, banaya nahi):**
+- 💸 Withdraw ki nayi shartein (amount ke hisaab se):
+  - ₹50 tak — jaisa abhi.
+  - ₹50–100 — account 7 din purana + 5 din check-in + pichhle withdraw ke baad 1 refer YA 10 task.
+  - ₹100–200 — ek level poora + 2 active refer + pichhle withdraw se 7 din gap.
+  - ₹200+ — uncha level + ek user hafte me max ₹200.
+  - Drop se mile points tabhi nikle jab user ne utne hi points khud ke kaam se kamaye hon.
+  - Hafte ka total payout budget fix — khatam ho to baaki request agle hafte.
+- Lyric video tool — sirf idea diya, banana baaki.
+- Camera War (cw81 branch: portal zip + copy lock) — push nahi kiya (Asad ne nahi bola).
+
+**Test baaki (Claude ke paas asli phone nahi):**
+- v83–v87 sab asli phone par dekhna — Mini App, website, ASB Links, guide, animation, 3D games (speed).
+- Payment proof ka poora flow (Paid → screenshot → dono channel) asli bot par ek baar.
+- Camera War 👕 pehchaan 2-4 asli phone par.
+- /screenreel aur /factvideo ki pehli asli video GitHub Actions par.
+
+**Claude ki taraf se aage (bada kaam, Asad bolein tab):**
+- Qila Raksha / Fauj Control / TRUST NOTHING ki baaki cheezein (neeche purani list me).
+- ASB Links repo, movie bot, Duniya Engine me v80 wali security list.
+- Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
+
+### ✅ v87 (27 Dec)
+- Main channel par chhota proof (naam + amount) + button jo Payment Proof channel kholta hai; `/proof` se purani payment ka proof.
+
 ### ✅ v86 (27 Dec)
-- Bot ko naye Payment Proof channel (-1005865377021) me ADMIN banana zaroori (post karne ki permission) — warna proof post nahi hoga (bot admin ko bata dega).
-- Withdraw ki nayi shartein: Asad ne sirf idea maanga — lagana baaki (unki "haan" ke baad).
+- Payment proof channel, ek UPI = 2 account, drop me 3 drop ka gap, 15 command theek, DB alert 3 min baad.
 
 ### 🛠 v85 (27 Dec)
 - 🗑 Kachra DB: ban gaya (v85.1). Asad ka kaam: bot me `/junkdb mongodb+srv://…` bhejo (purane BAND bot ka pata, message turant mitta hai). Bot purane DB ki list dikhayega — ✅ dabao to jagah khali. `/junkdb off` = band.

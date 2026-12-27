@@ -383,6 +383,7 @@ PROOF_CHANNEL_ID = int(os.getenv("PROOF_CHANNEL_ID", "0") or 0) or TASK_CHANNEL_
 # v86: Asad ka naya "Payment Proof" channel — sirf paid proof (screenshot) + poore stats ka button
 PAYPROOF_CH = int(os.getenv("PAYPROOF_CHANNEL_ID", "-1005865377021") or 0)
 PAYPROOF_LINK = os.getenv("PAYPROOF_LINK", "https://t.me/+_AFQYKV8UNdjMjFl").strip()
+PROOF_MAIN_ON = os.getenv("PROOF_MAIN", "on").strip().lower() not in ("0", "off", "false", "no")   # v87: main channel par chhota proof + proof channel ka button
 UPI_MAX_ACCTS = int(os.getenv("UPI_MAX_ACCTS", "2") or 2)      # v86: ek UPI max 2 account
 DROP_GAP = int(os.getenv("DROP_GAP", "3") or 3)      # v86: drop jeeta to agle 3 drop dusron ke liye
 WD_ETA_TEXT = os.getenv("WD_ETA_TEXT", "24-48 ghante")
@@ -3595,6 +3596,7 @@ OWNER_COMMANDS = [
     ("oldbcast", "👑 Purane bot ke users ko naye bot ka invite (ek baar)"),
     ("asblinks", "👑 ASB Links API key — spin x2 double"),
     ("junkdb", "👑 Kachra DB — purane bot ka DB jodo / haal"),
+    ("proof", "👑 Payment proof bhejo — haal ke paid withdraw"),
 ]
 BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
     "🎁 ASB Rewards — roz FREE points kamao!\n\n"
@@ -9652,7 +9654,7 @@ async def post_proof(w: dict) -> None:
 
 
 PP_TIPS = (
-    "📸 <b>Payment ka screenshot bhejo</b> — Payment Proof channel par jayega.\n\n"
+    "📸 <b>Payment ka screenshot bhejo</b> — Payment Proof channel par jayega (main channel par chhota message + proof ka button).\n\n"
     "✅ <b>Dikhna chahiye:</b>\n• Amount (₹)\n• <b>Successful / Paid</b> likha hua\n• Date aur time\n• Paane wale ka naam (sirf pehla naam)\n\n"
     "🙈 <b>Chhupao (kaala / blur karo):</b>\n• Poora UPI ID aur mobile number\n• Bank account number\n• UTR / Transaction ID (aakhri 4 chhod kar)\n"
     "• Aapka apna naam, UPI aur balance\n• Upar ki notification patti\n\n"
@@ -9694,7 +9696,7 @@ async def handle_pp_shot(m: Message, st: dict) -> None:
         return
     await clear_state(m.from_user.id)
     ok = await post_proof_v86(w, fid, is_doc=not m.photo)
-    await m.answer("✅ Payment proof channel par chala gaya!" if ok else
+    await m.answer("✅ Payment proof channel par chala gaya! Main channel par chhota message + button bhi." if ok else
                    "⚠️ Channel par post nahi hua — bot ko Payment Proof channel me <b>admin</b> banao (post karne ki permission ke saath).")
 
 
@@ -9705,14 +9707,22 @@ async def cb_pp(cb: CallbackQuery):
         return
     _, act, wid = (cb.data.split(":", 2) + ["", ""])[:3]
     await clear_state(cb.from_user.id)
-    try:
-        await cb.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
+    if act != "pick":                    # /proof ki list rehne do — dusra bhi chun sako
+        try:
+            await cb.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
     if act == "no":
         await cb.answer("Theek hai, channel par nahi daala")
         return
     w = await withdrawals.find_one({"_id": wid})
+    if act == "pick" and w:              # v87: /proof list se chuna — screenshot maango
+        await set_state(cb.from_user.id, "pp_shot", {"wid": wid}, ttl_min=180)
+        skip = "⏭ Bina screenshot (sirf main channel)" if w.get("proof_msg_id") else "⏭ Bina screenshot post karo"
+        await cb.message.answer(PP_TIPS + f"\n\n👤 {esc(w.get('name') or '')} · <b>{rs(w['amount_p'])}</b>",
+                                reply_markup=kb([btn(skip, f"pp:skip:{wid}")], [btn("🚫 Rehne do", f"pp:no:{wid}")]))
+        await cb.answer()
+        return
     if not w:
         await cb.answer("Withdraw nahi mila", show_alert=True)
         return
@@ -9740,6 +9750,15 @@ async def post_proof_v86(w: dict, file_id: Optional[str], is_doc: bool = False) 
     )
     rows = kb([btn("📊 Poore payment stats", url=proof_stats_url())], [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
     ch = PAYPROOF_CH or PROOF_CHANNEL_ID
+    already = bool(w.get("proof_msg_id")) and int(w.get("proof_ch") or 0) == ch
+    if already and not file_id:          # v87: pehle se channel par hai — dobara text post nahi, sirf main channel dekho
+        await post_proof_main(w)
+        return True
+    if already:                          # v87: naya screenshot aaya — purana post hata kar naya
+        try:
+            await bot.delete_message(ch, int(w["proof_msg_id"]))
+        except Exception:
+            pass
     msg = None
     try:
         if file_id and is_doc:
@@ -9757,7 +9776,49 @@ async def post_proof_v86(w: dict, file_id: Optional[str], is_doc: bool = False) 
     if file_id and not is_doc and msg.photo:
         upd["proof_file"] = msg.photo[-1].file_id
     await withdrawals.update_one({"_id": w["_id"]}, {"$set": upd})
+    await post_proof_main({**w, **upd})
     return True
+
+
+async def post_proof_main(w: dict) -> bool:
+    """v87: Main channel par sirf chhota message — naam + amount — aur button jo Payment Proof channel kholta hai. Ek withdraw ka ek hi baar."""
+    main = PROOF_CHANNEL_ID
+    if not PROOF_MAIN_ON or not main or main == (PAYPROOF_CH or 0) or w.get("main_msg_id"):
+        return False
+    text = (f"✅ <b>Payment ho gaya!</b>\n"
+            f"👤 <b>{esc(disp_name(w.get('name'))[:40])}</b> ko <b>{rs(w['amount_p'])}</b> mila — <b>ASB Rewards</b> se 🎉\n"
+            "📸 Screenshot proof neeche button me 👇")
+    rows = kb([btn("📸 Payment proof dekho", url=PAYPROOF_LINK or proof_stats_url())],
+              [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
+    res, msg = await deliver_result(main, lambda cid: bot.send_message(cid, text, reply_markup=rows))
+    if res == OK and msg is not None:
+        await withdrawals.update_one({"_id": w["_id"]}, {"$set": {"main_msg_id": msg.message_id}})
+        return True
+    spawn(alert_admin("proof_main_fail", "⚠️ Main channel par chhota payment proof nahi gaya — bot ko main channel me admin rakho "
+                                         "(PROOF_CHANNEL_ID / TASK_CHANNEL_ID).", cooldown=3600))
+    return False
+
+
+def _pp_row(w: dict) -> list:
+    mark = ("✅" if w.get("proof_msg_id") else "—") + ("📢" if w.get("main_msg_id") else "")
+    t = w.get("paid_at")
+    parts = fmt_ist(t).split(", ") if t else [""]
+    when = (parts[0][:6] + " " + (parts[1] if len(parts) > 1 else "")).strip()
+    return [btn(f"{mark} {rs(w['amount_p'])} · {disp_name(w.get('name'))[:14]} · {when}", f"pp:pick:{w['_id']}")]
+
+
+@router.message(Command("proof"))
+async def cmd_proof(m: Message):
+    """👑 /proof — haal ke paid withdraw; kisi par dabao, screenshot bhejo → Proof channel + main channel."""
+    if m.from_user is None or not is_staff(m.from_user.id):
+        return
+    ws = [w async for w in withdrawals.find({"status": {"$in": ["paid", "confirmed"]}}).sort("paid_at", -1).limit(8)]
+    if not ws:
+        await m.answer("ℹ️ Abhi koi paid withdraw nahi mila.")
+        return
+    await m.answer("📸 <b>Kiska payment proof bhejna hai?</b> Us par dabao, phir screenshot photo bhejo.\n"
+                   "✅ = Proof channel par hai · 📢 = main channel par bhi · — = abhi kahin nahi",
+                   reply_markup=kb(*[_pp_row(w) for w in ws]))
 
 
 async def withdraw_watch_once() -> int:
