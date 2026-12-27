@@ -14,7 +14,7 @@ var FACES=["apple","mango","banana","grapes","melon","cat","dog","panda","lion",
 var F2={"back":[0,0,147,200],"apple":[149,0,146,200],"mango":[297,0,147,200],"banana":[446,0,147,200],"grapes":[595,0,147,200],"melon":[744,0,146,200],"cat":[892,0,146,200],"dog":[1040,0,146,200],"panda":[1188,0,141,200],"lion":[1331,0,141,200],"rabbit":[1474,0,141,200],"car":[1617,0,141,200],"rocket":[1760,0,152,200],"star":[0,202,152,200],"heart":[154,202,152,200],"crown":[308,202,152,200]};
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F), a2=K.atlas("/brand/ag_mem2.webp?v=1",F2), SND=api.SND, L=api.L, R=api.rng;
   var pairs=lv<=1?3:lv<=2?4:lv<=4?6:lv<=6?8:lv<=9?10:lv<=20?12:15, cols=pairs<=3?3:pairs<=4?4:pairs<=8?4:pairs<=12?4:5, rows=Math.ceil(pairs*2/cols);
-  var time=lv>=10?Math.round(pairs*5.5+20-Math.min(25,(lv-10))):0, left=time, cards=[], open=[], moves=0, combo=0, best=0, done=false, lock=true, BO={peek:2}, peekT=0, score=0;
+  var time=lv>=10?Math.round(pairs*5.5+20-Math.min(25,(lv-10))):0, left=time, cards=[], open=[], moves=0, combo=0, best=0, done=false, lock=true, BO=api.bo({peek:2}), peekT=0, score=0;
   var pool=FACES.slice(); for(var k=pool.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=pool[k]; pool[k]=pool[j]; pool[j]=t; }
   var list=[]; for(var i=0;i<pairs;i++){ list.push(pool[i%pool.length]); list.push(pool[i%pool.length]); }
   for(k=list.length-1;k>0;k--){ j=Math.floor(R()*(k+1)); t=list[k]; list[k]=list[j]; list[j]=t; }
@@ -24,7 +24,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F)
   layout();
   var prev=Math.max(900,2200-lv*80); setTimeout(function(){ cards.forEach(function(c){ c.up=0; }); SND.play("whoosh"); lock=false; },prev);
   function hud(){ var it=[["Level",api.lv],[L("Chaal","Moves"),moves],[L("Jodi","Pairs"),cards.filter(function(c){ return c.gone; }).length/2+"/"+pairs]]; if(time) it.push(["⏰",Math.ceil(left)]); api.hud(it);
-    api.boosters([{e:"👁",n:L("Jhaanko","Peek"),c:BO.peek,fn:function(){ if(done||lock||BO.peek<=0) return; BO.peek--; peekT=1.2; cards.forEach(function(c){ if(!c.gone) c.up=1; }); lock=true; SND.play("whoosh");
+    api.boosters([{k:"peek",e:"👁",n:L("Jhaanko","Peek"),c:BO.peek,fn:function(){ if(done||lock||BO.peek<=0) return; BO.peek--; peekT=1.2; cards.forEach(function(c){ if(!c.gone) c.up=1; }); lock=true; SND.play("whoosh");
       setTimeout(function(){ cards.forEach(function(c){ if(!c.gone&&open.indexOf(c)<0) c.up=0; }); lock=false; },1200); hud(); }}]); }
   function tap(c){ if(lock||done||c.gone||c.up) return; c.up=1; open.push(c); SND.play("click");
     if(open.length===2){ moves++; lock=true; var a=open[0], b=open[1];

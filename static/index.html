@@ -15044,6 +15044,26 @@ try{
 (function(){
   function L(h,e){ return S.lang==="en"?e:h; }
   var GP=/^\/tn\//.test(location.pathname);
+  try{ GV="93.0.0"; ASBG.v=GV; }catch(e){}     /* v93: games ki nayi files (dukaan wali) phone tak pahunchein */
+
+  /* ---------- 0) games page (website / Mini App ke andar / app): inaam wala ad sirf Mini App (AdsGram) aur app (AdMob) me — website par Monetag ki policy ---------- */
+  if(GP){
+    var canAd=function(){ if(navigator.onLine===false) return false; if(window.ASBNative) return typeof window.asbNatReward==="function"; try{ return !!(window.__tma93&&window.top.__ag90&&window.top.__ag90.show); }catch(e){ return false; } };
+    window.__canAd93=canAd;
+    var apply=function(){
+      try{ if(ASBG.pro) ASBG.pro.canAd=canAd; }catch(e){}
+      /* ❤️ dil khatam → ad dekho = saare dil wapas (pehle ad se dil nahi milta tha — Asad, 28 Dec) */
+      try{ lifeAd=function(g,after){ if(!canAd()){ toast("ℹ️ "+L("Website par ad se dil nahi milta — sikke se lo ya thoda ruko","No lives from ads on the website — use coins or wait")); return; }
+          window.asbNatReward(function(ok){ if(!ok) return; try{ LIFE.set(g,LIFE.MAX); }catch(e){} try{ SFX.play("coin"); }catch(e){} toast("❤️ "+L("Saare dil wapas!","Lives refilled!")); try{ after&&after(true); }catch(e){} }); }; }catch(e){}
+    };
+    apply(); try{ var _gb92=gmBoot; gmBoot=function(){ var r=_gb92.apply(this,arguments); try{ apply(); }catch(e){} return r; }; }catch(e){}
+    /* dil khatam wali screen: ad (jahan chalta hai) + 🪙 sikke se 1 dil */
+    try{ var _lw92=lifeWall; lifeWall=function(G){ var r=_lw92.apply(this,arguments);
+        setTimeout(function(){ try{ var o=document.querySelector(".lifew"), g=G&&G._lg; if(!o||!g||o.querySelector(".lw92")) return;
+            [].forEach.call(o.querySelectorAll("button"),function(b){ if(/Dil \(video\)|\(video\)/.test(b.textContent)){ if(canAd()) b.textContent="🎬 "+L("Ad dekho → ❤️ saare dil","Watch an ad → ❤️ all lives"); else b.remove(); } });
+            var c=B("🪙 50 "+L("sikke → ❤️ 1 dil","coins → ❤️ 1 life"),"gold lw92",function(){ var C=ASBG.coin; if(!C||!C.spend(50)){ try{ C.poor(50); }catch(e){} return; } try{ LIFE.set(g,LIFE.get(g)+1); }catch(e){} });
+            c.style.cssText+="width:100%;margin-top:8px"; o.appendChild(c); }catch(e){} },120); return r; }; }catch(e){}
+  }
 
   /* ---------- A) games page jo Mini App ke andar khula hai (iframe) ---------- */
   if(window.__tma93){

@@ -15,7 +15,7 @@ function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.mo
 function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
   var K=window.AGK, AM=K.atlas("/brand/ag_merge.webp?v=1",{"board":[0,0,700,183],"t0":[702,0,160,159],"t1":[864,0,160,159],"t2":[1026,0,160,159],"t3":[1188,0,160,159],"t7":[1350,0,160,158],"t4":[1512,0,160,157],"t5":[1674,0,160,157],"t6":[1836,0,160,157],"t8":[0,185,160,146],"t9":[162,185,160,145],"t10":[324,185,160,144]});   /* v74: chamakdaar tile (Asad ki tasveer) */
   var N=lv>24?5:4, e=Math.min(lv>40?11:10,6+Math.floor((lv-1)/4)), target=Math.pow(2,e), stones=lv>12?Math.min(3,Math.floor((lv-10)/6)):0;
-  var g=[], id=1, hist=[], score=0, moves=0, used=0, BO={undo:3,ham:2}, ham=false, done=false, anim=0, cell, gap, ox, oy, best=0;
+  var g=[], id=1, hist=[], score=0, moves=0, used=0, BO=api.bo({undo:3,ham:2}), ham=false, done=false, anim=0, cell, gap, ox, oy, best=0;
   for(var i=0;i<N*N;i++) g.push(null);
   for(i=0;i<stones;i++){ var p=Math.floor(R()*N*N); if(!g[p]) g[p]={v:0,s:1,id:id++}; }
   function empty(){ var o=[]; g.forEach(function(t,i){ if(!t) o.push(i); }); return o; }
@@ -25,8 +25,8 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
   layout();
   function snap(){ return {g:g.map(function(t){ return t?{v:t.v,s:t.s,id:t.id}:null; }),score:score}; }
   function hud(){ api.hud([["Level",api.lv],["🎯",target],[L("Chaal","Moves"),moves],["Score",score]]);
-    api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); g=h.g; score=h.score; BO.undo--; used++; SND.play("slide"); hud(); }},
-      {e:"🔨",n:L("Hathoda","Hammer"),c:BO.ham,on:ham,fn:function(){ if(done||BO.ham<=0) return; ham=!ham; hud(); if(ham) A.toast(L("🔨 Jis dabbe ko hatana hai us par tap karo","🔨 Tap a tile to smash it")); }}]); }
+    api.boosters([{k:"undo",e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); g=h.g; score=h.score; BO.undo--; used++; SND.play("slide"); hud(); }},
+      {k:"ham",e:"🔨",n:L("Hathoda","Hammer"),c:BO.ham,on:ham,fn:function(){ if(done||BO.ham<=0) return; ham=!ham; hud(); if(ham) A.toast(L("🔨 Jis dabbe ko hatana hai us par tap karo","🔨 Tap a tile to smash it")); }}]); }
   function move(dir){ if(done||ham) return; var dx=[0,1,0,-1][dir], dy=[-1,0,1,0][dir], before=snap(), moved=false, gain=0;
     var order=[]; for(var y=0;y<N;y++) for(var x=0;x<N;x++) order.push([x,y]);
     order.sort(function(a,b){ return dir===1?b[0]-a[0]:dir===3?a[0]-b[0]:dir===2?b[1]-a[1]:a[1]-b[1]; });

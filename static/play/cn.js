@@ -14,13 +14,13 @@ var F={"t_wood":[0,0,255,260],"t_cheese":[257,0,256,260],"t_melon":[515,0,260,25
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_knife.webp?v=1",F), R=api.rng, SND=api.SND, L=api.L;
   var boss=api.boss||api.hard, tg=boss?"t_stone":["t_wood","t_cheese","t_melon"][Math.floor((api.lv-1)/3)%3];
   var s=JSON.parse(localStorage.getItem("asb_cn")||"{}"), maxLv=s.lv||1, kn=maxLv>=30?"k_wood":maxLv>=15?"k_red":maxLv>=5?"k_gold":"k_steel";
-  var total=Math.min(12,5+Math.floor(lv/3)+(boss?2:0)), left=total, stuck=[], apples=[], ang=0, spd=1.6+Math.min(2.6,lv*.06), dir=1, flying=null, done=false, hitApples=0, slow=0, BO={slow:2};
+  var total=Math.min(12,5+Math.floor(lv/3)+(boss?2:0)), left=total, stuck=[], apples=[], ang=0, spd=1.6+Math.min(2.6,lv*.06), dir=1, flying=null, done=false, hitApples=0, slow=0, BO=api.bo({slow:2});
   var pre=Math.min(4,Math.floor(lv/4)); for(var i=0;i<pre;i++) stuck.push({a:R()*Math.PI*2,pre:1});
   var na=Math.min(3,1+Math.floor(R()*2)+(lv>8?1:0)); for(i=0;i<na;i++){ var a=R()*Math.PI*2; if(stuck.every(function(k){ return Math.abs(diff(k.a,a))>.4; })) apples.push({a:a,hit:0}); }
   var mode=lv<4?0:lv%3; /* 0 seedha, 1 ulta-palta, 2 ruk-ruk */
   function diff(a,b){ var d=(a-b)%(Math.PI*2); if(d>Math.PI) d-=Math.PI*2; if(d<-Math.PI) d+=Math.PI*2; return d; }
   function hud(){ api.hud([["Level",api.lv+(boss?" 👑":"")],[L("Chaku","Knives"),left],["🍎",hitApples]]);
-    api.boosters([{e:"🐢",n:L("Dheema","Slow"),c:BO.slow,on:slow>0,fn:function(){ if(BO.slow>0&&!slow){ BO.slow--; slow=4; hud(); SND.play("whoosh"); } }}]); }
+    api.boosters([{k:"slow",e:"🐢",n:L("Dheema","Slow"),c:BO.slow,on:slow>0,fn:function(){ if(BO.slow>0&&!slow){ BO.slow--; slow=4; hud(); SND.play("whoosh"); } }}]); }
   var R0, cx, cy, kl;
   function layout(){ R0=Math.max(30,Math.min(api.W,api.H)*.26); cx=api.W/2; cy=api.H*.34; kl=R0*.9; }
   layout();

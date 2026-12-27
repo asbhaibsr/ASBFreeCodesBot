@@ -16,7 +16,7 @@ var SK=[{n:"Ninja",k:"ninja",ic:"/brand/bn_icon.webp",bg:"/brand/bn_bg.webp",log
         {n:"Aasmaan",k:"sky",ic:"/brand/bs_icon.webp",bg:"/brand/bs_bg.webp",logo:"/brand/bs_logo.webp",run:["b_run","b_idle"],jump:"b_jump",dj:"b_slide",hurt:"b_hurt",slide:"b_slide",fly:"wind",plat:"i1",coin:"coin_s",pow:"shield_s",flip:0},
         {n:"Zombie",k:"zombie",ic:"/brand/bz_icon.webp",bg:"/brand/bz_bg.webp",logo:"/brand/bz_logo.webp",run:["z_b2","z_b3"],jump:"z_b0",dj:"z_b0",hurt:"z_b4",slide:"z_b1",fly:"zdog",plat:null,coin:"coin_s",pow:"magnet_z",flip:0}];
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], Z=sk.k==="zombie", SKY=sk.k==="sky";
-  var bgI=K.img(sk.bg), goalM=250+lv*40, PX=8, goal=goalM*PX, speed0=280+Math.min(160,lv*5), speed=speed0, cam=0, done=false, coins=0, totalC=0, shield=0, magnet=0, slowT=0, horde=-230, BO={sh:1}, jumpsLeft=2;
+  var bgI=K.img(sk.bg), goalM=250+lv*40, PX=8, goal=goalM*PX, speed0=280+Math.min(160,lv*5), speed=speed0, cam=0, done=false, coins=0, totalC=0, shield=0, magnet=0, slowT=0, horde=-230, BO=api.bo({sh:1}), jumpsLeft=2;
   var W=api.W, H=api.H, groundY=H*.78, P={x:0,y:0,vy:0,on:true,w:40,h:64,dead:0}, plats=[], obs=[], coinL=[], pows=[], parts=[], genX=0;
   function gen(){ while(genX<cam+W*2.2&&genX<goal+W){ var last=plats[plats.length-1];
       if(!last){ plats.push({x0:-200,x1:W*2.4,y:groundY}); genX=W*2.4; continue; }
@@ -32,7 +32,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F)
       for(k=0;k<nC;k++){ var xx=cx+k*36; if(xx>x1-20) break; var bad=obs.some(function(o){ return Math.abs(o.x-xx)<40; }); coinL.push({x:xx,y:y-50-(arc||bad?Math.sin(k/(nC-1||1)*Math.PI)*90:0),got:0,plat:pl}); totalC++; }
       if(R()<.12) pows.push({x:x0+len/2,y:y-110,type:sk.pow,plat:pl}); } }
   gen(); P.x=W*.28; P.y=groundY;
-  function hud(){ api.hud([["Level",api.lv],["🏁",Math.max(0,Math.ceil((goal-cam)/PX))+"m"],["🪙",coins]]); api.boosters([{e:"🛡",n:L("Kavach","Shield"),c:BO.sh,on:shield>0,fn:function(){ if(done||BO.sh<=0||shield) return; BO.sh--; shield=1; SND.play("coin"); hud(); }}]); }
+  function hud(){ api.hud([["Level",api.lv],["🏁",Math.max(0,Math.ceil((goal-cam)/PX))+"m"],["🪙",coins]]); api.boosters([{k:"sh",e:"🛡",n:L("Kavach","Shield"),c:BO.sh,on:shield>0,fn:function(){ if(done||BO.sh<=0||shield) return; BO.sh--; shield=1; SND.play("coin"); hud(); }}]); }
   function jump(){ if(done) return; if(P.on){ P.vy=-860; P.on=false; jumpsLeft=1; SND.play("whoosh"); } else if(jumpsLeft>0){ P.vy=-760; jumpsLeft--; P.dj=performance.now(); SND.play("whoosh"); } }
   function slide(){ if(done||P.dead) return; if(!P.on){ P.vy=Math.max(P.vy,900); } P.sl=performance.now(); SND.play("slide"); }
   /* v72: Asad — "button control par ho": ⬆ KOOD (daayein) aur ⬇ SLIDE (baayein) bade button */

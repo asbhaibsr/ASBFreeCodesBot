@@ -13,7 +13,7 @@ function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej
 var F={"chest":[0,0,140,128],"chest_open":[142,0,125,140],"scroll":[269,0,140,135],"map":[411,0,140,138],"compass":[553,0,113,140],"glass":[668,0,126,140],"shovel":[796,0,125,140],"xmark":[0,142,140,123],"hole":[142,142,140,99],"foot":[284,142,111,140],"palm":[397,142,127,140],"rock":[526,142,140,117],"bush":[668,142,140,128],"skull":[810,142,120,140],"coin":[0,284,139,140]};
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kz.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng;
-  var C=Math.min(8,5+Math.floor(lv/6)), RW=C+2, NT=Math.min(3,1+Math.floor(lv/7)), cells=[], tre=[], dig=Math.max(6,C+5-Math.floor(lv/4))+NT*2, found=0, done=false, score=0, BO={glass:1}, fx=[];
+  var C=Math.min(8,5+Math.floor(lv/6)), RW=C+2, NT=Math.min(3,1+Math.floor(lv/7)), cells=[], tre=[], dig=Math.max(6,C+5-Math.floor(lv/4))+NT*2, found=0, done=false, score=0, BO=api.bo({glass:1}), fx=[];
   for(var y=0;y<RW;y++) for(var x=0;x<C;x++) cells.push({x:x,y:y,dug:0,k:"",rock:0,deco:R()<.12?(R()<.5?"palm":"bush"):""});
   function at_(x,y){ return x>=0&&y>=0&&x<C&&y<RW?cells[y*C+x]:null; }
   var nr=Math.min(8,2+Math.floor(lv/3)); for(var i=0;i<nr;i++){ var c=cells[Math.floor(R()*cells.length)]; c.rock=1; c.deco=""; }
@@ -25,7 +25,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kz.webp?v=1",F),
   function layout(){ cell=Math.floor(Math.min((api.W-16)/C,(api.H-16)/RW)); ox=(api.W-cell*C)/2; oy=(api.H-cell*RW)/2; }
   layout();
   function hud(){ api.hud([["Level",api.lv],["⛏",dig],["🏴‍☠️",found+"/"+NT],["🪙",score]]);
-    api.boosters([{e:"🔍",n:L("Doorbeen","Spyglass"),c:BO.glass,fn:function(){ if(done||BO.glass<=0) return; BO.glass--; var t=tre.filter(function(q){ return !q.dug; })[0]; if(!t) return;
+    api.boosters([{k:"glass",e:"🔍",n:L("Doorbeen","Spyglass"),c:BO.glass,fn:function(){ if(done||BO.glass<=0) return; BO.glass--; var t=tre.filter(function(q){ return !q.dug; })[0]; if(!t) return;
       cells.forEach(function(c){ if(Math.abs(c.x-t.x)<=1&&Math.abs(c.y-t.y)<=1) c.glow=performance.now(); }); SND.play("star"); hud(); }}]); }
   function digAt(c){ if(done||c.dug||c.rock) return; if(dig<=0) return; c.dug=performance.now(); dig--; SND.play("thud"); SND.vib(15);
     if(c.k==="chest"){ found++; score+=100; SND.play("combo"); fx.push({x:c.x,y:c.y,t0:performance.now(),k:"coin"}); }

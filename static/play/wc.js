@@ -16,7 +16,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
   var row=LV[(lv-1)%LV.length].split("|"), base=row[0], words=row[1].split(",").sort(function(a,b){ return a.length-b.length||(a<b?-1:1); });
   var letters=base.split(""); for(var k=letters.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=letters[k]; letters[k]=letters[j]; letters[j]=t; }
   if(lv>LV.length) letters.reverse();
-  var found={}, shown={}, bonus={}, path=[], cur="", done=false, hints=0, BO={hint:3}, flashW=null, flashT=0, msg=null, score=0;
+  var found={}, shown={}, bonus={}, path=[], cur="", done=false, hints=0, BO=api.bo({hint:3}), flashW=null, flashT=0, msg=null, score=0;
   words.forEach(function(w){ shown[w]=[]; });
   var cx, cy, rad, lr, box, gy;
   function layout(){ rad=Math.min(api.W*.36,api.H*.22); cx=api.W/2; cy=api.H-rad-14; lr=Math.min(34,rad*.36);
@@ -25,7 +25,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
   function lpos(i){ var a=-Math.PI/2+i*Math.PI*2/letters.length; return [cx+Math.cos(a)*rad*.68,cy+Math.sin(a)*rad*.68]; }
   function hud(){ api.hud([["Level",api.lv],[L("Shabd","Words"),Object.keys(found).length+"/"+words.length],["🪙",Object.keys(bonus).length]]);
     api.boosters([{e:"🔀",n:L("Ghumao","Shuffle"),fn:function(){ for(var k2=letters.length-1;k2>0;k2--){ var j2=Math.floor(Math.random()*(k2+1)), t2=letters[k2]; letters[k2]=letters[j2]; letters[j2]=t2; } SND.play("whoosh"); }},
-      {e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+      {k:"hint",e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<words.length;i++){ var w=words[i]; if(found[w]) continue; for(var p=0;p<w.length;p++) if(shown[w].indexOf(p)<0){ shown[w].push(p); BO.hint--; hints++; SND.play("star"); if(shown[w].length===w.length){ found[w]=performance.now(); SND.play("ok"); fin(); } hud(); return; } } }
   function submit(){ var w=cur; path=[]; cur=""; if(w.length<3) return;
     if(words.indexOf(w)>=0){ if(found[w]){ msg={s:L("Pehle mil chuka","Already found"),t:performance.now()}; SND.play("tick"); return; } found[w]=performance.now(); score+=w.length*10; SND.play(w.length>=5?"combo":"ok"); SND.vib(15); hud(); fin(); return; }

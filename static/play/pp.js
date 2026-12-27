@@ -18,7 +18,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   var K=window.AGK, AP=K.atlas("/brand/ag_pipe.webp?v=1",{"g_s":[0,0,147,150],"g_c":[149,0,146,150],"g_t":[297,0,145,150],"g_x":[444,0,142,150],"g_src":[588,0,147,150],"g_dst":[737,0,145,150],"g_ok":[884,0,146,150],"f_s":[1032,0,149,150],"f_c":[1183,0,148,150],"f_t":[1333,0,145,150],"f_x":[1480,0,145,150],"f_src":[1627,0,139,150],"f_dst":[1768,0,139,150],"f_ok":[1909,0,135,150]}), PF=G?"g_":"f_";   /* v74: Asad ki pipe tasveerein */
   function pipeSprite(c,m,cx,cy,sz){ var B=[[10,"s"],[12,"c"],[11,"t"],[15,"x"]]; for(var bi=0;bi<B.length;bi++) for(var r=0;r<4;r++) if(rot(B[bi][0],r)===m){ var nm=PF+B[bi][1], filt=false;
       if(!G&&B[bi][1]==="t"){ nm="g_t"; filt=true; } if(filt){ c.save(); try{ c.filter="grayscale(1) brightness(1.12)"; }catch(e){} } var okd=AP.draw(c,nm,cx,cy,sz,sz,1,r*Math.PI/2); if(filt) c.restore(); return okd; } return false; }
-  var N=Math.min(8,4+Math.floor(lv/4)), M=Math.min(10,N+1+Math.floor(lv/8)), NT=Math.min(4,1+Math.floor(lv/5)), base=[], cur=[], tg=[], src={x:0,y:0}, moves=0, done=false, wet={}, flowT=0, BO={hint:3};
+  var N=Math.min(8,4+Math.floor(lv/4)), M=Math.min(10,N+1+Math.floor(lv/8)), NT=Math.min(4,1+Math.floor(lv/5)), base=[], cur=[], tg=[], src={x:0,y:0}, moves=0, done=false, wet={}, flowT=0, BO=api.bo({hint:3});
   for(var i=0;i<N*M;i++){ base.push(0); cur.push(0); }
   src={x:Math.floor(R()*N),y:0};
   /* raasta: nal se har target tak random walk (pehle wale raaste se judkar) */
@@ -40,7 +40,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
   var cell, ox, oy; function layout(){ cell=Math.floor(Math.min((api.W-16)/N,(api.H-40)/M)); ox=(api.W-cell*N)/2; oy=30+(api.H-30-cell*M)/2; } layout();
   var par=0; for(i=0;i<N*M;i++) if(tree[i]) par++;
   var TIM=lv>=10, tleft=TIM?Math.max(20,Math.round(par*1.5+8)):0, tshow=-1;   /* v72: paani ka timer (net search: Water Rush / Pipes) */
-  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]].concat(TIM?[["⏱",Math.ceil(tleft)]]:[])); api.boosters([{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),moves],[G?"🌱":"🛢",tg.filter(function(q){ return q.y*N+q.x in wet; }).length+"/"+NT]].concat(TIM?[["⏱",Math.ceil(tleft)]]:[])); api.boosters([{k:"hint",e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<N*M;i++){ if(tree[i]&&cur[i]!==base[i]){ cur[i]=base[i]; BO.hint--; moves++; SND.play("star"); flow(); hud(); chk(); return; } } }
   function chk(){ if(tg.every(function(q){ return q.y*N+q.x in wet; })){ done=true; flowT=performance.now(); SND.play("combo"); setTimeout(function(){ api.win(moves<=par*1.2?3:moves<=par*2?2:1,Math.max(50,500-moves*5)); },900); } }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), x=Math.floor((p[0]-ox)/cell), y=Math.floor((p[1]-oy)/cell); if(x<0||y<0||x>=N||y>=M) return; var i=y*N+x; if(!cur[i]||cur[i]===15) return;

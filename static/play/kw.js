@@ -16,7 +16,7 @@ var DISH=["roti","dal","rice","samosa","burger","pizza","lassi","chai","naan","d
 var PROB={tyre_bad:["jack","tyre"],engine_bad:["wrench","engine"],battery_bad:["screwdriver","battery"],light_bad:["screwdriver","light"],exhaust:["wrench","exhaust"],spark4:["spray"]};
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
-  var M=Math.min(10,3+Math.floor(lv/3)), lives=3, served=0, failed=0, mist=0, ord=null, oi=0, done=false, shelf=[], fx=[], wait=0, score=0, freeze=0, BO={fr:2};
+  var M=Math.min(10,3+Math.floor(lv/3)), lives=3, served=0, failed=0, mist=0, ord=null, oi=0, done=false, shelf=[], fx=[], wait=0, score=0, freeze=0, BO=api.bo({fr:2});
   function pick(a){ return a[Math.floor(R()*a.length)]; }
   if(sk.k==="chef") shelf=DISH.slice(0,Math.min(DISH.length,4+Math.floor(lv/2)));
   else if(sk.k==="mech") shelf=["tyre","engine","battery","light","exhaust","spray","wrench","screwdriver","jack"];
@@ -34,7 +34,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
   function layout(){ cols=sk.k==="house"?6:5; rows=Math.ceil(shelf.length/cols); sw=Math.min((api.W-20)/cols,(api.H*.3)/rows); sx=(api.W-sw*cols)/2; sy=api.H-sw*rows-6; }
   layout();
   function hud(){ api.hud([["Level",api.lv],[L("Kaam","Jobs"),served+"/"+M],["❤️",lives],["Score",score]]);
-    api.boosters([{e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }}]); }
+    api.boosters([{k:"fr",e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }}]); }
   function tap(it){ if(done||!ord||wait>0) return; var need=ord.need[0];
     if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }
     if(it===need){ ord.need.shift(); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play(sk.k==="mech"?"clang":"thud"); SND.vib(10); if(!ord.need.length) ok(); } else bad(); }

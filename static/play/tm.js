@@ -13,7 +13,7 @@ var F={"apple":[0,0,135,150],"mango":[137,0,126,150],"grape":[265,0,136,150],"or
 var ICONS=["cherry","leaf","star","heart","diamond","flower","mush","bell","crown","fish","carrot","cake","note","moon","sun","shell","fly","apple","grape","orange","kiwi","straw","mango"];
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng;
   var types=Math.min(15,4+Math.floor(lv/2)), sets=Math.min(3,1+Math.floor(lv/9)), layers=Math.min(5,2+Math.floor(lv/5)), COLS=Math.max(4,Math.min(7,Math.ceil(Math.sqrt(types*sets*3*.8)))), ROWS=COLS+1;
-  var tiles=[], tray=[], hist=[], done=false, used=0, BO={undo:2,mix:2,back:1}, score=0, fx=[];
+  var tiles=[], tray=[], hist=[], done=false, used=0, BO=api.bo({undo:2,mix:2,back:1}), score=0, fx=[];
   var pool=ICONS.slice(); for(var k=pool.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=pool[k]; pool[k]=pool[j]; pool[j]=t; } pool=pool.slice(0,types);
   var bag=[]; pool.forEach(function(n){ for(var s=0;s<sets*3;s++) bag.push(n); });
   for(k=bag.length-1;k>0;k--){ j=Math.floor(R()*(k+1)); t=bag[k]; bag[k]=bag[j]; bag[j]=t; }
@@ -32,9 +32,9 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
   layout();
   function covered(tl){ for(var i=0;i<tiles.length;i++){ var o=tiles[i]; if(o===tl||o.z<=tl.z) continue; if(Math.abs(o.x-tl.x)<.98&&Math.abs(o.y-tl.y)<.98) return true; } return false; }
   function hud(){ api.hud([["Level",api.lv],[L("Bache","Left"),tiles.length+tray.length],["Score",score]]);
-    api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); tiles=h.t; tray=h.r; BO.undo--; used++; SND.play("slide"); hud(); }},
-      {e:"🔀",n:L("Milao","Shuffle"),c:BO.mix,fn:function(){ if(done||BO.mix<=0) return; var ns=tiles.map(function(t){ return t.n; }); for(var q=ns.length-1;q>0;q--){ var j3=Math.floor(Math.random()*(q+1)), t3=ns[q]; ns[q]=ns[j3]; ns[j3]=t3; } tiles.forEach(function(t,i){ t.n=ns[i]; }); BO.mix--; used++; SND.play("whoosh"); hud(); }},
-      {e:"⬆",n:L("3 wapas","Pull 3"),c:BO.back,fn:function(){ if(done||BO.back<=0||!tray.length) return; var top=Math.max.apply(null,tiles.map(function(t){ return t.z; }).concat([0]))+1;
+    api.boosters([{k:"undo",e:"↩",n:"Undo",c:BO.undo,fn:function(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); tiles=h.t; tray=h.r; BO.undo--; used++; SND.play("slide"); hud(); }},
+      {k:"mix",e:"🔀",n:L("Milao","Shuffle"),c:BO.mix,fn:function(){ if(done||BO.mix<=0) return; var ns=tiles.map(function(t){ return t.n; }); for(var q=ns.length-1;q>0;q--){ var j3=Math.floor(Math.random()*(q+1)), t3=ns[q]; ns[q]=ns[j3]; ns[j3]=t3; } tiles.forEach(function(t,i){ t.n=ns[i]; }); BO.mix--; used++; SND.play("whoosh"); hud(); }},
+      {k:"back",e:"⬆",n:L("3 wapas","Pull 3"),c:BO.back,fn:function(){ if(done||BO.back<=0||!tray.length) return; var top=Math.max.apply(null,tiles.map(function(t){ return t.z; }).concat([0]))+1;
         tray.splice(0,3).forEach(function(n,i){ tiles.push({x:1.5+i*2,y:ROWS-1,z:top,n:n,id:1000+Math.random()}); }); BO.back--; used++; SND.play("whoosh"); hud(); }}]); }
   function pick(tl){ if(done) return; hist.push({t:tiles.map(function(t){ return {x:t.x,y:t.y,z:t.z,n:t.n,id:t.id}; }),r:tray.slice()}); if(hist.length>15) hist.shift();
     tiles.splice(tiles.indexOf(tl),1); var at2=tray.length; for(var i=tray.length-1;i>=0;i--) if(tray[i]===tl.n){ at2=i+1; break; } tray.splice(at2,0,tl.n);

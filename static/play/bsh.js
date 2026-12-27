@@ -14,7 +14,7 @@ var F={"b_r":[0,0,150,148],"b_y":[152,0,150,149],"b_g":[304,0,150,149],"b_b":[45
 var COLS=["b_r","b_y","b_g","b_b","b_p","b_k"], HEX=["#ef4444","#facc15","#22c55e","#3b82f6","#a855f7","#ec4899"];
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_bub.webp?v=1",F), R=api.rng, SND=api.SND, L=api.L;
   var NC=11, nCol=Math.min(6,3+Math.floor(lv/6)), rows=Math.min(11,5+Math.floor(lv/4)), shots=0, score=0, drop=Math.max(5,8-Math.floor(lv/15)), stones=lv>=10?Math.min(6,Math.floor(lv/10)):0;
-  var g={}, r, ox, oy, rowH, cur, nxt, aim=null, fly=null, falling=[], pops=[], top=0, BO={rb:1,fire:lv>=5?1:0,guide:2}, guideLong=0, special=null, lose=false;
+  var g={}, r, ox, oy, rowH, cur, nxt, aim=null, fly=null, falling=[], pops=[], top=0, BO=api.bo({rb:1,fire:lv>=5?1:0,guide:2}), guideLong=0, special=null, lose=false;
   function key(c,rw){ return c+","+rw; }
   function nCols(rw){ return (rw+top)%2?NC-1:NC; }
   function pos(c,rw){ return [ox+r+c*2*r+((rw+top)%2?r:0), oy+r+rw*rowH]; }
@@ -26,8 +26,8 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_bub.webp?v=1",F)
   function pick(){ var cl=colorsLeft(); return cl.length?cl[Math.floor(Math.random()*cl.length)]:0; }
   cur={t:pick()}; nxt={t:pick()};
   function hud(){ api.hud([["Level",api.lv],[L("Shot","Shots"),shots],[L("Chhat","Drop"),drop-(shots%drop)],["Score",score]]);
-    api.boosters([{e:"🌈",n:"Rainbow",c:BO.rb,on:special==="rb",fn:function(){ if(BO.rb>0&&!fly){ special=special==="rb"?null:"rb"; hud(); } }},{e:"🔥",n:L("Aag","Fire"),c:BO.fire,on:special==="fire",fn:function(){ if(BO.fire>0&&!fly){ special=special==="fire"?null:"fire"; hud(); } }},
-      {e:"🎯",n:L("Lambi line","Aim"),c:BO.guide,on:guideLong>0,fn:function(){ if(BO.guide>0&&!guideLong){ BO.guide--; guideLong=3; hud(); } }},{e:"🔄",n:L("Badlo","Swap"),fn:function(){ var t=cur; cur=nxt; nxt=t; SND.play("click"); }}]); }
+    api.boosters([{k:"rb",e:"🌈",n:"Rainbow",c:BO.rb,on:special==="rb",fn:function(){ if(BO.rb>0&&!fly){ special=special==="rb"?null:"rb"; hud(); } }},{k:"fire",e:"🔥",n:L("Aag","Fire"),c:BO.fire,on:special==="fire",fn:function(){ if(BO.fire>0&&!fly){ special=special==="fire"?null:"fire"; hud(); } }},
+      {k:"guide",e:"🎯",n:L("Lambi line","Aim"),c:BO.guide,on:guideLong>0,fn:function(){ if(BO.guide>0&&!guideLong){ BO.guide--; guideLong=3; hud(); } }},{e:"🔄",n:L("Badlo","Swap"),fn:function(){ var t=cur; cur=nxt; nxt=t; SND.play("click"); }}]); }
   var gunX=function(){ return api.W/2; }, gunY=function(){ return api.H-r*2.2; };
   function nbrs(c,rw){ var odd=(rw+top)%2; var d=odd?[[-1,0],[1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[-1,0],[1,0],[-1,-1],[0,-1],[-1,1],[0,1]]; return d.map(function(x){ return [c+x[0],rw+x[1]]; }); }
   function snap(x,y){ var rw=Math.max(0,Math.round((y-oy-r)/rowH)), off=(rw+top)%2?r:0, c=Math.round((x-ox-r-off)/(2*r)); c=Math.max(0,Math.min(nCols(rw)-1,c));

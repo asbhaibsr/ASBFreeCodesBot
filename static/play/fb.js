@@ -18,7 +18,7 @@ var SK=[{n:"Phal",ic:"/brand/fb_icon.webp",bg:"/brand/fb_bg.webp",set:["apple","
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",F), R=api.rng, SND=api.SND, L=api.L, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
   var C=Math.min(6,4+Math.floor((lv+2)/6)), N=8, M=8, moves=Math.max(14,30-Math.floor(lv/8)), goalK=Math.floor(R()*C), goalN=12+Math.min(40,lv*2), got=0, score=0;
   var iceN=lv>=4?Math.min(14,Math.floor(lv/3)):0, boxN=lv>=8?Math.min(10,Math.floor((lv-4)/4)):0;
-  var g=[], ice=[], box=[], busy=false, sel=null, fx=[], tool=null, BO={bomb:1+(lv%5===0?1:0),rocket:1,rainbow:lv>=3?1:0}, hintT=0, hintM=null, last=performance.now();
+  var g=[], ice=[], box=[], busy=false, sel=null, fx=[], tool=null, BO=api.bo({bomb:1+(lv%5===0?1:0),rocket:1,rainbow:lv>=3?1:0}), hintT=0, hintM=null, last=performance.now();
   function at_(x,y){ return x>=0&&y>=0&&x<N&&y<M; }
   function mk(x,y){ var t; do{ t=Math.floor(R()*C); }while(x>=2&&g[y][x-1]&&g[y][x-2]&&g[y][x-1].t===t&&g[y][x-2].t===t||y>=2&&g[y-1][x]&&g[y-2][x]&&g[y-1][x].t===t&&g[y-2][x].t===t); return {t:t,sp:null,x:x,y:y,dy:0,a:1}; }
   for(var y=0;y<M;y++){ g.push([]); ice.push([]); box.push([]); for(var x=0;x<N;x++){ g[y].push(null); ice[y].push(0); box[y].push(0); } }
@@ -30,7 +30,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
   function layout(){ cell=Math.floor(Math.min((api.W-12)/N,(api.H-12)/M)); ox=(api.W-cell*N)/2; oy=(api.H-cell*M)/2; }
   layout();
   function hud(){ api.hud([[L("Chaal","Moves"),moves],["🎯 "+goalN,Math.max(0,goalN-got)],[L("Barf","Ice"),iceLeft()],["Score",score]]);
-    api.boosters([{e:"💣",n:"Bomb",c:BO.bomb,on:tool==="bomb",fn:function(){ use("bomb"); }},{e:"🚀",n:"Rocket",c:BO.rocket,on:tool==="rocket",fn:function(){ use("rocket"); }},{e:"🌈",n:"Rainbow",c:BO.rainbow,on:tool==="rainbow",fn:function(){ use("rainbow"); }}]); }
+    api.boosters([{k:"bomb",e:"💣",n:"Bomb",c:BO.bomb,on:tool==="bomb",fn:function(){ use("bomb"); }},{k:"rocket",e:"🚀",n:"Rocket",c:BO.rocket,on:tool==="rocket",fn:function(){ use("rocket"); }},{k:"rainbow",e:"🌈",n:"Rainbow",c:BO.rainbow,on:tool==="rainbow",fn:function(){ use("rainbow"); }}]); }
   function use(k){ if(busy) return; if(BO[k]<=0){ A.toast(L("Ye booster khatam — level jeet kar aur milega","Out of this booster — win levels to get more")); return; } tool=tool===k?null:k; hud(); if(tool) A.toast(L("Board par jahan lagana ho wahan tap karo","Tap the board where to use it")); }
   /* matches */
   function find(){ var mark=[], runs=[]; for(var y=0;y<M;y++){ mark.push([]); for(var x=0;x<N;x++) mark[y].push(0); }

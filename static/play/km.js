@@ -16,7 +16,7 @@ var SK=[{n:"Pech",k:"screw",ic:"/brand/km_icon.webp",bg:"/brand/km_bg.webp",logo
 var COL=["#ef4444","#3b82f6","#facc15","#22c55e","#f59e0b","#a855f7"], SPR=["s_red","s_blue","s_yel","s_green","s_gold","s_silver"];
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
-  var NC=Math.min(6,2+Math.floor(lv/3)), NP=Math.min(13,3+Math.floor(lv/2)), SR=.05, plates=[], screws=[], queue=[], box=[], buf=[], BUF=5, done=false, hist=[], used=0, BO={undo:2,slot:1,mag:1}, fx=[];
+  var NC=Math.min(6,2+Math.floor(lv/3)), NP=Math.min(13,3+Math.floor(lv/2)), SR=.05, plates=[], screws=[], queue=[], box=[], buf=[], BUF=5, done=false, hist=[], used=0, BO=api.bo({undo:2,slot:1,mag:1}), fx=[];
   /* takhte */
   for(var i=0;i<NP;i++){ var w=.28+R()*.42, h=.12+R()*.16; if(R()<.35){ var t=w; w=h*1.2; h=Math.min(.6,t); }
     plates.push({x:R()*(1-w),y:R()*(1-h),w:w,h:h,z:i,hue:Math.floor(R()*360),s:[],fall:0,vy:0,rot:0}); }
@@ -42,8 +42,8 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
   layout();
   function S(x,y){ return [ox+x*BW,oy+y*BH]; }
   function hud(){ api.hud([["Level",api.lv],[L("Bache","Left"),screws.filter(function(s){ return s.st==="on"; }).length],[L("Patti","Tray"),buf.length+"/"+BUF]]);
-    api.boosters([{e:"↩",n:"Undo",c:BO.undo,fn:undo},{e:"➕",n:L("Jagah","Slot"),c:BO.slot,fn:function(){ if(done||BO.slot<=0) return; BO.slot--; BUF++; used++; SND.play("coin"); layout(); hud(); }},
-      {e:"🧲",n:"Magnet",c:BO.mag,fn:function(){ if(done||BO.mag<=0) return; BO.mag--; used++; var bxx=box[0]; var need=3-bxx.n; screws.filter(function(s){ return s.st==="on"&&s.c===bxx.c; }).slice(0,need).forEach(function(s){ take(s,true); }); SND.play("combo"); hud(); }}]); }
+    api.boosters([{k:"undo",e:"↩",n:"Undo",c:BO.undo,fn:undo},{k:"slot",e:"➕",n:L("Jagah","Slot"),c:BO.slot,fn:function(){ if(done||BO.slot<=0) return; BO.slot--; BUF++; used++; SND.play("coin"); layout(); hud(); }},
+      {k:"mag",e:"🧲",n:"Magnet",c:BO.mag,fn:function(){ if(done||BO.mag<=0) return; BO.mag--; used++; var bxx=box[0]; var need=3-bxx.n; screws.filter(function(s){ return s.st==="on"&&s.c===bxx.c; }).slice(0,need).forEach(function(s){ take(s,true); }); SND.play("combo"); hud(); }}]); }
   function snap(){ return {s:screws.map(function(s){ return s.st; }),buf:buf.map(function(s){ return s.id; }),box:box.map(function(b){ return {c:b.c,n:b.n}; }),qi:qi,pl:plates.map(function(p){ return p.fall; })}; }
   function undo(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); BO.undo--; used++; screws.forEach(function(s,i){ s.st=h.s[i]; }); buf=h.buf.map(function(id){ return screws[id]; }); box=h.box; qi=h.qi; plates.forEach(function(p,i){ p.fall=h.pl[i]; if(!p.fall){ p.vy=0; p.dy=0; p.rot=0; } }); SND.play("slide"); hud(); }
   function take(s,force){ if(!force&&blocked(s,plates)){ s.shake=performance.now(); SND.play("bad"); return; }

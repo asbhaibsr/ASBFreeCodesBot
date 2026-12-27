@@ -1,3 +1,14 @@
+## v93 — 🛒 Har game ki apni dukaan (kuch free nahi) + ❤️ dil ad se + 🏃 naya Rasta Daud 3D
+- 27 games (Bubble Shooter, Phal Dhamaka, Tile Master, Number Merge, Memory, Word Connect, Sudoku, Kholo Master, Khazana, Bhaago, Chaku Nishana, Stack Tower, Parking Jam, Bike, Gend, Paani, Dabba Dhakelo, Dhundo, Pul Banao, Line Se Bachao, Kaam Wala, Qila, Mini Jung, Rang Zameen, Neon Toofan, Fauj Control…): har game me 🛒 Dukaan (home par aur khel ke upar).
+  - ❤️ 5 dil: haarne par 1 kam, har 20 min 1 wapas. Dil khatam → 🎬 ad dekho = 5 dil, ya 🪙 50 = 1 dil, ya ruko. Haar ki screen par "Ad dekho → dil wapas + phir se".
+  - 💡 Hint ab free nahi (jo hint raasta / jodi dikhata hai): shuru me 3, phir 🪙 40 ya ad = +3. Sirf salaah wale tip free.
+  - 🚀 Booster (Rainbow, Bomb, Undo, Magnet…): level wale ke upar dukaan se aur — 🪙 60 ya ad = +2. Khatam booster dabao = seedha dukaan.
+- Purane games (Teer Nikalo, Rang Milao, Bhool Bhulaiya, Dabba Jodo): dil khatam → 🎬 ad = saare dil wapas, 🪙 50 = 1 dil.
+- Ad ke badle inaam SIRF Telegram Mini App (AdsGram) aur ASB Games app (AdMob) me. Website par Monetag ki policy — wahan sirf sikke (ad button nahi dikhta).
+- Saara saamaan sirf phone me (asb_s93_<game>), server par kuch nahi jaata — Koyeb / database par bojh nahi.
+- 🏃 Rasta Daud 3D poora naya (v2): asli 3D shehar (4 duniya: din, shaam ka bazaar, neon raat, barish), 3 rail ki patri, khadi train + saamne se aati train (batti + bhopu), peeli ramp se train ki chhat par daud, neechi / oonchi rok, deewar, 6 power-up (🧲 🛡️ ✖2 🚀 👟 ⭐), har 500 m naya level (tez + mushkil, har 5 = HARD, har 10 = TOOFAN), mission + score ✖, dukaan (power-up upgrade + 6 kapde), revive (sikke ya Mini App me ad). Kamzor phone par apne aap halka. Save "asb_rd" (purana best / runs wahi).
+- GV 93.0.0 (games ki nayi files), SW cache asb-shell-v137.
+
 ## v92 — 🎮 Games ab Mini App ke andar hi + neeche gol tairta 🎮 button + Games page ki galti theek
 - Mini App me 🎮 dabao → Games Mini App ke andar hi khulte hain (pehle Chrome me jaate the). Wahi account, login apne aap.
 - Mini App ke andar games me ad = sirf Mini App wala AdsGram (inaam wale ad). Monetag ka koi ad / link wahan load nahi hota. Website par games pehle jaise, Monetag ke saath.

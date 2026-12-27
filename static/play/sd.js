@@ -31,13 +31,13 @@ function puzzle(rng,holes){ var sol=full(rng), p=sol.slice(), idx=[]; for(var i=
   var made=0; for(var q=0;q<81&&made<holes;q++){ var i2=idx[q], v=p[i2]; p[i2]=0; if(count(p.slice(),2)!==1) p[i2]=v; else made++; }
   return {p:p,s:sol}; }
 function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floor(lv*0.75)), P=puzzle(api.rng,holes), sol=P.s, giv=P.p.map(function(v){ return v>0; }), b=P.p.slice(),
-    notes=b.map(function(){ return 0; }), sel=-1, mist=0, hints=0, noteMode=false, done=false, cell, ox, oy, pad, padY, flash={}, t0=performance.now(), BO={hint:3};
+    notes=b.map(function(){ return 0; }), sel=-1, mist=0, hints=0, noteMode=false, done=false, cell, ox, oy, pad, padY, flash={}, t0=performance.now(), BO=api.bo({hint:3});
   for(var i=0;i<81;i++) if(!giv[i]){ sel=i; break; }
   function layout(){ var s=Math.min(api.W-16,(api.H-16)*.72); cell=Math.floor(s/9); ox=(api.W-cell*9)/2; oy=8; padY=oy+cell*9+14; pad=Math.min((api.W-16)/9,(api.H-padY-8)*.9); }
   layout();
   function hud(){ api.hud([["Level",api.lv],[L("Galti","Mistakes"),mist+"/3"],[L("Khaali","Empty"),b.filter(function(v){ return !v; }).length]]);
     api.boosters([{e:"⌫",n:L("Mitao","Erase"),fn:function(){ if(sel<0||giv[sel]||done) return; b[sel]=0; notes[sel]=0; SND.play("slide"); hud(); }},
-      {e:"✏️",n:"Notes",on:noteMode,fn:function(){ noteMode=!noteMode; hud(); }},{e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+      {e:"✏️",n:"Notes",on:noteMode,fn:function(){ noteMode=!noteMode; hud(); }},{k:"hint",e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
   function hint(){ if(done||BO.hint<=0) return; var c=sel>=0&&!giv[sel]&&b[sel]!==sol[sel]?sel:-1; if(c<0) for(var i=0;i<81;i++) if(!b[i]||b[i]!==sol[i]){ c=i; break; }
     if(c<0) return; BO.hint--; hints++; b[c]=sol[c]; giv[c]=true; notes[c]=0; sel=c; flash[c]=performance.now(); SND.play("star"); clearNotes(c,sol[c]); hud(); check(); }
   function clearNotes(i,v){ var r=Math.floor(i/9), c=i%9, bx=BOX(i); for(var j=0;j<81;j++) if(Math.floor(j/9)===r||j%9===c||BOX(j)===bx) notes[j]&=~(1<<v); }
