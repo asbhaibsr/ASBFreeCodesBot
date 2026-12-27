@@ -10,20 +10,44 @@
   window.__ag90=AG;
   function stat(k){ try{ var b=new URLSearchParams(); b.set("k",k); if(navigator.sendBeacon) navigator.sendBeacon("/api/adsgram/ping",b); else fetch("/api/adsgram/ping",{method:"POST",body:b,keepalive:true}).catch(function(){}); }catch(e){} }
   function ready(){ return !!(window.Adsgram&&window.Adsgram.init); }
+  /* v90.2: AdsGram ka apna popup ("AdsgramError: Block … is not active", "no ads"…) user ko kabhi nahi — hum khud chhota sandesh dete hain */
+  function agMsg(x){ try{ return /adsgram|is not active|moderation/i.test(typeof x==="string"?x:JSON.stringify(x||"")); }catch(e){ return false; } }
+  /* AdsGram ki galti: user ko kuch nahi · admin ko Mini App me ek baar popup + bot me message (server 6 ghante me ek baar) */
+  function agErr(m){ AG.lastErr=m; var b=((m.match(/(?:int-|task-|bot-)?\d{3,9}/)||[])[0])||"x", k="asb_ag_err_"+b;
+    try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,"1"); }catch(e){}
+    try{ var q=new URLSearchParams(); q.set("k","blk_off"); q.set("b",b); q.set("m",m.slice(0,200)); if(navigator.sendBeacon) navigator.sendBeacon("/api/adsgram/ping",q); }catch(e){}
+    try{ if(S&&S.data&&S.data.me&&S.data.me.is_admin&&AG.sp) AG.sp({title:"AdsGram (sirf admin ko dikhta hai)",message:m.slice(0,240),buttons:[{type:"close"}]}); }catch(e){} }
+  (function guard(){ try{ var w=window.Telegram&&Telegram.WebApp; if(w&&!w.__ag90){ w.__ag90=1;
+      var sp=w.showPopup, sa=w.showAlert, sc=w.showConfirm;
+      AG.sp=sp?sp.bind(w):null;
+      if(sp) w.showPopup=function(o,cb){ if(agMsg(o)){ agErr(String((o&&o.message)||"")); if(typeof cb==="function") setTimeout(function(){ cb(""); },0); return; } return sp.apply(this,arguments); };
+      if(sa) w.showAlert=function(m,cb){ if(agMsg(m)){ agErr(String(m||"")); if(typeof cb==="function") setTimeout(cb,0); return; } return sa.apply(this,arguments); };
+      if(sc) w.showConfirm=function(m,cb){ if(agMsg(m)){ if(typeof cb==="function") setTimeout(function(){ cb(false); },0); return; } return sc.apply(this,arguments); }; }
+    var wa=window.alert; if(!wa.__ag90){ window.alert=function(m){ if(agMsg(m)){ agErr(String(m||"")); return; } return wa.apply(window,arguments); }; window.alert.__ag90=1; }
+  }catch(e){} })();
+  /* block abhi chalu nahi (moderation) → 30 min us block ko chhedo mat */
+  var OFFK="asb_ag_off";
+  function offGet(){ try{ return JSON.parse(sessionStorage.getItem(OFFK)||"{}")||{}; }catch(e){ return {}; } }
+  function isOff(id){ var o=offGet(); return o[id]&&Date.now()-o[id]<1800000; }
+  function setOff(id){ var o=offGet(); o[id]=Date.now(); try{ sessionStorage.setItem(OFFK,JSON.stringify(o)); }catch(e){} }
   function load(ms){ return new Promise(function(res){
       if(ready()) return res(true);
       if(!AG.sdk){ AG.sdk=1; var s=document.createElement("script"); s.src="https://sad.adsgram.ai/js/sad.min.js"; s.async=true; s.onerror=function(){ AG.sdk=2; }; (document.head||document.documentElement).appendChild(s); }
       var t0=Date.now(); (function w(){ if(ready()) return res(true); if(AG.sdk===2||Date.now()-t0>ms) return res(false); setTimeout(w,200); })(); }); }
   setTimeout(function(){ load(15000); },1500);          /* app khulne ke thodi der baad pehle se laa kar rakho */
   /* ek ad dikhao — why: nofill (ad hi nahi), skip (user ne band kiya), error, nosdk */
-  function show(id){ return load(4500).then(function(ok){ if(!ok) throw {why:"nosdk"};
-    return new Promise(function(res,rej){ var c, why="", L=[];
+  function show(id){ if(isOff(id)) return Promise.reject({why:"nofill"});
+    return load(4500).then(function(ok){ if(!ok) throw {why:"nosdk"};
+    return new Promise(function(res,rej){ var c, why="", L=[], done=0;
+      var to=setTimeout(function(){ if(done) return; done=1; off(); rej({why:"error"}); },90000);
       try{ c=window.Adsgram.init({blockId:id}); }catch(e){ return rej({why:"error"}); }
       function on(ev,w){ var f=function(){ if(!why) why=w; }; try{ c.addEventListener(ev,f); L.push([ev,f]); }catch(e){} }
       on("onBannerNotFound","nofill"); on("onTooLongSession","nofill"); on("onNonStopShow","nofill"); on("onError","error"); on("onSkip","skip");
       function off(){ L.forEach(function(x){ try{ c.removeEventListener(x[0],x[1]); }catch(e){} }); }
       var p; try{ p=c.show(); }catch(e){ off(); return rej({why:"error"}); }
-      Promise.resolve(p).then(function(r){ off(); res(r||{}); },function(r){ off(); rej({why:why||(r&&r.error?"error":"skip"),r:r}); });
+      Promise.resolve(p).then(function(r){ if(done) return; done=1; clearTimeout(to); off(); res(r||{}); },function(r){ if(done) return; done=1; clearTimeout(to); off();
+        if(agMsg(r&&r.description)||/not active|moderation/i.test(AG.lastErr||"")){ setOff(id); AG.lastErr=""; return rej({why:"nofill",r:r}); }
+        rej({why:why||(r&&r.error?"error":"skip"),r:r}); });
     }); }); }
   AG.show=show;
   /* 1) inaam wala ad — sirf AdsGram */
@@ -72,11 +96,11 @@
         else if(d.status==="cap") toast("⏳ "+t("Aaj ke sponsor kaam ka inaam poora — kal phir"));
         else if(d.status==="unverified") toast("⚠️ "+t("Pehle account verify karo"));
       }).catch(function(){}); });
-    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el.addEventListener(ev,function(){ box.style.display="none"; if(ev==="onBannerNotFound") stat("tk_none"); }); });
+    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el.addEventListener(ev,function(){ box.style.display="none"; if(ev!=="onTooLongSession") setOff(AG.T); if(ev==="onBannerNotFound") stat("tk_none"); }); });
     box.appendChild(el);
     var top=host.querySelector(".e84top"); if(top&&top.parentNode===host&&top.nextSibling) host.insertBefore(box,top.nextSibling); else host.insertBefore(box,host.firstChild);
   }
-  setInterval(function(){ try{ var h=document.getElementById("t-earn"); if(h&&h.offsetParent&&!h.querySelector(".ag90t")) load(6000).then(function(ok){ if(ok) taskCard(); }); }catch(e){} },1500);
+  setInterval(function(){ try{ var h=document.getElementById("t-earn"); if(h&&h.offsetParent&&!h.querySelector(".ag90t")&&!isOff(AG.T)) load(6000).then(function(ok){ if(ok) taskCard(); }); }catch(e){} },1500);
   try{ Object.assign(EN,{"Naye sponsor kaam":"New sponsor tasks","Channel join karo ya app kholo — kaam poora hote hi points":"Join a channel or open an app — points as soon as it's done","Karo":"Do it","Inaam lo":"Claim","Aaj ke sponsor kaam ka inaam poora — kal phir":"Today's sponsor task rewards are done — come back tomorrow","Pehle account verify karo":"Verify your account first"}); }catch(e){}
 }catch(e){}})();
 

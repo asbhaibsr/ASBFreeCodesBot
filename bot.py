@@ -11979,10 +11979,17 @@ async def ag_stat(key: str, n: int = 1) -> None:
         pass
 
 
-async def ag_ping_core(uid: int, key: str) -> dict:
-    """Mini App batata hai: AdsGram ad chala / nahi mila / Monetag backup chala — sirf ginti (admin /adsgram me dekhe)."""
+async def ag_ping_core(uid: int, key: str, blk: str = "", msg: str = "") -> dict:
+    """Mini App batata hai: AdsGram ad chala / nahi mila — sirf ginti (admin /adsgram me dekhe).
+    v90.2: "blk_off" = AdsGram ka block chalu nahi (moderation / band) — users se chhupa, admin ko 6 ghante me ek message."""
     if AG_STAT_KEYS.fullmatch(key or ""):
         await ag_stat(key)
+    if key == "blk_off":
+        b = blk or "?"
+        spawn(alert_admin(f"agoff:{b}", f"📺 <b>AdsGram block <code>{esc(b)}</code> abhi chalu nahi</b>\n"
+                                         f"<i>{esc(msg[:160])}</i>\n\n"
+                                         "Users ko ye popup nahi dikhta (sirf aapko). AdsGram me block / platform \"In moderation\" ho to "
+                                         "approve hone ka intezaar karo; \"Created\" ho to ⌄ dabake <b>Start</b> karo.", cooldown=6 * 3600))
     return {"status": "ok"}
 
 

@@ -1,3 +1,6 @@
+## v90.2 — 📺 AdsGram ki galti sirf admin ko
+- Block abhi chalu nahi (moderation) / ad nahi mila wala AdsGram ka apna popup users ko kabhi nahi dikhta — admin ko Mini App me ek baar popup + bot me message (har block 6 ghante me ek baar). Band block ko 30 min dobara nahi chheda jaata (baar baar popup / request band). Ad 90 sec me na aaye to chhod diya jaata hai. sw v129.
+
 ## v90 — 📺 Telegram me sirf AdsGram, 💰 withdraw kamai ki had me (hafte ka khazana + line), 🔫 Seventh Gun live
 - Telegram Mini App se Monetag poora hata (SDK, auto-ad, sponsor link). Ab: inaam wala ad = AdsGram Reward 68305, apne aap wala beech ka ad = AdsGram Interstitial int-68306 (purani gap / ghante ki had ke saath), Kamao me "Naye sponsor kaam" = AdsGram Task task-68307 (har kaam +5 points, roz 5 tak, "task" me ginta hai). Website / ASB Links par Monetag waisa hi (AdsGram wahan nahi chalta).
 - Inaam wale ad me ab 6 sec ka niyam (AdsGram poora dekhne par hi "done" deta hai) — pehle 15 sec tha.

@@ -3152,19 +3152,20 @@ def create_app(ctx: dict) -> web.Application:
     async def api_ag_ping(request):            # v90: AdsGram chala / nahi mila / Monetag backup — sirf ginti
         if not app["agping_limiter"].allow(client_ip(request)):
             return web.json_response({"ok": True})
-        k = ""
+        k, blk, msg = "", "", ""
         try:
             if (request.content_type or "").startswith("application/json"):
                 b = await request.json()
-                k = str((b or {}).get("k") or "") if isinstance(b, dict) else ""
+                b = b if isinstance(b, dict) else {}
             else:
-                k = str((await request.post()).get("k") or "")
+                b = await request.post()
+            k, blk, msg = str(b.get("k") or ""), str(b.get("b") or ""), str(b.get("m") or "")
         except Exception:
             k = ""
         fn = ctx.get("actions", {}).get("agping")
         if fn and re.fullmatch(r"[a-z_]{2,16}", k):
             try:
-                await fn(0, k)
+                await fn(0, k, blk if re.fullmatch(r"[a-z0-9-]{1,20}", blk) else "", re.sub(r"[\x00-\x1f<>]", " ", msg)[:200])
             except Exception:
                 pass
         return web.json_response({"ok": True})
