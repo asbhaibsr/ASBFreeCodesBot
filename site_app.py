@@ -1591,6 +1591,7 @@ def create_app(ctx: dict) -> web.Application:
     app["sem"] = asyncio.Semaphore(20)
     app["waiting"] = 0
     app["flood_limiter"] = RateLimiter(int(os.getenv("FLOOD_RATE", "2400")))   # v88: har /api par ek IP ki kul had
+    app["cerr_limiter"] = RateLimiter(10)
     app["ip_limiter"] = RateLimiter(int(os.getenv("IP_RATE", "900")))      # Jio/Airtel: ek IP ke peeche bahut log (CGNAT)
     app["state_limiter"] = RateLimiter(int(os.getenv("STATE_RATE", "1500")))
     app["uid_limiter"] = RateLimiter(90)
@@ -3140,6 +3141,26 @@ def create_app(ctx: dict) -> web.Application:
                                              "at": datetime.now(timezone.utc)}, upsert=True)
         fb_cache["t"] = 0.0
         return web.json_response({"ok": True}, headers={"Cache-Control": "no-store"})
+
+    cerr_log = logging.getLogger("asb-miniapp")
+
+    async def api_cerr(request):
+        """v88: Mini App / website me JS galti — admin ko (bot ka errwatch batch karta hai). Ek IP 10/min."""
+        if not app["cerr_limiter"].allow(client_ip(request)):
+            return web.json_response({"ok": True})
+        try:
+            b = await request.json()
+        except Exception:
+            b = {}
+        if not isinstance(b, dict):
+            return web.json_response({"ok": True})
+
+        def cl(k, n):
+            return re.sub(r"[\x00-\x1f<>]", " ", str(b.get(k) or ""))[:n]
+        msg, src, page = cl("m", 220), cl("s", 120), cl("p", 60)
+        if msg and not re.search(r"Script error|ResizeObserver|extension|chrome-extension|top\.GLOBALS|Non-Error promise", msg, re.I):
+            cerr_log.error("JS error (%s): %s · %s:%s · %s", page or "?", msg, src.rsplit("/", 1)[-1], cl("l", 8), cl("ua", 60))
+        return web.json_response({"ok": True})
 
     async def api_feedback_list(_request):
         """Sirf aakhri 10 log (naya aaye to sabse purana list se bahar) + kul average."""
@@ -5871,6 +5892,7 @@ def create_app(ctx: dict) -> web.Application:
         return web.Response(text=_pp_page.read_text(encoding="utf-8"), content_type="text/html", headers={"Cache-Control": "no-cache"})
 
     app.router.add_get("/api/proofs", api_proofs)
+    app.router.add_post("/api/cerr", api_cerr)
     app.router.add_get("/api/proofs/img/{wid}", api_proof_img)
     app.router.add_get("/proofs", proofs_page)
     app.router.add_get("/api/whoami", whoami)

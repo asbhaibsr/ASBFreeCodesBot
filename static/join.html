@@ -113,21 +113,21 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
   <button class="mz in" id="mz" type="button" aria-label="Mascot ko tap karo" style="animation-delay:.12s"><img id="mzi" src="/brand/mascot_wave.webp" alt="" width="138" height="360"></button>
   <div class="talk">
     <div class="bub in" style="animation-delay:.3s" aria-live="polite"><span id="say">Arre waah! Reel dekh ke aaye ho? 😎</span><span class="cur"></span></div>
-    <div class="drop in" style="animation-delay:.42s"><span class="d1">🎁</span><span><small id="dlab">Agla free code drop</small><b id="dtm">— : — : —</b></span><span class="live" aria-hidden="true"></span></div>
+    <div class="drop in" style="animation-delay:.42s"><span class="d1"><img class="ic88" src="/icons/l_gift.webp?v=6" alt="" width="34" height="34"></span><span><small id="dlab">Agla free code drop</small><b id="dtm">— : — : —</b></span><span class="live" aria-hidden="true"></span></div>
   </div>
 </section>
 
 <a class="btn in" id="go" href="{{CHANNEL}}" rel="noopener" data-snd="coin" data-say="Shabaash! Channel khul raha hai 🚀" style="animation-delay:.5s">
-  <span class="ic">📢</span><span><b>Telegram Channel join karo</b><small>Free codes aur giveaway yahin aate hain</small></span>
+  <span class="ic"><img class="ic88" src="/icons/d_megaphone.webp?v=6" alt="" width="34" height="34"></span><span><b>Telegram Channel join karo</b><small>Free codes aur giveaway yahin aate hain</small></span>
 </a>
 
 <nav class="grid in" id="grid" style="animation-delay:.6s" aria-label="Aur links">
-  <a class="tile t1" href="{{BOT}}" rel="noopener" data-snd="win" data-say="Bot me Start dabana mat bhoolna 😉"><span class="tag">Start</span><span class="e">🎟️</span><span class="tx"><b>Codes Bot</b><small>Daily bonus, wheel</small></span></a>
-  <a class="tile t2" href="{{LINKS}}/" rel="noopener" data-snd="coin" data-say="Link chhota karo, paise bada karo 💸"><span class="e">💸</span><span class="tx"><b>ASB Links</b><small>Link se kamai</small></span></a>
-  <a class="tile t3" href="/games" data-snd="fun" data-say="Khelo, jeeto, points lo 🎮"><span class="e">🎮</span><span class="tx"><b>ASB Games</b><small>13+ apne games</small></span></a>
-  <a class="tile t4" href="{{GROUP}}" rel="noopener" data-snd="pop" data-say="Group me aao, gappe maaro 😄"><span class="e">👥</span><span class="tx"><b>Group</b><small>Baat karo, madad</small></span></a>
-  <a class="tile t6" href="/" data-snd="pop" data-say="Website par login karke bhi kamao 🌐"><span class="e">🌐</span><span class="tx"><b>Website</b><small>Login karke kamao</small></span></a>
-  <a class="tile t5" href="{{LBOT}}" rel="noopener" data-snd="coin" data-say="Telegram se hi link banao aur kamao 🤑"><span class="e">🤖</span><span class="tx"><b>Links Bot</b><small>{{LBOTNAME}}</small></span></a>
+  <a class="tile t1" href="{{BOT}}" rel="noopener" data-snd="win" data-say="Bot me Start dabana mat bhoolna 😉"><span class="tag">Start</span><img class="e" src="/icons/l_ticket.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>Codes Bot</b><small>Daily bonus, wheel</small></span></a>
+  <a class="tile t2" href="{{LINKS}}/" rel="noopener" data-snd="coin" data-say="Link chhota karo, paise bada karo 💸"><img class="e" src="/icons/l_kamai.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>ASB Links</b><small>Link se kamai</small></span></a>
+  <a class="tile t3" href="/games" data-snd="fun" data-say="Khelo, jeeto, points lo 🎮"><img class="e" src="/icons/e_game.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>ASB Games</b><small>40+ apne games</small></span></a>
+  <a class="tile t4" href="{{GROUP}}" rel="noopener" data-snd="pop" data-say="Group me aao, gappe maaro 😄"><img class="e" src="/icons/d_users.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>Group</b><small>Baat karo, madad</small></span></a>
+  <a class="tile t6" href="/" data-snd="pop" data-say="Website par login karke bhi kamao 🌐"><img class="e" src="/icons/e_globe.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>Website</b><small>Login karke kamao</small></span></a>
+  <a class="tile t5" href="{{LBOT}}" rel="noopener" data-snd="coin" data-say="Telegram se hi link banao aur kamao 🤑"><img class="e" src="/icons/e_chat.webp?v=6" alt="" width="34" height="34"><span class="tx"><b>Links Bot</b><small>{{LBOTNAME}}</small></span></a>
 </nav>
 
 <a class="ad" id="ad" href="#" rel="noopener sponsored" target="_blank"><span class="al">Ad</span><span><b>Sponsor</b> ka offer dekho — aapki marzi</span></a>
@@ -220,6 +220,7 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
 .tile::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ja),transparent 0 62%,#ffd23f 74%,#ff6ad5 84%,#7c5cff 92%,transparent 100%);
 -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ja 4s linear infinite;animation-delay:calc(var(--k,0)*-.65s);pointer-events:none;z-index:-1;opacity:.95}
 @keyframes ja{to{--ja:360deg}}
+.ic88{width:32px;height:32px;display:block;object-fit:contain}.d1 .ic88{width:30px;height:30px}
 .tile .e{display:inline-block;animation:jf 3s ease-in-out infinite;animation-delay:calc(var(--k,0)*-.5s)}
 @keyframes jf{50%{transform:translateY(-4px) rotate(-6deg) scale(1.06)}}
 .grid.in .tile{animation:jt .7s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.75s + var(--k,0)*.08s)}

@@ -60,6 +60,11 @@ Saath wale files (folder `pending/`):
 - ASB Links repo, movie bot, Duniya Engine me v80 wali security list.
 - Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
 
+### 🆕 v89 (27 Dec) — baaki
+- 🔫 Seventh Gun (branch `sg89`, main par NAHI): tedha (landscape) khel apne aap, Asad ke button icon (Fire, Nishana, Bandook badlo, Ruko), bayen haath ka Fire, neeche ke 7 khane tap = bandook, Nishana zoom, halka aim-assist, hit / kill nishaan + DOUBLE / TRIPLE KILL patti, vibration, map beej (seed) ka chhota naksha + "Aaj ka map". **Asad ke "haan" ke baad hi live.**
+- Asli phone par dekhna: x2 link, captcha, website kona / theme, games hub ki ghoomti list, banner background, entry animation.
+- Admin ko ab har chhoti galti ka message aayega — pehle din zyada aa sakte hain; jo bekaar lagein bata dena, unhe chup karwa denge.
+
 ### 🆕 v88 (27 Dec) — baaki
 - Asli phone par dekhna: naya loading (3D sikka, 2 button), Kamao card, Profile hisse, har 2 min wali cheez, guide ki awaaz, website login captcha.
 - Movie bot (asfilter): 🔗 Links mode chalu hai — ab koi bhi movie likhe to result nahi, sirf aapke channel + kamai ke button. Wapas search chahiye to bot me `/linksmode off`. Auto message har 12 ghante groups me (`/links` me badlo / band karo).

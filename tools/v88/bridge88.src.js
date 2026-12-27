@@ -25,6 +25,8 @@
     if(!CACHE.test(p)&&p!=="/api/state") W88={};              /* koi kaam hua — agli baar taaza */
     return _a88.apply(this,arguments);
   };
+  /* v89: login hote hi agli baar takda "Swagat hai" animation (website reload ke baad) */
+  try{ var _ss89=saveSession; saveSession=function(d){ var r=_ss89.apply(this,arguments); if(r){ try{ sessionStorage.setItem("asb_welc",String((d&&d.name)||"1").slice(0,30)); }catch(e){} } return r; }; }catch(e){}
   /* v88: Google button kabhi kat'ta nahi — dabba jitna chauda ho utna hi bane */
   try{ var _gb88=gButton; gButton=function(host,cb){
       try{ var pw=0, pn=host&&host.parentNode; if(pn){ var cs=getComputedStyle(pn); pw=pn.getBoundingClientRect().width-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0); }
@@ -37,7 +39,8 @@
     aajOpen:function(){ try{ aajSheet(S.data,false); }catch(e){} },
     haptic:function(k){ try{ haptic(k); }catch(e){} }, toast:function(m){ try{ toast(m); }catch(e){} },
     reload:function(){ try{ S.lastLoad=0; load(); }catch(e){} },
-    inTG:inTG, lang:function(){ return S.lang; }
+    inTG:inTG, lang:function(){ return S.lang; },
+    games:function(){ try{ var seen={}; return OGAMES.filter(function(g){ if(g.hide||!g.ic||seen[g.n]) return false; seen[g.n]=1; return true; }).map(function(g){ return {n:t(g.n),ic:g.ic,k:g.k,e:g.e}; }); }catch(e){ return []; } }
   };
   window.__asbEnter=function(b){
     var X=window.__x88; if(!X||!X.active) return false;

@@ -1,3 +1,15 @@
+## v89 — 🔧 Inam x2 link theek, har galti admin ko, website ka kona + theme, 44 games tasveer ke saath, hang nahi, banner background
+- 🔗 Inam double (x2): "Link abhi nahi bana" theek — ASB Links main site (asbrewards.online/sl/…) ko "apna hi link" maan kar mana kar deta tha. Ab sirf /sl/ wala rasta allow. Link na bane to admin ko wajah ke saath message.
+- 🚨 Teeno bot (ASB Free Codes, ASB Links, movie bot): chhoti se chhoti galti bhi admin ko message — har 60 sec ek saath (ek hi galti 30 min me ek baar), password / token chhupa kar. Mini App / website / ASB Links ke browser ki JS galti bhi server tak (/api/cerr) aur wahan se admin ko.
+- 🌐 Website: upar daayein kone me 🌙 theme (light / dark), HI/EN, login icon. Neeche ka "Telegram" button poora dikhta hai.
+- 🎮 Website games: asli ginti (44), har game ki apni tasveer ke saath chalti patti, ek hi game baar baar nahi.
+- 🔐 Captcha (website + ASB Links): bada dabba, likha code dikhta hai, chhote / bade akshar dono sahi, phone keyboard se "galat" nahi aata. Google login button kona nahi kat'ta.
+- ✨ Login aur game kholte waqt zor ka entry animation (chamak + ghoomta ghera), seedha jump nahi.
+- ⚡ Hang nahi: dheemi request par upar patli loading patti + "Load ho raha hai…" apne aap; kam kaam wala DOM observer; transform wale animation; kamzor phone par float band. ASB Links v1 API ki had 300/min.
+- 🎮 Games hub: upar ka kachra hata kar ek chhoti chip patti; har 1 minute sabse neeche wala game upar aata hai ("✨ Abhi upar aaya"); sidebar me fail clip / helps wali faltu line hati, emoji ki jagah apni tasveerein.
+- 🖼 Bade banner (Drops wagairah) ab background — content unke upar se scroll hota hai, kinare ghule hue. Text / tasveer / logo phone ke hisaab se apne aap (text zoom bhi sambhala).
+- 🧩 /join bio page: tiles / CTA / drop me emoji ki jagah Asad ki tasveerein. "13 games" ki jagah "40+".
+
 ## v88 — 🚀 naya 3D loading + 2 button, ek call me data, Kamao ke card, Profile ke hisse, har 2 min ek cheez, guide poora bolta hai, website/ASB Links/bio page naye
 - Mini App loading: 3D ghoomta sikka (ASB face / ₹ peeche), uske chaaron taraf ghoomte cards (Daily Bonus, 8 PM Drop…), warp tare, har akshar alag disha se aata naam, badalti line (purani bayein udti, nayi daayein se), asli % (data + tasveerein loading ke andar hi). Phir 2 button: ✈️ Telegram se chalo (naam + ID ke saath, 7 sec me apne aap) aur G Google se login (website par login khud khulta hai). Telegram dabate hi button udkar upar avatar me, sikka zoom, poori screen avatar me simat jaati hai. Net dheema = "Dobara / Aage badho". Deep link par button nahi.
 - Ek call: /api/app ab squad + khazana + post mile + post feed bhi saath laata hai — app khulte hi 10 ki jagah 5 request (Koyeb / MongoDB par kam bojh).

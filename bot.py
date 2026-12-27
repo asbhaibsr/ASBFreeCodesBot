@@ -414,6 +414,52 @@ logging.basicConfig(
 )
 logger = logging.getLogger("asb-bot")
 
+
+# v88 (Asad): "kahin bhi chhoti si galti aaye to bot khud bata de" — har ERROR (aur kaam ki WARNING) admin ko,
+# 1 minute me ek saath (ek hi galti baar-baar = 30 min me ek baar + ginti). Token / DB pata chhupa kar.
+ERRWATCH = {"q": [], "seen": {}, "on": os.getenv("ERR_ALERTS", "1").strip().lower() not in ("0", "off", "false", "no")}
+_EW_NOISE = re.compile(r"FloodWait|flood control|Retry after|TelegramRetryAfter|message is not modified|query is too old|bot was blocked|"
+                       r"user is deactivated|chat not found|alert \(quiet\)|alert_admin fail|ServerDisconnected|Connection reset by peer|"
+                       r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for", re.I)
+_EW_WARN = re.compile(r"fail|error|galti|exception|traceback|nahi hua|nahi gaya|timeout|invalid|denied|refused|crash", re.I)
+_EW_HIDE = re.compile(r"\b\d{6,12}:[\w-]{30,}\b|mongodb(\+srv)?://\S+|X-API-Key\S*|api_key=\S+", re.I)
+
+
+class _ErrWatch(logging.Handler):
+    def emit(self, rec):
+        try:
+            if not ERRWATCH["on"] or rec.name.startswith(("aiogram.event",)) and rec.levelno < logging.ERROR:
+                return
+            if rec.levelno < logging.ERROR and not _EW_WARN.search(rec.getMessage()):
+                return
+            msg = rec.getMessage()
+            if rec.exc_info and rec.exc_info[1] is not None:
+                e = rec.exc_info[1]
+                tb = rec.exc_info[2]
+                while tb is not None and tb.tb_next is not None:
+                    tb = tb.tb_next
+                where = f" @{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}" if tb is not None else ""
+                msg += f" · {type(e).__name__}: {e}{where}"
+            if _EW_NOISE.search(msg):
+                return
+            msg = _EW_HIDE.sub("***", msg)[:400]
+            sig = rec.name + "|" + re.sub(r"\d+", "#", msg)[:90]
+            now = time.time()
+            s = ERRWATCH["seen"].get(sig)
+            if s and now - s[0] < 1800:
+                s[1] += 1
+                return
+            if len(ERRWATCH["seen"]) > 3000:
+                ERRWATCH["seen"].clear()
+            ERRWATCH["seen"][sig] = [now, 0]
+            if len(ERRWATCH["q"]) < 60:
+                ERRWATCH["q"].append(("🔴" if rec.levelno >= logging.ERROR else "🟡", rec.name, msg, sig))
+        except Exception:
+            pass
+
+
+logging.getLogger().addHandler(_ErrWatch(level=logging.WARNING))
+
 IST = timezone(timedelta(hours=5, minutes=30))
 
 # shared state (Mini App server bhi yahi dicts padhta hai)
@@ -2248,6 +2294,29 @@ async def monitor_loop() -> None:
         mem = rss_mb()
         if mem > MEM_ALERT_MB:
             spawn(alert_admin("mem", f"🧠 <b>Memory zyada</b>: {mem:.0f} MB (free limit 512 MB). Restart ho sakta hai.", cooldown=1800))
+
+
+async def errwatch_loop() -> None:
+    """v88: har minute jamaa hui galtiyan ek message me admin ko (bot / website / Mini App — sab)."""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            q = ERRWATCH["q"]
+            if not q or bot is None:
+                continue
+            rows, ERRWATCH["q"] = q[:14], q[14:]
+            lines = []
+            for ic, name, msg, sig in rows:
+                n = (ERRWATCH["seen"].get(sig) or [0, 0])[1]
+                lines.append(f"{ic} <b>{esc(name)}</b>{f' (+{n})' if n else ''}\n<code>{esc(msg)}</code>")
+            text = "🐞 <b>Galti pakdi gayi</b> — " + fmt_ist(now_utc()) + "\n\n" + "\n\n".join(lines)
+            text = text[:3900] + ("\n\n<i>Ye message Claude ko bhej do. Band: ERR_ALERTS=0</i>" if len(text) < 3800 else "")
+            try:
+                await bot.send_message(ADMIN_ID, text)      # sirf maalik ko (staff ko spam nahi)
+            except Exception:
+                pass
+        except Exception:
+            pass
 
 
 async def errlog_add(where: str, who: int, exc) -> None:
@@ -11673,7 +11742,10 @@ async def sl2x_start_core(uid: int, n: int) -> dict:
     sec = secrets.token_urlsafe(18)
     r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{sl2x_dest()}/sl/{sec}", "title": "ASB Rewards x2"})
     if not r or not r.get("ok") or not r.get("short"):
-        logger.warning("sl2x shorten fail: %s", (r or {}).get("error"))
+        why = (r or {}).get("error") or "no reply"
+        logger.warning("sl2x shorten fail: %s", why)
+        spawn(alert_admin("sl2x_fail", f"⚠️ <b>Inam x2</b> ka ASB Links link nahi bana: <code>{esc(str(why))[:120]}</code>\n"
+                                       "invalid_api_key = /asblinks me sahi key bhejo · bad_url = ASB Links update ho raha hai", cooldown=3600))
         return {"status": "link_fail"}
     await sl2x_col.update_one({"_id": k}, {"$set": {"st": "open", "sec": sec, "code": str(r.get("code") or ""),
                                                       "short": r["short"], "t0": now_utc(), "arr": None},
@@ -16894,6 +16966,7 @@ async def main() -> None:
             return
     await asyncio.gather(ledger_opening_once(), resume_drops())
     spawn(monitor_loop())
+    spawn(errwatch_loop())
     spawn(rewards_watch_loop())
     spawn(streak_remind_loop())
     spawn(nudge_loop())
