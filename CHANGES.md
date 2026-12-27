@@ -1,3 +1,11 @@
+## v90.9 — 🎯 Sponsor kaam: card waisa hi rahe, chhupa timer sirf bahar rehne par, 5 sec me apne aap "Inaam lo"
+- Wapas aane par wahi ad, wahi "Karo" button — na ad badalta, na ✅ tick, na koi chetavni.
+- Chhupa 15 sec timer sirf tab chalta hai jab user bahar (bot / channel me) ho; jaldi wapas aaye to ruk jata hai.
+- 15 sec se pehle button dabaya → wahi bot / channel phir khulta hai (AdsGram ka link yaad rehta hai).
+- 15 sec ke baad dabaya → button me 5 sec chakkar → apne aap "Inaam lo" → +10 pts. Inaam ke baad hi agla ad.
+- AdsGram khud "done" dikhaye (bina inaam) to tick nahi, chupchap agla kaam.
+- Video bonus ka "Claim karo" check 3 → 5 sec. Server: bahar rehne ki had 15 sec. sw v134.
+
 ## v90.8 — 🎡 Wheel ke button ab kat-te nahi, sponsor kaam "bahut aasan", chhupa timer, video bonus 25 sec
 - Bonus Wheel: wheel apne aap chhota hota hai taaki title, "BONUS (3)", video button aur sponsor button sab poore dikhein (pehle neeche se kat rahe the).
 - Sponsor kaam ka card: "Isme bas itna karna hai: bot aaye to Start karo, channel aaye to Join karo — points mil jayenge". Time ka koi niyam user ko nahi dikhta.

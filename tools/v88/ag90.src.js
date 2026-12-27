@@ -100,8 +100,14 @@
     ".ag90csb b{display:block;font-size:1.15rem}.ag90csb p{opacity:.85;margin:6px 0 14px}.ag90csb .ag90b{width:100%;min-height:48px;font-size:1.05rem;border:0}.ag90csb .ag90x{position:absolute;right:10px;top:8px;background:none;border:0;color:#fff;opacity:.6;font-size:20px}"+
     ".ag90wp{width:min(100%,420px);text-align:left}.ag90wp h2{text-align:center;margin:0 0 6px}.ag90wp>p{text-align:center;opacity:.8;margin:0 0 6px;font-size:.85rem}";
   document.head.appendChild(css);
-  var TP=10, TD=10, MIN=15, AWAY=8;                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
-  var RUN={go:0,away:0,hidAt:0,hid:0};
+  var TP=10, TD=10, MIN=15, AWAY=15;                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
+  var RUN={go:0,away:0,hidAt:0,hid:0,link:null};
+  /* v90.9: AdsGram jo bot / channel kholta hai uska link yaad rakho — jaldi wapas aaye user ko wahi kaam dobara khol sakein (ad na badle) */
+  try{ (function(){ var W1=window.Telegram&&Telegram.WebApp; if(!W1) return;
+    ["openTelegramLink","openLink"].forEach(function(k){ var f=W1[k]; if(typeof f!=="function"||f.__ag) return;
+      var g=function(u){ try{ if(RUN.go&&Date.now()-RUN.go<4000&&!RUN.link&&u) RUN.link={k:k,u:String(u)}; }catch(e){} return f.apply(this,arguments); };
+      g.__ag=1; g.__orig=f; W1[k]=g; }); })(); }catch(e){}
+  function reopen(){ try{ var W1=window.Telegram&&Telegram.WebApp, L=RUN.link; if(!W1||!L) return false; var f=W1[L.k]; (f.__orig||f).call(W1,L.u); return true; }catch(e){ return false; } }
   function hideOn(){ if(RUN.go&&!RUN.hidAt){ RUN.hidAt=Date.now(); RUN.hid=1; } }
   function hideOff(){ if(RUN.hidAt){ RUN.away+=Date.now()-RUN.hidAt; RUN.hidAt=0; } }
   function awayMs(){ return RUN.away+(RUN.hidAt?Date.now()-RUN.hidAt:0); }
@@ -111,7 +117,7 @@
   function tLeft(){ try{ var o=JSON.parse(sessionStorage.getItem("asb_ag_tk")||"{}"); return o.d===new Date().toDateString()?o.l:null; }catch(e){ return null; } }
   function tSet(l){ try{ sessionStorage.setItem("asb_ag_tk",JSON.stringify({d:new Date().toDateString(),l:l})); }catch(e){} }
   function shown(x){ try{ return !!(x&&x.getClientRects().length); }catch(e){ return false; } }
-  var BOX=null, MSG=null;
+  var BOX=null, MSG=null, DN={n:0,t:0};
   function say(m,ok){ if(!MSG) return; MSG.textContent=m||""; MSG.className="ag90m"+(ok?" ok":""); }
   function why(x){ x=x||{};       /* v90.8 (Asad): user ko time ka niyam nahi batana — sirf "kaam poora nahi hua" */
     if(x.status==="blocked") return "🚫 "+t("Aaj ke sponsor kaam band ho gaye — kal phir aana");
@@ -119,28 +125,25 @@
     return ""; }
   function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove();
     var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k";
-    el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b" data-st="hide">'+t("Karo")+'</div><div slot="done" class="ag90d">✅</div>';
+    el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b" data-st="hide">'+t("Karo")+'</div><div slot="done" class="ag90d"></div>';
     var bt=el_.querySelector('[slot="button"]'), cl=el_.querySelector('[slot="claim"]');
-    /* capture: AdsGram ke apne handler se PEHLE. v90.8 (Asad): wapas aane par button "Karo" jaisa hi dikhe (andar chhupa timer),
-       dobara dabane par 3 sec "check" → tab hi asli "Inaam lo". Time poora na ho / bahar na raha ho → kaam poora nahi (naya card). */
+    /* capture: AdsGram ke apne handler se PEHLE. v90.9 (Asad): wapas aane par card bilkul waisa — wahi ad, "Karo" button, koi tick / chetavni nahi.
+       Andar chhupa timer sirf tab chalta hai jab user bahar (bot / channel me) ho. 15 sec se pehle dabaye → wahi kaam phir khulta hai.
+       15 sec ke baad dabaye → button me 5 sec chakkar → apne aap "Inaam lo". */
+    function timeOk(){ if(!RUN.go) return true; if(RUN.hid) return awayMs()>=AWAY*1000&&Date.now()-RUN.go>=MIN*1000; return Date.now()-RUN.go>=MIN*1000; }
     el_.addEventListener("click",function(e){ var now=Date.now();
       if(shown(cl)&&!shown(bt)){
         var st=cl.getAttribute("data-st")||"hide";
         if(st==="ready") return;                     /* asli "Inaam lo" → AdsGram → reward */
         e.stopImmediatePropagation(); e.preventDefault();
         if(st==="check") return;
+        if(!timeOk()){ if(!reopen()){ cl.setAttribute("data-st","check"); cl.innerHTML='<span class="ag90sp"></span>';
+            setTimeout(function(){ cl.setAttribute("data-st","hide"); cl.textContent=t("Karo"); },5000); }
+          return; }
         cl.setAttribute("data-st","check"); cl.innerHTML='<span class="ag90sp"></span>'; say("");
-        setTimeout(function(){
-          var ok=!RUN.go||(Date.now()-RUN.go>=MIN*1000&&!(RUN.hid&&awayMs()<AWAY*1000));
-          if(ok){ cl.setAttribute("data-st","ready"); cl.textContent=t("Inaam lo"); cl.classList.add("ag90c"); try{ haptic("success"); }catch(_){} return; }
-          var a=awayMs(), h=RUN.hid; RUN.go=0;
-          api("/api/adsgram/task",{s:"claim",away:a,hid:h}).then(function(x){ x=x||{}; say(why(x)||why({status:"short"}));
-            if(x.status==="blocked") return doneAll(box,true); setTimeout(function(){ taskEl(box); },1800); },
-            function(){ say(why({status:"short"})); setTimeout(function(){ taskEl(box); },1800); });
-          try{ haptic("error"); }catch(_){}
-        },3000);
+        setTimeout(function(){ cl.setAttribute("data-st","ready"); cl.textContent=t("Inaam lo"); cl.classList.add("ag90c"); try{ haptic("success"); }catch(_){} },5000);
         return; }
-      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0}; say("");
+      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say("");
         api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY;
           if(x.status==="blocked"){ say(why(x)); doneAll(box,true); } else if(x.status==="cap"){ tSet(0); doneAll(box); }
           else if(x.status==="unverified") say("⚠️ "+t("Pehle account verify karo")); }).catch(function(){}); }
@@ -151,12 +154,17 @@
           if(d.left>0) setTimeout(function(){ say(""); taskEl(box); },2500); else setTimeout(function(){ doneAll(box); },2500); }
         else if(d.status==="cap"){ tSet(0); doneAll(box); }
         else if(d.status==="blocked"){ say(why(d)); doneAll(box,true); }
-        else if(d.status==="short"||d.status==="nostart"){ say(why(d)); setTimeout(function(){ taskEl(box); },2500); }
+        else if(d.status==="short"||d.status==="nostart"){ say(why(d)); setTimeout(function(){ say(""); taskEl(box); },4000); }
         else if(d.status==="wait") setTimeout(function(){ taskEl(box); },2500);
         else if(d.status==="unverified") say("⚠️ "+t("Pehle account verify karo"));
       }).catch(function(){}); });
     ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ box.style.display="none"; if(ev!=="onTooLongSession") setOff(AG.T); if(ev==="onBannerNotFound") stat("tk_none"); }); });
-    box.appendChild(el_); }
+    box.appendChild(el_);
+    var dn=el_.querySelector('[slot="done"]');
+    var iv=setInterval(function(){ if(!el_.isConnected){ clearInterval(iv); return; }
+      if(shown(dn)&&!el_.__rw&&!busy()){ clearInterval(iv); var n=Date.now(); if(n-DN.t>60000){ DN.t=n; DN.n=0; }
+        if(++DN.n<=3) setTimeout(function(){ if(el_.isConnected) taskEl(box); },1500); } },2000);
+    el_.addEventListener("reward",function(){ el_.__rw=1; },true); }
   function cnt(box){ var c=box.querySelector(".ag90n"), l=tLeft(); if(c) c.textContent=l==null?"":(t("Aaj")+": "+(TD-l)+"/"+TD); }
   function doneAll(box,no){ var el_=box.querySelector("adsgram-task"); if(el_) el_.remove(); var d=box.querySelector(".ag90z"); if(!d){ d=document.createElement("div"); d.className="ag90z"; box.appendChild(d); }
     if(no){ d.className="ag90z no"; d.textContent="🚫 "+t("Aaj ke sponsor kaam band — kal phir milenge"); try{ sessionStorage.setItem("asb_ag_blk",new Date().toDateString()); }catch(e){} }
@@ -267,7 +275,7 @@
         return; }
       b.setAttribute("data-st","check"); b.innerHTML='<span class="ag90sp"></span>';
       setTimeout(function(){ if(Date.now()-t0>=need){ b.setAttribute("data-st","ready"); b.textContent="✅ "+t("Bonus lo"); b.classList.add("ag90c"); try{ haptic("success"); }catch(e){} }
-        else { b.setAttribute("data-st","hide"); b.textContent=t("Claim karo"); } },3000);
+        else { b.setAttribute("data-st","hide"); b.textContent=t("Claim karo"); } },5000);
     });
     document.body.appendChild(ov); }
   try{ adSpin=function(btn,after){
