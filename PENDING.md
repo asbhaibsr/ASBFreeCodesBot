@@ -54,7 +54,7 @@ Saath wale files (folder `pending/`):
 - Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
 
 ### 🆕 v90 (27 Dec) — baaki (sirf Asad ke haath wala)
-- 🤖 Bot wala AdsGram block bana kar uska number bot me bhejo: `/adsgram bot 12345`. AdsGram → Profile ka token bot me: `/adsgram token XXXX` (bot message mita deta hai — Claude ko mat bhejna). Tab tak bot me ad nahi jaata, Mini App me AdsGram chalu hai.
+- 🤖 Bot block bot-68309 code me jud gaya. Bas AdsGram → Profile ka token bot me: `/adsgram token XXXX` (bot message mita deta hai — Claude ko mat bhejna). Tab tak bot me ad nahi jaata, Mini App me AdsGram chalu hai.
 - AdsGram platform ka approval (moderation) — approve hone tak asli ad kam / nahi aayenge, users ko "Abhi koi ad available nahi" dikhega.
 - AdsGram paisa USDT (TON network) me deta hai — TON wallet (Telegram Wallet / Tonkeeper) ka address AdsGram me daalo. Kam se kam 10 USDT, mahine ki 1–5 tareekh.
 - 💰 Khazana: har hafte (Somvaar ke baad) chaho to `/payout 0.54` — AdsGram dashboard me pichle hafte ki asli kamai ($). Na daalo to bot apne aap andaza lagata hai (inaam wale ad ki ginti × $0.5 / 1000 + task). Apni jeb se: `/payout rs 100`. Pura band: `/payout off`.

@@ -11966,7 +11966,8 @@ async def ag_cfg(fresh: bool = False) -> dict:
     if not fresh and time.monotonic() - _ag_cache["t"] < 60:
         return _ag_cache["v"]
     d = await config.find_one({"_id": "adsgram"}) or {}
-    v = {"on": d.get("on", True) is not False, "token": str(d.get("token") or ""), "bot": str(d.get("bot") or "")}
+    v = {"on": d.get("on", True) is not False, "token": str(d.get("token") or ""),
+         "bot": str(d.get("bot") or os.getenv("AG_BOT_BLOCK", "68309"))}      # Asad ka bot block bot-68309 (number hi chahiye)
     _ag_cache.update(t=time.monotonic(), v=v)
     return v
 
