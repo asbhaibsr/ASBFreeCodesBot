@@ -2,7 +2,7 @@
    Website par AdsGram nahi chalta, wahan Monetag (web zone) waisa hi. ASB Games app me koi ad nahi.
    - Inaam wala ad (spin, Khazana, x2…): AdsGram Reward 68305
    - Beech wala ad (apne aap, purani gap / ghante ki had ke saath): AdsGram Interstitial int-68306
-   - Kamao me "Naye sponsor kaam": AdsGram Task task-68307 → points server deta hai (roz ki had)
+   - "Naye sponsor kaam": AdsGram Task task-68307 → points server deta hai (roz ki had) · v90.6: Tasks ke beech / Kamao / Wheel, jaldi-wapas = inaam nahi
    Purana code jo bhi Monetag (show_12395325) bulata tha, ab wahi AdsGram ko bulata hai. */
 (function(){try{
   if(!inTG||window.__ASBAPP||window.ASBNative||/^\/tn\//.test(location.pathname)) return;
@@ -75,54 +75,158 @@
         var w=(e&&e.why)||"x"; stat((rew?"rw_":"in_")+w); if(rew) throw (w==="skip"?new Error("short"):noAd()); return {}; }); }; }catch(e){}
   try{ adFallback=function(){ return Promise.reject(noAd()); }; }catch(e){}           /* Monetag ka sponsor page ab nahi */
   try{ var _AD90=AD; AD=function(){ var r=_AD90(); r.direct=[]; r.banner="off"; return r; }; }catch(e){}
-  /* 3) Kamao me AdsGram task */
+  /* 3) v90.6 Sponsor kaam (AdsGram Task) — EK hi card, sirf kamaai wali jagah:
+        Tasks (kaamon ke beech, 2 kaam ke baad) · Kamao (upar) · Bonus Wheel ("🎯 Sponsor kaam" button → panel). Home par sirf chhoti patti.
+        Niyam (Asad): "Karo" dabao → kaam poora karo → wahan kam se kam 15 sec raho → wapas aakar "Inaam lo".
+        Jaldi wapas aaye to inaam nahi (server bhi time khud ginta hai) · roz 5 baar aisa = us din sponsor kaam band. */
   var css=document.createElement("style");
   css.textContent=".ag90t{margin:12px 0;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.2),rgba(34,195,238,.1));border:1px solid rgba(255,255,255,.12)}"+
-    ".ag90h{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ag90h img{width:44px;height:44px;flex:none}.ag90h b{display:block;font-size:1.05rem}.ag90h small{display:block;opacity:.8;line-height:1.35;margin-top:2px}"+
+    ".ag90h{display:flex;align-items:center;gap:12px;margin-bottom:8px}.ag90h img{width:44px;height:44px;flex:none}.ag90h b{display:block;font-size:1.05rem}.ag90h small{display:block;opacity:.8;line-height:1.35;margin-top:2px}"+
     ".ag90k{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-size:46px;--adsgram-task-icon-title-gap:12px;--adsgram-task-icon-border-radius:12px;--adsgram-task-button-width:92px}"+
     ".ag90r{font-weight:800;color:#ffd54d}.ag90b{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:12px;font-weight:800;background:linear-gradient(135deg,#ffd54d,#ff9f1c);color:#2a1600}"+
     ".ag90c{background:linear-gradient(135deg,#19c98b,#22c3ee);color:#03241a}.ag90d{font-size:22px;text-align:center}"+
     ".ag90h>div{flex:1;min-width:0}.ag90n{font-style:normal;font-weight:800;font-size:.8rem;padding:4px 10px;border-radius:999px;background:rgba(255,213,77,.16);color:#ffd54d;white-space:nowrap}.ag90n:empty{display:none}"+
-    ".ag90z{padding:12px;border-radius:12px;background:rgba(25,201,139,.12);font-weight:700;text-align:center}"+
+    ".ag90z{padding:12px;border-radius:12px;background:rgba(25,201,139,.12);font-weight:700;text-align:center}.ag90z.no{background:rgba(255,92,92,.14)}"+
+    ".ag90rl{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.22);font-size:.78rem;line-height:1.45;opacity:.92}"+
+    ".ag90m{margin:8px 0 0;padding:9px 11px;border-radius:12px;font-size:.84rem;font-weight:700;line-height:1.4;background:rgba(255,176,32,.16);color:#ffd27a}.ag90m:empty{display:none}.ag90m.ok{background:rgba(25,201,139,.15);color:#8ff0c8}"+
     ".ag90hm{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(34,195,238,.12));color:inherit;text-align:left;font:inherit}"+
-    ".ag90hm img{width:40px;height:40px;flex:none}.ag90hm span{flex:1;min-width:0}.ag90hm b{display:block;font-size:1rem}.ag90hm small{display:block;opacity:.8;margin-top:2px}.ag90hm i{font-style:normal;font-size:1.6rem;opacity:.7}";
+    ".ag90hm img{width:40px;height:40px;flex:none}.ag90hm span{flex:1;min-width:0}.ag90hm b{display:block;font-size:1rem}.ag90hm small{display:block;opacity:.8;margin-top:2px}.ag90hm i{font-style:normal;font-size:1.6rem;opacity:.7}"+
+    ".ag90wb{position:relative;z-index:3;margin-top:8px;display:flex;align-items:center;gap:8px;border-radius:99px;padding:8px 16px;font-size:.82rem;font-weight:800;color:#2a1600;border:0;background:linear-gradient(135deg,#ffd54d,#ff9f1c);box-shadow:0 6px 18px rgba(255,159,28,.35)}"+
+    ".ag90wb img{width:22px;height:22px}.wadbtn small{display:block;font-size:.68rem;font-weight:700;opacity:.75;margin-top:1px}"+
+    ".ag90wp{width:min(100%,420px);text-align:left}.ag90wp h2{text-align:center;margin:0 0 6px}.ag90wp>p{text-align:center;opacity:.8;margin:0 0 6px;font-size:.85rem}";
   document.head.appendChild(css);
-  var TP=10, TD=10;                                   /* server: AG_TASK_P / AG_TASK_DAY */
+  var TP=10, TD=10, MIN=15, AWAY=10;                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
+  var RUN={go:0,away:0,hidAt:0,hid:0};
+  function hideOn(){ if(RUN.go&&!RUN.hidAt){ RUN.hidAt=Date.now(); RUN.hid=1; } }
+  function hideOff(){ if(RUN.hidAt){ RUN.away+=Date.now()-RUN.hidAt; RUN.hidAt=0; } }
+  function awayMs(){ return RUN.away+(RUN.hidAt?Date.now()-RUN.hidAt:0); }
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) hideOn(); else hideOff(); });
+  window.addEventListener("pagehide",hideOn); window.addEventListener("pageshow",hideOff);
+  try{ var W0=window.Telegram&&Telegram.WebApp; if(W0&&W0.onEvent){ W0.onEvent("deactivated",hideOn); W0.onEvent("activated",hideOff); } }catch(e){}
   function tLeft(){ try{ var o=JSON.parse(sessionStorage.getItem("asb_ag_tk")||"{}"); return o.d===new Date().toDateString()?o.l:null; }catch(e){ return null; } }
   function tSet(l){ try{ sessionStorage.setItem("asb_ag_tk",JSON.stringify({d:new Date().toDateString(),l:l})); }catch(e){} }
+  function shown(x){ try{ return !!(x&&x.getClientRects().length); }catch(e){ return false; } }
+  var BOX=null, MSG=null;
+  function say(m,ok){ if(!MSG) return; MSG.textContent=m||""; MSG.className="ag90m"+(ok?" ok":""); }
+  function why(x){ x=x||{};
+    if(x.status==="blocked") return "🚫 "+t("Aaj kai baar kaam kiye bina jaldi wapas aaye — aaj ke sponsor kaam band. Kal phir milenge.");
+    if(x.status==="short") return "⏳ "+t("Aap sirf")+" "+(x.secs||0)+" "+t("sec me wapas aa gaye — is kaam ka inaam nahi mila.")+" "+t("Kaam poora karo aur wahan kam se kam")+" "+(x.min||MIN)+" "+t("sec raho.")+
+      (x.strikes?" ("+t("Chetavni")+" "+x.strikes+"/"+(x.max_strikes||5)+")":"");
+    if(x.status==="nostart") return "⚠️ "+t("Pehle “Karo” dabao aur kaam poora karo, phir “Inaam lo”.");
+    return ""; }
   function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove();
-    var el=document.createElement("adsgram-task"); el.setAttribute("data-block-id",AG.T); el.className="ag90k";
-    el.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b ag90c">'+t("Inaam lo")+'</div><div slot="done" class="ag90d">✅</div>';
-    el.addEventListener("reward",function(){ stat("tk_done");
-      api("/api/adsgram/task",{}).then(function(d){ d=d||{};
-        if(d.status==="ok"){ toast("✅ +"+d.p+" points"); try{ haptic("success"); }catch(e){} try{ S.lastLoad=0; }catch(e){} tSet(d.left); cnt(box);
-          if(d.left>0) setTimeout(function(){ taskEl(box); },2500);          /* agla kaam apne aap */
-          else setTimeout(function(){ doneAll(box); },2500); }
+    var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k";
+    el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b ag90c">'+t("Inaam lo")+'</div><div slot="done" class="ag90d">✅</div>';
+    var bt=el_.querySelector('[slot="button"]'), cl=el_.querySelector('[slot="claim"]');
+    /* capture: AdsGram ke apne handler se PEHLE — "Karo" ka time likho, jaldi "Inaam lo" ko roko */
+    el_.addEventListener("click",function(e){ var now=Date.now();
+      if(shown(cl)&&!shown(bt)){
+        if(RUN.go&&(now-RUN.go<MIN*1000||(RUN.hid&&awayMs()<AWAY*1000))){
+          e.stopImmediatePropagation(); e.preventDefault();
+          var secs=Math.round((RUN.hid?awayMs():now-RUN.go)/1000), a=awayMs(), h=RUN.hid; RUN.go=0;
+          api("/api/adsgram/task",{s:"claim",away:a,hid:h}).then(function(x){ x=x||{}; if(x.status==="short"&&x.secs==null) x.secs=secs;
+            say(why(x)||why({status:"short",secs:secs,min:MIN})); if(x.status==="blocked") return doneAll(box,true); setTimeout(function(){ taskEl(box); },1800); },
+            function(){ say(why({status:"short",secs:secs,min:MIN})); setTimeout(function(){ taskEl(box); },1800); });
+          try{ haptic("error"); }catch(_){}
+          return; }
+        return; }
+      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0}; say("");
+        api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY;
+          if(x.status==="blocked"){ say(why(x)); doneAll(box,true); } else if(x.status==="cap"){ tSet(0); doneAll(box); }
+          else if(x.status==="unverified") say("⚠️ "+t("Pehle account verify karo")); }).catch(function(){}); }
+    },true);
+    el_.addEventListener("reward",function(){ stat("tk_done"); var a=awayMs(), h=RUN.hid; RUN.go=0;
+      api("/api/adsgram/task",{s:"claim",away:a,hid:h}).then(function(d){ d=d||{};
+        if(d.status==="ok"){ say("✅ +"+d.p+" points "+t("mil gaye"),true); toast("✅ +"+d.p+" points"); try{ haptic("success"); }catch(e){} try{ S.lastLoad=0; S.data.me.balance_p=d.balance_p; }catch(e){} tSet(d.left); cnt(box);
+          if(d.left>0) setTimeout(function(){ say(""); taskEl(box); },2500); else setTimeout(function(){ doneAll(box); },2500); }
         else if(d.status==="cap"){ tSet(0); doneAll(box); }
-        else if(d.status==="unverified") toast("⚠️ "+t("Pehle account verify karo"));
+        else if(d.status==="blocked"){ say(why(d)); doneAll(box,true); }
+        else if(d.status==="short"||d.status==="nostart"){ say(why(d)); setTimeout(function(){ taskEl(box); },2500); }
+        else if(d.status==="wait") setTimeout(function(){ taskEl(box); },2500);
+        else if(d.status==="unverified") say("⚠️ "+t("Pehle account verify karo"));
       }).catch(function(){}); });
-    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el.addEventListener(ev,function(){ box.style.display="none"; if(ev!=="onTooLongSession") setOff(AG.T); if(ev==="onBannerNotFound") stat("tk_none"); }); });
-    box.appendChild(el); }
+    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ box.style.display="none"; if(ev!=="onTooLongSession") setOff(AG.T); if(ev==="onBannerNotFound") stat("tk_none"); }); });
+    box.appendChild(el_); }
   function cnt(box){ var c=box.querySelector(".ag90n"), l=tLeft(); if(c) c.textContent=l==null?"":(t("Aaj")+": "+(TD-l)+"/"+TD); }
-  function doneAll(box){ var el=box.querySelector("adsgram-task"); if(el) el.remove(); var d=box.querySelector(".ag90z"); if(!d){ d=document.createElement("div"); d.className="ag90z"; box.appendChild(d); }
-    d.textContent="✅ "+t("Aaj ke sponsor kaam poore — kal naye kaam aayenge"); cnt(box); }
-  function taskCard(){ var host=document.getElementById("t-earn"); if(!host||host.querySelector(".ag90t")) return;
-    var box=document.createElement("div"); box.className="ag90t"; box.setAttribute("data-noemo","");
-    box.innerHTML='<div class="ag90h"><img src="/icons/l_tasks.webp?v=6" alt=""><div><b></b><small></small></div><em class="ag90n"></em></div>';
+  function doneAll(box,no){ var el_=box.querySelector("adsgram-task"); if(el_) el_.remove(); var d=box.querySelector(".ag90z"); if(!d){ d=document.createElement("div"); d.className="ag90z"; box.appendChild(d); }
+    if(no){ d.className="ag90z no"; d.textContent="🚫 "+t("Aaj ke sponsor kaam band — kal phir milenge"); try{ sessionStorage.setItem("asb_ag_blk",new Date().toDateString()); }catch(e){} }
+    else { tSet(0); d.textContent="✅ "+t("Aaj ke sponsor kaam poore — kal naye kaam aayenge"); }
+    cnt(box); }
+  function blockedToday(){ try{ return sessionStorage.getItem("asb_ag_blk")===new Date().toDateString(); }catch(e){ return false; } }
+  function makeBox(){ var box=document.createElement("div"); box.className="ag90t"; box.setAttribute("data-noemo","");
+    box.innerHTML='<div class="ag90h"><img src="/icons/l_tasks.webp?v=6" alt=""><div><b></b><small></small></div><em class="ag90n"></em></div><p class="ag90rl"></p><p class="ag90m"></p>';
     box.querySelector("b").textContent=t("Naye sponsor kaam");
-    box.querySelector("small").textContent=t("Channel join karo ya app kholo — har kaam +")+TP+" pts, "+t("roz")+" "+TD+" "+t("kaam tak");
-    if(tLeft()===0) doneAll(box); else taskEl(box); cnt(box);
-    var top=host.querySelector(".e84top"); if(top&&top.parentNode===host&&top.nextSibling) host.insertBefore(box,top.nextSibling); else host.insertBefore(box,host.firstChild);
-  }
-  /* Home par chhoti patti → Kamao ka sponsor kaam (zyada log dekhein = zyada kaam = zyada kamai) */
-  function homeTip(){ var h=document.getElementById("t-home"); if(!h||h.querySelector(".ag90hm")||isOff(AG.T)||tLeft()===0) return;
+    box.querySelector("small").textContent=t("Har kaam +")+TP+" pts · "+t("roz")+" "+TD+" "+t("kaam tak");
+    box.querySelector(".ag90rl").textContent="📜 "+t("Niyam: “Karo” dabao → kaam poora karo (channel join / app kholo) → wahan kam se kam")+" "+MIN+" "+t("sec raho → wapas aakar “Inaam lo”. Jaldi wapas aaye to inaam nahi milega.");
+    MSG=box.querySelector(".ag90m");
+    if(blockedToday()) doneAll(box,true); else if(tLeft()===0) doneAll(box); else taskEl(box); cnt(box); return box; }
+  /* card kahan rahe: wheel ka panel khula → wahan · Tasks tab → 2 kaam ke baad · Kamao → upar. Kaam chalu ho to hilao mat. */
+  function busy(){ return RUN.go&&Date.now()-RUN.go<600000; }
+  function target(){
+    var ws=document.querySelector(".wbg .ag90wslot"); if(ws) return {host:ws,after:null,k:"wheel"};
+    var tk=document.getElementById("t-tasks");
+    if(tk&&tk.offsetParent&&S.tcat!=="games"&&S.tcat!=="survey"){
+      var f=tk.querySelectorAll(":scope > .tkf"), an=f[1]||f[f.length-1]||tk.querySelector(":scope > .catbar"); if(an) return {host:tk,after:an,k:"tasks"}; }
+    var er=document.getElementById("t-earn");
+    if(er&&er.offsetParent){ var top=er.querySelector(":scope > .e84top"); return {host:er,after:top||null,k:"earn",first:!top}; }
+    return null; }
+  function place(){ if(isOff(AG.T)) return;
+    if(BOX&&BOX.style.display==="none"&&!busy()){ BOX.remove(); BOX=null; }          /* 30 min baad AdsGram ko phir mauka */
+    var g=target(); if(!g) return;
+    if(BOX&&BOX.isConnected&&busy()&&shown(BOX)) return;
+    if(!BOX) BOX=makeBox();
+    var want=g.after?g.after.nextSibling:(g.first?g.host.firstChild:null);
+    if(BOX.parentNode===g.host&&(g.after?BOX.previousSibling===g.after:(g.first?g.host.firstChild===BOX:true))) return;
+    if(BOX.parentNode&&BOX.parentNode!==g.host&&!busy()){ BOX.remove(); BOX=makeBox(); }       /* jagah badli → naya card (AdsGram ka purana haal na atke) */
+    if(want) g.host.insertBefore(BOX,want); else g.host.appendChild(BOX);
+    BOX.style.display=""; }
+  /* Bonus Wheel: "+1 Spin" (video) ko saaf bataao — aaj kitne bache, agla kab · aur "🎯 Sponsor kaam" panel */
+  var AW={until:0,n:-1};
+  function wheelPanel(){ try{ wPanel(function(p){ var rc=document.createElement("div"); rc.className="wrc ag90wp";
+      rc.appendChild(el("h2",null,"🎯 "+t("Sponsor kaam")));
+      rc.appendChild(el("p",null,t("Har kaam +")+TP+" pts — "+t("wallet me seedhe")));
+      var slot=document.createElement("div"); slot.className="ag90wslot"; rc.appendChild(slot);
+      rc.appendChild(B(t("Wapas wheel par"),"",function(){ p.remove(); setTimeout(place,50); }));
+      p.appendChild(rc); }); place(); }catch(e){} }
+  function wheelUi(){ var bg=document.querySelector(".wbg"); if(!bg) return;
+    var me=(S&&S.data&&S.data.me)||{}, ad=me.ad||{}, wab=bg.querySelector(".wadbtn");
+    if(wab){ if(typeof ad.n==="number"){ if(AW.n<0&&ad.wait>0) AW.until=(S.lastLoad||Date.now())+ad.wait*1000; else if(AW.n>=0&&ad.n>AW.n) AW.until=Date.now()+((+ad.wait||90)*1000); AW.n=ad.n; }
+      var left=ad.max?Math.max(0,ad.max-(ad.n||0)):null, w=Math.ceil((AW.until-Date.now())/1000), html;
+      if(left===0){ html="🌙 "+t("Aaj ke video spin poore")+"<small>"+t("kal phir milenge")+"</small>"; }
+      else if(w>0){ html="⏳ "+t("Agla video spin")+" "+Math.floor(w/60)+":"+("0"+(w%60)).slice(-2)+"<small>"+t("tab tak sponsor kaam karo")+"</small>"; }
+      else { html="🎬 "+t("Video dekho → +1 Spin")+(left!=null?"<small>"+t("Aaj")+" "+(ad.n||0)+"/"+ad.max+"</small>":""); }
+      if(wab.__h!==html){ wab.__h=html; wab.innerHTML=html; } }
+    if(ready()&&!bg.querySelector(".ag90wb")&&!isOff(AG.T)&&!blockedToday()&&tLeft()!==0){ var b=document.createElement("button"); b.type="button"; b.className="ag90wb";
+      b.innerHTML='<img src="/icons/l_tasks.webp?v=6" alt=""><span></span>'; b.querySelector("span").textContent=t("Sponsor kaam")+" · +"+TP+" pts";
+      b.addEventListener("click",function(){ try{ haptic(); }catch(e){} if(S.sp&&S.sp.busy) return; wheelPanel(); });
+      var ref=wab||bg.querySelector(".wnote"); if(ref&&ref.nextSibling) bg.insertBefore(b,ref.nextSibling); else bg.appendChild(b); } }
+  try{ var _asm=adSpinMsg; adSpinMsg=function(r){ try{ if(r&&r.status==="wait"&&r.wait) AW.until=Date.now()+r.wait*1000; }catch(e){} return _asm.apply(this,arguments); }; }catch(e){}
+  /* wheel ka "Aur spin kaise paayein?" panel me bhi sponsor kaam */
+  try{ var _ep=earnPanel; earnPanel=function(){ var r=_ep.apply(this,arguments); try{ var rc=document.querySelector(".wbg .wres .wrc");
+      if(ready()&&rc&&!rc.querySelector(".ag90wb2")&&!isOff(AG.T)&&!blockedToday()&&tLeft()!==0){ var b=B("🎯 "+t("Sponsor kaam")+" · +"+TP+" pts","gold",function(){ wheelPanel(); }); b.classList.add("ag90wb2"); var f=rc.querySelector("button"); if(f) rc.insertBefore(b,f); else rc.appendChild(b); } }catch(e){} return r; }; }catch(e){}
+  /* Home par chhoti patti → Tasks ka sponsor kaam (zyada log dekhein = zyada kaam = zyada kamai) */
+  function homeTip(){ var h=document.getElementById("t-home"); if(!h||h.querySelector(".ag90hm")||isOff(AG.T)||tLeft()===0||blockedToday()) return;
     var a=document.createElement("button"); a.type="button"; a.className="ag90hm"; a.setAttribute("data-noemo","");
     a.innerHTML='<img src="/icons/l_tasks.webp?v=6" alt=""><span><b></b><small></small></span><i>›</i>';
     a.querySelector("b").textContent=t("Naye sponsor kaam"); a.querySelector("small").textContent=t("Har kaam +")+TP+" pts · "+t("roz")+" "+TD+" "+t("kaam tak");
-    a.addEventListener("click",function(){ try{ go("earn"); }catch(e){} setTimeout(function(){ var c=document.querySelector("#t-earn .ag90t"); if(c) c.scrollIntoView({behavior:"smooth",block:"center"}); },700); });
+    a.addEventListener("click",function(){ try{ S.tcat="all"; go("tasks"); }catch(e){} setTimeout(function(){ place(); var c=BOX; if(c&&c.isConnected) c.scrollIntoView({behavior:"smooth",block:"center"}); },700); });
     var k=h.querySelector(".kz,.khz,.aaj,.e84top"); if(k&&k.parentNode===h&&k.nextSibling) h.insertBefore(a,k.nextSibling); else if(h.children[2]) h.insertBefore(a,h.children[2]); else h.appendChild(a); }
-  setInterval(function(){ try{ var h=document.getElementById("t-earn"); if(h&&h.offsetParent&&!h.querySelector(".ag90t")&&!isOff(AG.T)) load(6000).then(function(ok){ if(ok) taskCard(); });
-      var hm=document.getElementById("t-home"); if(hm&&hm.offsetParent&&!hm.querySelector(".ag90hm")&&!isOff(AG.T)) load(6000).then(function(ok){ if(ok) homeTip(); }); }catch(e){} },1500);
+  setInterval(function(){ try{ wheelUi(); if(isOff(AG.T)) return;
+      if(!ready()){ load(6000); return; } place();
+      var hm=document.getElementById("t-home"); if(hm&&hm.offsetParent&&!hm.querySelector(".ag90hm")) homeTip(); }catch(e){} },1000);
+  try{ Object.assign(EN,{"Har kaam +":"Each task +","Sponsor kaam":"Sponsor tasks","wallet me seedhe":"straight to your wallet","Wapas wheel par":"Back to the wheel",
+    "Niyam: “Karo” dabao → kaam poora karo (channel join / app kholo) → wahan kam se kam":"Rule: tap “Do it” → finish the task (join the channel / open the app) → stay there at least",
+    "sec raho → wapas aakar “Inaam lo”. Jaldi wapas aaye to inaam nahi milega.":"sec → come back and tap “Claim”. Coming back too soon = no reward.",
+    "Aap sirf":"You came back in only","sec me wapas aa gaye — is kaam ka inaam nahi mila.":"sec — no reward for this task.","Kaam poora karo aur wahan kam se kam":"Finish the task and stay there at least","sec raho.":"sec.","Chetavni":"Warning",
+    "Pehle “Karo” dabao aur kaam poora karo, phir “Inaam lo”.":"Tap “Do it” and finish the task first, then “Claim”.",
+    "Aaj kai baar kaam kiye bina jaldi wapas aaye — aaj ke sponsor kaam band. Kal phir milenge.":"You came back too soon many times today — sponsor tasks are off for today. Back tomorrow.",
+    "Aaj ke sponsor kaam band — kal phir milenge":"Sponsor tasks are off for today — back tomorrow","mil gaye":"added",
+    "Aaj ke video spin poore":"Today's video spins are done","kal phir milenge":"more tomorrow","Agla video spin":"Next video spin in","tab tak sponsor kaam karo":"do sponsor tasks meanwhile",
+    "Video dekho → +1 Spin":"Watch a video → +1 spin"}); }catch(e){}
+  /* tab dobara bane (wapas aane par refresh) to card turant wahin — kaam ka "Inaam lo" na kho jaye */
+  try{ var _rt6=renderTasks; renderTasks=function(){ var r=_rt6.apply(this,arguments); try{ if(ready()) place(); }catch(e){} return r; }; }catch(e){}
+  try{ var _re6=renderEarn; renderEarn=function(){ var r=_re6.apply(this,arguments); try{ if(ready()) setTimeout(place,0); }catch(e){} return r; }; }catch(e){}
+  AG.place=place; AG.run=RUN; AG.wheel=function(){ try{ openWheel(); }catch(e){} };
   try{ Object.assign(EN,{"Naye sponsor kaam":"New sponsor tasks","Channel join karo ya app kholo — kaam poora hote hi points":"Join a channel or open an app — points as soon as it's done","Karo":"Do it","Inaam lo":"Claim","Aaj":"Today","roz":"daily","kaam tak":"tasks max","Har kaam +":"Each task +","Channel join karo ya app kholo — har kaam +":"Join a channel or open an app — each task +","Aaj ke sponsor kaam poore — kal naye kaam aayenge":"Today's sponsor tasks are done — new ones tomorrow","Aaj ke sponsor kaam ka inaam poora — kal phir":"Today's sponsor task rewards are done — come back tomorrow","Pehle account verify karo":"Verify your account first"}); }catch(e){}
 }catch(e){}})();
 

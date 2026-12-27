@@ -53,6 +53,11 @@ Saath wale files (folder `pending/`):
 - ASB Links repo, movie bot, Duniya Engine me v80 wali security list.
 - Wi-Fi / hotspot wala bina-net Camera War (naya APK chahiye).
 
+### 🆕 v90.6 (27 Dec) — baaki (sirf Asad ke haath wala)
+- 🛡 Pahredaar ki Koyeb service banana (ek free account): GitHub → ASBFreeCodesBot, branch `main`, Builder Dockerfile, location `services/pahredaar/Dockerfile`, env `WD_TOKEN` (main bot ka token) + `WD_CHAT` (apni Telegram ID). Poora tareeka: services/README.md.
+- 🧪 Test site ki Koyeb service (doosra free account): branch `test`, location `services/testsite/Dockerfile`, koi env nahi.
+- Asli phone par dekhna: sponsor kaam ka niyam (jaldi wapas = inaam nahi), Tasks ke beech card, Wheel ka "🎯 Sponsor kaam".
+
 ### 🆕 v90 (27 Dec) — baaki (sirf Asad ke haath wala)
 - 🤖 Bot block bot-68309 code me jud gaya. Bas AdsGram → Profile ka token bot me: `/adsgram token XXXX` (bot message mita deta hai — Claude ko mat bhejna). Tab tak bot me ad nahi jaata, Mini App me AdsGram chalu hai.
 - AdsGram platform ka approval (moderation) — approve hone tak asli ad kam / nahi aayenge, users ko "Abhi koi ad available nahi" dikhega.

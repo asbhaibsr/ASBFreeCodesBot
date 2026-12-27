@@ -11983,7 +11983,6 @@ AG_BOT_P = int(os.getenv("AG_BOT_P", "5") or 5)            # bot wale AdsGram ka
 AG_BOT_GAP_H = float(os.getenv("AG_BOT_GAP_H", "4") or 4)  # ek user ko bot me ad kam se kam itne ghante baad
 AG_STAT_KEYS = re.compile(r"[a-z_]{2,16}")
 _ag_cache: dict = {"t": 0.0, "v": {}}
-_ag_last_task: dict = {}
 
 
 async def ag_cfg(fresh: bool = False) -> dict:
@@ -12028,8 +12027,33 @@ async def _ag_give(uid: int, pts: int, ref: str, note: str) -> Optional[int]:
     return int(res["balance_p"])
 
 
-async def ag_task_core(uid: int) -> dict:
-    """Mini App ka AdsGram Task poora hua → points. Roz AG_TASK_DAY tak, do task ke beech 15 sec."""
+AG_TASK_MIN_S = int(os.getenv("AG_TASK_MIN_S", "15") or 15)       # v90.6: "Karo" dabane se "Inaam lo" tak kam se kam itne sec
+AG_TASK_AWAY_S = int(os.getenv("AG_TASK_AWAY_S", "10") or 10)     # v90.6: app se bahar (channel / app me) kam se kam itne sec
+AG_TASK_STRIKES = int(os.getenv("AG_TASK_STRIKES", "5") or 5)     # v90.6: roz itni baar jaldi claim → us din sponsor kaam band
+
+
+async def _ag_strike(uid: int, day: str) -> int:
+    """Jaldi wapas aakar claim = 1 strike. AG_TASK_STRIKES par us din ke sponsor kaam band + maalik ko ek message."""
+    r = await users.find_one_and_update({"_id": uid, "agts.d": day}, {"$inc": {"agts.n": 1}}, projection={"agts": 1, "name": 1},
+                                        return_document=ReturnDocument.AFTER)
+    if not r:
+        r = await users.find_one_and_update({"_id": uid}, {"$set": {"agts": {"d": day, "n": 1}}}, projection={"agts": 1, "name": 1},
+                                            return_document=ReturnDocument.AFTER)
+    n = int(((r or {}).get("agts") or {}).get("n") or 1)
+    if n == AG_TASK_STRIKES:
+        spawn(ag_stat("tk_block"))
+        spawn(alert_admin(f"agstrike:{uid}:{day}", f"🚫 <b>Sponsor kaam me chalaki</b>\n{esc(str((r or {}).get('name') or 'User'))} "
+                                                     f"(<code>{uid}</code>) ne aaj {n} baar kaam kiye bina jaldi wapas aakar inaam lene ki koshish ki.\n"
+                                                     "Aaj ke liye iske sponsor kaam band (kal apne aap khul jayenge). Points nahi diye.", cooldown=20 * 3600))
+    return n
+
+
+async def ag_task_core(uid: int, step: str = "claim", away_ms: int = 0, hid: int = 0) -> dict:
+    """Mini App ka AdsGram Task. Roz AG_TASK_DAY tak.
+    v90.6 (Asad: "bas wapas aakar claim kar lete hain — aisa na ho"):
+      step="go"    — user ne "Karo" dabaya → server time likh leta hai
+      step="claim" — inaam tabhi jab "go" ko kam se kam AG_TASK_MIN_S sec hue (aur app ne bahar rehna AG_TASK_AWAY_S se kam na dekha ho).
+    Jaldi claim = us kaam ka inaam nahi + 1 strike; roz AG_TASK_STRIKES strike = us din sponsor kaam band."""
     u = await get_user_cached(uid)
     if not u:
         return {"status": "unregistered"}
@@ -12037,13 +12061,32 @@ async def ag_task_core(uid: int) -> dict:
         return {"status": "banned"}
     if not u.get("verified"):
         return {"status": "unverified"}
-    mono = time.monotonic()
-    if mono - _ag_last_task.get(uid, -1e9) < 15:
-        return {"status": "wait"}
-    if len(_ag_last_task) > 50000:
-        _ag_last_task.clear()
-    _ag_last_task[uid] = mono
-    day = today_ist()
+    day, now = today_ist(), time.time()
+    st = await users.find_one({"_id": uid}, {"agt": 1, "agts": 1, "agtg": 1}) or {}
+    sk = st.get("agts") or {}
+    if sk.get("d") == day and int(sk.get("n") or 0) >= AG_TASK_STRIKES:
+        return {"status": "blocked"}
+    at = st.get("agt") or {}
+    if at.get("d") == day and int(at.get("n") or 0) >= AG_TASK_DAY:
+        return {"status": "cap", "cap": AG_TASK_DAY}
+    if step == "go":
+        await users.update_one({"_id": uid}, {"$set": {"agtg": {"t": now, "d": day}}})
+        return {"status": "ok", "min": AG_TASK_MIN_S, "away": AG_TASK_AWAY_S}
+    g = st.get("agtg") or {}
+    t0 = float(g.get("t") or 0)
+    if not t0 or now - t0 > 1800:
+        return {"status": "nostart", "min": AG_TASK_MIN_S}
+    took = now - t0
+    short = took < AG_TASK_MIN_S or (hid and 0 <= away_ms < AG_TASK_AWAY_S * 1000)
+    got = await users.find_one_and_update({"_id": uid, "agtg.t": t0}, {"$unset": {"agtg": 1}}, projection={"_id": 1})
+    if not got:            # ek "go" = ek hi claim (do baar dabaya / do tab)
+        return {"status": "nostart", "min": AG_TASK_MIN_S}
+    if short:
+        n = await _ag_strike(uid, day)
+        spawn(ag_stat("tk_short"))
+        return {"status": "short", "min": AG_TASK_MIN_S, "away": AG_TASK_AWAY_S, "secs": int(took if not hid else max(0, away_ms) / 1000),
+                "strikes": n, "max_strikes": AG_TASK_STRIKES}
+    # v90.6: purana "do task ke beech 15 sec" ab "go → claim kam se kam AG_TASK_MIN_S" me hi aa gaya (ek go = ek claim)
     r = await users.find_one_and_update({"_id": uid, "agt.d": day, "agt.n": {"$lt": AG_TASK_DAY}}, {"$inc": {"agt.n": 1}},
                                         projection={"agt": 1}, return_document=ReturnDocument.AFTER)
     if not r:

@@ -1,3 +1,12 @@
+## v90.6 — 🎯 Sponsor kaam ke niyam (jaldi wapas = inaam nahi), Tasks ke beech + Wheel me, 🛡 Pahredaar + 🧪 Test site
+- AdsGram sponsor kaam: "Karo" dabate hi server time likhta hai. "Inaam lo" tabhi chalta hai jab kam se kam 15 sec hue ho aur app ne dekha ho ki user 10 sec se zyada bahar (channel / app me) raha. Jaldi wapas aaya to "Inaam lo" AdsGram tak jaata hi nahi, us kaam ka inaam nahi, saaf sandesh + chetavni (x/5). Roz 5 chetavni = us din ke sponsor kaam band + maalik ko bot me message. Niyam card par pehle se likha.
+- Ek "go" = ek hi inaam (do baar dabana / do tab se nahi). Purana "do kaam ke beech 15 sec" isi me aa gaya.
+- Sponsor kaam ka EK hi card, sirf kamaai wali jagah: Tasks me 2 kaam ke baad (kaamon ke beech), Kamao me upar, Bonus Wheel me "🎯 Sponsor kaam · +10 pts" button → panel, wheel ke "Aur spin kaise paayein?" me bhi. Home par sirf chhoti patti (ab Tasks kholti hai). Profile / Top / Drops par nahi.
+- Wheel ka video spin button saaf: "Video dekho → +1 Spin · Aaj 3/10", ruko to "Agla video spin 1:12", had poori to "kal phir". (Video ad AdsGram poora dekhne par hi inaam deta hai — wahan wapas-aakar-claim pehle se nahi chalta.)
+- 🛡 services/pahredaar: alag free Koyeb service — har 3 min site + ASB Links, har 10 min teeno repo ka Koyeb deploy; band / dheema / deploy fail → Telegram message, subah 9 baje report.
+- 🧪 services/testsite: alag free Koyeb service (branch `test`) — naya kaam pehle yahan, naqli "Demo" user, asli DB / ads / withdraw kuch nahi, Google index nahi.
+- sw v132.
+
 ## v90.4 / v90.5 — 📋 AdsGram task zyada, 👑 admin ke naye button, 👤 proof me naam = profile
 - AdsGram Task: ek kaam hote hi agla apne aap; har kaam +10 points, roz 10 kaam tak (pehle +5, 5 tak) — paisa phir bhi khazane ki had me hi bahar jaata hai. Home par "Naye sponsor kaam" ki patti → Kamao.
 - 👑 Admin → Users → user card (sirf maalik): "📋 Task jodo / ghatao" (task ginti), "🔓 Withdraw bina rok" (khazana, hafte ki had, dost / task / Sunday / Google / ek-phone / same-UPI rok nahi). Points do/lo pehle se. Har badlav ka log (admlog).

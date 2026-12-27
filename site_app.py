@@ -3147,7 +3147,14 @@ def create_app(ctx: dict) -> web.Application:
     cerr_log = logging.getLogger("asb-miniapp")
 
     async def api_ag_task(request):            # v90: Mini App ka AdsGram Task poora → points (roz ki had bot me)
-        return await action(request, "agtask", lambda uid, b: (uid,))
+        def build(uid, b):                     # v90.6: s=go ("Karo" dabaya) / claim · away = app se bahar kitne ms · hid = bahar jana dikha
+            s = str(b.get("s") or "claim")
+            try:
+                away = int(float(b.get("away") or 0))
+            except (TypeError, ValueError):
+                away = 0
+            return (uid, "go" if s == "go" else "claim", max(-1, min(away, 3_600_000)), 1 if b.get("hid") else 0)
+        return await action(request, "agtask", build)
 
     async def api_ag_ping(request):            # v90: AdsGram chala / nahi mila / Monetag backup — sirf ginti
         if not app["agping_limiter"].allow(client_ip(request)):

@@ -1,0 +1,209 @@
+{
+"me": {
+"uid": 1,
+"name": "Demo",
+"registered": true,
+"verified": true,
+"balance_p": 7030,
+"earned_p": 9000,
+"spins": 3,
+"streak": 3,
+"refs": 2,
+"tickets": 2,
+"entered": false,
+"ad": {
+"n": 3,
+"max": 10
+},
+"banned": false,
+"lang": "hi",
+"streak_cycle": 1,
+"ref_cycle": 1,
+"rewards": [],
+"claimed_today": false,
+"freezes": 1,
+"invite_code": "demo",
+"ref_link": "https://t.me/ASBFreeCodesBot",
+"friends": [
+{
+"name": "Demo dost 1",
+"at": "2026-12-09T10:00:00Z",
+"status": "credited",
+"earn_p": 240
+},
+{
+"name": "Demo dost 2",
+"at": "2026-12-08T10:00:00Z",
+"status": "pending",
+"days_left": 1
+}
+],
+"pending_n": 1,
+"pending_p": 200,
+"ref_earn_p": 480,
+"comm_p": 80,
+"entry_n": 3,
+"task_n": 2,
+"spin_n": 3,
+"dbn": 12,
+"glv_t": 340,
+"glv_dn": 7,
+"glv_dg": 1,
+"glv_cl": [
+"l5"
+],
+"glv_wn": 45,
+"seen_prof": false,
+"gw_s": 2400,
+"today_work": 1,
+"my_claims": []
+},
+"giveaway": {
+"open": true,
+"count": 7,
+"title": "Giveaway",
+"prize": "₹100"
+},
+"drops": {
+"current": null,
+"list": [],
+"history": []
+},
+"spin": {
+"wins": []
+},
+"tasks": [],
+"notifs": [],
+"cfg": {
+"checkin_pts": [
+5,
+5,
+10,
+10,
+15,
+15,
+30
+],
+"checkin_on": true,
+"ref_reward_p": 200,
+"ref_friend_bonus": 100,
+"ref_pct": 10,
+"ref_rule": "verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din Daily Check-in)",
+"glv_step": 200,
+"glv_bonus": 500,
+"glv_day_cap": 200,
+"game_contest_pts": 1000
+},
+"reward_cfg": {
+"streak": [
+[
+20,
+10
+],
+[
+50,
+20
+],
+[
+100,
+40
+],
+[
+200,
+75
+]
+],
+"refer": [
+[
+15,
+10
+],
+[
+30,
+20
+],
+[
+50,
+35
+],
+[
+100,
+70
+],
+[
+200,
+150
+]
+]
+},
+"recent_paid": [],
+"chgoal": {
+"n": 1609,
+"goal": 2660,
+"step": 1000,
+"pts": 5000,
+"spins": 30,
+"link": "https://t.me/x"
+},
+"board": {
+"gamers": [
+{
+"name": "Demo gamer",
+"count": 312
+}
+],
+"streaks": [],
+"refs": []
+},
+"winners": [],
+"goal": {
+"on": true,
+"target": 200,
+"n": 137,
+"rs": 10,
+"pot_rs": 20,
+"need": 3,
+"sunday_hour": 20,
+"hour": 20,
+"auto": {
+"on": true,
+"slots": 5,
+"pts": 200
+}
+},
+"ads": [
+{
+"id": "demo1",
+"title": "Demo task 1",
+"cat": "other",
+"reward_p": 200,
+"type": "link",
+"link": "https://t.me/ASBFreeCodesBot"
+},
+{
+"id": "demo2",
+"title": "Demo task 2",
+"cat": "other",
+"reward_p": 150,
+"type": "link",
+"link": "https://t.me/ASBFreeCodesBot"
+},
+{
+"id": "demo3",
+"title": "Demo task 3",
+"cat": "other",
+"reward_p": 100,
+"type": "link",
+"link": "https://t.me/ASBFreeCodesBot"
+},
+{
+"id": "demo4",
+"title": "Demo task 4",
+"cat": "other",
+"reward_p": 50,
+"type": "link",
+"link": "https://t.me/ASBFreeCodesBot"
+}
+],
+"_demo": true
+}
