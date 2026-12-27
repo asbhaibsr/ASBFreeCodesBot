@@ -1,3 +1,6 @@
+## v89.1 — 🔗 Inam x2: "bad_url" ki asli wajah
+- Bot x2 ka aakhri page Koyeb wale pate par banata tha; ASB Links us pate ko bhi "apna hi link" maan kar mana karta tha. Ab ASB Links (v74.1) Koyeb aur asbrewards.online dono ka /sl/ maanta hai, aur bot bad_url aane par apne aap asbrewards.online wala pata try karta hai. Admin message me ab pata bhi likha aata hai.
+
 ## v89 — 🔧 Inam x2 link theek, har galti admin ko, website ka kona + theme, 44 games tasveer ke saath, hang nahi, banner background
 - 🔗 Inam double (x2): "Link abhi nahi bana" theek — ASB Links main site (asbrewards.online/sl/…) ko "apna hi link" maan kar mana kar deta tha. Ab sirf /sl/ wala rasta allow. Link na bane to admin ko wajah ke saath message.
 - 🚨 Teeno bot (ASB Free Codes, ASB Links, movie bot): chhoti se chhoti galti bhi admin ko message — har 60 sec ek saath (ek hi galti 30 min me ek baar), password / token chhupa kar. Mini App / website / ASB Links ke browser ki JS galti bhi server tak (/api/cerr) aur wahan se admin ko.

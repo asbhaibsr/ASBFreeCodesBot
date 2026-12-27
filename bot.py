@@ -11682,6 +11682,15 @@ async def sl2x_cfg(force: bool = False) -> dict:
     return SL2X
 
 
+def sl2x_dests() -> list:
+    """x2 link ka aakhri page kahan khule — pehle Koyeb / SL2X_DEST, phir main website (ASB Links v74.1 se dono chalte hain)."""
+    out = []
+    for d in (sl2x_dest(), WEBSITE_URL.strip().rstrip("/"), "https://asbrewards.online"):
+        if d and d.startswith("http") and d not in out:
+            out.append(d)
+    return out
+
+
 def sl2x_dest() -> str:
     d = os.getenv("SL2X_DEST", "").strip().rstrip("/")
     if d:
@@ -11740,11 +11749,19 @@ async def sl2x_start_core(uid: int, n: int) -> dict:
     if await sl2x_col.count_documents({"uid": uid, "day": today_ist(), "st": "done"}) >= c["cap"]:
         return {"status": "cap"}
     sec = secrets.token_urlsafe(18)
-    r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{sl2x_dest()}/sl/{sec}", "title": "ASB Rewards x2"})
+    # v89.1: pehla pata (Koyeb) ASB Links "bad_url" bole to main website wala pata try karo — dono par /sl/ page chalta hai
+    tried, r = [], None
+    for base in sl2x_dests():
+        tried.append(base.split("//")[-1])
+        r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Rewards x2"})
+        if r and r.get("ok") and r.get("short"):
+            break
+        if (r or {}).get("error") != "bad_url":
+            break
     if not r or not r.get("ok") or not r.get("short"):
         why = (r or {}).get("error") or "no reply"
-        logger.warning("sl2x shorten fail: %s", why)
-        spawn(alert_admin("sl2x_fail", f"⚠️ <b>Inam x2</b> ka ASB Links link nahi bana: <code>{esc(str(why))[:120]}</code>\n"
+        logger.warning("sl2x shorten fail: %s (pata: %s)", why, ", ".join(tried))
+        spawn(alert_admin("sl2x_fail", f"⚠️ <b>Inam x2</b> ka ASB Links link nahi bana: <code>{esc(str(why))[:120]}</code> (pata: {esc(', '.join(tried))[:160]})\n"
                                        "invalid_api_key = /asblinks me sahi key bhejo · bad_url = ASB Links update ho raha hai", cooldown=3600))
         return {"status": "link_fail"}
     await sl2x_col.update_one({"_id": k}, {"$set": {"st": "open", "sec": sec, "code": str(r.get("code") or ""),
