@@ -1,3 +1,11 @@
+## v90.8 — 🎡 Wheel ke button ab kat-te nahi, sponsor kaam "bahut aasan", chhupa timer, video bonus 25 sec
+- Bonus Wheel: wheel apne aap chhota hota hai taaki title, "BONUS (3)", video button aur sponsor button sab poore dikhein (pehle neeche se kat rahe the).
+- Sponsor kaam ka card: "Isme bas itna karna hai: bot aaye to Start karo, channel aaye to Join karo — points mil jayenge". Time ka koi niyam user ko nahi dikhta.
+- Wapas aane par button "Karo" jaisa hi rehta hai (andar chhupa 15 sec timer). Dabane par 3 sec check → tab asli "Inaam lo". Time poora na ho / bahar na raha ho → "Kaam poora nahi hua" + naya card. Bahar rehne ki had 10 → 8 sec.
+- Sponsor kaam ab "har 2 min ek cheez" wali upar aane wali patti me bhi (jaise "task baaki").
+- Video bonus: dabate hi saaf nirdesh "25 second dekho, phir Claim karo". Ad ke baad "Claim karo" (chhupa timer) → 3 sec check → "Bonus lo". Server bhi 25 sec se pehle nahi deta, aur jaldi aane par nonce bacha rehta hai (baad me chal jata hai).
+- sw v133.
+
 ## v90.7 — 🔎 Inline mode theek + bekaar alert band
 - Kisi bhi chat me "@ASBFreeCodesBot" likhne par invite / Mini App / games card ab aate hain (pehle har baar "ValueError: too many values to unpack" — button ki line galat ban rahi thi).
 - User beech me app band kare to "Connection lost" ab galti ki tarah maalik ko nahi jaata.

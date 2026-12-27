@@ -12029,7 +12029,7 @@ async def _ag_give(uid: int, pts: int, ref: str, note: str) -> Optional[int]:
 
 
 AG_TASK_MIN_S = int(os.getenv("AG_TASK_MIN_S", "15") or 15)       # v90.6: "Karo" dabane se "Inaam lo" tak kam se kam itne sec
-AG_TASK_AWAY_S = int(os.getenv("AG_TASK_AWAY_S", "10") or 10)     # v90.6: app se bahar (channel / app me) kam se kam itne sec
+AG_TASK_AWAY_S = int(os.getenv("AG_TASK_AWAY_S", "8") or 8)     # v90.6: app se bahar (channel / app me) kam se kam itne sec
 AG_TASK_STRIKES = int(os.getenv("AG_TASK_STRIKES", "5") or 5)     # v90.6: roz itni baar jaldi claim → us din sponsor kaam band
 
 

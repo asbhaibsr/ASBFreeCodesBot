@@ -5046,7 +5046,7 @@ def create_app(ctx: dict) -> web.Application:
     AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
     AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
     AD_DAILY = max(1, int(os.getenv("AD_DAILY_MAX", "10")))
-    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "6")))    # v90: AdsGram ad poora dekhne par hi "done" deta hai — chhote ad (6-10 sec) bhi gine
+    AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "25")))   # v90.8 (Asad): video bonus 25 sec se pehle nahi    # v90: AdsGram ad poora dekhne par hi "done" deta hai — chhote ad (6-10 sec) bhi gine
     ad_nonce: dict = {}
 
     def ist_day() -> str:
@@ -5094,11 +5094,13 @@ def create_app(ctx: dict) -> web.Application:
         if ar is None or users is None:
             return _adr("off")
         nk = str(body.get("nonce") or "")[:40]
-        ent = ad_nonce.pop(nk, None)     # ek nonce = ek hi baar
+        ent = ad_nonce.get(nk)            # v90.8: pehle sirf dekho — jaldi ("early") aaye to nonce bacha rahe, baad me Claim chal jaye
+        nd = None
         try:
-            nd = await ar.find_one_and_delete({"_id": "n:" + nk}) if nk else None
-            if not ent and nd:
-                ent = (int(nd.get("uid") or 0), float(nd.get("t") or 0))
+            if not ent and nk:
+                nd = await ar.find_one({"_id": "n:" + nk})
+                if nd:
+                    ent = (int(nd.get("uid") or 0), float(nd.get("t") or 0))
         except Exception:
             logger.exception("ad nonce load")
         now = time.time()
@@ -5106,6 +5108,14 @@ def create_app(ctx: dict) -> web.Application:
             return _adr("expired")
         if now - ent[1] < AD_MIN_WATCH:
             return _adr("early")
+        got = ad_nonce.pop(nk, None)       # ek nonce = ek hi baar
+        try:
+            gone = await ar.find_one_and_delete({"_id": "n:" + nk})
+        except Exception:
+            gone = None
+            logger.exception("ad nonce del")
+        if not got and not gone:
+            return _adr("expired")
         key = f"{uid}:{ist_day()}"
         try:
             await ar.update_one(
