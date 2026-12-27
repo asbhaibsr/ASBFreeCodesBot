@@ -1,3 +1,11 @@
+## v86 — ✅ Payment Proof channel, ek UPI = 2 account, drop me 3 drop ka gap, commands theek
+- ✅ Payment proof: admin "Paid" dabata hai to bot screenshot maangta hai (kya dikhana hai — amount, Successful, date, pehla naam; kya chhupana hai — poora UPI / mobile / account no., UTR, apna naam / balance). Screenshot photo bhejo → naye Payment Proof channel (-1005865377021) par: "👤 Naam ne ASB Rewards se kamaya", amount, time, total paid + "📊 Poore payment stats" aur "🎁 Aap bhi kamao" button. ⏭ = bina screenshot, 🚫 = channel par nahi. Google Play code wale apne aap text post.
+- Website par naya /proofs page (saare proof + total), website home par proof patti, Mini App Profile me proof patti (channel + sab dekho), ASB Links landing aur sidebar me bhi. User ko "paise bhej diye" message me proof channel ka link.
+- 🚫 Ek UPI / account / mobile sirf 2 ASB account me (pehle 1 tha). Teesre account par roka + admin ko khabar.
+- 🎯 Drop: jisne drop jeeta wo agle 3 drop nahi le sakta (dusron ko mauka) — Mini App aur bot dono me saaf message ("Drop #N se phir").
+- 🐞 Bot ke 15 command kabhi chalte hi nahi the (/asblinks, /junkdb, /backup, /perf, /hisaab, /goal, /budget, /autodrop, /wdunlock, /aaj, /kamai, /khazana, /checkin, /postrate, /tnpoints) — beech ka "sab message" wala handler unhe rok leta tha. Ab sab chalte hain.
+- 🗄 Database: hamesha 2 garam connection, atka request 15s me chhoot jaata; Atlas free ka chhota jhatka (1-2 min) par "Database connect nahi" alert nahi — 3 min se zyada rahe tabhi.
+
 ## v85.1 — 🗑 Kachra DB (safety ke saath)
 - `/junkdb mongodb+srv://…` — purane BAND bot ka free MongoDB jodo (message turant mitta hai; pata sirf main DB ke config me). Code / repo se koi password nahi padha jaata.
 - Filter bot ke 4 DB (kzp8k, kvd5504, pv6aojo, ssbscwz) aur main DB kabhi nahi liye jaate. Hamara data alag `asb_junk` DB me (AI sawal ginti 3 din, spin x2 koshish — apne aap mitte).

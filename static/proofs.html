@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<!-- Copyright by - @asbhaibsr · ASB Rewards v86 — Payment proofs -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Payment Proofs — ASB Rewards</title>
+<meta name="description" content="ASB Rewards ke asli payment proofs — kisko kitna mila, kab mila. UPI / account number chhupa hua.">
+<link rel="icon" href="/brand/logo.webp">
+<meta name="theme-color" content="#0d0a26">
+<style>
+:root{--bg:#0d0a26;--s1:#17123a;--bd:rgba(255,255,255,.1);--tx:#f4f2ff;--mu:#a9a3d6;--gd:#ffd54d;--gr:#4ade80}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(90% 50% at 100% 0,rgba(124,92,255,.22),transparent 60%),radial-gradient(70% 40% at 0 30%,rgba(255,79,216,.12),transparent 60%),var(--bg);min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 80px}
+nav{display:flex;align-items:center;gap:10px;margin-bottom:18px}nav img{width:34px;height:34px;border-radius:10px}nav b{font-size:1rem}nav a.home{margin-left:auto;color:var(--mu);text-decoration:none;font-weight:700;font-size:.85rem}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.1;margin:6px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mu);margin:0 0 16px;max-width:60ch}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--bd);overflow:hidden;margin-bottom:14px}
+.stats div{padding:14px 12px;text-align:center}.stats div+div{border-left:1px solid var(--bd)}
+.stats b{display:block;font-size:1.6rem;font-weight:900;background:linear-gradient(180deg,#fff,var(--gd));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stats small{color:var(--mu);font-weight:700;font-size:.75rem}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:14px;font-weight:800;font-size:.9rem;text-decoration:none;color:#241500;background:linear-gradient(135deg,#ffd54d,#ff9f1c)}
+.btn.gh{color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pc{border-radius:18px;overflow:hidden;background:var(--s1);border:1px solid var(--bd);display:flex;flex-direction:column}
+.pc .im{aspect-ratio:9/13;background:#0a0820;display:grid;place-items:center;overflow:hidden;position:relative}
+.pc .im img{width:100%;height:100%;object-fit:cover;object-position:top}
+.pc .rc{width:84%;padding:14px 10px;border-radius:14px;background:linear-gradient(160deg,#22c55e,#15803d);text-align:center;color:#fff}
+.pc .rc i{font-style:normal;font-size:1.8rem;display:block}.pc .rc b{display:block;font-size:1.3rem;font-weight:900}.pc .rc small{font-size:.7rem;opacity:.9}
+.pc .tx{padding:10px 12px}.pc .tx b{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .tx span{display:flex;justify-content:space-between;gap:6px;font-size:.76rem;color:var(--mu)}.pc .tx em{font-style:normal;color:var(--gr);font-weight:900}
+.note{margin-top:22px;color:var(--mu);font-size:.8rem}
+.empty{color:var(--mu);padding:30px 0;text-align:center}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:9;padding:20px}.zoom.on{display:flex}.zoom img{max-width:100%;max-height:100%;border-radius:12px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><img src="/brand/logo.webp" alt=""><b>ASB Rewards</b><a class="home" href="/">← Home</a></nav>
+  <h1>Payment proofs ✅</h1>
+  <p class="sub">Asli logon ko asli payment — naam aur amount ke saath. UPI ID, mobile aur account number hamesha chhupe rehte hain.</p>
+  <div class="stats"><div><b id="tp">₹0</b><small>Ab tak total bheja</small></div><div><b id="tn">0</b><small>Payments</small></div></div>
+  <div class="acts"><a class="btn" id="ch" href="https://t.me/+_AFQYKV8UNdjMjFl" target="_blank" rel="noopener">📢 Telegram proof channel</a><a class="btn gh" href="/">🎁 Aap bhi kamao — FREE</a></div>
+  <div class="grid" id="g"><div class="empty">Load ho raha hai…</div></div>
+  <p class="note">Points sirf loyalty reward hain. Payment proof admin ke asli screenshot hain (zaroori jaankari chhupa kar).</p>
+</div>
+<div class="zoom" id="z"><img alt=""></div>
+<script>
+/* Copyright by - @asbhaibsr */
+(function(){
+  function rs(p){ var r=(p||0)/100; return "₹"+(r%1?r.toFixed(2):r.toLocaleString("en-IN")); }
+  function ago(t){ if(!t) return ""; var s=(Date.now()-new Date(t).getTime())/1000; if(s<3600) return Math.max(1,Math.round(s/60))+" min pehle"; if(s<86400) return Math.round(s/3600)+" ghante pehle"; return Math.round(s/86400)+" din pehle"; }
+  function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+  fetch("/api/proofs").then(function(r){ return r.json(); }).then(function(d){
+    document.getElementById("tp").textContent=rs(d.total_p); document.getElementById("tn").textContent=String(d.n||0);
+    if(d.channel) document.getElementById("ch").href=d.channel;
+    var g=document.getElementById("g"); g.textContent="";
+    if(!d.items||!d.items.length){ g.appendChild(el("div","empty","Abhi koi proof nahi — jald aayenge.")); return; }
+    d.items.forEach(function(it){ var c=el("div","pc"), im=el("div","im");
+      if(it.img){ var i=new Image(); i.loading="lazy"; i.alt="Payment proof — "+it.n; i.src=it.img; i.onclick=function(){ var z=document.getElementById("z"); z.querySelector("img").src=it.img; z.classList.add("on"); }; im.appendChild(i); }
+      else { var rc=el("div","rc"); rc.appendChild(el("i",null,"✅")); rc.appendChild(el("b",null,rs(it.a))); rc.appendChild(el("small",null,"Payment successful")); im.appendChild(rc); }
+      c.appendChild(im); var tx=el("div","tx"); tx.appendChild(el("b",null,it.n+" ne kamaya")); var sp=el("span"); sp.appendChild(el("em",null,rs(it.a))); sp.appendChild(el("i",null,(it.m?it.m+" · ":"")+ago(it.t))); sp.lastChild.style.fontStyle="normal"; tx.appendChild(sp); c.appendChild(tx); g.appendChild(c); });
+  }).catch(function(){ var g=document.getElementById("g"); g.textContent=""; g.appendChild(el("div","empty","Abhi load nahi hua — thodi der baad dekho.")); });
+  document.getElementById("z").onclick=function(){ this.classList.remove("on"); };
+})();
+</script>
+<script src="/play/pg83.v85-0-0.js" defer></script>
+</body>
+</html>

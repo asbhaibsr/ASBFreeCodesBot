@@ -26,6 +26,10 @@ Saath wale files (folder `pending/`):
 
 ## ⏳ Baaki hai (poora)
 
+### ✅ v86 (27 Dec)
+- Bot ko naye Payment Proof channel (-1005865377021) me ADMIN banana zaroori (post karne ki permission) — warna proof post nahi hoga (bot admin ko bata dega).
+- Withdraw ki nayi shartein: Asad ne sirf idea maanga — lagana baaki (unki "haan" ke baad).
+
 ### 🛠 v85 (27 Dec)
 - 🗑 Kachra DB: ban gaya (v85.1). Asad ka kaam: bot me `/junkdb mongodb+srv://…` bhejo (purane BAND bot ka pata, message turant mitta hai). Bot purane DB ki list dikhayega — ✅ dabao to jagah khali. `/junkdb off` = band.
 - ElevenLabs: free plan par commercial licence NAHI hai (sirf paid plan me). Guide ki awaaz free plan se bani hai — paid plan (Starter) lo ya awaaz dobara paid plan par banao; free wali par "elevenlabs.io" credit dena padta hai.

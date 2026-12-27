@@ -5780,6 +5780,75 @@ def create_app(ctx: dict) -> web.Application:
     app.on_response_prepare.append(on_prepare)
     app.router.add_get("/", index)
     app.router.add_get("/health", health)
+
+    # v86: ✅ Payment proofs — website, Mini App aur ASB Links site ke liye (naam + amount + screenshot); UPI / number kabhi nahi
+    _pp_cache: dict = {"t": 0.0, "v": None}
+    _pp_ml = {"upi": "UPI", "bank": "Bank", "mobile": "Mobile", "gplay": "Google Play"}
+
+    async def api_proofs(request):
+        now = time.time()
+        if _pp_cache["v"] is None or now - _pp_cache["t"] > 60:
+            col = (ctx.get("db") or {}).get("withdrawals")
+            items, total_p, n = [], 0, 0
+            if col is not None:
+                try:
+                    async for w in col.find({"status": {"$in": ["paid", "confirmed"]}},
+                                            {"name": 1, "amount_p": 1, "method": 1, "paid_at": 1, "proof_file": 1}).sort("paid_at", -1).limit(30):
+                        pa = w.get("paid_at")
+                        items.append({"id": str(w["_id"]), "n": disp_name(w.get("name"), 22), "a": int(w.get("amount_p") or 0),
+                                      "m": _pp_ml.get(w.get("method"), ""), "t": pa.isoformat() if pa else "",
+                                      "img": f"/api/proofs/img/{w['_id']}" if w.get("proof_file") else ""})
+                    agg = [x async for x in await col.aggregate([{"$match": {"status": {"$in": ["paid", "confirmed"]}}},
+                                                                 {"$group": {"_id": None, "s": {"$sum": "$amount_p"}, "n": {"$sum": 1}}}])]
+                    if agg:
+                        total_p, n = int(agg[0].get("s") or 0), int(agg[0].get("n") or 0)
+                except Exception:
+                    logger.exception("api_proofs")
+            _pp_cache.update(t=now, v={"ok": True, "items": items, "total_p": total_p, "n": n,
+                                       "channel": os.getenv("PAYPROOF_LINK", "https://t.me/+_AFQYKV8UNdjMjFl")})
+        return web.json_response(_pp_cache["v"], headers={"Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*"})
+
+    _pp_img: dict = {}
+
+    async def api_proof_img(request):
+        wid = request.match_info.get("wid", "")
+        if not re.fullmatch(r"[0-9a-zA-Z_-]{6,60}", wid):
+            return web.Response(status=404)
+        hit = _pp_img.get(wid)
+        if hit:
+            return web.Response(body=hit, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*"})
+        col = (ctx.get("db") or {}).get("withdrawals")
+        w = await col.find_one({"_id": wid, "status": {"$in": ["paid", "confirmed"]}}, {"proof_file": 1}) if col is not None else None
+        if not w or not w.get("proof_file"):
+            return web.Response(status=404)
+        try:
+            fp = await _file_path(w["proof_file"])
+            if not fp:
+                return web.Response(status=404)
+            sess = await _tg_session()
+            async with sess.get(f"https://api.telegram.org/file/bot{ctx['bot_token']}/{fp}") as r:
+                if r.status != 200:
+                    return web.Response(status=502)
+                body = await r.read()
+        except Exception:
+            logger.exception("proof img")
+            return web.Response(status=502)
+        if len(body) < 3_000_000:
+            if len(_pp_img) > 60:
+                _pp_img.clear()
+            _pp_img[wid] = body
+        return web.Response(body=body, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*"})
+
+    _pp_page = static_dir / "proofs.html"
+
+    async def proofs_page(_request):
+        if not _pp_page.exists():
+            return web.Response(status=404)
+        return web.Response(text=_pp_page.read_text(encoding="utf-8"), content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+    app.router.add_get("/api/proofs", api_proofs)
+    app.router.add_get("/api/proofs/img/{wid}", api_proof_img)
+    app.router.add_get("/proofs", proofs_page)
     app.router.add_get("/api/whoami", whoami)
     app.router.add_get("/api/state", api_state)
     app.router.add_post("/api/app", api_app)

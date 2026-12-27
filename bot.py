@@ -89,6 +89,7 @@ from aiogram.methods import (
 import pymongo
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure, ServerSelectionTimeoutError
+from aiogram.dispatcher.event.bases import SkipHandler   # v86: catch-all ke baad wale commands bhi chalein
 import junkdb   # v85: 🗑 kachra DB (Asad ka diya purana band bot ka free MongoDB) — URI sirf Asad deta hai
 
 import site_app
@@ -378,7 +379,12 @@ REF_TASKS_NEEDED = int(os.getenv("REF_TASKS_NEEDED", "3"))                      
 REF_BURST_COUNT = int(os.getenv("REF_BURST_COUNT", "8"))                             # itne refers ...
 REF_BURST_WINDOW_MIN = int(os.getenv("REF_BURST_WINDOW_MIN", "10"))                  # ... itne minute me = fraud flag
 REF_NUDGE_HOURS = float(os.getenv("REF_NUDGE_HOURS", "24"))                          # adhoora dost ko yaad dilana
-PROOF_CHANNEL_ID = int(os.getenv("PROOF_CHANNEL_ID", "0") or 0) or TASK_CHANNEL_ID   # payment proof yahan post hoga
+PROOF_CHANNEL_ID = int(os.getenv("PROOF_CHANNEL_ID", "0") or 0) or TASK_CHANNEL_ID   # (purana) payment proof yahan post hota tha
+# v86: Asad ka naya "Payment Proof" channel — sirf paid proof (screenshot) + poore stats ka button
+PAYPROOF_CH = int(os.getenv("PAYPROOF_CHANNEL_ID", "-1005865377021") or 0)
+PAYPROOF_LINK = os.getenv("PAYPROOF_LINK", "https://t.me/+_AFQYKV8UNdjMjFl").strip()
+UPI_MAX_ACCTS = int(os.getenv("UPI_MAX_ACCTS", "2") or 2)      # v86: ek UPI max 2 account
+DROP_GAP = int(os.getenv("DROP_GAP", "3") or 3)      # v86: drop jeeta to agle 3 drop dusron ke liye
 WD_ETA_TEXT = os.getenv("WD_ETA_TEXT", "24-48 ghante")
 REPORT_PER_HOUR = int(os.getenv("REPORT_PER_HOUR", "3"))                             # problem report limit
 AUTOPOST_HOURS = float(os.getenv("AUTOPOST_HOURS", "12"))                            # channel par auto post har itne ghante
@@ -1278,7 +1284,8 @@ async def init_db() -> None:
         MONGO_URI, tz_aware=True, appName="asb-bot",
         serverSelectionTimeoutMS=_env_int("MONGO_SEL_MS", 12000), connectTimeoutMS=_env_int("MONGO_CONNECT_MS", 10000),
         socketTimeoutMS=_env_int("MONGO_SOCKET_MS", 20000), retryReads=True, retryWrites=True,
-        maxPoolSize=_env_int("MONGO_POOL", 30), minPoolSize=0, maxConnecting=3, maxIdleTimeMS=_env_int("MONGO_IDLE_MS", 300000),
+        maxPoolSize=_env_int("MONGO_POOL", 30), minPoolSize=_env_int("MONGO_MIN_POOL", 2), maxConnecting=3, maxIdleTimeMS=_env_int("MONGO_IDLE_MS", 300000),
+        heartbeatFrequencyMS=_env_int("MONGO_HB_MS", 10000), waitQueueTimeoutMS=_env_int("MONGO_WAITQ_MS", 15000),   # v86: garam connection + line me atka request 15s me chhoote
     )
     for _i in range(8):          # start par DB na mile to crash/restart loop nahi — ruk ruk kar ~2.5 min tak try
         try:
@@ -2228,6 +2235,8 @@ async def monitor_loop() -> None:
             if bad_db >= 2 and not DB_HEALTH["down"]:
                 DB_HEALTH.update(down=True, since=time.time())
                 STATUS.update(degraded=True, msg="Technical dikkat chal rahi hai — thodi der baad try karein 🙏")
+            # v86: Atlas free ka chhota jhatka (primary badalna ~30-60s) par Asad ko darane wala message nahi — 3 min se zyada rahe tabhi
+            if DB_HEALTH["down"] and not DB_HEALTH.get("alerted") and time.time() - DB_HEALTH["since"] > 180:
                 spawn(_db_down_alert(DB_HEALTH.get("last_err") or f"{type(e).__name__}: {str(e)[:160]}"))
         last = time.monotonic()          # ping ka wait 'bot slow' (lag) me na gine
         if ticks % 6:
@@ -8012,11 +8021,16 @@ async def cmd_dbsize(m: Message, command: CommandObject):
 
 @router.message()
 async def on_message(m: Message):
-    if m.from_user is None or (m.text and m.text.startswith("/")):
+    if m.from_user is None:
         return
+    if m.text and m.text.startswith("/"):
+        raise SkipHandler()          # v86: neeche wale Command handler (asblinks, junkdb, backup, perf…) tak jaane do
     uid = m.from_user.id
     st = await get_state(uid)
     if st:
+        if st["name"] == "pp_shot" and is_staff(uid):      # v86: payment proof screenshot
+            await handle_pp_shot(m, st)
+            return
         if st["name"] == "await_code":
             await handle_code(m)
             return
@@ -9414,9 +9428,8 @@ async def withdraw_core(uid: int, method: str, detail: str, holder: str, starter
         return {"status": "has_pending"}
     gplay = clean["method"] == "gplay"
     dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
-    if not gplay and await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
-                                                 "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
-        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI dusre account se</b>: <code>{uid}</code> ne "
+    if not gplay and await payout_taken(uid, dkey, clean["detail"]):
+        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI {UPI_MAX_ACCTS} se zyada account me</b>: <code>{uid}</code> ne "
                                           f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.",
                           cooldown=3600))
         return {"status": "payout_taken"}
@@ -9482,9 +9495,8 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
         return {"status": "has_pending"}
     gplay = clean["method"] == "gplay"
     dkey = f"gplay:{uid}" if gplay else clean["detail"].lower()
-    if not gplay and await withdrawals.find_one({"$or": [{"dkey": dkey}, {"detail": clean["detail"]}], "uid": {"$ne": uid},
-                                                 "status": {"$in": ["pending", "paid", "disputed"]}}, {"_id": 1}):
-        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI dusre account se</b> (pehla ₹10): <code>{uid}</code> ne "
+    if not gplay and await payout_taken(uid, dkey, clean["detail"]):
+        spawn(alert_admin(f"dupwd:{uid}", f"🚫 <b>Same UPI {UPI_MAX_ACCTS} se zyada account me</b> (pehla ₹10): <code>{uid}</code> ne "
                                           f"<code>{esc(clean['detail'])}</code> daala jo kisi aur account ka hai. Roka gaya.", cooldown=3600))
         return {"status": "payout_taken"}
     # ek hi baar: pehle flag lagao (do request ek saath aayein to bhi ek hi chalegi)
@@ -9565,6 +9577,17 @@ async def sync_admin_cards(wid: str, text: str) -> None:
             pass
 
 
+async def payout_taken(uid: int, dkey: str, detail: str) -> bool:
+    """v86: ek UPI / account / mobile sirf UPI_MAX_ACCTS (2) ASB account me chal sakta hai."""
+    try:
+        others = await withdrawals.distinct("uid", {"$or": [{"dkey": dkey}, {"detail": detail}], "uid": {"$ne": uid},
+                                                    "status": {"$in": ["pending", "paid", "disputed"]}})
+    except Exception:
+        logger.exception("payout_taken")
+        return False
+    return len(others) >= max(1, UPI_MAX_ACCTS)
+
+
 def mask_payout(method: str, detail: str) -> str:
     d = str(detail or "").strip()
     if method == "gplay":
@@ -9626,6 +9649,115 @@ async def post_proof(w: dict) -> None:
             "(PROOF_CHANNEL_ID / TASK_CHANNEL_ID).",
             cooldown=3600,
         ))
+
+
+PP_TIPS = (
+    "📸 <b>Payment ka screenshot bhejo</b> — Payment Proof channel par jayega.\n\n"
+    "✅ <b>Dikhna chahiye:</b>\n• Amount (₹)\n• <b>Successful / Paid</b> likha hua\n• Date aur time\n• Paane wale ka naam (sirf pehla naam)\n\n"
+    "🙈 <b>Chhupao (kaala / blur karo):</b>\n• Poora UPI ID aur mobile number\n• Bank account number\n• UTR / Transaction ID (aakhri 4 chhod kar)\n"
+    "• Aapka apna naam, UPI aur balance\n• Upar ki notification patti\n\n"
+    "Photo ki tarah bhejo (file nahi). Screenshot nahi dena to neeche ⏭ dabao."
+)
+
+
+async def proof_ask(w: dict, admin_id: int) -> None:
+    """v86: Paid ke baad admin se screenshot maango; gplay code ka screenshot nahi chahiye."""
+    if w.get("starter"):
+        spawn(big_spin_unlock(int(w["uid"])))
+    if w.get("method") == "gplay" or not admin_id:
+        await post_proof_v86(w, None)
+        return
+    try:
+        await set_state(admin_id, "pp_shot", {"wid": w["_id"]}, ttl_min=180)
+        await bot.send_message(admin_id, PP_TIPS + f"\n\n👤 {esc(w.get('name') or '')} · <b>{rs(w['amount_p'])}</b>",
+                               reply_markup=kb([btn("⏭ Bina screenshot post karo", f"pp:skip:{w['_id']}")],
+                                               [btn("🚫 Channel par mat dalo", f"pp:no:{w['_id']}")]))
+    except Exception:
+        logger.exception("proof_ask")
+        await post_proof_v86(w, None)
+
+
+async def handle_pp_shot(m: Message, st: dict) -> None:
+    wid = str((st.get("data") or {}).get("wid") or "")
+    w = await withdrawals.find_one({"_id": wid}) if wid else None
+    if not w:
+        await clear_state(m.from_user.id)
+        await m.answer("ℹ️ Ye withdraw nahi mila — screenshot nahi daala.")
+        return
+    fid = None
+    if m.photo:
+        fid = m.photo[-1].file_id
+    elif m.document and (m.document.mime_type or "").startswith("image/"):
+        fid = m.document.file_id
+    if not fid:
+        await m.answer("📸 Screenshot <b>photo</b> ki tarah bhejo — ya ⏭ dabao.", reply_markup=kb([btn("⏭ Bina screenshot post karo", f"pp:skip:{wid}")]))
+        return
+    await clear_state(m.from_user.id)
+    ok = await post_proof_v86(w, fid, is_doc=not m.photo)
+    await m.answer("✅ Payment proof channel par chala gaya!" if ok else
+                   "⚠️ Channel par post nahi hua — bot ko Payment Proof channel me <b>admin</b> banao (post karne ki permission ke saath).")
+
+
+@router.callback_query(F.data.startswith("pp:"))
+async def cb_pp(cb: CallbackQuery):
+    if not is_staff(cb.from_user.id):
+        await cb.answer()
+        return
+    _, act, wid = (cb.data.split(":", 2) + ["", ""])[:3]
+    await clear_state(cb.from_user.id)
+    try:
+        await cb.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    if act == "no":
+        await cb.answer("Theek hai, channel par nahi daala")
+        return
+    w = await withdrawals.find_one({"_id": wid})
+    if not w:
+        await cb.answer("Withdraw nahi mila", show_alert=True)
+        return
+    ok = await post_proof_v86(w, None)
+    await cb.answer("✅ Post ho gaya" if ok else "⚠️ Post nahi hua — bot ko channel admin banao", show_alert=not ok)
+
+
+def proof_stats_url() -> str:
+    return (WEBSITE_URL or "https://asbrewards.online").rstrip("/") + "/proofs"
+
+
+async def post_proof_v86(w: dict, file_id: Optional[str], is_doc: bool = False) -> bool:
+    """v86: Payment Proof channel — naam + 'ASB Rewards se kamaya' + amount, screenshot ho to photo, neeche 'poore stats' ka button."""
+    _paid_cache["t"] = -1e9
+    try:
+        total_p, n = await paid_stats()
+    except Exception:
+        total_p, n = 0, 0
+    cap = (
+        "✅ <b>PAYMENT PROOF</b>\n" + POST_LINE + "\n"
+        f"👤 <b>{esc(disp_name(w.get('name'))[:40])}</b> ne <b>ASB Rewards</b> se kamaya 🎉\n"
+        f"💰 <b>{rs(w['amount_p'])}</b> · {METHOD_LABEL.get(w.get('method'), w.get('method') or '')}\n"
+        f"🕒 {fmt_ist(w.get('paid_at') or now_utc())}\n" + POST_LINE + "\n"
+        f"📊 Ab tak total: <b>{rs(total_p)}</b> · {n} payments"
+    )
+    rows = kb([btn("📊 Poore payment stats", url=proof_stats_url())], [btn("🎁 Aap bhi kamao — FREE", url=app_link())])
+    ch = PAYPROOF_CH or PROOF_CHANNEL_ID
+    msg = None
+    try:
+        if file_id and is_doc:
+            msg = await bot.send_document(ch, file_id, caption=cap, reply_markup=rows)
+        elif file_id:
+            msg = await bot.send_photo(ch, file_id, caption=cap, reply_markup=rows)
+        else:
+            msg = await bot.send_message(ch, cap, reply_markup=rows)
+    except Exception as e:
+        logger.warning("payproof post: %s", e)
+        spawn(alert_admin("proof_fail", "⚠️ Payment Proof channel me post nahi hua. Bot ko us channel me <b>admin</b> banao "
+                                        f"(post karne ki permission).\n<code>{esc(str(e)[:160])}</code>", cooldown=3600))
+        return False
+    upd = {"proof_msg_id": msg.message_id, "proof_ch": ch, "proof_at": now_utc()}
+    if file_id and not is_doc and msg.photo:
+        upd["proof_file"] = msg.photo[-1].file_id
+    await withdrawals.update_one({"_id": w["_id"]}, {"$set": upd})
+    return True
 
 
 async def withdraw_watch_once() -> int:
@@ -9899,7 +10031,7 @@ async def cb_wd_admin(cb: CallbackQuery):
             me, f"✅ <b>Paid mark ho gaya.</b> User se confirmation maangi gayi.\n\n{info}", reply_markup=staff_back_kb()
         )
         spawn(sync_admin_cards(wid, f"✅ <b>Paid</b> — {esc(cb.from_user.full_name)} ne bhej diya.\n\n{info}"))
-        spawn(post_proof({**w, "status": "paid"}))
+        spawn(proof_ask({**w, "status": "paid"}, me))
         await safe_log(f"💸 <b>Withdraw Paid</b> (by {esc(cb.from_user.full_name)})\n\n{info}")
     elif action == "resend":
         await ask_user_confirm(w)
@@ -9957,7 +10089,8 @@ async def ask_user_confirm(w: dict) -> None:
         lambda cid: bot.send_message(
             cid,
             f"💸 <b>{rs(w['amount_p'])} aapko bhej diye gaye hain!</b>\n\n"
-            f"{METHOD_LABEL.get(w['method'], w['method'])}: <code>{esc(w['detail'])}</code>\n\n"
+            f"{METHOD_LABEL.get(w['method'], w['method'])}: <code>{esc(w['detail'])}</code>\n"
+            + (f"✅ Sabke payment proof: {PAYPROOF_LINK}\n" if PAYPROOF_LINK else "") + "\n"
             "Apna account check karo — paise <b>mil gaye</b>? 👇",
             reply_markup=kb(
                 [btn("✅ " + sc("haan, mil gaye"), f"wc:yes:{w['_id']}"), btn("❌ " + sc("nahi mile"), f"wc:no:{w['_id']}")]
@@ -10983,6 +11116,12 @@ async def claim_drop_core(uid: int, no: int) -> dict:
         if have < need and not await drop_claims.find_one({"_id": f"{no}:{uid}"}, {"_id": 1}):
             return {"status": "need_work", "need": need, "have": have}
 
+    if DROP_GAP > 0 and isinstance(no, int) and no > 1 and not await drop_claims.find_one({"_id": f"{no}:{uid}"}, {"_id": 1}):
+        prev = await drop_claims.find_one({"uid": uid, "drop": {"$gte": no - DROP_GAP, "$lt": no},
+                                           "$or": [{"code": {"$nin": [None, ""]}}, {"pts": {"$gt": 0}}]}, {"drop": 1}, sort=[("drop", -1)])
+        if prev:                         # v86: jeetne wala agle 3 drop me nahi — dusron ko mauka
+            nxt = int(prev["drop"]) + DROP_GAP + 1
+            return {"status": "gap", "next": nxt, "gap": DROP_GAP, "left": max(1, nxt - no)}
     now = now_utc()
     ms = max(int((now - live_at).total_seconds() * 1000), 1)
     claim_id = f"{no}:{uid}"
@@ -11114,6 +11253,9 @@ async def cb_drop(cb: CallbackQuery):
                 await cb.answer("⏳ Drop abhi live nahi hua — thoda ruko!", show_alert=True)
             elif st == "need_work":
                 await cb.answer(f"⏳ Pehle aaj ke {r.get('need', 2)} kaam karo (Daily Bonus, Task, Video, Entry…) — abhi {r.get('have', 0)} hue.", show_alert=True)
+            elif st == "gap":
+                await cb.answer(f"🙏 Aapne haal hi me drop jeeta hai — agle {r.get('gap', 3)} drop dusron ke liye. "
+                                f"Aap Drop #{r.get('next')} se phir le sakte ho ({r.get('left', 1)} drop baad).", show_alert=True)
             else:
                 await cb.answer("❌ Ye drop khatam ho chuka hai.", show_alert=True)
         elif action == "remind":
@@ -13996,7 +14138,7 @@ async def gplay_pay(wid: str, code: str, by_uid: int, by_name: str) -> dict:
     await ask_user_confirm(w)
     info = await wd_admin_view(w)
     spawn(sync_admin_cards(wid, f"🎁 <b>Code bhej diya</b> — {esc(by_name)}\n\n{info}"))
-    spawn(post_proof({**w, "status": "paid"}))
+    spawn(proof_ask({**w, "status": "paid"}, 0))
     await safe_log(f"🎁 <b>Google Play code bheja</b> ({esc(by_name)})\n\n{info}")
     return {"ok": True, "msg": "✅ Code user ko bhej diya — app aur Telegram dono me. Confirmation maangi gayi."}
 
@@ -14017,7 +14159,7 @@ async def aa_wd_paid(by: dict, b: dict) -> dict:
     await ask_user_confirm(w)
     info = await wd_admin_view(w)
     spawn(sync_admin_cards(wid, f"✅ <b>Paid</b> — {esc(by['name'])} ne app se bheja.\n\n{info}"))
-    spawn(post_proof({**w, "status": "paid"}))
+    spawn(proof_ask({**w, "status": "paid"}, int(by["uid"]) if int(by["uid"] or 0) < APP_UID_BASE else ADMIN_ID))
     await safe_log(f"💸 <b>Withdraw Paid</b> (app: {esc(by['name'])})\n\n{info}")
     return {"ok": True, "msg": "Paid mark ho gaya, user se confirmation maangi gayi"}
 

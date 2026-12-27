@@ -2688,7 +2688,7 @@ function showWithdraw(me,chk){
         btn.disabled=false;
         if(x.status==="ok"){notify("success");confetti();toast(t("✅ Withdraw request bhej di!")+(x.fee_p!=null?" "+rupee(x.amount_p)+" "+t("aayenge."):"")+" "+t("Paisa bhejte hi message aayega."));close();load();}
         else if(x.status==="has_pending") err.textContent=t("⏳ Aapki request pehle se pending hai");
-        else if(x.status==="payout_taken") err.textContent=t("🚫 Ye UPI / account kisi aur ASB account se juda hai. Ek UPI sirf ek account me chalti hai — apni UPI daalo.");
+        else if(x.status==="payout_taken") err.textContent=t("🚫 Ye UPI / account pehle hi 2 ASB account me lag chuka hai. Ek UPI sirf 2 account me chalti hai — apni UPI daalo.");
         else if(x.status==="need_google"){ close(); googleLinkSheet("wd"); }
         else if(x.status==="low") err.textContent=t("Balance kam hai")+" ("+money(x.balance_p)+")";
         else if(x.status==="invalid") err.textContent=x.field==="name"?t("Naam sahi daalo (sirf letters)"):t("Detail sahi nahi hai, dobara check karein");
@@ -2860,6 +2860,7 @@ function claimDrop(no,btn,lucky){
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} else if(r.pts&&r.status==="ok"){ showPts35(r); } notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
     else if(r.status==="need_work"){ notify("warning"); try{ workSheet34(r.need|0,r.have|0); }catch(e){ toast(t(m.need_work)); } }
+    else if(r.status==="gap"){ notify("warning"); toast(t("🙏 Aapne haal hi me drop jeeta — agle "+(r.gap||3)+" drop dusron ke liye. Drop #"+r.next+" se phir le sakte ho")); }
     else { toast(t(m[r.status]||"Kuch gadbad hui, dobara try karein")); notify("error"); }
     load();
   }).catch(function(){toast(t("Network error"));btn.disabled=false;});
@@ -14845,6 +14846,41 @@ try{
   "@media (prefers-reduced-motion:reduce){#mgate.w84 *,.w84dev *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.w84gt{animation:none!important}}"+
   "html.lite .w84glow,html.m83-lite .w84glow{display:none}html.lite .w84gt,html.m83-lite .w84gt{animation-duration:60s}";
   var se=document.createElement("style"); se.textContent=css; document.head.appendChild(se);
+}catch(e){}})();
+
+/* ================= v86: ✅ Payment proofs — Profile (Mini App) + website par asli proof ki patti · Copyright by - @asbhaibsr ================= */
+(function(){try{
+  function L(h,e){ return S.lang==="en"?e:h; }
+  var PP={d:null,t:0,q:[]};
+  function load(cb){ if(PP.d&&Date.now()-PP.t<60000) return cb(PP.d); PP.q.push(cb); if(PP.q.length>1) return;
+    fetch("/api/proofs").then(function(r){ return r.json(); }).then(function(d){ PP.d=d; PP.t=Date.now(); var q=PP.q; PP.q=[]; q.forEach(function(f){ f(d); }); }).catch(function(){ PP.q=[]; }); }
+  function rsP(p){ var r=(p||0)/100; return "₹"+(r%1?r.toFixed(2):r.toLocaleString("en-IN")); }
+  function strip(host,cls){
+    var box=el("section","pp86 "+(cls||"")); var hd=el("div","pp86h"); hd.appendChild(el("b",null,"✅ "+L("Payment proofs","Payment proofs"))); var sm=el("small",null,""); hd.appendChild(sm); box.appendChild(hd);
+    var row=el("div","pp86r"); box.appendChild(row);
+    var ac=el("div","pp86a"); var b1=el("button","btn pp86b","📢 "+L("Proof channel","Proof channel")), b2=el("button","btn pp86b gh","📊 "+L("Sab dekho","See all")); b1.type=b2.type="button"; ac.appendChild(b1); ac.appendChild(b2); box.appendChild(ac);
+    b2.addEventListener("click",function(){ try{ openLink(location.origin+"/proofs"); }catch(e){ location.href="/proofs"; } });
+    host.appendChild(box);
+    load(function(d){ if(!d||!d.items||!d.items.length){ box.remove(); return; } sm.textContent=rsP(d.total_p)+" · "+d.n+" "+L("payments","payments");
+      b1.addEventListener("click",function(){ try{ openLink(d.channel); }catch(e){ location.href=d.channel; } });
+      d.items.slice(0,10).forEach(function(it){ var c=el("div","pp86c"), im=el("div","pp86i");
+        if(it.img){ var i=new Image(); i.loading="lazy"; i.alt=""; i.src=it.img; im.appendChild(i); } else { im.classList.add("rc"); im.appendChild(el("b",null,"✅")); im.appendChild(el("span",null,rsP(it.a))); }
+        c.appendChild(im); c.appendChild(el("b",null,it.n)); c.appendChild(el("em",null,rsP(it.a)+(it.m?" · "+it.m:""))); row.appendChild(c); }); });
+    return box; }
+  if(typeof renderMe==="function"){ var _rm86=renderMe; renderMe=function(d){ var r=_rm86.apply(this,arguments); try{ var b=$("#t-me"); if(b&&!b.querySelector(".pp86")){ var wi=b.querySelector('img[src*="withdraw_banner"]'), wd=wi&&wi.closest(".card"); var box=strip(b,"me"); if(wd&&wd.nextSibling) b.insertBefore(box,wd.nextSibling); } }catch(e){} return r; }; }
+  if(typeof showGate==="function"){ var _sg86=showGate; showGate=function(){ var r=_sg86.apply(this,arguments); try{ var g=$("#mgate"); if(g&&!g.querySelector(".pp86")){ var faq=g.querySelector(".w4faq,.wfaq"); var sec=el("div","w4sec pp86w"); sec.appendChild(el("h2","w4h2",L("Asli payment proofs","Real payment proofs"))); strip(sec,"site"); if(faq) faq.parentNode.insertBefore(sec,faq); else g.appendChild(sec); } }catch(e){} return r; }; }
+  var st=document.createElement("style"); st.textContent=
+  ".pp86{margin:14px 0;padding:14px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}"+
+  ".pp86h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}.pp86h b{font-size:.95rem;font-weight:800}.pp86h small{font-size:.74rem;font-weight:800;color:#4ade80}"+
+  ".pp86r{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.pp86r::-webkit-scrollbar{display:none}"+
+  ".pp86c{flex:0 0 108px;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;min-width:0}"+
+  ".pp86i{width:108px;height:150px;border-radius:14px;overflow:hidden;background:#0a0820;border:1px solid rgba(255,255,255,.08);display:grid;place-items:center}.pp86i img{width:100%;height:100%;object-fit:cover;object-position:top}"+
+  ".pp86i.rc{background:linear-gradient(160deg,#22c55e,#15803d);color:#fff;align-content:center;gap:4px}.pp86i.rc b{font-size:1.6rem}.pp86i.rc span{font-weight:900}"+
+  ".pp86c>b{font-size:.76rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp86c>em{font-style:normal;font-size:.7rem;font-weight:800;color:#4ade80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+  ".pp86a{display:flex;gap:8px;margin-top:10px}.pp86a .btn{flex:1 1 0;width:auto!important;min-height:0!important;height:40px;padding:0 10px!important;margin:0!important;font-size:.8rem!important;border-radius:12px!important}"+
+  ".pp86a .gh{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important}"+
+  "#mgate .pp86w{max-width:1040px;margin:0 auto;padding:0 20px}#mgate .pp86w .pp86{margin-top:6px}@media(min-width:760px){#mgate .pp86c{flex-basis:140px}#mgate .pp86i{width:140px;height:196px}}";
+  document.head.appendChild(st);
 }catch(e){}})();
 
 boot();
