@@ -215,7 +215,8 @@ export class Hud {
         g.font = 'bold 13px monospace';
         g.fillStyle = '#9aa08e';
         g.textAlign = 'left';
-        g.fillText('HEALTH', panelX + 22, panelY + 22);
+        const icH = asbIcon(g, 'i_heart', panelX + 14, panelY + 5, 22);   /* ASB v89: Asad ka dil wala icon */
+        g.fillText('HEALTH', panelX + 22 + icH, panelY + 22);
         g.font = `bold ${Math.round(panelH * 0.42)}px monospace`;
         const hpf = p.hp > 50 ? '#e8e4c8' : p.hp > 25 ? '#ffb43a' : '#ff4a3a';
         g.fillStyle = hpf;
@@ -229,7 +230,8 @@ export class Hud {
         g.textAlign = 'right';
         g.font = 'bold 13px monospace';
         g.fillStyle = '#9aa08e';
-        g.fillText(w.ammo.toUpperCase(), panelX + panelW - 22, panelY + 22);
+        const icA = asbIcon(g, 'i_ammo', panelX + panelW - 38, panelY + 5, 22);   /* ASB v89: goli ka dabba icon */
+        g.fillText(w.ammo.toUpperCase(), panelX + panelW - 22 - icA, panelY + 22);
         g.font = `bold ${Math.round(panelH * 0.42)}px monospace`;
         g.fillStyle = p.ammo[w.ammo] === 0 ? '#ff4a3a' : '#ffe9a0';
         g.fillText(String(p.ammo[w.ammo]), panelX + panelW - 20, panelY + panelH - 16);
@@ -562,4 +564,15 @@ function asbGunArt(hud) {
         }
     };
     im.src = '/brand/cw2_ui.webp?v=1';
+}
+
+/* ASB v89 · Copyright by - @asbhaibsr — HEALTH / BULLETS ke paas Asad ke apne icon (wahi atlas /brand/cw2_ui.webp) */
+const ASB_IC = { i_heart: [520, 259, 128, 126], i_ammo: [390, 130, 128, 127] };
+const ASB_ATLAS = new Image();
+ASB_ATLAS.src = '/brand/cw2_ui.webp?v=1';
+function asbIcon(g, name, x, y, s) {
+    const f = ASB_IC[name];
+    if (!f || !ASB_ATLAS.complete || !ASB_ATLAS.naturalWidth) return 0;
+    g.drawImage(ASB_ATLAS, f[0], f[1], f[2], f[3], x, y, s, s);
+    return s + 4;
 }

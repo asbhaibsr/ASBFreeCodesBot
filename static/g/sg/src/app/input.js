@@ -1,4 +1,5 @@
 /* Seventh Gun © 2026 Guillem Cantallops Ramis — MIT License (LICENSE dekho). ASB Games ke liye browser JS me badla. */
+import { tx, ty } from '../asb/land89.js';   /* ASB v89: tedhi screen me touch ka sahi point */
 export function isEditableTarget(target) {
     if (!(target instanceof Element)) return false;
     return !!target.closest('input, textarea, [contenteditable]');
@@ -126,15 +127,15 @@ export class InputManager {
             const t = e.changedTouches[0];
             this.touchMove = {
                 id: t.identifier,
-                baseX: t.clientX,
-                baseY: t.clientY,
-                x: t.clientX,
-                y: t.clientY
+                baseX: tx(t),
+                baseY: ty(t),
+                x: tx(t),
+                y: ty(t)
             };
             if (this.stickBase) {
                 this.stickBase.classList.remove('hidden');
-                this.stickBase.style.left = `${t.clientX}px`;
-                this.stickBase.style.top = `${t.clientY}px`;
+                this.stickBase.style.left = `${tx(t)}px`;
+                this.stickBase.style.top = `${ty(t)}px`;
             }
         }, {
             passive: false
@@ -142,10 +143,10 @@ export class InputManager {
         const moveHandler = (e)=>{
             for (const t of Array.from(e.changedTouches)){
                 if (this.touchMove && t.identifier === this.touchMove.id) {
-                    this.touchMove.x = t.clientX;
-                    this.touchMove.y = t.clientY;
-                    const dx = t.clientX - this.touchMove.baseX;
-                    const dy = t.clientY - this.touchMove.baseY;
+                    this.touchMove.x = tx(t);
+                    this.touchMove.y = ty(t);
+                    const dx = tx(t) - this.touchMove.baseX;
+                    const dy = ty(t) - this.touchMove.baseY;
                     const max = 56;
                     const len = Math.hypot(dx, dy);
                     const k = len > max ? max / len : 1;
@@ -153,15 +154,15 @@ export class InputManager {
                         this.stickNub.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
                     }
                 } else if (this.touchLook && t.identifier === this.touchLook.id) {
-                    const dyaw = -(t.clientX - this.touchLook.lastX) * 0.005 * this.sensitivity;
-                    const dpitch = -(t.clientY - this.touchLook.lastY) * 0.005 * this.sensitivity;
+                    const dyaw = -(tx(t) - this.touchLook.lastX) * 0.005 * this.sensitivity;
+                    const dpitch = -(ty(t) - this.touchLook.lastY) * 0.005 * this.sensitivity;
                     if (this.onLook) this.onLook(dyaw, dpitch);
                     else {
                         this.state.yawDelta += dyaw;
                         this.state.pitchDelta += dpitch;
                     }
-                    this.touchLook.lastX = t.clientX;
-                    this.touchLook.lastY = t.clientY;
+                    this.touchLook.lastX = tx(t);
+                    this.touchLook.lastY = ty(t);
                 }
             }
         };
@@ -186,8 +187,8 @@ export class InputManager {
                 const t = e.changedTouches[0];
                 this.touchLook = {
                     id: t.identifier,
-                    lastX: t.clientX,
-                    lastY: t.clientY
+                    lastX: tx(t),
+                    lastY: ty(t)
                 };
             }
         }, {
