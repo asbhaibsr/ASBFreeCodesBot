@@ -1,3 +1,7 @@
+## v90.7 — 🔎 Inline mode theek + bekaar alert band
+- Kisi bhi chat me "@ASBFreeCodesBot" likhne par invite / Mini App / games card ab aate hain (pehle har baar "ValueError: too many values to unpack" — button ki line galat ban rahi thi).
+- User beech me app band kare to "Connection lost" ab galti ki tarah maalik ko nahi jaata.
+
 ## v90.6 — 🎯 Sponsor kaam ke niyam (jaldi wapas = inaam nahi), Tasks ke beech + Wheel me, 🛡 Pahredaar + 🧪 Test site
 - AdsGram sponsor kaam: "Karo" dabate hi server time likhta hai. "Inaam lo" tabhi chalta hai jab kam se kam 15 sec hue ho aur app ne dekha ho ki user 10 sec se zyada bahar (channel / app me) raha. Jaldi wapas aaya to "Inaam lo" AdsGram tak jaata hi nahi, us kaam ka inaam nahi, saaf sandesh + chetavni (x/5). Roz 5 chetavni = us din ke sponsor kaam band + maalik ko bot me message. Niyam card par pehle se likha.
 - Ek "go" = ek hi inaam (do baar dabana / do tab se nahi). Purana "do kaam ke beech 15 sec" isi me aa gaya.

@@ -420,7 +420,8 @@ logger = logging.getLogger("asb-bot")
 ERRWATCH = {"q": [], "seen": {}, "on": os.getenv("ERR_ALERTS", "1").strip().lower() not in ("0", "off", "false", "no")}
 _EW_NOISE = re.compile(r"FloodWait|flood control|Retry after|TelegramRetryAfter|message is not modified|query is too old|bot was blocked|"
                        r"user is deactivated|chat not found|alert \(quiet\)|alert_admin fail|ServerDisconnected|Connection reset by peer|"
-                       r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for", re.I)
+                       r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for|"
+                       r"ConnectionError: Connection lost|Cannot write to closing transport|ClientConnectionResetError", re.I)   # v90.7: user ne beech me app band kiya — galti nahi
 _EW_WARN = re.compile(r"fail|error|galti|exception|traceback|nahi hua|nahi gaya|timeout|invalid|denied|refused|crash", re.I)
 _EW_HIDE = re.compile(r"\b\d{6,12}:[\w-]{30,}\b|mongodb(\+srv)?://\S+|X-API-Key\S*|api_key=\S+", re.I)
 
@@ -7450,7 +7451,7 @@ async def inline_query_h(q: InlineQuery):
             items.append(InlineQueryResultArticle(
                 id=key, title=title, description=desc, thumbnail_url=_inline_img(thumb),
                 input_message_content=InputTextMessageContent(message_text=text, parse_mode="HTML", link_preview_options=None),
-                reply_markup=_ib_kb(*rows)))
+                reply_markup=_ib_kb(rows)))          # v90.7: rows = EK line ke button — pehle *rows se har button "line" ban jata tha → ValueError
 
         add("ref", ["refer", "dost", "link", "invite", "join", "free", "code"], "🎁 Mera invite link bhejo",
             "Dost juda to dono ko points + entry",
