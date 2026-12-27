@@ -78,8 +78,14 @@ function pbtn(k,kind,ic,name,def,can,fn){ var b=el("button","btn p93b",""); b.ty
   function upd(){ b.textContent=ic+" "+name+" · "+stock(k,kind,def); }
   b.addEventListener("click",function(e){ e.stopPropagation(); try{ A.haptic&&A.haptic(); }catch(x){} var why=can(); if(why){ try{ A.toast(why); }catch(x){} return; } use(k,kind,ic+" "+name,def,function(){ fn(); (b.__upd2||upd)(); }); setTimeout(function(){ (b.__upd2||upd)(); },400); });
   upd(); b.__upd=upd; return b; }
+/* ad ya sikke wali chhoti sheet (Pul Banao / Line Se Bachao jaise games ke apne power) */
+function adOrCoin(title,price,n,cb){ A.sheet(function(sh,close){ sh.style.textAlign="center"; sh.appendChild(el("h3",null,title));
+    if(canAd()) sh.appendChild(btn("🎬 "+L("Ad dekho → +"+n,"Watch an ad → +"+n),"gold",function(){ ad(function(ok){ if(!ok) return; close(); cb("ad"); }); }));
+    sh.appendChild(btn("🪙 "+price+" "+L("sikke → +1","coins → +1"),canAd()?"":"gold",function(){ close(); cb("coin"); }));
+    if(!canAd()) sh.appendChild(el("p","mut small",L("ℹ️ Website par ad ke badle inaam nahi — sikke se lo.","ℹ️ No ad rewards on the website — use coins.")));
+    sh.appendChild(btn(L("Band karo","Close"),"",close)); }); }
 /* iframe wale games (🔫 Seventh Gun) yahin se dil lete hain — same origin, window.parent.ASBG.sh93 */
-A.sh93={stock:stock,add:addStock,use:use,buy:buy,pbtn:pbtn,hearts:hearts,set:setH,shop:function(k){ var g=typeof k==="string"?byK(k):k; if(g) shop(g); },
+A.sh93={adOrCoin:adOrCoin,stock:stock,add:addStock,use:use,buy:buy,pbtn:pbtn,hearts:hearts,set:setH,shop:function(k){ var g=typeof k==="string"?byK(k):k; if(g) shop(g); },
   wall:function(k,go){ var g=typeof k==="string"?byK(k):k; if(g) wall(g,go); },
   lose:function(k){ setH(k,hearts(k)-1); var h=hearts(k), g=byK(k); try{ A.toast((h>0?"❤️ "+h+"/"+MAXH+" "+L("dil bache","lives left"):"💔 "+L("Dil khatam","Out of lives"))); }catch(e){} return h; }};
 })();

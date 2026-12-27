@@ -40,12 +40,17 @@ function start(api,lv){
     o.x=s.x; o.y=s.y; o.vx=0; o.vy=0; o.hp=100; o.fuel=1; o.gun="pistol"; o.ammo=1e9; o.cd=0; o.aim=0; o.alive=true; o.grnd=false; o.nade=2+(bot?0:1); o.inv=1.5; o.dead=0; o.face=1;
     if(bot){ o.ai={t:null,think:0,jx:0,jet:false,err:(R()-.5)*.5}; } ppl[i]=o; return o; }
   var me=mk(0,false); for(var b=1;b<=nBots;b++) mk(b,true);
+  /* v95 round 3: 💊 Dawai booster (+60 ❤️) · 🚀 Rocket booster (6 rocket) · 🔥 3 kill bina mare = Killing spree, 5 = 😡 Gussa (10 sec double vaar) ·
+     chot ki ginti udti hai, goli chalne par chamak */
+  var BO=api.bo({med:1,gun:1}), dmgT=[], flashes=[]; me.streak=0; me.rage=0;
   for(var q=0;q<5;q++) dropBox();
   function dropBox(){ var s=spawns[Math.floor(R()*spawns.length)]; boxes.push({x:s.x+(R()-.5)*40,y:s.y,k:PK[Math.floor(R()*PK.length)],vy:0}); }
   var cam={x:0,y:0}, stL=null, stR=null, BTN={nade:null}, shootHeld=false;
   function layoutUI(){ var r=Math.max(46,Math.min(64,Math.min(W,H)*.11)); stL={cx:r+26,cy:H-r-30,r:r,id:null,dx:0,dy:0}; stR={cx:W-r-26,cy:H-r-30,r:r,id:null,dx:0,dy:0}; BTN.nade={x:W-r*2-60,y:H-r*2-50,r:28}; }
   var oldL=null; layoutUI();
-  function hud(){ api.hud([["Level",api.lv],["🎯",me.kills+"/"+goal],["❤️",Math.max(0,Math.ceil(me.hp))],["🔫",GUNS[me.gun].n+(me.gun!=="pistol"?" "+me.ammo:"")]]); api.boosters([]); }
+  function hud(){ api.hud([["Level",api.lv],["🎯",me.kills+"/"+goal],["❤️",Math.max(0,Math.ceil(me.hp))],["🔫",GUNS[me.gun].n+(me.gun!=="pistol"?" "+me.ammo:"")]]);
+    api.boosters([{k:"med",e:"💊",n:L("Dawai","Medkit"),c:BO.med,fn:function(){ if(done||BO.med<=0||!me.alive||me.hp>=100) return; BO.med--; me.hp=Math.min(100,me.hp+60); SND.play("coin"); api.fx.text(W/2,H*.35,"💊 +60","#22c55e"); hud(); }},
+      {k:"gun",e:"🚀",n:"Rocket",c:BO.gun,fn:function(){ if(done||BO.gun<=0||!me.alive) return; BO.gun--; me.gun="rock"; me.ammo=6; SND.play("clang"); hud(); }}]); }
   hud();
   /* touch: multi-touch, do joystick + grenade button (apni jagah par, kahin bhi chipke nahi) */
   function pd(e){ var p=api.pt(e), id=e.pointerId;
@@ -58,15 +63,17 @@ function start(api,lv){
   var KEYS={}; function kd(e){ KEYS[e.key]=e.type==="keydown"; if(e.key==="g"&&e.type==="keydown") throwNade(me); }
   window.addEventListener("keydown",kd); window.addEventListener("keyup",kd);
   function shoot(o){ var g=GUNS[o.gun]; if(o.cd>0||!o.alive) return; o.cd=1/g.rate; var n=g.pel||1;
-    for(var i=0;i<n;i++){ var a=o.aim+(R()-.5)*g.sp*2; bullets.push({x:o.x+Math.cos(o.aim)*24,y:o.y-20+Math.sin(o.aim)*24,vx:Math.cos(a)*g.spd,vy:Math.sin(a)*g.spd,o:o,dmg:g.dmg,boom:g.boom||0,l:1.2,col:g.col}); }
+    for(var i=0;i<n;i++){ var a=o.aim+(R()-.5)*g.sp*2; bullets.push({x:o.x+Math.cos(o.aim)*24,y:o.y-20+Math.sin(o.aim)*24,vx:Math.cos(a)*g.spd,vy:Math.sin(a)*g.spd,o:o,dmg:g.dmg*(o===me&&me.rage>0?2:1),boom:g.boom||0,l:1.2,col:o===me&&me.rage>0?"#f43f5e":g.col}); }
+    flashes.push({x:o.x+Math.cos(o.aim)*30,y:o.y-20+Math.sin(o.aim)*30,t:.06});
     if(o.gun!=="pistol"){ o.ammo--; if(o.ammo<=0){ o.gun="pistol"; o.ammo=1e9; } }
     if(o===me||Math.hypot(o.x-me.x,o.y-me.y)<W*.7) SND.play(g.boom?"thud":"tick"); }
   function throwNade(o){ if(!o.alive||o.nade<=0||done) return; o.nade--; nades.push({x:o.x,y:o.y-24,vx:Math.cos(o.aim)*520+o.vx*.4,vy:Math.sin(o.aim)*520-180,t:1.5,o:o}); SND.play("whoosh"); }
   function blast(x,y,r,dmg,by){ for(var i=0;i<26;i++){ var a=R()*6.28, v=60+R()*300; parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c:i%2?"#f97316":"#fde047"}); }
     SND.play("thud"); if(Math.hypot(x-me.x,y-me.y)<W) api.fx.shake(.5); ppl.forEach(function(p){ if(!p.alive) return; var d=Math.hypot(p.x-x,p.y-20-y); if(d<r) hurt(p,dmg*(1-d/r*.6),by); }); }
-  function hurt(p,d,by){ if(!p.alive||p.inv>0) return; p.hp-=d; if(p===me){ SND.vib(30); } if(p.hp<=0){ p.alive=false; p.dead=performance.now(); p.deaths++; for(var i=0;i<18;i++){ var a=R()*6.28; parts.push({x:p.x,y:p.y-20,vx:Math.cos(a)*200,vy:Math.sin(a)*200-80,l:.7,c:p.col}); }
-      if(by&&by!==p){ by.kills++; feed.unshift({t:performance.now(),s:by.name+" 🔫 "+p.name}); if(by===me){ SND.play("combo"); api.fx.text(W/2,H*.3,L("💀 Kill!","💀 Kill!")+" "+me.kills+"/"+goal,"#fde047",1); } }
-      if(p===me) SND.play("bad"); feed.length=Math.min(feed.length,4); hud(); checkEnd(); } }
+  function hurt(p,d,by){ if(!p.alive||p.inv>0) return; p.hp-=d; if(p===me){ SND.vib(30); } if(by===me||p===me) dmgT.push({x:p.x+(Math.random()-.5)*14,y:p.y-60,t:"-"+Math.round(d),c:p===me?"#ef4444":"#fde047",a:1}); if(p.hp<=0){ p.alive=false; p.dead=performance.now(); p.deaths++; for(var i=0;i<18;i++){ var a=R()*6.28; parts.push({x:p.x,y:p.y-20,vx:Math.cos(a)*200,vy:Math.sin(a)*200-80,l:.7,c:p.col}); }
+      if(by&&by!==p){ by.kills++; feed.unshift({t:performance.now(),s:by.name+" 🔫 "+p.name}); if(by===me){ SND.play("combo"); me.streak++; api.fx.text(W/2,H*.3,L("💀 Kill!","💀 Kill!")+" "+me.kills+"/"+goal,"#fde047",1);
+          if(me.streak===3){ api.fx.text(W/2,H*.4,"🔥 KILLING SPREE!","#f97316",1); SND.play("star"); } if(me.streak===5){ me.rage=10; api.fx.text(W/2,H*.4,"😡 "+L("GUSSA! 10 sec double vaar","RAGE! 10s double damage"),"#f43f5e",1); SND.play("win"); api.fx.shake(.4); } } }
+      if(p===me){ SND.play("bad"); me.streak=0; me.rage=0; } feed.length=Math.min(feed.length,4); hud(); checkEnd(); } }
   function checkEnd(){ if(done) return; if(me.kills>=goal){ done=true; SND.play("win"); var st=me.deaths<=1?3:me.deaths<=4?2:1; setTimeout(function(){ api.win(st,me.kills*100-me.deaths*30+200); },700); return; }
     var top=ppl.filter(function(p){ return p.bot&&p.kills>=goal; })[0]; if(top){ done=true; setTimeout(function(){ api.lose(top.name+L(" pehle "+goal+" kill tak pahuncha"," reached "+goal+" kills first")); },600); } }
   function phys(o,dt,mx,jet){ var g=GR; o.vx+=(mx*260-o.vx)*Math.min(1,dt*(o.grnd?12:4));
@@ -113,7 +120,9 @@ function start(api,lv){
       c.fillStyle="#4a8f16"; for(var bx2=p.x;bx2<p.x+p.w;bx2+=9){ c.beginPath(); c.moveTo(bx2,p.y+gh-2); c.lineTo(bx2+4,p.y+gh+4); c.lineTo(bx2+8,p.y+gh-2); c.fill(); } c.fillStyle="rgba(0,0,0,.18)"; c.fillRect(p.x,p.y+p.h-5,p.w,5); });
     boxes.forEach(function(bo){ if(K_ok()&&AJ.draw(c,bo.k==="hp"?"hp":"ammo",bo.x,bo.y-2,34,bo.k==="hp"?32:34)) return; c.fillStyle=bo.k==="hp"?"#f8fafc":"#a16207"; c.fillRect(bo.x-12,bo.y-10,24,20); c.strokeStyle="#422006"; c.lineWidth=2; c.strokeRect(bo.x-12,bo.y-10,24,20); c.font="14px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(bo.k==="hp"?"➕":"🔫",bo.x,bo.y+1); });
     nades.forEach(function(gn){ if(K_ok()&&AJ.draw(c,"nade",gn.x,gn.y-2,13,18,1,(t/120)%6.28)) return; c.fillStyle="#365314"; c.beginPath(); c.arc(gn.x,gn.y,6,0,7); c.fill(); });
-    bullets.forEach(function(u){ c.strokeStyle=u.col; c.lineWidth=u.boom?5:2.5; c.beginPath(); c.moveTo(u.x,u.y); c.lineTo(u.x-u.vx*.018,u.y-u.vy*.018); c.stroke(); });
+    bullets.forEach(function(u){ c.strokeStyle=u.col; c.lineWidth=u.boom?5:2.5; c.beginPath(); c.moveTo(u.x,u.y); c.lineTo(u.x-u.vx*.018,u.y-u.vy*.018); c.stroke(); c.globalAlpha=.3; c.lineWidth=u.boom?10:6; c.stroke(); c.globalAlpha=1; });
+    flashes=flashes.filter(function(f){ f.t-=dt; if(f.t<=0) return false; c.fillStyle="rgba(253,224,71,.9)"; c.beginPath(); c.arc(f.x,f.y,6+Math.random()*4,0,7); c.fill(); return true; });
+    if(me.rage>0){ me.rage-=dt; if(me.alive){ c.save(); c.globalAlpha=.3+.2*Math.sin(t/90); c.strokeStyle="#f43f5e"; c.lineWidth=4; c.beginPath(); c.arc(me.x,me.y-28,34,0,7); c.stroke(); c.restore(); } }
     ppl.forEach(function(p){ if(!p.alive) return; var x=p.x, y=p.y, f=p.face, blink=p.inv>0&&Math.floor(t/80)%2; if(blink) return;
       c.fillStyle="rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(x,y,12,3,0,0,7); c.fill();
       if(K_ok()){ var tm=p===me||p.col==="#2563eb"?"b_":"r_", fr=p.jt?"fly":(!p.grnd?"run":(Math.abs(p.vx)>40&&Math.floor(t/130+p.i)%2?"run":"st")), box=AJ.F[tm+fr], hh=58, ww=hh*box[2]/box[3];
@@ -127,6 +136,7 @@ function start(api,lv){
       c.save(); c.translate(x,y-24); c.rotate(p.aim); c.fillStyle="#111827"; c.fillRect(4,-3,p.gun==="snip"?30:p.gun==="rock"?26:20,6); c.fillStyle=GUNS[p.gun].col; c.fillRect(8,-2,6,4); c.restore(); }
       c.fillStyle="rgba(0,0,0,.35)"; c.fillRect(x-16,y-62,32,5); c.fillStyle=p.hp>50?"#22c55e":p.hp>25?"#f59e0b":"#ef4444"; c.fillRect(x-16,y-62,32*Math.max(0,p.hp)/100,5);
       c.font="700 10px system-ui"; c.textAlign="center"; c.fillStyle=p===me?"#1d4ed8":"#334155"; c.fillText(p.name+(p.bot?" "+p.kills:""),x,y-67); });
+    dmgT=dmgT.filter(function(o){ o.y-=40*dt; o.a-=dt*1.3; if(o.a<=0) return false; c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 14px system-ui"; c.textAlign="center"; c.lineWidth=3; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle=o.c; c.fillText(o.t,o.x,o.y); c.globalAlpha=1; return true; });
     for(var pi=parts.length-1;pi>=0;pi--){ var pa=parts[pi]; pa.l-=dt; if(pa.l<=0){ parts.splice(pi,1); continue; } pa.x+=pa.vx*dt; pa.y+=pa.vy*dt; pa.vy+=400*dt; c.globalAlpha=Math.min(1,pa.l*3); c.fillStyle=pa.c; c.fillRect(pa.x,pa.y,3,3); } c.globalAlpha=1;
     c.restore();
     /* UI: joystick + grenade (fixed jagah) */
@@ -146,6 +156,7 @@ A.games.mj={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME|
     news:function(lv){ return lv===3?K.L("Ab 3 dushman — sab ek doosre se bhi ladte hain!","3 enemies now — everyone fights everyone!"):lv===6?K.L("Dushman ab zyada sahi nishana lagate hain!","Enemies aim much better now!"):""; },
     tag:"🪂 "+K.L("Jetpack · do joystick · 💣","Jetpack · dual stick · 💣"),
     how:[K.L("Baayan joystick = chalo, upar kheencho = jetpack se udo (peeli patti = fuel).","Left stick = move, push up = fly with the jetpack (yellow bar = fuel)."),
+       K.L("💊 Dawai +60 ❤️ · 🚀 Rocket · 3 kill bina mare = 🔥 spree, 5 = 😡 10 sec double vaar.","💊 Medkit +60 ❤️ · 🚀 Rocket · 3 kills without dying = 🔥 spree, 5 = 😡 10s double damage."),
        K.L("Daayan joystick = nishana + goli. 💣 button = grenade.","Right stick = aim + fire. 💣 button = grenade."),
        K.L("🔫 dabba = nayi bandook (SMG, Shotgun, Sniper, Rocket), ➕ = jaan.","🔫 crate = new gun (SMG, Shotgun, Sniper, Rocket), ➕ = health."),
        K.L("Sab ek doosre se ladte hain. Pehle 🎯 kill tak pahuncho = jeet!","Everyone fights everyone. Reach the 🎯 kills first to win!")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};

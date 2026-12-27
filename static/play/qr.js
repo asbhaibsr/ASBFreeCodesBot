@@ -37,6 +37,9 @@ function start(api,lv){
   var core={x:CX,y:CY,hp:Math.round(220+lv*16),max:0}; core.max=core.hp;
   var wood=6+Math.min(10,lv), stone=2+Math.min(8,Math.floor(lv/2));
   var trees=[], rocks=[], blds=[], foes=[], shots=[], parts=[], pops=[], done=false;
+  /* v95 round 3: 🧺 Saaman booster (+10 🪵 +5 🪨) · 🔨 Marammat booster (qila +40%) · ⚡ Bijli booster (raat me sab dushman par vaar) ·
+     🎁 din me naksha par sandook (hero khole = saaman) · banane se pehle jagah ka saaya dikhta hai */
+  var BO=api.bo({res:1,fix:1,zap:1}), chests=[], chestT=6, SBq=[];
   var nights=Math.min(5,2+Math.floor((lv-1)/4)), night=0, phase="day", dayT=Math.max(16,30-lv*.35), dayLeft=dayT, spawnLeft=0, spawnT=0, bossDone=false;
   /* duniya banao: ped + patthar, qile ke paas khali */
   function far(x,y,r){ if(Math.hypot(x-CX,y-CY)<190) return false; for(var i=0;i<trees.length;i++) if(Math.hypot(trees[i].x-x,trees[i].y-y)<r) return false; for(var j=0;j<rocks.length;j++) if(Math.hypot(rocks[j].x-x,rocks[j].y-y)<r) return false; return true; }
@@ -57,7 +60,17 @@ function start(api,lv){
     var names=["wall","tower","fire"]; for(var i=0;i<names.length;i++) UI.b.push({k:names[i],x:W-bs/2-12,y:H-bs/2-18-i*(bs+12),r:bs/2});
     UI.night={x:W/2,y:H-36,w:170,h:44}; UI.hero={x:34,y:Math.max(118,H*.16),r:24}; }
   layoutUI();
-  function hud(){ api.hud([["Level",api.lv],["🪵",wood],["🪨",stone],["🌙",Math.min(nights,night)+"/"+nights],["🏰",Math.max(0,Math.ceil(core.hp))]]); api.boosters([]); }
+  function hud(){ api.hud([["Level",api.lv],["🪵",wood],["🪨",stone],["🌙",Math.min(nights,night)+"/"+nights],["🏰",Math.max(0,Math.ceil(core.hp))]]);
+    api.boosters([{k:"res",e:"🧺",n:L("Saaman","Supplies"),c:BO.res,fn:function(){}},{k:"fix",e:"🔨",n:L("Marammat","Repair"),c:BO.fix,fn:function(){}},{k:"zap",e:"⚡",n:L("Bijli","Lightning"),c:BO.zap,fn:function(){}}]);
+    try{ var bb=api.w.querySelector(".agboost"); if(bb&&bb.parentNode) bb.parentNode.style.display="none"; }catch(e){} try{ sbUpd(); }catch(e){} }
+  function needBuy(){ A.toast("🛒 "+L("Khatam — upar 🛒 Dukaan se aur lo","Used up — get more in the 🛒 shop above")); try{ var sb=api.w.querySelector(".ag93r button,.ag93r>*"); sb&&sb.click(); }catch(e){} }
+  function sbUpd(){ SBq.forEach(function(q){ var n=BO[q.k], bd=q.b.querySelector("i"); q.b.style.opacity=n>0?"1":".6"; bd.textContent=n>0?n:"+"; bd.style.background=n>0?"#ef4444":"#16a34a"; }); }
+  [["res","🧺",L("SAAMAN","GOODS"),function(){ wood+=10; stone+=5; pop(hero.x,hero.y-60,"+10 🪵 +5 🪨","#fde68a"); SND.play("coin"); }],
+   ["fix","🔨",L("THEEK","FIX"),function(){ core.hp=Math.min(core.max,core.hp+core.max*.4); pop(CX,CY-90,"🔨 +40%","#93c5fd"); SND.play("star"); }],
+   ["zap","⚡",L("BIJLI","ZAP"),function(){ if(phase!=="night"||!foes.length){ api.fx.text(W/2,H*.4,L("⚡ Raat me dushman par chalao","⚡ Use at night on enemies"),"#fff",1); return false; } foes.forEach(function(o){ o.hp-=o.boss?o.max*.2:o.max*.7; o.hit=.3; burst(o.x,o.y-20,"#fde047",6); }); api.fx.flash&&api.fx.flash("#fef9c3",.5); api.fx.shake(.6); SND.play("bad"); }]].forEach(function(q,i){
+    var b=document.createElement("button"); b.type="button"; b.style.cssText="position:absolute;left:6px;top:calc(30% + "+(i*58)+"px);z-index:6;width:50px;height:50px;border-radius:16px;border:3px solid #78350f;background:linear-gradient(180deg,#fde68a,#d97706);color:#3b1600;font:900 9px system-ui;box-shadow:0 4px 0 #78350f;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px";
+    b.innerHTML='<b style="font-size:20px;line-height:1">'+q[1]+'</b><span>'+q[2]+'</span><i style="position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ef4444;color:#fff;font:900 11px/20px system-ui;font-style:normal;border:2px solid #fff"></i>';
+    b.addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation(); if(done) return; if(BO[q[0]]<=0){ needBuy(); return; } if(q[3]()===false) return; BO[q[0]]--; hud(); }); api.w.appendChild(b); SBq.push({k:q[0],b:b}); });
   hud();
   function canBuild(k){ var b=BUILD[k]; return (!b.lv||api.lv>=b.lv)&&wood>=b.w&&stone>=b.s; }
   function place(k){ var b=BUILD[k]; if(b.lv&&api.lv<b.lv){ api.fx.text(W/2,H*.4,L("🔒 Level "+b.lv+" par khulega","🔒 Unlocks at level "+b.lv),"#fff",1); SND.play("bad"); return; }
@@ -160,6 +173,8 @@ function start(api,lv){
       trees.forEach(function(o){ if(o.sh>0) o.sh-=dt*3; if(o.re){ o.re-=dt; if(o.re<=0){ o.re=0; o.hp=o.max; } } });
       rocks.forEach(function(o){ if(o.sh>0) o.sh-=dt*3; if(o.re){ o.re-=dt; if(o.re<=0){ o.re=0; o.hp=o.max; } } });
       /* din / raat */
+      if(phase==="day"){ chestT-=dt; if(chestT<=0&&chests.length<2){ chestT=9; for(var tq=0;tq<20;tq++){ var qx=80+R()*(MW-160), qy=80+R()*(MH-160); if(Math.hypot(qx-CX,qy-CY)>220&&Math.hypot(qx-hero.x,qy-hero.y)<700){ chests.push({x:qx,y:qy}); break; } } } }
+      for(var ci=chests.length-1;ci>=0;ci--){ var ch=chests[ci]; if(hero.dead<=0&&Math.hypot(ch.x-hero.x,ch.y-hero.y)<34){ chests.splice(ci,1); var cw1=3+Math.floor(R()*4), cs1=2+Math.floor(R()*3); wood+=cw1; stone+=cs1; pop(ch.x,ch.y-40,"🎁 +"+cw1+"🪵 +"+cs1+"🪨","#fde047"); burst(ch.x,ch.y-10,"#fde047",14); SND.play("star"); hud(); } }
       if(phase==="day"){ dayLeft-=dt; if(dayLeft<=0) startNight(); }
       else { if(spawnLeft>0){ spawnT-=dt; if(spawnT<=0){ spawnT=Math.max(.25,1.1-lv*.02-night*.08)*(.6+R()*.8); var k2=Math.min(spawnLeft,1+Math.floor(R()*(1+night*.6))); for(var q=0;q<k2;q++){ spawnFoe(pickFoe()); spawnLeft--; } } }
         else if(api.boss&&night===nights&&!bossDone){ bossDone=true; spawnFoe(null,true); SND.play("bad"); api.fx.shake(.6); api.fx.text(W/2,H*.3,L("👑 BOSS aa gaya!","👑 The BOSS is here!"),"#fca5a5",1); }
@@ -193,6 +208,8 @@ function start(api,lv){
     function inV(o){ return o.x>vx0&&o.x<vx1&&o.y>vy0&&o.y<vy1; }
     trees.forEach(function(o){ if(inV(o)) vis.push([o.y,0,o]); }); rocks.forEach(function(o){ if(inV(o)) vis.push([o.y,1,o]); }); blds.forEach(function(o){ if(inV(o)) vis.push([o.y,2,o]); }); foes.forEach(function(o){ if(inV(o)) vis.push([o.y+(o.fly?30:0),3,o]); });
     vis.push([hero.y,4,hero]); vis.push([CY+40,5,core]);
+    chests.forEach(function(ch){ var by=Math.sin(t/300+ch.x)*3; c.save(); c.globalAlpha=.25; c.fillStyle="#000"; c.beginPath(); c.ellipse(ch.x,ch.y+8,16,5,0,0,7); c.fill(); c.globalAlpha=.4+.3*Math.sin(t/200); c.fillStyle="#fde047"; c.beginPath(); c.arc(ch.x,ch.y-10+by,22,0,7); c.fill(); c.globalAlpha=1; c.font="28px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("🎁",ch.x,ch.y-10+by); c.restore(); });
+    if(phase==="day"&&hero.dead<=0){ var gx0=Math.round((hero.x+hero.face*46)/40)*40, gy0=Math.round((hero.y+8)/40)*40; c.save(); c.globalAlpha=.3+.15*Math.sin(t/200); c.strokeStyle="#fff"; c.setLineDash([5,5]); c.lineWidth=2; c.strokeRect(gx0-18,gy0-18,36,36); c.restore(); }
     vis.sort(function(a,b){ return a[0]-b[0]; });
     vis.forEach(function(v){ var o=v[2]; if(v[1]===0) drawTree(c,o,t); else if(v[1]===1) drawRock(c,o,t); else if(v[1]===2) drawBld(c,o,t); else if(v[1]===3) drawFoe(c,o,t); else if(v[1]===4) drawHero(c,t);
       else { shadow(c,CX,CY+36,90); var cw=200; if(!AU.draw(c,"castle",CX,CY-40,cw,cw*318/340)){ c.fillStyle="#b91c1c"; c.fillRect(CX-60,CY-100,120,130); }
@@ -230,6 +247,7 @@ A.games.qr={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME|
     news:function(lv){ var w=WORLDS[Math.floor((lv-1)/10)%WORLDS.length]; if(lv%10===1&&lv>1) return "🌍 "+K.L("Nayi duniya: "+w.h,"New world: "+w.e); if(lv===4) return K.L("🔥 Aag Burj khul gaya!","🔥 Fire Tower unlocked!"); var h=HEROES.filter(function(x){ return x[1]===lv; })[0]; return h?"🦸 "+K.L("Naya hero: "+h[2],"New hero: "+h[3]):""; },
     tag:"🏰 "+K.L("Ped kaato · burj banao · raat bachao","Chop · build · survive the night"),
     how:[K.L("Kahin bhi ungli rakh kar ghumao = hero chalega. Ped / patthar ke paas jao — khud kaatega (🪵 🪨).","Drag anywhere to walk. Stand next to trees / rocks — your hero chops them (🪵 🪨)."),
+       K.L("🧺 Saaman, 🔨 Marammat, ⚡ Bijli — baayein button. 🎁 din me sandook dhundo. Dashed khaana = burj yahan banega.","🧺 Supplies, 🔨 Repair, ⚡ Lightning — left buttons. 🎁 find chests by day. Dashed square = where you'll build."),
        K.L("Daayein button: 🧱 Deewar, 🏹 Teer Burj, 🔥 Aag Burj — hero ke saamne ban jaata hai.","Right buttons: 🧱 Wall, 🏹 Arrow Tower, 🔥 Fire Tower — built in front of your hero."),
        K.L("Raat me shaitan chaaron taraf se qile par aate hain. Burj khud maarte hain, hero talwar chalata hai.","At night demons attack the fort from all sides. Towers shoot by themselves, your hero swings his sword."),
        K.L("Saari raatein bacha lo = jeet! Har 10 level nayi duniya, naye hero (🔄 button se badlo).","Survive every night to win! New world every 10 levels, new heroes (switch with 🔄).")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};

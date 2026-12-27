@@ -151,6 +151,9 @@ function start(api,lv){
 
   /* ---------- power (boosters) ---------- */
   function usePw(k,fn){ if(PW[k]>0){ PW[k]--; pwSave(PW); fn(); hud(true); return; }
+    /* v95: khatam to 🎬 ad (+2, sirf Mini App / app) ya 🪙 — sh93 ki sheet */
+    if(A.sh93&&A.sh93.adOrCoin){ A.sh93.adOrCoin("⚡ "+k.toUpperCase(),PRICE[k],2,function(kind){ if(kind==="ad"){ PW[k]+=1; pwSave(PW); fn(); hud(true); return; }
+        if(A.coin&&A.coin.spend&&A.coin.spend(PRICE[k])){ A.toast("−"+PRICE[k]+" 🪙"); fn(); hud(true); return; } if(A.coin&&A.coin.poor) A.coin.poor(PRICE[k]); }); return; }
     if(A.coin&&A.coin.spend&&A.coin.spend(PRICE[k])){ A.toast("−"+PRICE[k]+" 🪙"); fn(); hud(true); return; }
     if(A.coin&&A.coin.poor) A.coin.poor(PRICE[k]); else A.toast("🪙 "+PRICE[k]); }
   function boostList(){ if(dead||won) return [{e:"🛡",n:L("Kawach","Shield"),fn:function(){}},{e:"🐢",n:L("Dheema","Slow-mo"),fn:function(){}}];

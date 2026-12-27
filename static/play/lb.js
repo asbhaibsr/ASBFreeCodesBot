@@ -137,6 +137,9 @@ function start(api,lv){
 
   /* ---------- power ---------- */
   function usePw(k,fn){ if(PW[k]>0){ PW[k]--; pwSave(PW); fn(); hud(true); return; }
+    /* v95: khatam to 🎬 ad (+2, sirf Mini App / app) ya 🪙 — sh93 ki sheet */
+    if(A.sh93&&A.sh93.adOrCoin){ A.sh93.adOrCoin("⚡ "+k.toUpperCase(),PRICE[k],2,function(kind){ if(kind==="ad"){ PW[k]+=1; pwSave(PW); fn(); hud(true); return; }
+        if(A.coin&&A.coin.spend&&A.coin.spend(PRICE[k])){ A.toast("−"+PRICE[k]+" 🪙"); fn(); hud(true); return; } if(A.coin&&A.coin.poor) A.coin.poor(PRICE[k]); }); return; }
     if(A.coin&&A.coin.spend&&A.coin.spend(PRICE[k])){ A.toast("−"+PRICE[k]+" 🪙"); fn(); hud(true); return; } if(A.coin&&A.coin.poor) A.coin.poor(PRICE[k]); }
   function boostList(){ if(phase==="draw") return [
       {e:"🖊",n:L("Zyada syahi","More ink"),c:boostInk?"✔":(PW.ink||PRICE.ink+"🪙"),on:boostInk,fn:function(){ if(boostInk||cur) return; usePw("ink",function(){ boostInk=true; ink+=inkMax*.6; inkMax*=1.6; SND.play("ok"); }); }},

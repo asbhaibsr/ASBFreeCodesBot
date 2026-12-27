@@ -16,19 +16,26 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
   var row=LV[(lv-1)%LV.length].split("|"), base=row[0], words=row[1].split(",").sort(function(a,b){ return a.length-b.length||(a<b?-1:1); });
   var letters=base.split(""); for(var k=letters.length-1;k>0;k--){ var j=Math.floor(R()*(k+1)), t=letters[k]; letters[k]=letters[j]; letters[j]=t; }
   if(lv>LV.length) letters.reverse();
-  var found={}, shown={}, bonus={}, path=[], cur="", done=false, hints=0, BO=api.bo({hint:3}), flashW=null, flashT=0, msg=null, score=0;
+  var found={}, shown={}, bonus={}, path=[], cur="", done=false, hints=0, BO=api.bo({hint:3,word:1}), flashW=null, flashT=0, msg=null, score=0;
   words.forEach(function(w){ shown[w]=[]; });
+  /* v95 round 3: 📖 Pura shabd booster · 🌟 ek sunehra khaana (us shabd par +50) · ⏰ har 10wa level samay wala · ⚡ jaldi jaldi shabd = COMBO ·
+     pahiya ghoom kar akshar badalta hai, shabd ke akshar udkar khaano me */
+  var goldW=words[Math.floor(R()*words.length)], goldP=Math.floor(R()*goldW.length), TA=api.lv>=10&&api.lv%10===0, tl=TA?80+words.length*7:0, lastW=-9, combo=0, spinT=0, fly=[];
   var cx, cy, rad, lr, box, gy;
   function layout(){ rad=Math.min(api.W*.36,api.H*.22); cx=api.W/2; cy=api.H-rad-14; lr=Math.min(34,rad*.36);
     var avail=cy-rad-30, rows=words.length, maxL=words[words.length-1].length; box=Math.min(40,avail/(rows*1.18),(api.W/2-20)/maxL); gy=Math.max(10,(avail-rows*box*1.18)/2); }
   layout();
-  function lpos(i){ var a=-Math.PI/2+i*Math.PI*2/letters.length; return [cx+Math.cos(a)*rad*.68,cy+Math.sin(a)*rad*.68]; }
-  function hud(){ api.hud([["Level",api.lv],[L("Shabd","Words"),Object.keys(found).length+"/"+words.length],["🪙",Object.keys(bonus).length]]);
-    api.boosters([{e:"🔀",n:L("Ghumao","Shuffle"),fn:function(){ for(var k2=letters.length-1;k2>0;k2--){ var j2=Math.floor(Math.random()*(k2+1)), t2=letters[k2]; letters[k2]=letters[j2]; letters[j2]=t2; } SND.play("whoosh"); }},
-      {k:"hint",e:"💡",n:"Hint",c:BO.hint,fn:hint}]); }
+  function lpos(i){ var sk=spinT?Math.max(0,1-(performance.now()-spinT)/450):0, a=-Math.PI/2+i*Math.PI*2/letters.length-sk*sk*Math.PI*1.4; return [cx+Math.cos(a)*rad*.68,cy+Math.sin(a)*rad*.68]; }
+  function hud(){ api.hud([["Level",api.lv],[L("Shabd","Words"),Object.keys(found).length+"/"+words.length],["🪙",Object.keys(bonus).length]].concat(TA?[["⏰",Math.ceil(tl)]]:[]));
+    api.boosters([{e:"🔀",n:L("Ghumao","Shuffle"),fn:function(){ for(var k2=letters.length-1;k2>0;k2--){ var j2=Math.floor(Math.random()*(k2+1)), t2=letters[k2]; letters[k2]=letters[j2]; letters[j2]=t2; } spinT=performance.now(); SND.play("whoosh"); }},
+      {k:"hint",e:"💡",n:"Hint",c:BO.hint,fn:hint},
+      {k:"word",e:"📖",n:L("Pura shabd","Full word"),c:BO.word,fn:function(){ if(done||BO.word<=0) return; var w=words.filter(function(x){ return !found[x]; }).sort(function(a,b){ return b.length-a.length; })[0]; if(!w) return; BO.word--; hints++; found[w]=performance.now(); SND.play("star"); hud(); fin(); }}]); }
   function hint(){ if(done||BO.hint<=0) return; for(var i=0;i<words.length;i++){ var w=words[i]; if(found[w]) continue; for(var p=0;p<w.length;p++) if(shown[w].indexOf(p)<0){ shown[w].push(p); BO.hint--; hints++; SND.play("star"); if(shown[w].length===w.length){ found[w]=performance.now(); SND.play("ok"); fin(); } hud(); return; } } }
   function submit(){ var w=cur; path=[]; cur=""; if(w.length<3) return;
-    if(words.indexOf(w)>=0){ if(found[w]){ msg={s:L("Pehle mil chuka","Already found"),t:performance.now()}; SND.play("tick"); return; } found[w]=performance.now(); score+=w.length*10; SND.play(w.length>=5?"combo":"ok"); SND.vib(15); hud(); fin(); return; }
+    if(words.indexOf(w)>=0){ if(found[w]){ msg={s:L("Pehle mil chuka","Already found"),t:performance.now()}; SND.play("tick"); return; } found[w]=performance.now(); score+=w.length*10;
+      var nowS=performance.now()/1000; if(nowS-lastW<4){ combo++; score+=combo*10; msg={s:"⚡ COMBO x"+combo,t:performance.now()}; } else combo=1; lastW=nowS;
+      if(w===goldW){ score+=50; msg={s:"🌟 "+L("Sunehra shabd! +50","Golden word! +50"),t:performance.now()}; SND.play("star"); }
+      var ri=words.indexOf(w), x0=(api.W-w.length*box*1.08)/2; for(var q=0;q<w.length;q++){ var lp=lpos(letters.indexOf(w[q])); fly.push({ch:w[q],x:lp[0],y:lp[1],tx:x0+q*box*1.08+box/2,ty:gy+ri*box*1.18+box/2,t0:performance.now()+q*40}); } SND.play(w.length>=5?"combo":"ok"); SND.vib(15); hud(); fin(); return; }
     if(D[w]){ if(!bonus[w]){ bonus[w]=1; score+=5; try{ A.coin&&A.coin.add(1); }catch(e){} msg={s:"🪙 "+L("Bonus shabd: ","Bonus word: ")+w.toUpperCase(),t:performance.now()}; SND.play("coin"); hud(); } else { msg={s:L("Bonus pehle mil chuka","Bonus already found"),t:performance.now()}; } return; }
     flashW=w; flashT=performance.now(); SND.play("bad"); SND.vib(40); }
   function fin(){ if(words.every(function(w){ return found[w]; })){ done=true; setTimeout(function(){ api.win(hints===0?3:hints<=2?2:1,score+Object.keys(bonus).length*20); },700); } }
@@ -41,10 +48,12 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
   function up(){ if(!down) return; down=false; pp=null; submit(); }
   api.cv.addEventListener("pointerup",up); api.cv.addEventListener("pointercancel",up);
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
+    if(TA&&!done){ var pt=Math.ceil(tl); tl-=dt; if(Math.ceil(tl)!==pt){ hud(); if(tl<=5) SND.play("tick"); } if(tl<=0){ done=true; SND.play("bad"); setTimeout(function(){ api.lose(L("⏰ Samay khatam","⏰ Time's up")); },300); } }
     /* upar ke khaane */
     words.forEach(function(w,ri){ var bw=box, x0=(api.W-w.length*bw*1.08)/2, y=gy+ri*box*1.18, f=found[w];
       for(var p=0;p<w.length;p++){ var x=x0+p*bw*1.08, open=f||shown[w].indexOf(p)>=0, pop=f?Math.max(0,1-(t-f-p*60)/250):0, s=1+(pop>0&&pop<1?.25*Math.sin(pop*Math.PI):0);
-        c.save(); c.translate(x+bw/2,y+bw/2); c.scale(s,s); c.fillStyle=open?(f?"#22c55e":"#f59e0b"):"rgba(255,255,255,.92)"; rr(c,-bw/2,-bw/2,bw,bw,bw*.2); c.fill(); c.strokeStyle="rgba(0,0,0,.25)"; c.lineWidth=2; c.stroke();
+        var gc=w===goldW&&p===goldP&&!f;
+        c.save(); c.translate(x+bw/2,y+bw/2); c.scale(s,s); c.fillStyle=open?(f?"#22c55e":"#f59e0b"):gc?"#fde68a":"rgba(255,255,255,.92)"; rr(c,-bw/2,-bw/2,bw,bw,bw*.2); c.fill(); c.strokeStyle=gc?"rgba(202,138,4,"+(.6+.4*Math.sin(t/160))+")":"rgba(0,0,0,.25)"; c.lineWidth=gc?3:2; c.stroke(); if(gc&&!open){ c.font=Math.round(bw*.5)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("🌟",0,1); }
         if(open&&!(f&&t-f<p*60)){ c.fillStyle="#fff"; c.font="900 "+Math.round(bw*.62)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(w[p].toUpperCase(),0,2); } c.restore(); } });
     /* banta hua shabd */
     var showW=cur||(flashW&&t-flashT<600?flashW:""); if(showW){ var sh=flashW&&!cur?Math.sin((t-flashT)/30)*8:0, fs=30, ww=showW.length*fs*.75+30, yy=cy-rad-22;
@@ -53,6 +62,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, D=dict();
     /* pahiya */
     c.save(); c.fillStyle="rgba(255,255,255,.85)"; c.beginPath(); c.arc(cx,cy,rad,0,7); c.fill(); c.lineWidth=6; c.strokeStyle="rgba(124,58,237,.6)"; c.stroke(); c.restore();
     if(path.length){ c.save(); c.strokeStyle="rgba(124,58,237,.85)"; c.lineWidth=10; c.lineCap="round"; c.lineJoin="round"; c.beginPath(); path.forEach(function(i,k2){ var q=lpos(i); if(k2) c.lineTo(q[0],q[1]); else c.moveTo(q[0],q[1]); }); if(pp) c.lineTo(pp[0],pp[1]); c.stroke(); c.restore(); }
+    fly=fly.filter(function(f){ var k=(t-f.t0)/380; if(k<0) return true; if(k>=1) return false; var e=1-Math.pow(1-k,3), x=f.x+(f.tx-f.x)*e, y=f.y+(f.ty-f.y)*e-Math.sin(k*Math.PI)*50; c.save(); c.globalAlpha=1-k*.3; c.fillStyle="#7c3aed"; c.beginPath(); c.arc(x,y,lr*.7*(1-k*.4),0,7); c.fill(); c.fillStyle="#fff"; c.font="900 "+Math.round(lr*.8)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(f.ch.toUpperCase(),x,y+1); c.restore(); return true; });
     letters.forEach(function(ch,i){ var q=lpos(i), on=path.indexOf(i)>=0; c.save(); c.fillStyle=on?"#7c3aed":"#fff"; c.beginPath(); c.arc(q[0],q[1],lr,0,7); c.fill(); c.lineWidth=3; c.strokeStyle=on?"#4c1d95":"#c4b5fd"; c.stroke();
       c.fillStyle=on?"#fff":"#4c1d95"; c.font="900 "+Math.round(lr*1.05)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(ch.toUpperCase(),q[0],q[1]+2); c.restore(); }); });
   hud();
@@ -62,6 +72,7 @@ var GAME=null;
 A.games.wc={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"wc",key:"asb_wc",n:"Word Connect",cls:"wcw",e:"🔤",color:"#7c3aed",logo:"/brand/wc_logo.webp",bg:"/brand/wc_bg.webp",start:start,
   tag:"🔤 "+K.L("Akshar jodo, English shabd banao","Connect letters, make English words"),
   how:[K.L("Neeche ke gol pahiye par ungli rakho aur aksharon par ghumao — shabd banta jaata hai.","Touch the wheel and slide across letters to spell."),
+       K.L("📖 Pura shabd booster · 🌟 sunehra khaana = +50 · har 10wa level ⏰ samay wala · jaldi shabd = ⚡ COMBO.","📖 Full-word booster · 🌟 golden cell = +50 · every 10th level is timed · quick words = ⚡ COMBO."),
        K.L("Ungli uthao = shabd jaancha jaata hai. Sahi ho to upar ke khaane bhar jaate hain.","Lift your finger to check. Correct words fill the boxes."),
        K.L("Upar ke saare shabd = level paar. Extra sahi shabd = 🪙 bonus.","Find all words to clear. Extra real words = 🪙 bonus."),
        K.L("🔀 akshar ghumao · 💡 ek akshar dikhao (bina hint = 3 ⭐).","🔀 shuffle · 💡 reveal a letter (no hints = 3 ⭐).")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};

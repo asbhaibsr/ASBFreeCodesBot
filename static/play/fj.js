@@ -25,7 +25,8 @@ function upLoad(){ try{ var o=JSON.parse(localStorage.getItem(UPK)||"{}"); retur
 function upSave(o){ try{ localStorage.setItem(UPK,JSON.stringify(o)); }catch(e){} }
 function upCost(n){ return 40+n*35; }
 function start(api,lv){
-  var UP=upLoad(), paused=false, frz=0, pw={fr:1,bm:1};
+  var UP=upLoad(), paused=false, frz=0, BO=api.bo({fr:1,bm:1}), pw=BO;
+  /* v95 round 3: ❄️ Jamao aur 💣 Bomb ab dukaan wale (har level 1 muft, phir 🎬 ad / 🪙) · 🎁 L3+ khazane ka darwaza (sipahi guzre = sikke) */
   var SND=api.SND, L=api.L, R=api.rng, W=api.W, H=api.H, th=TH[(api.lv-1)%TH.length];
   var K=window.AGK, AF=K.atlas("/brand/ag_fauj.webp?v=1",FA), AB=K.atlas("/brand/ag_boss.webp?v=1",FBS), bossName=BOSSES[Math.floor((api.lv-1)/10)%BOSSES.length];   /* v75: Asad ki tasveerein */
   var RW, RX, topY, botY, cannon={x:0,tx:0}, firing=false, fireT=0, rate=Math.max(6,9-lv*.04)*(1+UP.f*.08);
@@ -44,6 +45,7 @@ function start(api,lv){
       mkGate(y,x,w,mul?"x":"+",v,mv);
       if(lv>=5&&!mv&&R()<Math.min(.55,.2+lv*.015)){ var wn=RW*.3, xn=x>RX+RW/2?RX+6:RX+RW-wn-6; if(xn+wn<x-4||xn>x+w+4){ var dv=R()<.5; mkGate(y,xn,wn,dv?"/":"-",dv?2:5+Math.floor(R()*(6+lv*.4)),0); gates[gates.length-1].rem=gates[gates.length-1].v; } }
       if(lv>=6&&R()<.5&&!mv){ var w2=RW*.26, x2=x>RX+RW/2?RX+8:RX+RW-w2-8; if(x2+w2<x||x2>x+w){ var sk=lv>=7&&R()<.45?(R()<.5?"S":"D"):"+"; mkGate(y,x2,w2,sk,sk==="+"?1+Math.floor(R()*4):0,0); } } }
+    if(lv>=3&&R()<.6){ var cw0=RW*.22, cy0=topY+(botY-topY)*(.35+R()*.3), cx0=R()<.5?RX+6:RX+RW-cw0-6; if(!gates.some(function(g){ return Math.abs(g.y-cy0)<40; })) mkGate(cy0,cx0,cw0,"C",0,0); }
     if(lv>=4){ var nw=Math.min(3,1+Math.floor((lv-4)/4)); for(var i=0;i<nw;i++){ var ri=Math.min(rowY.length-1,1+Math.floor(R()*(rowY.length-1))), wy=(rowY[ri]+(rowY[ri-1]!=null?rowY[ri-1]:rowY[ri]+span/rows))/2-17, ww=RW*.24, wx=R()<.5?RX+6:RX+RW-ww-6; walls.push({x:wx,y:wy,w:ww,h:34,hp:Math.round(20+lv*6),max:0}); walls[walls.length-1].max=walls[walls.length-1].hp; } }
     if(api.boss) boss={x:W/2,y:topY+70,hp:Math.round(120+lv*14),max:0,vy:14+lv*.5,hit:0};
     if(boss) boss.max=boss.hp;
@@ -61,10 +63,11 @@ function start(api,lv){
     b.style.cssText="position:absolute;left:6px;top:calc(36% + "+bot+"px);z-index:6;width:50px;height:50px;border-radius:16px;border:3px solid #1e3a8a;background:linear-gradient(180deg,#93c5fd,#2563eb);color:#fff;font:900 9px system-ui;box-shadow:0 4px 0 #1e3a8a;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;";
     b.innerHTML='<b style="font-size:20px;line-height:1">'+ic+'</b><span>'+lab+'</span>';
     b.addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation(); if(done) return; fn(b); }); api.w.appendChild(b); SB.push(b); return b; }
-  function pwUpd(){ SB[1].style.opacity=pw.fr?"1":".4"; SB[2].style.opacity=pw.bm?"1":".4"; }
+  function pwUpd(){ [["fr",1],["bm",2]].forEach(function(q){ var b=SB[q[1]], n=pw[q[0]]; b.style.opacity=n>0?"1":".55"; var bd=b.querySelector(".fjbd"); if(!bd){ bd=document.createElement("i"); bd.className="fjbd"; bd.style.cssText="position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ef4444;color:#fff;font:900 11px/20px system-ui;font-style:normal;border:2px solid #fff"; b.appendChild(bd); } bd.textContent=n>0?n:"+"; bd.style.background=n>0?"#ef4444":"#16a34a"; }); }
+  function needBuy(){ A.toast("🛒 "+L("Khatam — upar 🛒 Dukaan se aur lo","Used up — get more in the 🛒 shop above")); try{ var sb=api.w.querySelector(".ag93r button,.ag93r>*"); sb&&sb.click(); }catch(e){} }
   sbtn("🛒",L("DUKAAN","SHOP"),0,function(){ openShop(); });
-  sbtn("❄️",L("JAMAO","FREEZE"),58,function(){ if(!pw.fr) return; pw.fr=0; frz=3.2; SND.play("star"); api.fx.flash&&api.fx.flash("#bae6fd"); api.fx.text(W/2,H*.35,L("❄️ Laal fauj jam gayi!","❄️ Red army frozen!"),"#bae6fd",1); pwUpd(); });
-  sbtn("💣",L("BOMB","BOMB"),116,function(){ if(!pw.bm) return; pw.bm=0; var cy0=topY+(botY-topY)*.55, k=0; for(var i=reds.length-1;i>=0;i--){ if(Math.abs(reds[i].y-cy0)<(botY-topY)*.3){ hitPop(reds[i].x,reds[i].y,"#f97316"); reds.splice(i,1); k++; } } if(boss){ boss.hp=Math.max(1,boss.hp-Math.round(boss.max*.25)); boss.hit=.2; } SND.play("thud"); api.fx.shake(.8); api.fx.text(W/2,cy0,"💥 "+k,"#fdba74",1); pwUpd(); });
+  sbtn("❄️",L("JAMAO","FREEZE"),58,function(){ if(pw.fr<=0){ needBuy(); return; } pw.fr--; frz=3.2; SND.play("star"); api.fx.flash&&api.fx.flash("#bae6fd"); api.fx.text(W/2,H*.35,L("❄️ Laal fauj jam gayi!","❄️ Red army frozen!"),"#bae6fd",1); pwUpd(); });
+  sbtn("💣",L("BOMB","BOMB"),116,function(){ if(pw.bm<=0){ needBuy(); return; } pw.bm--; var cy0=topY+(botY-topY)*.55, k=0; for(var i=reds.length-1;i>=0;i--){ if(Math.abs(reds[i].y-cy0)<(botY-topY)*.3){ hitPop(reds[i].x,reds[i].y,"#f97316"); reds.splice(i,1); k++; } } if(boss){ boss.hp=Math.max(1,boss.hp-Math.round(boss.max*.25)); boss.hit=.2; } SND.play("thud"); api.fx.shake(.8); api.fx.text(W/2,cy0,"💥 "+k,"#fdba74",1); pwUpd(); });
   pwUpd();
   var SHOP=null;
   function openShop(){ if(SHOP) return; paused=true; firing=false; UP=upLoad();
@@ -84,7 +87,8 @@ function start(api,lv){
       var tip=document.createElement("div"); tip.style.cssText="text-align:center;color:#cbd5e1;font:600 11px system-ui;margin-top:8px"; tip.textContent=L("Har jeet par 🪙 milte hain — phone me save rehte hain","Every win gives 🪙 — saved on your phone"); box.appendChild(tip); }
     draw(); api.w.appendChild(SHOP); }
   function closeShop(){ if(SHOP&&SHOP.parentNode) SHOP.parentNode.removeChild(SHOP); SHOP=null; paused=false; }
-  function hud(){ api.hud([["Level",api.lv],["🏰",Math.max(0,Math.ceil(eHP))],["❤️",base],["🪙",UP.c]]); api.boosters([]); }
+  function hud(){ api.hud([["Level",api.lv],["🏰",Math.max(0,Math.ceil(eHP))],["❤️",base],["🪙",UP.c]]);
+    api.boosters([{k:"fr",e:"❄️",n:L("Jamao","Freeze"),c:pw.fr,fn:function(){}},{k:"bm",e:"💣",n:"Bomb",c:pw.bm,fn:function(){}}]); try{ var bb=api.w.querySelector(".agboost"); if(bb&&bb.parentNode) bb.parentNode.style.display="none"; }catch(e){} try{ pwUpd(); }catch(e){} }
   /* control: ungli rakho = fire, ghumao = top chale */
   var drag=null;
   function pd(e){ if(done||paused) return; var p=api.pt(e); if(p[1]<topY) return; drag={x:p[0],sx:cannon.tx}; firing=true; }
@@ -125,6 +129,7 @@ function start(api,lv){
             if(g.kind==="/"){ g.tog=!g.tog; if(g.tog){ o.dead=1; } continue; }
             if(g.kind==="S"){ o.sp=1.6; continue; }   /* ⚡ tez */
             if(g.kind==="D"){ o.sh=1; continue; }     /* 🛡️ dhaal: ek takkar bacha leti hai */
+            if(g.kind==="C"){ g.cnt=(g.cnt||0)+1; if(g.cnt%6===0){ UP.c++; upSave(UP); if(R()<.5) SND.play("coin"); fx.push({x:o.x,y:o.y,t:0,col:"#fde047"}); if(g.cnt%30===0) hud(); } continue; }
             var extra=g.kind==="x"?g.v-1:g.v;
             for(var e=0;e<extra;e++){ var sc={}; for(var kk in o.seen) sc[kk]=1; mob(o.x+(R()-.5)*26,o.y-6-R()*14,sc); var nm2=mobs[mobs.length-1]; if(nm2&&nm2.seen===sc){ nm2.sp=o.sp; nm2.sh=o.sh; } } if(R()<.25) SND.play("pop"); } }
         var gone=!!o.dead;
@@ -165,7 +170,7 @@ function start(api,lv){
     /* darwaze */ gates.forEach(function(g){ var a=P(g.x+g.w/2,g.y), gw=g.w*a[2], gh=46*a[2], neg=g.kind==="-"||g.kind==="/";
       if(ok&&!neg) AF.draw(c,g.kind==="x"?"gp":"gb",a[0],a[1]-gh*.25,gw*1.12,gh*1.15);
       else { c.fillStyle=neg?"rgba(220,38,38,.78)":"#3b82f6"; rr(c,a[0]-gw/2,a[1]-gh*.6,gw,gh*.8,8); c.fill(); c.fillStyle="#fde047"; c.fillRect(a[0]-gw/2-3,a[1]-gh*.7,6,gh); c.fillRect(a[0]+gw/2-3,a[1]-gh*.7,6,gh); }
-      num(c,g.kind==="x"?"×"+g.v:g.kind==="+"?"+"+g.v:g.kind==="/"?"÷2":g.kind==="S"?"⚡":g.kind==="D"?"🛡️":"−"+Math.max(0,g.rem),a[0],a[1]-gh*.22,20*a[2]+4,neg?"#fecaca":"#fff"); });
+      num(c,g.kind==="x"?"×"+g.v:g.kind==="+"?"+"+g.v:g.kind==="/"?"÷2":g.kind==="S"?"⚡":g.kind==="D"?"🛡️":g.kind==="C"?"🎁":"−"+Math.max(0,g.rem),a[0],a[1]-gh*.22,20*a[2]+4,neg?"#fecaca":"#fff"); });
     /* boss */ if(boss){ var bp=P(boss.x,boss.y), bs=(boss.hit>0?1.06:1)*bp[2], BW=118*bs;
       if(!(K.ok(AB.img)&&AB.draw(c,bossName,bp[0],bp[1]-BW*.2,BW,BW))&&!(ok&&AF.draw(c,"giant",bp[0],bp[1]-BW*.2,BW,BW*530/595))){ c.fillStyle="#f59e0b"; c.beginPath(); c.arc(bp[0],bp[1],40*bs,0,7); c.fill(); }
       c.fillStyle="rgba(0,0,0,.45)"; c.fillRect(bp[0]-44,bp[1]-BW*.78,88,9); c.fillStyle="#ef4444"; c.fillRect(bp[0]-44,bp[1]-BW*.78,88*Math.max(0,boss.hp/boss.max),9); num(c,String(boss.hp),bp[0],bp[1]-BW*.78-11,14); }

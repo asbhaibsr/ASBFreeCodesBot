@@ -1,3 +1,11 @@
+## v98 — round 3 (batch 5): 6 games
+- 🪂 Mini Jung: 💊 Dawai (+60 ❤️), 🚀 Rocket booster, 🔥 3 kill = Killing spree, 5 kill = 😡 10 sec double vaar, chot ki ginti udti, goli ki chamak.
+- 🪖 Fauj Control: ❄️ Jamao + 💣 Bomb ab dukaan wale (har level 1 muft, phir 🎬 / 🪙), 🎁 L3+ khazane ka darwaza (sipahi guzre = sikke).
+- 🔤 Word Connect: 📖 Pura shabd booster, 🌟 sunehra khaana +50, ⏰ har 10wa level samay wala, ⚡ COMBO, akshar udkar khaano me, pahiya ghoomta.
+- 🏰 Qila Raksha: 🧺 Saaman, 🔨 Marammat, ⚡ Bijli (baayein button), 🎁 din me sandook, banane ki jagah ka saaya.
+- 🌉 Pul Banao + 🧊 Line Se Bachao: power khatam = 🎬 ad (+2, Mini App/app) ya 🪙 (sh93 ki sheet).
+- GV 98.0.0, SW v142.
+
 ## v97 — round 3 (batch 4): 7 games gehre
 - 🚗 Gaadi Nikalo: 🚧 L15+ na hilne wala cone, ⏱ L10+ chaal seemit, 💡 Hint / ↩ Undo dukaan se, gaadi khisak kar baithti, nikalne par confetti.
 - 🛸 Neon Toofan: 💣 Bomb, 🛡️ Kavach, 💰 L5+ sone ke dabbe (sikke girte), 🔩 L10+ lohe ke dabbe, 👹 aadhe par gusse wala boss (5 goli), jahaz jhukta, engine ki lau.
