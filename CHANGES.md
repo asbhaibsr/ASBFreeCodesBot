@@ -1,3 +1,16 @@
+## v96 — round 3 (batch 3): 9 games gehre
+- 📦 Dabba Dhakelo: 🎨 L12+ rang wale dabbe, 💡 asli hint (computer hal dhoondh kar agla dhakka dikhata hai), ☠️ kone me phansa dabba laal, chikni chaal, dhool; ↩ Undo ab dukaan wala (har level 5 muft).
+- 🏴‍☠️ Khazana Khojo: 🧨 Dhamaka (3x3), 🦜 tota disha batata hai, 🔒 L12+ taala + 🗝 chaabi, ret, khule sandook ki roshni, tapu ki lehrein.
+- 🀄 Tile Master: ⛓ L8+ zanjeer wale tile, ➕ 8vi jagah booster, ⚡ COMBO, 🌟 sunehri kism +100, chingaari, udta score.
+- 🚰 Paani Pahunchao: 🔩 L6+ kase hue pipe, 💦 khule sire se paani tapakta, pipe me chalti boondein, ghoomne ki chaal, chheente, ⏱ +10s booster.
+- 🔢 Number Merge: 🃏 L8+ JOKER ✖2, 🧊 L16+ jame dabbe, ⚡ COMBO, 🔀 Milao booster, rang ki chingaari aur lehar.
+- 🧠 Sudoku: ✨ Auto-notes, ❤️ Galti maaf, 🔥 streak bonus, takraate number laal, number uchhalta, jeet par rang ki baarish.
+- 🔍 Dhundo Toh Jaane: 🔦 andhera kamra (L8+ har 4th), 🦋 L12+ hilti cheezein, L16+ parchhai list, ⚡ COMBO, mili cheez udkar list me, ⏰ +15s.
+- 🫧 Bubble Shooter: 💣 L7+ bomb bubble, ⭐ L4+ sitaare +100, ⚡ COMBO guna, chhinte, jhatka.
+- 🏍 Bike Daudao: 🚀 Nitro, 🪂 Bachao, ✈️ lambi udaan bonus, dhool/dhuaan, raftaar ki lakeerein, subah/shaam/raat; landscape me bike button ke upar.
+- Kit: upar ki 2-line ginti sirf khade (portrait) phone me.
+- GV 96.0.0, SW v140.
+
 ## v95 — round 3 (batch 2): board games ki dukaan, Seventh Gun ke dil, 3 games gehre
 - ♟ Chess (computer ke saath): 💡 Chaal (sabse achhi chaal chamakti hai, shuru me 3) + ↩ Wapas (shuru me 5) — khatam to 🎬 ad +3 (Mini App/app) ya 🪙 40 = +1.
 - 🎲 Ludo (computer / ek phone): 🎯 Pakka 6 — agla dice 6. 🎯 Carrom (computer / ek phone): 🔮 Raah dekho — agle 3 shot me striker aur pehli goti ka raasta. Online khel me koi power nahi (sab barabar).
