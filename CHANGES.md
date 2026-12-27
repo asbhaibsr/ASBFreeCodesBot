@@ -1,3 +1,13 @@
+## v97 — round 3 (batch 4): 7 games gehre
+- 🚗 Gaadi Nikalo: 🚧 L15+ na hilne wala cone, ⏱ L10+ chaal seemit, 💡 Hint / ↩ Undo dukaan se, gaadi khisak kar baithti, nikalne par confetti.
+- 🛸 Neon Toofan: 💣 Bomb, 🛡️ Kavach, 💰 L5+ sone ke dabbe (sikke girte), 🔩 L10+ lohe ke dabbe, 👹 aadhe par gusse wala boss (5 goli), jahaz jhukta, engine ki lau.
+- 🟦 Rang Zameen: ⚡ Raftaar, 🛡️ Kavach, ⭐ naksha par sitaare (raftaar / 5x5 zameen), nayi zameen chamakti, top-3 list.
+- 🛠 Kaam Wala: 💸 jaldi kaam = TIP (streak guna), 👑 L6+ VIP grahak (double), 🤖 Madadgaar, sikke udte.
+- 🔩 Kholo Master: 🧊 L8+ jame pech, 💣 L12+ bomb takhta (ginti), ⚡ COMBO, chingaari, pech ghoomta nikalta.
+- ⛳ Gend Maaro: 🎯 Lambi line (poora raasta takkar ke saath), ➕ Ek shot, ⭐ golf sitaare, 🌀 L10+ portal, 🎱 COMBO, gend ki lakeer, lehar.
+- 🏃 Bhaago: 🧲 Magnet, 🚀 Udaan jetpack, 💎 heere, 🔥 sikka streak, raftaar ki lakeerein.
+- GV 97.0.0, SW v141.
+
 ## v96 — round 3 (batch 3): 9 games gehre
 - 📦 Dabba Dhakelo: 🎨 L12+ rang wale dabbe, 💡 asli hint (computer hal dhoondh kar agla dhakka dikhata hai), ☠️ kone me phansa dabba laal, chikni chaal, dhool; ↩ Undo ab dukaan wala (har level 5 muft).
 - 🏴‍☠️ Khazana Khojo: 🧨 Dhamaka (3x3), 🦜 tota disha batata hai, 🔒 L12+ taala + 🗝 chaabi, ret, khule sandook ki roshni, tapu ki lehrein.

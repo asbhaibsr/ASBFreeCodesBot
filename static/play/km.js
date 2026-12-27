@@ -37,6 +37,11 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
     for(k=0;k+5<order.length;k+=6) if(R()<.5){ var a=order[k+2], b=order[k+3], tc=a.c; a.c=b.c; b.c=tc; }
   })();
   box=[{c:queue[0],n:0},{c:queue[1],n:0}]; var qi=2;
+  /* v95 round 3: 🧊 L8+ jame pech (pehla tap barf todta hai) · 💣 L12+ bomb takhta (ginti khatam hone se pehle uske saare pech nikalo) ·
+     dabba bhara to chingaari + ⚡ COMBO · pech ghoom kar nikalta hai */
+  var parts=[], texts=[], combo=0, lastFill=-9, bombP=null;
+  if(lv>=8) screws.forEach(function(s){ if(R()<Math.min(.2,.08+lv*.004)) s.ice=1; });
+  if(lv>=12){ var cand=plates.filter(function(p){ return p.s.length<=3; }); if(cand.length){ bombP=cand[Math.floor(R()*cand.length)]; bombP.bomb=bombP.s.length*3+6; } }
   var bw, bx0, by, bufY, bs, ox, oy, BW, BH;
   function layout(){ bs=Math.min(46,(api.W-30)/(BUF+1.2)); by=6; bw=Math.min(api.W*.42,170); bx0=(api.W-bw*2-14)/2; bufY=by+bw*.42+14; BW=Math.min(api.W-20,(api.H-bufY-bs-30)*.9); BH=Math.min(api.H-bufY-bs-24,BW*1.1); ox=(api.W-BW)/2; oy=bufY+bs+16; }
   layout();
@@ -47,15 +52,18 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
   function snap(){ return {s:screws.map(function(s){ return s.st; }),buf:buf.map(function(s){ return s.id; }),box:box.map(function(b){ return {c:b.c,n:b.n}; }),qi:qi,pl:plates.map(function(p){ return p.fall; })}; }
   function undo(){ if(done||!hist.length||BO.undo<=0) return; var h=hist.pop(); BO.undo--; used++; screws.forEach(function(s,i){ s.st=h.s[i]; }); buf=h.buf.map(function(id){ return screws[id]; }); box=h.box; qi=h.qi; plates.forEach(function(p,i){ p.fall=h.pl[i]; if(!p.fall){ p.vy=0; p.dy=0; p.rot=0; } }); SND.play("slide"); hud(); }
   function take(s,force){ if(!force&&blocked(s,plates)){ s.shake=performance.now(); SND.play("bad"); return; }
+    if(!force&&s.ice){ s.ice=0; s.shake=performance.now(); SND.play("clang"); var iq=S(s.x,s.y); for(var q=0;q<8;q++) parts.push({x:iq[0],y:iq[1],vx:(Math.random()-.5)*260,vy:-Math.random()*220,l:1,c:"#bae6fd"}); tickBomb(); return; }
     if(!force){ hist.push(snap()); if(hist.length>15) hist.shift(); }
     var from=S(s.x,s.y), bi=box[0].c===s.c&&box[0].n<3?0:box[1]&&box[1].c===s.c&&box[1].n<3?1:-1;
     if(bi>=0){ box[bi].n++; s.st="box"; fx.push({s:s,a:from,b:[bx0+bi*(bw+14)+bw*(.25+(box[bi].n-1)*.25),by+bw*.21],t0:performance.now()}); SND.play(sk.k==="rope"?"slide":"clang"); }
     else if(buf.length<BUF){ buf.push(s); s.st="buf"; SND.play("tick"); }
     else { s.shake=performance.now(); done=true; SND.play("bad"); setTimeout(function(){ api.lose(L("Patti bhar gayi","The tray is full")); },300); return; }
-    SND.vib(10); if(!s.p.s.some(function(q){ return q.st==="on"; })){ s.p.fall=performance.now(); s.p.vy=0; s.p.dy=0; SND.play("whoosh"); }
-    settle(); hud(); }
+    SND.vib(10); if(!s.p.s.some(function(q){ return q.st==="on"; })){ s.p.fall=performance.now(); s.p.vy=0; s.p.dy=0; SND.play("whoosh"); if(s.p===bombP){ bombP=null; texts.push({x:api.W/2,y:api.H*.5,t:"💣 "+L("Bomb hata diya! +50","Bomb defused! +50"),a:1}); SND.play("star"); } }
+    if(!force) tickBomb(); settle(); hud(); }
+  function tickBomb(){ if(!bombP||done) return; bombP.bomb--; if(bombP.bomb<=3&&bombP.bomb>0) SND.play("tick"); if(bombP.bomb<=0){ done=true; var a=S(bombP.x+bombP.w/2,bombP.y+bombP.h/2); for(var q=0;q<30;q++) parts.push({x:a[0],y:a[1],vx:(Math.random()-.5)*600,vy:(Math.random()-.5)*600,l:1,c:Math.random()<.5?"#f97316":"#fde047"}); SND.play("bad"); SND.vib(150); setTimeout(function(){ api.lose(L("💣 Bomb phat gaya — uske pech pehle nikalo","💣 The bomb went off — clear its bolts first")); },600); } }
   function settle(){ var ch=true; while(ch){ ch=false;
-      box.forEach(function(b,i){ if(b.n>=3&&!b.gone){ b.gone=performance.now(); SND.play("combo"); setTimeout(function(){ var nb=qi<queue.length?{c:queue[qi++],n:0}:null; var k=box.indexOf(b); if(k<0) return; if(nb) box[k]=nb; else box.splice(k,1); pull(); hud(); fin(); },380); } }); } }
+      box.forEach(function(b,i){ if(b.n>=3&&!b.gone){ b.gone=performance.now(); SND.play("combo"); var nowS=performance.now()/1000; if(nowS-lastFill<4){ combo++; texts.push({x:bx0+i*(bw+14)+bw/2,y:by+bw*.6,t:"⚡ COMBO x"+combo,a:1}); } else combo=1; lastFill=nowS;
+          for(var q=0;q<14;q++) parts.push({x:bx0+i*(bw+14)+bw/2,y:by+bw*.21,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*260,l:1,c:COL[b.c]}); setTimeout(function(){ var nb=qi<queue.length?{c:queue[qi++],n:0}:null; var k=box.indexOf(b); if(k<0) return; if(nb) box[k]=nb; else box.splice(k,1); pull(); hud(); fin(); },380); } }); } }
   function pull(){ for(var k=0;k<box.length;k++){ var b=box[k]; while(b.n<3){ var j=-1; for(var q=0;q<buf.length;q++) if(buf[q].c===b.c){ j=q; break; } if(j<0) break; var s=buf.splice(j,1)[0]; b.n++; s.st="box"; SND.play("ok"); } } settle(); }
   function fin(){ if(!done&&screws.every(function(s){ return s.st==="box"; })&&!box.some(function(b){ return b.n>0&&!b.gone; })){ done=true; setTimeout(function(){ api.win(used===0?3:used<=1?2:1,screws.length*10+(BUF-buf.length)*20); },400); } }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), best=null, bd=1e9;
@@ -72,6 +80,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
     if(sk.k==="screw"){ c.strokeStyle="rgba(90,40,10,.25)"; c.lineWidth=2; for(var k=1;k<4;k++){ c.beginPath(); c.moveTo(-w/2+8,-h/2+h*k/4); c.lineTo(w/2-8,-h/2+h*k/4+(k%2?3:-3)); c.stroke(); } }
     if(sk.k==="rope"){ c.strokeStyle="rgba(255,255,255,.35)"; c.setLineDash([6,6]); c.lineWidth=2; rr(c,-w/2+6,-h/2+6,w-12,h-12,8); c.stroke(); c.setLineDash([]); }
     p.s.forEach(function(s){ var q=[(s.x-p.x)*BW-w/2,(s.y-p.y)*BH-h/2]; c.fillStyle="rgba(0,0,0,.45)"; c.beginPath(); c.arc(q[0],q[1],SR*BW*.55,0,7); c.fill(); });
+    if(p.bomb&&p===bombP){ c.save(); c.globalAlpha=.6+.3*Math.sin(t/(p.bomb<=3?80:200)); c.strokeStyle="#ef4444"; c.lineWidth=4; rr(c,-w/2,-h/2,w,h,12); c.stroke(); c.restore(); }
     c.restore(); }
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
     /* dabbe */ box.forEach(function(b,i){ var x=bx0+i*(bw+14), y=by, h=bw*.42, k=b.gone?Math.min(1,(t-b.gone)/380):0; c.save(); c.globalAlpha=1-k; c.translate(0,-k*40);
@@ -83,8 +92,13 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
     for(var q=0;q<BUF;q++){ c.fillStyle="rgba(255,255,255,.1)"; c.beginPath(); c.arc(tx+q*bs+bs/2,bufY+bs/2,bs*.38,0,7); c.fill(); if(buf[q]) drawItem(c,buf[q],tx+q*bs+bs/2,bufY+bs/2,bs*.36,t); } c.restore();
     /* takhte */ plates.forEach(function(p){ if(p.fall){ var k=(t-p.fall)/1000; p.vy+=1800*dt; p.dy=(p.dy||0)+p.vy*dt; p.rot=(p.rot||0)+dt*(p.hue%2?1.2:-1.2); if(p.dy>api.H) return; } plate(c,p,t); });
     screws.forEach(function(s){ if(s.st!=="on") return; var q=S(s.x,s.y), sh=s.shake&&t-s.shake<300?Math.sin((t-s.shake)/20)*5:0, bl=blocked(s,plates);
-      c.save(); if(bl) c.globalAlpha=.55; drawItem(c,s,q[0]+sh,q[1],SR*BW*.75,t); c.restore(); });
-    fx=fx.filter(function(f){ var k=(t-f.t0)/260; if(k>=1) return false; var x=f.a[0]+(f.b[0]-f.a[0])*k, y=f.a[1]+(f.b[1]-f.a[1])*k-Math.sin(k*Math.PI)*40; drawItem(c,f.s,x,y,SR*BW*.75,t); return true; }); });
+      c.save(); if(bl) c.globalAlpha=.55; drawItem(c,s,q[0]+sh,q[1],SR*BW*.75,t);
+      if(s.ice){ c.globalAlpha=.7; c.fillStyle="#bae6fd"; c.beginPath(); c.arc(q[0]+sh,q[1],SR*BW*.85,0,7); c.fill(); c.globalAlpha=1; c.strokeStyle="#e0f2fe"; c.lineWidth=2; c.stroke(); c.strokeStyle="rgba(255,255,255,.9)"; c.beginPath(); c.moveTo(q[0]-SR*BW*.4,q[1]-SR*BW*.2); c.lineTo(q[0]-SR*BW*.1,q[1]-SR*BW*.5); c.stroke(); } c.restore(); });
+    if(bombP&&!bombP.fall){ var bq=S(bombP.x+bombP.w/2,bombP.y), pu=1+.08*Math.sin(t/(bombP.bomb<=3?80:200)); c.save(); c.translate(bq[0],bq[1]); c.scale(pu,pu); c.fillStyle=bombP.bomb<=3?"#dc2626":"#1f2937"; rr(c,-30,-16,60,30,14); c.fill(); c.strokeStyle="#fde047"; c.lineWidth=2; c.stroke(); c.font="900 16px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="#fff"; c.fillText("💣 "+bombP.bomb,0,0); c.restore(); }
+    parts=parts.filter(function(o){ o.vy+=500*dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.l-=dt*1.6; if(o.l<=0) return false; c.save(); c.globalAlpha=o.l; c.fillStyle=o.c; c.beginPath(); c.arc(o.x,o.y,2+o.l*3,0,7); c.fill(); c.restore(); return true; });
+    texts=texts.filter(function(o){ o.y-=35*dt; o.a-=dt*.8; if(o.a<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 19px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle="#fde68a"; c.fillText(o.t,o.x,o.y); c.restore(); return true; });
+    fx=fx.filter(function(f){ var k=(t-f.t0)/260; if(k>=1) return false; var x=f.a[0]+(f.b[0]-f.a[0])*k, y=f.a[1]+(f.b[1]-f.a[1])*k-Math.sin(k*Math.PI)*40; c.save(); c.translate(x,y); c.rotate(k*Math.PI*3); drawItem(c,f.s,0,0,SR*BW*.75,t); c.restore(); return true; }); });
+  if(bombP) setTimeout(function(){ A.toast("💣 "+L("Bomb wale takhte ke pech "+bombP.bomb+" chaal me nikalo!","Clear the bomb plank's bolts within "+bombP.bomb+" moves!")); },500);
   hud();
   return {hint:function(){ var b=box[0]; var s=screws.filter(function(q){ return q.st==="on"&&!blocked(q,plates); }).sort(function(a,c2){ return (c2.c===b.c)-(a.c===b.c); })[0]; if(s){ s.shake=performance.now(); SND.play("tick"); } }, resize:layout, wrap:api.w};
 }
@@ -95,5 +109,6 @@ A.games.km={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME|
        K.L("Upar ke rangeen dabbe me usi rang ke 3 pech jaate hain. Dabba bhara = naya dabba.","Each colour box takes 3 bolts of its colour; then a new box comes."),
        K.L("Galat rang neeche ki patti me rukta hai — patti bhar gayi to haar.","Wrong colours wait in the tray — fill it and you lose."),
        K.L("Takhte ke saare pech nikle = takhta gir jaata hai, neeche wale khul jaate hain.","A plank with no bolts falls and frees the ones below."),
+       K.L("🧊 L8 se jame pech (do tap). 💣 L12 se bomb takhta — ginti khatam hone se pehle uske pech nikalo.","🧊 From L8 frozen bolts need two taps. 💣 From L12 clear the bomb plank before its count runs out."),
        K.L("Home par Pech / Rassi / Pin duniya chuno. ↩ Undo · ➕ jagah · 🧲 Magnet.","Pick Bolt / Rope / Pin world on home. ↩ Undo · ➕ slot · 🧲 Magnet.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
 })();

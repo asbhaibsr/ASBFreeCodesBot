@@ -16,7 +16,10 @@ var DISH=["roti","dal","rice","samosa","burger","pizza","lassi","chai","naan","d
 var PROB={tyre_bad:["jack","tyre"],engine_bad:["wrench","engine"],battery_bad:["screwdriver","battery"],light_bad:["screwdriver","light"],exhaust:["wrench","exhaust"],spark4:["spray"]};
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
-  var M=Math.min(10,3+Math.floor(lv/3)), lives=3, served=0, failed=0, mist=0, ord=null, oi=0, done=false, shelf=[], fx=[], wait=0, score=0, freeze=0, BO=api.bo({fr:2});
+  var M=Math.min(10,3+Math.floor(lv/3)), lives=3, served=0, failed=0, mist=0, ord=null, oi=0, done=false, shelf=[], fx=[], wait=0, score=0, freeze=0, BO=api.bo({fr:2,auto:1});
+  /* v95 round 3: 💸 jaldi kaam = TIP (lagataar jaldi = guna) · 👑 L6+ VIP grahak (kam samay, double inaam) · 🤖 Madadgaar booster (abhi ka kaam khud pura) ·
+     sikke udkar score me jaate hain */
+  var streak=0, coinsF=[], texts=[];
   function pick(a){ return a[Math.floor(R()*a.length)]; }
   if(sk.k==="chef") shelf=DISH.slice(0,Math.min(DISH.length,4+Math.floor(lv/2)));
   else if(sk.k==="mech") shelf=["tyre","engine","battery","light","exhaust","spray","wrench","screwdriver","jack"];
@@ -27,20 +30,24 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
       o.probs=got; o.need=[]; got.forEach(function(p){ o.need=o.need.concat(PROB[p]); }); o.show=o.need.slice(); o.time=Math.max(7,6+o.need.length*3.2-lv*.2); }
     else { var wall=pick(["wall_b","wall_w"]), roof=pick(["roof_r","roof_b"]), win=pick(["win1","win2"]); o.need=["found",wall,"door",win,roof]; if(lv>3&&R()<.6) o.need.push("chimney"); if(lv>6&&R()<.5) o.need.push("paint");
       o.show=o.need.slice(); o.wall=wall; o.roof=roof; o.win=win; o.time=Math.max(8,o.need.length*3.4-lv*.15); }
-    o.done=[]; o.left=o.time; return o; }
+    o.vip=lv>=6&&R()<.2; if(o.vip) o.time*=.8; o.done=[]; o.left=o.time; return o; }
   function next(){ if(oi>=M){ fin(); return; } ord=mk(); oi++; SND.play("start"); hud(); }
   next();
   var sx, sy, sw, cols, rows;
   function layout(){ cols=sk.k==="house"?6:5; rows=Math.ceil(shelf.length/cols); sw=Math.min((api.W-20)/cols,(api.H*.3)/rows); sx=(api.W-sw*cols)/2; sy=api.H-sw*rows-6; }
   layout();
   function hud(){ api.hud([["Level",api.lv],[L("Kaam","Jobs"),served+"/"+M],["❤️",lives],["Score",score]]);
-    api.boosters([{k:"fr",e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }}]); }
+    api.boosters([{k:"fr",e:"⏸",n:L("Samay roko","Freeze"),c:BO.fr,on:freeze>0,fn:function(){ if(done||BO.fr<=0||freeze>0) return; BO.fr--; freeze=5; SND.play("whoosh"); hud(); }},
+      {k:"auto",e:"🤖",n:L("Madadgaar","Helper"),c:BO.auto,fn:function(){ if(done||!ord||wait>0||BO.auto<=0) return; BO.auto--; ord.done=ord.done.concat(ord.need); ord.need=[]; SND.play("star"); ok(); }}]); }
   function tap(it){ if(done||!ord||wait>0) return; var need=ord.need[0];
     if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }
     if(it===need){ ord.need.shift(); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play(sk.k==="mech"?"clang":"thud"); SND.vib(10); if(!ord.need.length) ok(); } else bad(); }
-  function ok(){ served++; var bonus=Math.round(ord.left*10); score+=50+bonus; SND.play("coin"); SND.play("ok"); wait=.8; ord.win=performance.now(); hud(); }
+  function ok(){ served++; var bonus=Math.round(ord.left*10), fast=ord.left/ord.time>.55, tip=0; if(fast){ streak++; tip=15*Math.min(5,streak); } else streak=0;
+    var gain=(50+bonus+tip)*(ord.vip?2:1); score+=gain; SND.play("coin"); SND.play("ok"); wait=.8; ord.win=performance.now();
+    texts.push({x:api.W/2,y:api.H*.22,t:(ord.vip?"👑 x2 ":"")+(tip?"💸 TIP +"+tip+(streak>=2?" 🔥"+streak:""):"+"+gain),a:1});
+    for(var q=0;q<7;q++) coinsF.push({x:api.W/2+(Math.random()-.5)*60,y:api.H*.3,t0:performance.now()+q*60}); hud(); }
   function bad(){ mist++; ord.left=Math.max(0,ord.left-ord.time*.12); ord.bad=performance.now(); SND.play("bad"); SND.vib(50); }
-  function fail(){ failed++; lives--; SND.play("lose"); ord.lost=performance.now(); wait=.9; hud(); if(lives<=0){ done=true; setTimeout(function(){ api.lose(L("Saare ❤️ khatam","Out of hearts")); },700); } }
+  function fail(){ failed++; lives--; streak=0; SND.play("lose"); ord.lost=performance.now(); wait=.9; hud(); if(lives<=0){ done=true; setTimeout(function(){ api.lose(L("Saare ❤️ khatam","Out of hearts")); },700); } }
   function fin(){ if(done) return; done=true; ord=null; var st=failed===0&&mist<=1?3:failed<=1?2:1; setTimeout(function(){ api.win(st,score); },300); }
   api.cv.addEventListener("pointerdown",function(e){ var p=api.pt(e); if(p[1]<sy) return; var cx=Math.floor((p[0]-sx)/sw), cy=Math.floor((p[1]-sy)/sw), i=cy*cols+cx; if(cx>=0&&cx<cols&&shelf[i]) tap(shelf[i]); });
   function house(c,o,cx,gy,w){ var have=function(n){ return o.done.indexOf(n)>=0; };
@@ -57,6 +64,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
     if(ord){ var k=ord.left/ord.time, cx=api.W/2;
       /* samay patti */ c.save(); c.fillStyle="rgba(0,0,0,.45)"; rr(c,api.W*.15,top,api.W*.7,12,6); c.fill(); c.fillStyle=freeze>0?"#60a5fa":k>.5?"#22c55e":k>.25?"#f59e0b":"#ef4444"; rr(c,api.W*.15,top,api.W*.7*k,12,6); c.fill(); c.restore();
       var big=Math.min(api.W*.55,sh*.55), gy=top+24+big;
+      if(ord.vip){ c.save(); c.font=Math.round(big*.2)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.translate(sk.k==="chef"?cx-big*.28:cx,top+30+Math.sin(t/300)*3); c.fillText("👑",0,0); c.restore(); }
       if(sk.k==="chef"){ var face=ord.lost?"face2":k<.3||ord.bad&&t-ord.bad<500?"face2":ord.face; at.ds(c,face,cx-big*.28,top+30+big*.5,big*.8); if(ord.win&&t-ord.win<700) at.ds(c,"bell",cx-big*.28,top+30+big*.1,big*.3); }
       else if(sk.k==="mech"){ c.save(); var shk=ord.bad&&t-ord.bad<300?Math.sin(t/20)*5:0; at.ds(c,"car",cx+shk,top+30+big*.5,big*1.3); c.restore(); }
       else { c.save(); c.fillStyle="rgba(255,255,255,.18)"; rr(c,cx-big*.65,top+20,big*1.3,big*1.15,18); c.fill(); c.restore(); house(c,ord,cx,top+20+big*1.08,big*1.05); }
@@ -72,7 +80,9 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
     /* shelf */ c.save(); c.fillStyle="rgba(40,20,5,.75)"; rr(c,sx-6,sy-6,sw*cols+12,sw*rows+10,16); c.fill(); c.restore();
     shelf.forEach(function(n,i){ var x=sx+(i%cols)*sw, y=sy+Math.floor(i/cols)*sw, f=fx.filter(function(q){ return q.n===n&&t-q.t0<200; })[0], s=f?1.15:1;
       c.save(); c.translate(x+sw/2,y+sw/2); c.scale(s,s); c.fillStyle="rgba(255,255,255,.9)"; rr(c,-sw/2+3,-sw/2+3,sw-6,sw-6,12); c.fill(); at.ds(c,n,0,0,sw*.74); c.restore(); });
-    fx=fx.filter(function(q){ return t-q.t0<300; }); });
+    fx=fx.filter(function(q){ return t-q.t0<300; });
+    coinsF=coinsF.filter(function(q){ var k=(t-q.t0)/650; if(k<0) return true; if(k>=1) return false; var e=k*k, x=q.x+(api.W-40-q.x)*e, y=q.y+(10-q.y)*e-Math.sin(k*Math.PI)*60; c.save(); c.font="20px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("🪙",x,y); c.restore(); return true; });
+    texts=texts.filter(function(o){ o.y-=35*dt; o.a-=dt*.8; if(o.a<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 20px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle="#fde68a"; c.fillText(o.t,o.x,o.y); c.restore(); return true; }); });
   hud();
   return {hint:function(){ if(!ord||!ord.need.length) return; var n=ord.need[0], i=shelf.indexOf(n); if(i<0) return; fx.push({n:n,t0:performance.now()}); SND.play("tick"); A.toast("💡 "+L("Ye dabao","Tap this")); }, resize:layout, wrap:api.w};
 }
@@ -80,6 +90,7 @@ var GAME=null;
 A.games.kw={open:function(){ kit().then(function(){ var K=window.AGK; SK[2].n=K.L("Ghar","House"); GAME=GAME||K.make({k:"kw",key:"asb_kw",n:"Kaam Wala",cls:"kww",e:"🛠",color:"#ea580c",logo:"/brand/kc_logo.webp",bg:"/brand/kc_bg.webp",skins:SK,start:start,
   tag:"🛠 "+K.L("Jaldi jaldi kaam karo — Chef, Mechanic, Ghar","Work fast — Chef, Mechanic, House"),
   how:[K.L("Upar dekho kya chahiye, neeche ke saaman me se sahi par tap karo.","See what's needed on top, tap the right item below."),
+       K.L("💸 Jaldi kaam = TIP, lagataar jaldi = zyada. 👑 VIP grahak = double inaam. 🤖 Madadgaar ek kaam khud karta hai.","💸 Fast service earns tips. 👑 VIP customers pay double. 🤖 Helper finishes one job."),
        K.L("👨‍🍳 Chef: grahak ke saare khaane do (kisi bhi kram me).","👨‍🍳 Chef: serve every dish (any order)."),
        K.L("🔧 Mechanic: pehle auzaar (jack / spanner / pechkas), phir naya hissa.","🔧 Mechanic: first the tool, then the new part."),
        K.L("🏠 Ghar: neev → deewar → darwaza → khidki → chhat (naksha dekh kar).","🏠 House: foundation → walls → door → window → roof."),

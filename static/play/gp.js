@@ -31,11 +31,25 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
       while(k<need){ for(var j=0;j<rows&&k<need;j++){ balls.push({x:cx+(j-(rows-1)/2)*r*2.05,y:cy-(rows-1)*r*1.8,vx:0,vy:0,r:r,c:BC[k%BC.length],n:k+1}); k++; } rows++; }
       maxShots=need+3+Math.max(0,6-Math.floor(lv/3)); par=Math.ceil(need*.7)+1; } }
   setup();
-  function hud(){ api.hud(GOLF?[["Level",api.lv],["⛳ Shot",shots+"/"+maxShots],["Par",par]]:[["Level",api.lv],["🎱",potted+"/"+need],[L("Shot","Shots"),shots+"/"+maxShots]]); api.boosters([]); }
+  /* v95 round 3: 🎯 Lambi line booster (agle 2 shot ka poora raasta, takkar ke saath) · ➕ Ek shot booster · ⭐ Golf me sitaare (+50) ·
+     🌀 L10+ golf me portal jodi · 🎱 ek shot me kai gend = ⚡ COMBO · gend ki lakeer, chhed me lehar */
+  var BO=api.bo({guide:2,shot:1}), guideN=0, stars=[], portals=[], pcool=0, trail=[], potShot=0, bonus=0, rip=[], texts=[];
+  if(GOLF){ for(var si=0;si<3;si++){ for(var tr=0;tr<30;tr++){ var sx=T.x+T.w*(.1+R()*.8), sy=T.y+T.h*(.2+R()*.55), ok=walls.every(function(w){ return !(sx>w.x-18&&sx<w.x+w.w+18&&sy>w.y-18&&sy<w.y+w.h+18); })&&water.every(function(w){ return !inR({x:sx,y:sy},w); }); if(ok){ stars.push({x:sx,y:sy}); break; } } }
+    if(lv>=10){ var py1=T.y+T.h*(.55+R()*.15), py2=T.y+T.h*(.18+R()*.12); portals=[{x:T.x+T.w*(R()<.5?.15:.85),y:py1},{x:T.x+T.w*(R()<.5?.2:.8),y:py2}]; } }
+  function simPath(vx,vy){ var b={x:cue.x,y:cue.y,vx:vx,vy:vy,r:cue.r}, pts=[[b.x,b.y]], dt=1/120;
+    for(var n=0;n<900;n++){ var fr=GOLF?(sand.some(function(s2){ return inR(b,s2); })?3.2:1.1):0.9; b.vx*=Math.max(0,1-fr*dt); b.vy*=Math.max(0,1-fr*dt); if(Math.hypot(b.vx,b.vy)<8) break; b.x+=b.vx*dt; b.y+=b.vy*dt;
+      if(b.x<T.x+b.r){ b.x=T.x+b.r; b.vx=Math.abs(b.vx)*.85; } if(b.x>T.x+T.w-b.r){ b.x=T.x+T.w-b.r; b.vx=-Math.abs(b.vx)*.85; } if(b.y<T.y+b.r){ b.y=T.y+b.r; b.vy=Math.abs(b.vy)*.85; } if(b.y>T.y+T.h-b.r){ b.y=T.y+T.h-b.r; b.vy=-Math.abs(b.vy)*.85; }
+      walls.forEach(function(w){ var cx=Math.max(w.x,Math.min(b.x,w.x+w.w)), cy=Math.max(w.y,Math.min(b.y,w.y+w.h)), dx=b.x-cx, dy=b.y-cy, d=Math.hypot(dx,dy); if(d<b.r&&d>0){ var nx=dx/d, ny=dy/d; b.x=cx+nx*b.r; b.y=cy+ny*b.r; var dot=b.vx*nx+b.vy*ny; if(dot<0){ b.vx-=1.8*dot*nx; b.vy-=1.8*dot*ny; } } });
+      if(!GOLF&&balls.some(function(o){ return !o.cue&&!o.in&&Math.hypot(o.x-b.x,o.y-b.y)<o.r+b.r; })){ pts.push([b.x,b.y]); break; }
+      if(holes.some(function(h){ return Math.hypot(b.x-h.x,b.y-h.y)<h.r*.85; })){ pts.push([b.x,b.y]); break; }
+      if(n%4===0) pts.push([b.x,b.y]); } return pts; }
+  function hud(){ api.hud(GOLF?[["Level",api.lv],["⛳ Shot",shots+"/"+maxShots],["Par",par]]:[["Level",api.lv],["🎱",potted+"/"+need],[L("Shot","Shots"),shots+"/"+maxShots]]);
+    api.boosters([{k:"guide",e:"🎯",n:L("Lambi line","Long aim"),c:BO.guide,on:guideN>0,fn:function(){ if(done||BO.guide<=0||guideN>0) return; BO.guide--; guideN=2; SND.play("tick"); hud(); }},
+      {k:"shot",e:"➕",n:L("Ek shot","+1 shot"),c:BO.shot,fn:function(){ if(done||BO.shot<=0) return; BO.shot--; maxShots++; SND.play("coin"); A.toast("➕ "+L("Ek shot aur!","One more shot!")); hud(); }}]); }
   api.cv.addEventListener("pointerdown",function(e){ if(done||moving) return; var p=api.pt(e); aim={x0:p[0],y0:p[1],x:p[0],y:p[1]}; });
   api.cv.addEventListener("pointermove",function(e){ if(!aim) return; var p=api.pt(e); aim.x=p[0]; aim.y=p[1]; });
   api.cv.addEventListener("pointerup",function(){ if(!aim) return; var dx=aim.x0-aim.x, dy=aim.y0-aim.y, d=Math.hypot(dx,dy); aim=null; if(d<12||done||moving) return;
-    var pw=Math.min(1,d/(Math.min(W,H)*.45)), sp=pw*(GOLF?1300:1600); cue.vx=dx/d*sp; cue.vy=dy/d*sp; shots++; moving=true; SND.play(GOLF?"whoosh":"clang"); SND.vib(15); hud(); });
+    var pw=Math.min(1,d/(Math.min(W,H)*.45)), sp=pw*(GOLF?1300:1600); cue.vx=dx/d*sp; cue.vy=dy/d*sp; shots++; moving=true; potShot=0; trail=[]; if(guideN>0){ guideN--; } SND.play(GOLF?"whoosh":"clang"); SND.vib(15); hud(); });
   function inR(b,q){ return b.x>q.x&&b.x<q.x+q.w&&b.y>q.y&&b.y<q.y+q.h; }
   function step(dt){ var any=false;
     balls.forEach(function(b){ if(b.in) return; var fr=GOLF?(sand.some(function(s){ return inR(b,s); })?3.2:1.1):0.9; b.vx*=Math.max(0,1-fr*dt); b.vy*=Math.max(0,1-fr*dt); if(Math.hypot(b.vx,b.vy)<8){ b.vx=0; b.vy=0; } else any=true;
@@ -45,15 +59,18 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
       walls.forEach(function(w){ var cx=Math.max(w.x,Math.min(b.x,w.x+w.w)), cy=Math.max(w.y,Math.min(b.y,w.y+w.h)), dx=b.x-cx, dy=b.y-cy, d=Math.hypot(dx,dy); if(d<b.r&&d>0){ var nx=dx/d, ny=dy/d; b.x=cx+nx*b.r; b.y=cy+ny*b.r; var dot=b.vx*nx+b.vy*ny; if(dot<0){ b.vx-=1.8*dot*nx; b.vy-=1.8*dot*ny; SND.play("tick"); } } });
       holes.forEach(function(h){ var d=Math.hypot(b.x-h.x,b.y-h.y), v=Math.hypot(b.vx,b.vy); if(d<h.r*.85&&(!GOLF||v<900)){ b.in=performance.now(); b.vx=b.vy=0; SND.play("pop"); SND.vib(30);
         if(b.cue&&!GOLF){ setTimeout(function(){ b.in=0; b.x=start0.x; b.y=start0.y; shots++; hud(); A.toast("⚠️ "+L("Safed gend andar — +1 shot","Cue ball potted — +1 shot")); },500); }
-        else if(!b.cue){ potted++; SND.play("ok"); hud(); } } else if(GOLF&&d<h.r*1.6&&v<900){ b.vx+=(h.x-b.x)*2*dt*60; b.vy+=(h.y-b.y)*2*dt*60; } });
+        else if(!b.cue){ potted++; potShot++; SND.play("ok"); hud(); } rip.push({x:h.x,y:h.y,t:0}); } else if(GOLF&&d<h.r*1.6&&v<900){ b.vx+=(h.x-b.x)*2*dt*60; b.vy+=(h.y-b.y)*2*dt*60; } });
       if(GOLF&&b.cue&&water.some(function(w){ return inR(b,w); })&&!b.in){ b.vx=b.vy=0; b.x=start0.x; b.y=start0.y; shots++; SND.play("bad"); A.toast("💧 "+L("Paani me! +1 shot","Water! +1 shot")); hud(); } });
+    if(GOLF&&!cue.in){ for(var si=stars.length-1;si>=0;si--){ if(Math.hypot(stars[si].x-cue.x,stars[si].y-cue.y)<cue.r+12){ var st0=stars.splice(si,1)[0]; bonus+=50; SND.play("star"); texts.push({x:st0.x,y:st0.y,t:"⭐ +50",a:1}); } }
+      if(portals.length){ pcool=Math.max(0,pcool-dt); if(!pcool) for(var pi=0;pi<2;pi++){ var P0=portals[pi], P1=portals[1-pi]; if(Math.hypot(P0.x-cue.x,P0.y-cue.y)<cue.r+12){ cue.x=P1.x; cue.y=P1.y; pcool=.6; SND.play("whoosh"); rip.push({x:P1.x,y:P1.y,t:0}); break; } } } }
     for(var i=0;i<balls.length;i++) for(var j=i+1;j<balls.length;j++){ var a=balls[i], b2=balls[j]; if(a.in||b2.in) continue; var dx=b2.x-a.x, dy=b2.y-a.y, d=Math.hypot(dx,dy), mn=a.r+b2.r; if(d<mn&&d>0){ var nx=dx/d, ny=dy/d, ov=(mn-d)/2; a.x-=nx*ov; a.y-=ny*ov; b2.x+=nx*ov; b2.y+=ny*ov;
         var dv=(a.vx-b2.vx)*nx+(a.vy-b2.vy)*ny; if(dv>0){ a.vx-=dv*nx*.96; a.vy-=dv*ny*.96; b2.vx+=dv*nx*.96; b2.vy+=dv*ny*.96; if(dv>60) SND.play("clang"); } } }
     return any; }
   api.loop(function(dt,t){ var c=api.c; walls.forEach(function(w){ if(w.mv) w.x=Math.max(T.x,Math.min(T.x+T.w-w.w,w.mv.a+Math.sin(performance.now()/1000*w.mv.sp+w.mv.ph)*w.mv.amp)); }); if(api.W!==W||api.H!==H){ /* size badla — level dobara nahi banate */ W=api.W; H=api.H; } c.clearRect(0,0,W,H);
-    if(moving){ var sub=4, any=false; for(var k=0;k<sub;k++) any=step(dt/sub)||any; if(!any){ moving=false; if(start0&&GOLF&&!cue.in){ start0={x:cue.x,y:cue.y}; }
-        if(GOLF&&cue.in&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+2?2:1,Math.max(50,(maxShots-shots)*60+100),shots<=par-1?"🦅 Birdie!":shots<=par?"⛳ Par":""); },500); }
-        else if(!GOLF&&potted>=need&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+3?2:1,potted*50+(maxShots-shots)*30); },500); }
+    if(moving){ var sub=4, any=false; for(var k=0;k<sub;k++) any=step(dt/sub)||any; if(!cue.in){ trail.push([cue.x,cue.y]); if(trail.length>26) trail.shift(); } if(!any){ moving=false;
+        if(!GOLF&&potShot>=2){ var cb=potShot*potShot*15; bonus+=cb; texts.push({x:W/2,y:H*.4,t:"⚡ COMBO x"+potShot+" +"+cb,a:1}); SND.play("combo"); } if(start0&&GOLF&&!cue.in){ start0={x:cue.x,y:cue.y}; }
+        if(GOLF&&cue.in&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+2?2:1,Math.max(50,(maxShots-shots)*60+100+bonus),shots<=par-1?"🦅 Birdie!":shots<=par?"⛳ Par":""); },500); }
+        else if(!GOLF&&potted>=need&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+3?2:1,potted*50+(maxShots-shots)*30+bonus); },500); }
         else if(!done&&shots>=maxShots){ done=true; setTimeout(function(){ api.lose(GOLF?L("Shot khatam","Out of shots"):L("Shot khatam — gend bachi","Out of shots")); },400); } } }
     /* maidan */ c.save(); if(GOLF){ c.fillStyle="#065f46"; rr(c,T.x-8,T.y-8,T.w+16,T.h+16,22); c.fill(); var g=c.createLinearGradient(0,T.y,0,T.y+T.h); g.addColorStop(0,"#4ade80"); g.addColorStop(1,"#16a34a"); c.fillStyle=g; rr(c,T.x,T.y,T.w,T.h,16); c.fill();
         if(!GP&&K.ok(AG.img)&&AG.F.grass){ try{ var oc=document.createElement("canvas"), gf=AG.F.grass; oc.width=160; oc.height=160; oc.getContext("2d").drawImage(AG.img,gf[0]+gf[2]*.04,gf[1]+gf[3]*.04,gf[2]*.92,gf[3]*.92,0,0,160,160); GP=c.createPattern(oc,"repeat"); }catch(e){ GP=0; } }
@@ -66,15 +83,21 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
       else { c.fillStyle="#78350f"; rr(c,T.x-12,T.y-12,T.w+24,T.h+24,20); c.fill(); var g2=c.createRadialGradient(W/2,H/2,20,W/2,H/2,H*.7); g2.addColorStop(0,"#15803d"); g2.addColorStop(1,"#14532d"); c.fillStyle=g2; c.fillRect(T.x,T.y,T.w,T.h);
         c.strokeStyle="rgba(255,255,255,.2)"; c.lineWidth=2; c.beginPath(); c.moveTo(T.x,T.y+T.h*.78); c.lineTo(T.x+T.w,T.y+T.h*.78); c.stroke(); }
     holes.forEach(function(h){ if(GOLF&&K.ok(AG.img)){ var SW=h.r*6, SH=SW*358/307; AG.draw(c,"hole",h.x+(.5-.43)*SW,h.y+(.5-.8)*SH,SW,SH); return; } c.fillStyle=GOLF?"#0b0b0b":"rgba(0,0,0,.55)"; c.beginPath(); c.arc(h.x,h.y,h.r,0,7); c.fill(); if(GOLF){ c.fillStyle="#fff"; c.fillRect(h.x-1,h.y-46,3,46); c.fillStyle="#ef4444"; c.beginPath(); c.moveTo(h.x+2,h.y-46); c.lineTo(h.x+26,h.y-38); c.lineTo(h.x+2,h.y-30); c.fill(); } }); c.restore();
+    portals.forEach(function(P0,pi){ c.save(); c.translate(P0.x,P0.y); c.rotate(t/400*(pi?-1:1)); for(var q=0;q<3;q++){ c.strokeStyle=pi?"rgba(249,115,22,.85)":"rgba(56,189,248,.85)"; c.lineWidth=3; c.beginPath(); c.arc(0,0,10+q*5,q,q+4.2); c.stroke(); } c.restore(); });
+    stars.forEach(function(st0){ c.save(); c.translate(st0.x,st0.y+Math.sin(t/300+st0.x)*2); c.rotate(Math.sin(t/500)*.3); c.font="18px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("⭐",0,0); c.restore(); });
+    if(trail.length>1){ c.save(); c.lineCap="round"; for(var ti=1;ti<trail.length;ti++){ c.globalAlpha=ti/trail.length*.5; c.strokeStyle="#fff"; c.lineWidth=cue.r*.9*ti/trail.length; c.beginPath(); c.moveTo(trail[ti-1][0],trail[ti-1][1]); c.lineTo(trail[ti][0],trail[ti][1]); c.stroke(); } c.restore(); }
+    rip=rip.filter(function(r0){ r0.t+=dt*2; if(r0.t>=1) return false; c.save(); c.globalAlpha=1-r0.t; c.strokeStyle="#fff"; c.lineWidth=3; c.beginPath(); c.arc(r0.x,r0.y,10+r0.t*30,0,7); c.stroke(); c.restore(); return true; });
     balls.forEach(function(b){ if(b.in&&(t-b.in>300||b.cue&&!GOLF&&t-b.in>300)) return; var k=b.in?(t-b.in)/300:0; c.save(); c.translate(b.x,b.y); c.scale(1-k*.6,1-k*.6);
       if(K.ok(AG.img)){ var nm=GOLF?"ball":(b.cue?"b0":"b"+(b.n||8)); if(AG.F[nm]){ c.fillStyle="rgba(0,0,0,.28)"; c.beginPath(); c.arc(3,4,b.r,0,7); c.fill(); AG.draw(c,nm,0,0,b.r*2.2,b.r*2.2); c.restore(); return; } }
       c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.arc(3,4,b.r,0,7); c.fill(); var gg=c.createRadialGradient(-b.r*.35,-b.r*.35,1,0,0,b.r); gg.addColorStop(0,"#fff"); gg.addColorStop(.25,b.c); gg.addColorStop(1,b.cue?"#cbd5e1":"rgba(0,0,0,.55)"); c.fillStyle=b.c; c.beginPath(); c.arc(0,0,b.r,0,7); c.fill(); c.fillStyle=gg; c.beginPath(); c.arc(0,0,b.r,0,7); c.fill();
       if(b.n){ c.fillStyle="#fff"; c.beginPath(); c.arc(0,0,b.r*.45,0,7); c.fill(); c.fillStyle="#111"; c.font="900 "+Math.round(b.r*.7)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(String(b.n),0,1); } c.restore(); });
     if(aim&&!moving){ var dx=aim.x0-aim.x, dy=aim.y0-aim.y, d=Math.hypot(dx,dy); if(d>8){ var nx=dx/d, ny=dy/d, pw=Math.min(1,d/(Math.min(W,H)*.45)), L2=GOLF?120+pw*260:900;
         c.save(); c.setLineDash([6,8]); c.strokeStyle="rgba(255,255,255,.85)"; c.lineWidth=3; c.beginPath(); c.moveTo(cue.x,cue.y); c.lineTo(cue.x+nx*L2,cue.y+ny*L2); c.stroke(); c.setLineDash([]);
+        if(guideN>0){ var sp2=pw*(GOLF?1300:1600), pp=simPath(nx*sp2,ny*sp2); c.save(); c.fillStyle="rgba(253,224,71,.9)"; pp.forEach(function(q,qi){ if(qi%2) return; c.beginPath(); c.arc(q[0],q[1],2.6,0,7); c.fill(); }); var lp=pp[pp.length-1]; c.strokeStyle="#fde047"; c.lineWidth=2; c.beginPath(); c.arc(lp[0],lp[1],cue.r,0,7); c.stroke(); c.restore(); }
         if(!GOLF&&K.ok(AG.img)&&AG.F.cue){ var CL=Math.min(W,H)*.95, off=cue.r+12+pw*50+CL/2; AG.draw(c,"cue",cue.x-nx*off,cue.y-ny*off,CL,CL*69/1486*1.4,1,Math.atan2(ny,nx)+Math.PI); }
         else if(!GOLF){ c.strokeStyle="#d4a373"; c.lineWidth=7; c.lineCap="round"; c.beginPath(); c.moveTo(cue.x-nx*(cue.r+8+pw*50),cue.y-ny*(cue.r+8+pw*50)); c.lineTo(cue.x-nx*(cue.r+220+pw*50),cue.y-ny*(cue.r+220+pw*50)); c.stroke(); }
-        c.fillStyle=pw>.75?"#ef4444":pw>.4?"#f59e0b":"#22c55e"; c.fillRect(T.x+10,T.y+T.h-18,(T.w-20)*pw,8); c.restore(); } } });
+        c.fillStyle=pw>.75?"#ef4444":pw>.4?"#f59e0b":"#22c55e"; c.fillRect(T.x+10,T.y+T.h-18,(T.w-20)*pw,8); c.restore(); } }
+    texts=texts.filter(function(o){ o.y-=35*dt; o.a-=dt*.8; if(o.a<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 19px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle="#fde68a"; c.fillText(o.t,o.x,o.y); c.restore(); return true; }); });
   hud();
   return {hint:function(){ A.toast(GOLF?L("💡 Deewar se takra ke bhi chhed tak pahuncha sakte ho · halki taaqat chhed ke paas","💡 Bank off walls · use soft power near the hole"):L("💡 Safed gend se rangeen gend ko pocket ki seedh me maaro","💡 Hit coloured balls in line with a pocket")); }, resize:function(){}, wrap:api.w};
 }
@@ -84,5 +107,6 @@ A.games.gp={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME|
   how:[K.L("Kahin bhi ungli rakho aur peeche kheencho — jitna lamba utni taaqat. Chhodo = shot.","Touch and pull back — longer = stronger. Release to shoot."),
        K.L("⛳ Golf: kam shot me chhed me. Par ya kam = 3 ⭐. 💧 paani = +1 shot, peeli ret = dheemi.","⛳ Golf: sink it in few shots. Par or better = 3 ⭐. 💧 water = +1, sand = slow."),
        K.L("🎱 Pool: saari rangeen gend pocket karo. Safed gend andar gayi = +1 shot.","🎱 Pool: pot every coloured ball. Potting the cue ball costs a shot."),
+       K.L("🎯 Lambi line = poora raasta dikhe · ⭐ sitaare = +50 · 🌀 L10 se portal · 🎱 ek shot me kai gend = COMBO.","🎯 Long aim shows the full path · ⭐ stars = +50 · 🌀 portals from L10 · 🎱 multi-pots = COMBO."),
        K.L("Home par Golf ya Pool chuno.","Pick Golf or Pool on the home screen.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
 })();

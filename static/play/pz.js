@@ -17,14 +17,17 @@ var NAMES=["Aap","Raju","Pinky","Sonu","Guddu","Chintu","Bablu","Munni"];
 function start(api,lv){
   var SND=api.SND, L=api.L, R=api.rng, G=Math.min(80,56+lv), N2=G*G;
   var own=new Uint8Array(N2), trail=new Uint8Array(N2), P=[], done=false, goal=Math.min(62,22+lv*2), nb=Math.min(7,3+Math.floor(lv/3)), CS=16;
-  var joy=null, t0=performance.now(), go=false;   /* pehli ungli/key tak aap ruke raho */
+  var joy=null, t0=performance.now(), go=false;
+  /* v95 round 3: ⚡ Raftaar booster (5 sec tez) · 🛡️ Kavach booster (8 sec koi lakeer nahi kaat sakta) · ⭐ naksha par sitaare (raftaar ya 5x5 zameen muft) ·
+     nayi zameen chamakti hai, upar sabse aage wale 3 ki list */
+  var BO=api.bo({speed:1,shield:1}), spdT=0, shT=0, stars=[], starT=4, flashC=null, flashT=0, lbs=[];   /* pehli ungli/key tak aap ruke raho */
   function idx(x,y){ return y*G+x; }
   function free(x,y){ for(var a=-3;a<=3;a++) for(var b=-3;b<=3;b++){ var xx=x+a, yy=y+b; if(xx<1||yy<1||xx>=G-1||yy>=G-1||own[idx(xx,yy)]||trail[idx(xx,yy)]) return false; } return true; }
   function spawn(id,bot){ var x,y,tr=0; do{ x=4+Math.floor(R()*(G-8)); y=4+Math.floor(R()*(G-8)); tr++; } while(tr<200&&!free(x,y));
     for(var a=-2;a<=2;a++) for(var b=-2;b<=2;b++) if(a*a+b*b<=5) own[idx(x+a,y+b)]=id;
     var p=P[id-1]||{id:id,col:COLS[(id-1)%COLS.length],name:NAMES[(id-1)%NAMES.length]}; p.x=x+.5; p.y=y+.5; p.ang=R()*6.28; p.ta=p.ang; p.alive=true; p.tl=[]; p.last=idx(x,y); p.bot=bot?{wp:[],mx:5+Math.floor(R()*5)+Math.min(8,Math.floor(lv/2)),dl:0}:null; p.dead=0; P[id-1]=p; return p; }
   var me=spawn(1,false); for(var i=0;i<nb;i++) spawn(i+2,true);
-  function kill(p,by){ if(!p.alive) return; p.alive=false; p.dead=performance.now(); for(var k=0;k<N2;k++){ if(own[k]===p.id) own[k]=0; if(trail[k]===p.id) trail[k]=0; } p.tl=[];
+  function kill(p,by){ if(!p.alive) return; if(p===me&&shT>0&&by!==me){ api.fx.text(api.W/2,api.H*.35,"🛡️ "+L("Kavach ne bachaya!","Shield saved you!"),"#7dd3fc",1); SND.play("clang"); return; } p.alive=false; p.dead=performance.now(); for(var k=0;k<N2;k++){ if(own[k]===p.id) own[k]=0; if(trail[k]===p.id) trail[k]=0; } p.tl=[];
     if(p===me){ SND.play("lose"); api.fx.shake(.8); if(!done){ done=true; setTimeout(function(){ api.lose(by&&by!==me?by.name+L(" ne lakeer kaat di"," cut your trail"):L("Apni hi lakeer se takra gaye","You hit your own trail")); },700); } }
     else { SND.play(by===me?"combo":"pop"); if(by===me) api.fx.text(api.W/2,api.H*.3,"⚔️ "+p.name+L(" out!"," out!"),"#fde047",1); } }
   function capture(p){ var seen=new Uint8Array(N2), q=[], h=0, id=p.id;
@@ -32,12 +35,14 @@ function start(api,lv){
     function push(k){ if(!seen[k]&&own[k]!==id){ seen[k]=1; q.push(k); } }
     for(var x=0;x<G;x++){ push(idx(x,0)); push(idx(x,G-1)); } for(var y=0;y<G;y++){ push(idx(0,y)); push(idx(G-1,y)); }
     while(h<q.length){ var c=q[h++], cx=c%G, cy=(c/G)|0; if(cx>0) push(c-1); if(cx<G-1) push(c+1); if(cy>0) push(c-G); if(cy<G-1) push(c+G); }
-    var gain=0; for(var k2=0;k2<N2;k2++) if(!seen[k2]&&own[k2]!==id){ var o=own[k2]; own[k2]=id; gain++; if(trail[k2]&&trail[k2]!==id){ var vic=P[trail[k2]-1]; trail[k2]=0; if(vic) kill(vic,p); } }
+    var gain=0, fc=p===me?[]:null; for(var k2=0;k2<N2;k2++) if(!seen[k2]&&own[k2]!==id){ var o=own[k2]; own[k2]=id; gain++; if(fc) fc.push(k2); if(trail[k2]&&trail[k2]!==id){ var vic=P[trail[k2]-1]; trail[k2]=0; if(vic) kill(vic,p); } }
     P.forEach(function(o2){ if(o2!==p&&o2.alive&&own[idx(Math.floor(o2.x),Math.floor(o2.y))]===id&&o2.tl.length){ kill(o2,p); } });
-    p.tl=[]; if(p===me){ SND.play(gain>40?"combo":"coin"); if(gain>30) api.fx.text(api.W/2,api.H*.4,"+"+Math.round(gain*100/N2*10)/10+"%","#22c55e"); } }
+    p.tl=[]; if(p===me){ flashC=fc; flashT=performance.now(); SND.play(gain>40?"combo":"coin"); if(gain>30) api.fx.text(api.W/2,api.H*.4,"+"+Math.round(gain*100/N2*10)/10+"%","#22c55e"); } }
   function pct(id){ var n=0; for(var k=0;k<N2;k++) if(own[k]===id) n++; return n*100/N2; }
   var myPct=pct(1), pctT=0;
-  function hud(){ api.hud([["Level",api.lv],["🟦",myPct.toFixed(1)+"%"],["🎯",goal+"%"],["🤖",P.filter(function(p){ return p.bot&&p.alive; }).length]]); api.boosters([]); }
+  function hud(){ api.hud([["Level",api.lv],["🟦",myPct.toFixed(1)+"%"],["🎯",goal+"%"],["🤖",P.filter(function(p){ return p.bot&&p.alive; }).length]]);
+    api.boosters([{k:"speed",e:"⚡",n:L("Raftaar","Speed"),c:BO.speed,on:spdT>0,fn:function(){ if(done||BO.speed<=0||spdT>0) return; BO.speed--; spdT=5; SND.play("whoosh"); hud(); }},
+      {k:"shield",e:"🛡️",n:L("Kavach","Shield"),c:BO.shield,on:shT>0,fn:function(){ if(done||BO.shield<=0||shT>0) return; BO.shield--; shT=8; SND.play("star"); hud(); }}]); }
   hud();
   /* control: jahan ungli rakho wahin chhota joystick */
   function pd(e){ var p=api.pt(e); joy={x0:p[0],y0:p[1],x:p[0],y:p[1]}; if(!go){ go=true; t0=performance.now(); } }
@@ -56,7 +61,7 @@ function start(api,lv){
     var w=B.wp[0]; if(w==="home"){ w=nearestOwn(p); if(inside&&!p.tl.length){ B.wp.shift(); return; } }
     p.ta=Math.atan2(w[1]-p.y,w[0]-p.x); if(B.wp[0]!=="home"&&Math.hypot(w[0]-p.x,w[1]-p.y)<1) B.wp.shift();
     /* apni lakeer se bacho */ var nx=Math.floor(p.x+Math.cos(p.ang)*1.2), ny=Math.floor(p.y+Math.sin(p.ang)*1.2); if(nx>=0&&ny>=0&&nx<G&&ny<G&&trail[idx(nx,ny)]===p.id) p.ta=p.ang+1.6; }
-  function move(p,dt){ var spd=(p.bot?5.6+Math.min(2.2,lv*.08):6.6), turn=p.bot?6:10, da=Math.atan2(Math.sin(p.ta-p.ang),Math.cos(p.ta-p.ang));
+  function move(p,dt){ var spd=(p.bot?5.6+Math.min(2.2,lv*.08):6.6*(spdT>0?1.5:1)), turn=p.bot?6:10, da=Math.atan2(Math.sin(p.ta-p.ang),Math.cos(p.ta-p.ang));
     p.ang+=Math.max(-turn*dt,Math.min(turn*dt,da)); p.x+=Math.cos(p.ang)*spd*dt; p.y+=Math.sin(p.ang)*spd*dt;
     /* kinare se takra kar diwar ke saath-saath fisalo (palat kar apni lakeer me nahi) */
     if(p.x<.5||p.x>G-.5){ p.x=Math.max(.5,Math.min(G-.5,p.x)); p.ang=Math.sin(p.ang)>=0?Math.PI/2:-Math.PI/2; if(p.bot||Math.abs(Math.cos(p.ta))>.7) p.ta=p.ang; }
@@ -65,8 +70,13 @@ function start(api,lv){
     var tr=trail[c]; if(tr){ if(tr===p.id){ if(p.tl.length>2&&p.tl[p.tl.length-1]!==c) kill(p,p); return; } var vic=P[tr-1]; if(vic&&vic.alive) kill(vic,p); }
     if(own[c]!==p.id){ trail[c]=p.id; p.tl.push(c); } else if(p.tl.length) capture(p); }
   api.loop(function(dt,t){ var c=api.c, W=api.W, H=api.H; dt=Math.min(dt,.05); CS=Math.max(14,Math.min(22,Math.min(W,H)/24));
+    if(!done&&go){ if(spdT>0){ spdT=Math.max(0,spdT-dt); if(!spdT) hud(); } if(shT>0){ shT=Math.max(0,shT-dt); if(!shT) hud(); }
+      starT-=dt; if(starT<=0&&stars.length<3){ starT=6; for(var tr0=0;tr0<30;tr0++){ var sx0=2+Math.floor(R()*(G-4)), sy0=2+Math.floor(R()*(G-4)); if(own[idx(sx0,sy0)]!==1){ stars.push({x:sx0+.5,y:sy0+.5}); break; } } }
+      for(var si=stars.length-1;si>=0;si--){ var st0=stars[si]; if(me.alive&&Math.hypot(st0.x-me.x,st0.y-me.y)<1.1){ stars.splice(si,1); SND.play("star");
+          if(R()<.5){ spdT=Math.max(spdT,3); api.fx.text(api.W/2,api.H*.3,"⭐ ⚡ "+L("Raftaar!","Speed!"),"#fde047",1); }
+          else { var cx0=Math.floor(st0.x), cy0=Math.floor(st0.y); for(var aa=-2;aa<=2;aa++) for(var bb=-2;bb<=2;bb++){ var xx0=cx0+aa, yy0=cy0+bb; if(xx0<0||yy0<0||xx0>=G||yy0>=G) continue; var kk=idx(xx0,yy0); if(trail[kk]) continue; own[kk]=1; } api.fx.text(api.W/2,api.H*.3,"⭐ +"+L("Zameen!","Land!"),"#22c55e",1); } hud(); } } }
     if(!done){ P.forEach(function(p){ if(p.alive){ if(p.bot) botThink(p,dt); if(p.bot||go) move(p,dt); } else if(p.bot&&performance.now()-p.dead>2500) spawn(p.id,true); });
-      pctT-=dt; if(pctT<=0){ pctT=.4; myPct=pct(1); hud(); if(myPct>=goal&&me.alive){ done=true; SND.play("win"); api.fx.shake(.5); var sec=(performance.now()-t0)/1000, st=sec<60+lv*6?3:sec<110+lv*8?2:1; setTimeout(function(){ api.win(st,Math.round(myPct*100)); },600); } } }
+      pctT-=dt; if(pctT<=0){ pctT=.4; myPct=pct(1); var cnt={}; for(var q0=0;q0<N2;q0++){ var oo=own[q0]; if(oo) cnt[oo]=(cnt[oo]||0)+1; } lbs=P.filter(function(p){ return p.alive; }).map(function(p){ return [p,(cnt[p.id]||0)*100/N2]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3); hud(); if(myPct>=goal&&me.alive){ done=true; SND.play("win"); api.fx.shake(.5); var sec=(performance.now()-t0)/1000, st=sec<60+lv*6?3:sec<110+lv*8?2:1; setTimeout(function(){ api.win(st,Math.round(myPct*100)); },600); } } }
     var camx=me.x*CS-W/2, camy=me.y*CS-H/2;
     c.fillStyle="#e9edf3"; c.fillRect(0,0,W,H);
     var x0=Math.max(0,Math.floor(camx/CS)), y0=Math.max(0,Math.floor(camy/CS)), x1=Math.min(G,Math.ceil((camx+W)/CS)+1), y1=Math.min(G,Math.ceil((camy+H)/CS)+1);
@@ -76,11 +86,16 @@ function start(api,lv){
     for(var yy=y0;yy<y1;yy++) for(var xx=x0;xx<x1;xx++){ var k=idx(xx,yy), o=own[k], tr=trail[k], px=xx*CS-camx, py=yy*CS-camy;
       if(o){ var cc=P[o-1].col; c.fillStyle=cc[1]; c.fillRect(px,py+CS*.18,CS+.5,CS); c.fillStyle=cc[0]; c.fillRect(px,py,CS+.5,CS*.86); }
       if(tr){ c.fillStyle=P[tr-1].col[0]; c.globalAlpha=.45; c.fillRect(px+CS*.12,py+CS*.12,CS*.76,CS*.76); c.globalAlpha=1; } }
-    P.forEach(function(p){ if(!p.alive) return; var px=p.x*CS-camx, py=p.y*CS-camy, s=CS*1.05; if(px<-40||py<-40||px>W+40||py>H+40) return;
+    if(flashC&&performance.now()-flashT<700){ var fk=1-(performance.now()-flashT)/700; c.fillStyle="rgba(255,255,255,"+(fk*.6)+")"; for(var fi=0;fi<flashC.length;fi++){ var fq=flashC[fi], fx_=(fq%G)*CS-camx, fy_=((fq/G)|0)*CS-camy; if(fx_<-CS||fy_<-CS||fx_>W||fy_>H) continue; c.fillRect(fx_,fy_,CS+.5,CS+.5); } }
+    stars.forEach(function(st0){ var sx_=st0.x*CS-camx, sy_=st0.y*CS-camy; if(sx_<-30||sy_<-30||sx_>W+30||sy_>H+30) return; c.save(); c.translate(sx_,sy_); c.rotate(t/600); c.font=Math.round(CS*1.3)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("⭐",0,0); c.restore(); });
+    P.forEach(function(p){ if(!p.alive) return; var px=p.x*CS-camx, py=p.y*CS-camy, s=CS*1.05;
+      if(p===me&&shT>0){ c.save(); c.strokeStyle="rgba(56,189,248,"+(.5+.3*Math.sin(t/100))+")"; c.lineWidth=3; c.beginPath(); c.arc(px,py,s*1.1,0,7); c.stroke(); c.restore(); }
+      if(p===me&&spdT>0){ c.save(); c.fillStyle="rgba(250,204,21,.4)"; for(var tl_=1;tl_<4;tl_++){ c.globalAlpha=.3/tl_; c.fillRect(px-Math.cos(p.ang)*tl_*s*.6-s/2,py-Math.sin(p.ang)*tl_*s*.6-s/2,s,s); } c.restore(); } if(px<-40||py<-40||px>W+40||py>H+40) return;
       c.fillStyle="rgba(0,0,0,.2)"; c.fillRect(px-s/2+2,py-s/2+5,s,s); c.fillStyle=p.col[1]; c.fillRect(px-s/2,py-s/2+4,s,s); c.fillStyle=p.col[0]; c.fillRect(px-s/2,py-s/2,s,s*.9);
       c.fillStyle="#fff"; c.beginPath(); c.arc(px+Math.cos(p.ang)*s*.18-s*.12,py+Math.sin(p.ang)*s*.18-s*.08,s*.12,0,7); c.arc(px+Math.cos(p.ang)*s*.18+s*.12,py+Math.sin(p.ang)*s*.18-s*.08,s*.12,0,7); c.fill();
       c.font="800 11px system-ui"; c.textAlign="center"; c.fillStyle="#334155"; c.fillText(p.name,px,py-s*.75); });
     /* mini leaderboard */ var lb=P.filter(function(p){ return p.alive; }).map(function(p){ return [p, p===me?myPct:null]; });
+    if(lbs.length){ c.save(); c.fillStyle="rgba(15,23,42,.55)"; c.fillRect(6,6,120,lbs.length*18+8); c.font="800 11px system-ui"; c.textAlign="left"; lbs.forEach(function(e,i){ c.fillStyle=e[0].col[0]; c.fillRect(12,12+i*18,10,10); c.fillStyle="#fff"; c.fillText((i+1)+". "+(e[0]===me?L("Aap","You"):e[0].name)+" "+e[1].toFixed(1)+"%",26,21+i*18); }); c.restore(); }
     if(joy){ c.strokeStyle="rgba(15,23,42,.25)"; c.lineWidth=3; c.beginPath(); c.arc(joy.x0,joy.y0,34,0,7); c.stroke(); var jd=Math.min(30,Math.hypot(joy.x-joy.x0,joy.y-joy.y0)), ja=Math.atan2(joy.y-joy.y0,joy.x-joy.x0); c.fillStyle="rgba(59,130,246,.55)"; c.beginPath(); c.arc(joy.x0+Math.cos(ja)*jd,joy.y0+Math.sin(ja)*jd,16,0,7); c.fill(); }
     if(!go){ c.fillStyle="rgba(15,23,42,.7)"; c.beginPath(); c.roundRect?c.roundRect(W/2-130,H*.62,260,40,20):c.rect(W/2-130,H*.62,260,40); c.fill(); c.fillStyle="#fff"; c.font="800 14px system-ui"; c.textAlign="center"; c.fillText(L("👆 Ungli rakh ke kheencho = chalo","👆 Touch and drag to move"),W/2,H*.62+25); }
     var bw=Math.min(W*.5,200); c.fillStyle="rgba(15,23,42,.12)"; c.fillRect(W/2-bw/2,H-34,bw,10); c.fillStyle="#3b82f6"; c.fillRect(W/2-bw/2,H-34,bw*Math.min(1,myPct/goal),10); c.fillStyle="#0f172a"; c.font="800 12px system-ui"; c.textAlign="center"; c.fillText(myPct.toFixed(1)+"% / "+goal+"%",W/2,H-40);
@@ -95,5 +110,6 @@ A.games.pz={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME|
     how:[K.L("Ungli screen par rakh ke jis taraf kheencho, wahi taraf chaloge.","Drag in any direction to steer."),
        K.L("Apni zameen se bahar niklo, ghoom ke wapas aao — ghera hua hissa tumhara.","Leave your land and come back — the loop becomes yours."),
        K.L("Koi tumhari khuli lakeer kaat de = out. Tum kisi ki kaato = wo out.","If someone cuts your open trail you're out — and the other way round."),
+       K.L("⭐ sitaara uthao = raftaar ya muft zameen. ⚡ Raftaar aur 🛡️ Kavach dukaan se.","⭐ stars give speed or free land. ⚡ Speed and 🛡️ Shield from the shop."),
        K.L("🎯 jitna % zameen lo = level paar.","Own the 🎯 % of the map to clear the level.")]}); GAME.open(); }).catch(function(){ A.toast("📶 Net check karo"); }); },_t:{start:start}};
 })();
