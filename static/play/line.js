@@ -154,7 +154,8 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), lt=LT(), s=G
   /* rangi hui */
   x.strokeStyle=col; x.shadowColor=col; x.shadowBlur=lt?0:lw*1.3; x.lineWidth=lw*1.05;
   if(G.trail.length){ x.beginPath(); var p0=G.pt[G.trail[0].from]; x.moveTo(p0[0],p0[1]); G.trail.forEach(function(st){ var q=G.pt[st.to]; x.lineTo(q[0],q[1]); }); x.stroke();
-    x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.45)"; x.lineWidth=Math.max(1.5,lw*.28); x.save(); x.translate(0,-lw*.2); x.stroke(); x.restore(); }
+    x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.45)"; x.lineWidth=Math.max(1.5,lw*.28); x.save(); x.translate(0,-lw*.2); x.stroke(); x.restore();
+    /* v104: kalam ki nok par chamakti roshni (kahan ho, turant dikhe) */ var tp=G.pt[G.trail[G.trail.length-1].to]; if(tp){ var tg_=x.createRadialGradient(tp[0],tp[1],0,tp[0],tp[1],lw*2.6); tg_.addColorStop(0,"rgba(255,255,255,.95)"); tg_.addColorStop(.35,col); tg_.addColorStop(1,"rgba(255,255,255,0)"); x.save(); x.globalAlpha=.9; x.fillStyle=tg_; x.beginPath(); x.arc(tp[0],tp[1],lw*2.6,0,7); x.fill(); x.restore(); } }
   x.shadowBlur=0;
   if(G.fx&&G.cur>=0){ var c=G.pt[G.cur]; x.globalAlpha=.55; x.strokeStyle=col; x.lineWidth=lw*.6; x.setLineDash([lw*.8,lw*.8]); x.beginPath(); x.moveTo(c[0],c[1]); x.lineTo(G.fx[0],G.fx[1]); x.stroke(); x.setLineDash([]); x.globalAlpha=1; }
   (G.Lv.art.dec||[]).forEach(function(d){ var q=[G.ox+d[0]*s,G.oy+d[1]*s]; x.fillStyle=lt?"#3b2b7a":"#fff"; x.beginPath(); x.arc(q[0],q[1],lw*.55,0,7); x.fill(); });

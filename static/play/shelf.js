@@ -233,7 +233,8 @@ function settle(si){ var s=G.sh[si], f=s.L[0]; if(!f) return;
       if(o.ice){ o.ice--; if(!o.ice){ A.sfx("boom"); A.toast("🧊 "+t("Barf toot gayi!"));
         if(A.fx){ var wi=G.grid.children[oi]; if(wi){ var pi=A.fx.at(wi); A.fx.burst(pi.x,pi.y,{n:24,size:8,speed:6,colors:["#bfefff","#ffffff","#7dd3fc"]}); } } } } }); }
   fix(s); if(!s.L.length) s.L=[[null,null,null]]; }
-function pop(si,img){ var w=G.grid.children[si]; if(!w) return; var p=new Image(); p.src="/brand/"+img+".webp?v=1"; p.className="shpop"; w.appendChild(p); setTimeout(function(){ p.remove(); },900); }
+function pop(si,img){ var w=G.grid.children[si]; if(!w) return; var p=new Image(); p.src="/brand/"+img+".webp?v=1"; p.className="shpop"; w.appendChild(p); setTimeout(function(){ p.remove(); },900);
+  /* v104: teen jude to takhta uchhalta hai + sunehri chamak */ w.classList.remove("shbump"); void w.offsetWidth; w.classList.add("shbump"); setTimeout(function(){ w.classList.remove("shbump"); },520); }
 function check(){
   if(left(G.sh)===0){ setTimeout(win,500); return; }
   var free=0; G.sh.forEach(function(s){ if(!s.lock&&!s.ice) s.L[0].forEach(function(v){ if(!v) free++; }); });
@@ -302,6 +303,7 @@ function win(){ if(!G||G.won) return; G.won=true; var st=load(), L=G.L, secs=Mat
 ".shbk{position:absolute;left:14%;bottom:12%;width:72%;opacity:.35;filter:brightness(.35) saturate(.6)}"+
 ".shdep{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:900;padding:1px 6px;border-radius:99px;background:#2a1a5e;border:1px solid #8b7bd8}"+
 ".shfly{position:fixed;z-index:9800;pointer-events:none;transition:transform .22s cubic-bezier(.3,.8,.4,1.15);filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}"+
+".shbump{animation:shbump .5s cubic-bezier(.2,1.6,.4,1)}@keyframes shbump{30%{transform:scale(1.06) translateY(-4px);filter:brightness(1.35) drop-shadow(0 0 12px rgba(255,213,77,.9))}100%{transform:none;filter:none}}"+
 ".shpop{position:absolute;left:50%;top:50%;width:84px;transform:translate(-50%,-50%);animation:shpop .9s ease-out forwards;pointer-events:none;z-index:3}@keyframes shpop{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-110%) scale(1);opacity:0}}"+
 ".shbar{display:flex;justify-content:space-around;gap:6px;padding:6px 4px 10px}.shib{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:inherit;font-weight:800}.shib img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}.shib small{font-size:.7rem}"+
 ".rmw.lt.shw .rmbody{background:radial-gradient(120% 80% at 50% 0%,#fff4d6,#f3e6ff 70%)}"+

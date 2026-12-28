@@ -226,7 +226,8 @@ function draw(){
     p.sh.forEach(function(q){ w=Math.max(w,q[1]+1); h=Math.max(h,q[0]+1); });
     var ox=sl.x+(sl.w-w*s2)/2, oy=sl.y+(sl.h-h*s2)/2, can=anyFit(G.board,p.sh);
     p.sh.forEach(function(q,qi){ block(c,ox+q[1]*s2,oy+q[0]*s2,s2,p.c,can?1:0.35,qi===p.gi?p.gem:null); }); });
-  if(G.drag){ var d=G.drag; d.p.sh.forEach(function(q,qi){ block(c,d.x+q[1]*cs,d.y+q[0]*cs,cs,d.p.c,0.95,qi===d.p.gi?d.p.gem:null); }); }
+  if(G.drag){ var d=G.drag; c.save(); c.fillStyle="rgba(0,0,0,.28)"; d.p.sh.forEach(function(q){ var rx=d.x+q[1]*cs+cs*.14, ry=d.y+q[0]*cs+cs*.3; if(c.roundRect){ c.beginPath(); c.roundRect(rx+2,ry+2,cs-4,cs-4,cs*.18); c.fill(); } else c.fillRect(rx+2,ry+2,cs-4,cs-4); }); c.restore(); /* v104: uthaye tukde ki zameen par chhaya (hawa me utha dikhe) */
+    d.p.sh.forEach(function(q,qi){ block(c,d.x+q[1]*cs,d.y+q[0]*cs,cs,d.p.c,0.95,qi===d.p.gi?d.p.gem:null); }); }
   if(G.boom){ c.fillStyle="rgba(255,61,113,.14)"; rr(c,G.bx,G.by,G.bs,G.bs,G.bs*0.04); c.fill(); }
   G.texts=G.texts.filter(function(tx){ var u=(now-tx.t0)/1100; if(u>=1) return false; c.globalAlpha=Math.min(1,(1-u)*1.6); c.textAlign="center"; c.textBaseline="middle";
     c.font="900 "+Math.round(tx.s*(1+0.15*Math.sin(u*3.14)))+"px system-ui,sans-serif"; c.lineWidth=tx.s*0.16; c.strokeStyle="rgba(30,10,80,.85)"; c.strokeText(tx.m,tx.x,tx.y-u*40);

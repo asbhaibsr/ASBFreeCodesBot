@@ -125,7 +125,9 @@ function draw(){ if(!G||!G.cv) return; var cx=G.cv.getContext("2d"); cx.setTrans
         var c1x=mx-side*q.w*0.25, c1y=my+(ey-my)*0.15; cx.beginPath();
         var t0=ek, t1=sk; function bz(tt){ var u=1-tt; return [u*u*mx+2*u*tt*c1x+tt*tt*ex,u*u*my+2*u*tt*c1y+tt*tt*ey]; }
         var a0=bz(t0); cx.moveTo(a0[0],a0[1]); for(var z=1;z<=12;z++){ var pp=bz(t0+(t1-t0)*z/12); cx.lineTo(pp[0],pp[1]); } cx.stroke();
-        cx.shadowBlur=0; cx.globalAlpha=0.55; cx.strokeStyle="#fff"; cx.lineWidth=Math.max(1.5,q.w*0.025); cx.stroke(); cx.restore(); }
+        cx.shadowBlur=0; cx.globalAlpha=0.55; cx.strokeStyle="#fff"; cx.lineWidth=Math.max(1.5,q.w*0.025); cx.stroke();
+        /* v104: girte rang ki chheente (splash) bottle ke andar */ if(sk>=1&&ek<.6){ cx.globalAlpha=.85; cx.fillStyle=col; for(var dz=0;dz<6;dz++){ var ph=((now/90+dz*.37)%1), dxs=Math.sin(dz*2.1+now/120)*q.w*.28*ph, dys=-Math.sin(ph*Math.PI)*q.h*.12; cx.beginPath(); cx.arc(ex+dxs,ey+dys,Math.max(1.5,q.w*.035)*(1-ph*.5),0,7); cx.fill(); } }
+        cx.restore(); }
       return; }
     drawOne(cx,x,p,i,now,true); });
   if(G.locked&&G.pos[G.lockI]){ var lq=G.pos[G.lockI]; cx.save(); cx.globalAlpha=.55; cx.fillStyle="#000"; cx.fillRect(lq.x+lq.w*.1,lq.y+lq.h*.25,lq.w*.8,lq.h*.7); cx.globalAlpha=1;

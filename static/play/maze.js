@@ -238,6 +238,8 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), M=G.M, lt=LT
   var sp=P(M.cells[M.start].c), ep=P(M.cells[M.end].c), r=Math.max(5,s*.3);
   x.fillStyle="#22e07a"; x.beginPath(); x.arc(sp[0],sp[1],r,0,7); x.fill();
   var dr=SPR("mz_door"), hs=Math.max(18,s*1.05);
+  /* v104: darwaze par dhadakti roshni (door se dikhe kidhar jaana hai) */ var bp=.5+.5*Math.sin(now/260), bgr=x.createRadialGradient(ep[0],ep[1],hs*.2,ep[0],ep[1],hs*(1.1+bp*.5)); bgr.addColorStop(0,"rgba(253,224,71,"+(.45+bp*.25)+")"); bgr.addColorStop(1,"rgba(253,224,71,0)");
+  x.save(); x.globalCompositeOperation="lighter"; x.fillStyle=bgr; x.beginPath(); x.arc(ep[0],ep[1],hs*(1.1+bp*.5),0,7); x.fill(); x.restore();
   if(dr.complete&&dr.naturalWidth){ x.drawImage(dr,ep[0]-hs/2,ep[1]-hs/2,hs,hs); if(G.items&&G.items.key!=null&&!G.hasKey){ var kk2=SPR("mz_key"), ks=hs*.5; x.save(); x.globalAlpha=.9; x.fillStyle="rgba(0,0,0,.55)"; x.beginPath(); x.arc(ep[0]+hs*.32,ep[1]-hs*.32,ks*.55,0,7); x.fill(); if(kk2.complete&&kk2.naturalWidth) x.drawImage(kk2,ep[0]+hs*.32-ks/2,ep[1]-hs*.32-ks/2,ks,ks); else { x.fillStyle="#fff"; x.fillText("🔒",ep[0]+hs*.32,ep[1]-hs*.32); } x.restore(); } } else { x.font=Math.round(Math.max(14,s*.75))+"px serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("🚩",ep[0],ep[1]); }
   var pi=G.path.length, hp=P(M.cells[G.path[pi-1]].c), pv=pi>1?P(M.cells[G.path[pi-2]].c):hp, dx=hp[0]-pv[0], dy=hp[1]-pv[1];
   var hn=Math.abs(dx)>Math.abs(dy)?(dx>0?"mz_hero_r":"mz_hero_l"):(dy<0?"mz_hero_u":"mz_hero_d"), hi=SPR(hn);

@@ -223,6 +223,8 @@ function draw(){
   c.save(); c.globalAlpha=0.5; var rg=c.createRadialGradient(gx,gy,0,gx,gy,cs*1.1); rg.addColorStop(0,"rgba(255,214,77,.9)"); rg.addColorStop(1,"rgba(255,214,77,0)"); c.fillStyle=rg; c.fillRect(gx-cs*1.2,gy-cs*1.2,cs*2.4,cs*2.4); c.restore();
   var th=Math.floor((G.L||1)/4)%4;
   if(M.fog) dkDraw(c,"candle",gx-cs*0.75,gy,cs*0.62);
+  /* v104: khazane se sunehri kirne nikalti hain (ghoomti) */ (function(){ var nw=performance.now()/1000; c.save(); c.globalCompositeOperation="lighter"; c.translate(gx,gy); c.rotate(nw*.6);
+    for(var ry=0;ry<8;ry++){ c.rotate(Math.PI/4); var rg2=c.createLinearGradient(0,0,cs*1.3,0); rg2.addColorStop(0,"rgba(253,224,71,.35)"); rg2.addColorStop(1,"rgba(253,224,71,0)"); c.fillStyle=rg2; c.beginPath(); c.moveTo(0,0); c.lineTo(cs*1.3,-cs*.13); c.lineTo(cs*1.3,cs*.13); c.closePath(); c.fill(); } c.restore(); })();
   if(!img("bb_chest",gx,gy,cs*1.15*pul)){ c.font=Math.round(cs*0.8)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("🧰",gx,gy); }
   if(M.door>=0&&!G.doorOpen){ var dx=cx(M.door%M.C), dy=cx((M.door/M.C)|0); if(!(th&&dkDraw(c,["","wdoor","gdoor","idoor"][th],dx,dy,cs*1.02))&&!img("bb_door",dx,dy,cs*1.02)){ c.font=Math.round(cs*0.8)+"px system-ui"; c.fillText("🚪",dx,dy); } }
   if(M.key>=0&&!G.key){ var kx=cx(M.key%M.C), ky=cx((M.key/M.C)|0); c.save(); c.translate(kx,ky); c.rotate(0.25*Math.sin(now/300)); c.translate(-kx,-ky); if(!(th&&dkDraw(c,["","ckey","scarab","ckey"][th],kx,ky,cs*0.95))&&!(A.art&&A.art.at(c,"bh4","key",kx,ky,cs*0.9))&&!img("bb_key",kx,ky,cs*0.95)){ c.font=Math.round(cs*0.75)+"px system-ui"; c.fillText("🔑",kx,ky); } c.restore(); }

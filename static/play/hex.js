@@ -214,7 +214,8 @@ function step(c){ var ci=G.cur; if(ci<0) return; var p=G.paths[ci], last=p[p.len
   if(G.dots[c]>=0&&G.dots[c]!==ci) return;
   if(G.dots[c]===ci&&c===p[0]) return;
   for(var cj=0;cj<G.nc;cj++){ if(cj===ci) continue; var q=G.paths[cj], m=q.indexOf(c); if(m>=0) G.paths[cj]=q.slice(0,m); }
-  p.push(c); if(G.dots[c]===ci){ A.sfx("place"); A.haptic&&A.haptic("medium"); } }
+  p.push(c); if(G.dots[c]===ci){ A.sfx("place"); A.haptic&&A.haptic("medium");
+    /* v104: rang jud gaya = poore raaste par chamakti lehar */ G._cd={ci:ci,t:performance.now()}; var g_=G; (function rf(){ if(G!==g_||!G._cd) return; draw(); if(performance.now()-G._cd.t<650) requestAnimationFrame(rf); else { G._cd=null; draw(); } })(); } }
 /* v32: dukaan se "Heere" skin — rang ke hisaab se sahi heera */
 var HXH=[["r",0],["o",23],["y",48],["l",84],["g",115],["t",174],["c",192],["b",218],["p",277],["k",324]], HXI={};
 function hx32(col){ var n=parseInt(String(col).slice(1),16); if(isNaN(n)) return null; var r=(n>>16&255)/255, g=(n>>8&255)/255, b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn, h=0, k;
@@ -231,7 +232,8 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), s=G.u||G.s, 
   x.lineCap="round"; x.lineJoin="round";
   G.paths.forEach(function(p,ci){ if(p.length<2) return; x.strokeStyle=C[ci]; x.lineWidth=s*.56; x.shadowColor=C[ci]; x.shadowBlur=lt?s*.08:s*.32;
     x.beginPath(); p.forEach(function(v,k){ var q=G.pt[v]; if(k) x.lineTo(q[0],q[1]); else x.moveTo(q[0],q[1]); }); x.stroke();
-    x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=s*.16; x.save(); x.translate(-s*.06,-s*.08); x.stroke(); x.restore(); });   /* v101: raasta ek chamakdar nali jaisa */
+    x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=s*.16; x.save(); x.translate(-s*.06,-s*.08); x.stroke(); x.restore();
+    if(G._cd&&G._cd.ci===ci){ var kq=Math.min(1,(performance.now()-G._cd.t)/650); x.save(); x.globalAlpha=(1-kq)*.7; x.strokeStyle="#fff"; x.lineWidth=s*.56*(1+.9*kq); x.shadowColor=C[ci]; x.shadowBlur=s*.6; x.stroke(); x.restore(); x.shadowBlur=0; } });   /* v101: raasta ek chamakdar nali jaisa */
   x.shadowBlur=0;
   var sk=(A.skin&&A.skin("hex"))||"";
   G.dots.forEach(function(ci,i){ if(ci<0) return; var q=G.pt[i], dn=complete(ci);

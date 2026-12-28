@@ -80,7 +80,8 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_bub.webp?v=1",F)
         if(!hit) for(var k2 in g){ var p2=k2.split(",").map(Number), q2=pos(p2[0],p2[1]); if(Math.hypot(q2[0]-fly.x,q2[1]-fly.y)<r*1.75){ hit=true; break; } }
         if(hit){ var f=fly; fly=null; if(f.t===-2){ var s2=snap(f.x,f.y), best=null; nbrs(s2[0],s2[1]).forEach(function(n){ var b=g[key(n[0],n[1])]; if(b&&b.t>=0&&best==null) best=b.t; }); land(f.x,f.y,best==null?pick():best); } else land(f.x,f.y,f.t); break; } }
       if(fly) at.ds(c,fly.t===-2?"b_rb":fly.t===-3?"b_fire":COLS[fly.t],fly.x,fly.y,r*2.05,null,fly.t===-3?t/120:0); }
-    falling=falling.filter(function(f){ f.vy+=1400*dt; f.x+=f.vx*dt; f.y+=f.vy*dt; at.ds(c,f.t<0?"stone":COLS[f.t],f.x,f.y,r*2,.85); return f.y<api.H+40; });
+    falling=falling.filter(function(f){ f.vy+=1400*dt; f.x+=f.vx*dt; f.y+=f.vy*dt;
+      if(!f.b&&f.y>api.H-r*1.2&&f.vy>0){ f.b=1; f.vy=-f.vy*.38; f.vx*=.6; try{ api.fx.burst(f.x,api.H-r*1.2,"#fde047",5); }catch(e){} } /* v104: gire bulbule neeche takra kar uchhalte + chingari */ at.ds(c,f.t<0?"stone":COLS[f.t],f.x,f.y,r*2,.85); return f.y<api.H+40; });
     pops=pops.filter(function(p){ var now_=performance.now(), k=p.chain?(now_-p.t0)/350:(t-p.t0)/350; if(k>=1) return false; if(k<0){ at.draw(c,p.t<0?"stone":COLS[p.t],p.x,p.y,r*2.05*(1+.06*Math.sin(now_/30))); return true; }
       if(k<.18&&p.t>=0) at.draw(c,COLS[p.t],p.x,p.y,r*2.05*(1+k*1.6)); if(p.chain&&!p.snd){ p.snd=1; try{ SND.play("pop"); }catch(e){} } at.ds(c,"burst",p.x,p.y,r*(2+k*2),1-k); return true; });
     if(aim!=null&&!fly) guide(c,aim);
