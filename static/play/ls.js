@@ -288,6 +288,7 @@ function start(api,lv){
     var dn=dead?"dog_hurt":won?"dog_joy":phase==="run"?"dog_fear":"dog_ok", dp=dog.position, sq=dead?1+Math.sin(t/40)*.04:won?1+Math.sin(t/90)*.06:1;
     c.save(); c.translate(dp.x,dp.y); c.scale(sq,2-sq); at.ds(c,dn,phase==="run"&&!dead&&!won?Math.sin(t/35)*1.2:0,-dogR*.08,dogR*2.25); c.restore();
     if(shieldT>0){ c.save(); c.globalAlpha=.35+.2*Math.sin(t/90); c.strokeStyle="#7dd3fc"; c.lineWidth=4; c.fillStyle="rgba(125,211,252,.18)"; c.beginPath(); c.arc(dp.x,dp.y,dogR*1.9,0,6.283); c.fill(); c.stroke(); c.restore(); }
+    bees.forEach(function(b){ var bv=b.velocity, bs=b.ag.q?u*1.5:u*.62; for(var gh=2;gh>=1;gh--){ c.save(); c.globalAlpha=.14*gh; c.translate(b.position.x-bv.x*gh*1.6,b.position.y-bv.y*gh*1.6); if(bv.x<0) c.scale(-1,1); at.ds(c,"bee",0,0,bs*.92); c.restore(); } }); /* v104: makhkhi ke peeche dhundhli lakeer (raftaar) */
     bees.forEach(function(b){ c.save(); c.translate(b.position.x,b.position.y); if(b.velocity.x<0) c.scale(-1,1); var sz=b.ag.q?u*1.5:u*.62; at.ds(c,"bee",0,Math.sin(t/50+b.id)*1.5,sz); if(b.ag.q) fxa.ds(c,"crown",0,-sz*.55,sz*.45); c.restore(); });
     fires.forEach(function(b){ c.save(); c.translate(b.position.x,b.position.y); c.rotate(Math.atan2(b.velocity.y,b.velocity.x)+Math.PI); fxa.ds(c,"fball",0,0,b.r*4); c.restore(); });
     fxs=fxs.filter(function(f){ f.t+=dt; if(f.t>.45) return false; fxa.ds(c,f.n,f.x,f.y,f.s*(.6+f.t),1-f.t/.45); return true; });

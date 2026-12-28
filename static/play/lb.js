@@ -188,6 +188,7 @@ function start(api,lv){
         if(carQ.length&&cars.length){ var lc=cars[cars.length-1], nw=u*VH[carQ[0]].w; if(lc.b.position.x-lc.cw/2>nw+u*.5) mkCar(carQ.shift(),nw*.5+u*.15); }
         cars.forEach(function(o){ var p=o.b.position;
           if(o.gone) return;
+          if(!brake&&!o.done&&!dead&&Math.random()<gdt*7) fxs.push({n:"dust",x:p.x-o.cw*.42,y:p.y+o.bh*.5,t:.12,s:u*.42}); /* v104: chalte pahiye se dhool */
           if(!o.done&&p.x>=flagX){ o.done=true; o.doneT=0; SND.play("coin"); fxs.push({n:"star",x:p.x,y:p.y-o.ch,t:0,s:u}); }
           if(o.done){ o.doneT+=gdt; if(o.doneT>.7){ o.gone=true; Cp.remove(world,[o.b,o.w[0],o.w[1],o.s[0],o.s[1]]); fxs.push({n:"star",x:p.x,y:p.y-o.ch*.5,t:0,s:u*1.4}); } return; }
           if(!brake&&!o.done){ if(p.x-o.lastX<2.5){ o.stT+=gdt; if(o.stT>2.8) fail(L("Gaadi atak gayi — chadhaai bahut khadi","The car got stuck — too steep"),o); } else { o.stT=0; o.lastX=p.x; } }

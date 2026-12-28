@@ -55,7 +55,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F)
       P.vy+=(flyT>0?0:2300)*dt; var ny=P.y+P.vy*dt, wx=cam+P.x;
       if(!P.dead&&flyT>0){ /* hawa me: sirf sikke */ }
       else if(!P.dead){ var land=null; plats.forEach(function(pl){ var py=platY(pl,t); if(wx+P.w*.3>pl.x0&&wx-P.w*.3<pl.x1&&P.y<=py+2&&ny>=py) land=py; });
-        if(land!=null&&P.vy>=0){ P.y=land; P.vy=0; if(!P.on){ P.on=true; jumpsLeft=2; parts.push({x:P.x,y:P.y,t0:t,k:"dust"}); } } else { P.y=ny; P.on=false; }
+        if(land!=null&&P.vy>=0){ P.y=land; P.vy=0; if(!P.on){ P.on=true; jumpsLeft=2; P.lt=t; parts.push({x:P.x,y:P.y,t0:t,k:"dust"}); } } else { P.y=ny; P.on=false; }
         if(P.on){ var still=plats.some(function(pl){ return wx+P.w*.3>pl.x0&&wx-P.w*.3<pl.x1&&Math.abs(platY(pl,t)-P.y)<3; }); if(!still) P.on=false; else P.y=plats.filter(function(pl){ return wx+P.w*.3>pl.x0&&wx-P.w*.3<pl.x1; }).map(function(pl){ return platY(pl,t); }).sort(function(a,b){ return Math.abs(a-P.y)-Math.abs(b-P.y); })[0]; }
         if(P.y>H+80) die(L("Neeche gir gaye","You fell"));
         obs.forEach(function(o){ if(o.hit) return; if(o.type==="e_ninja"||o.type==="e_oni"){ o.x-=(o.type==="e_oni"?40:70)*dt; }
@@ -96,7 +96,9 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F)
     if(speed>speed0+40||flyT>0){ c.save(); c.strokeStyle="rgba(255,255,255,.35)"; c.lineWidth=2; for(var q=0;q<8;q++){ var ly=(q*97+(t/4|0)*11)%H, lx=((q*173-t*1.2)%W+W)%W; c.beginPath(); c.moveTo(lx,ly); c.lineTo(lx-50,ly); c.stroke(); } c.restore(); }
     if(shakeT>0){ shakeT-=dt; }
     /* khiladi */ var slid=P.sl&&t-P.sl<650&&P.on, fr=P.dead?sk.hurt:slid?sk.slide:!P.on?(P.dj&&t-P.dj<350?sk.dj:sk.jump):sk.run[Math.floor(t/110)%2], vis=!(P.inv&&t-P.inv<900&&Math.floor(t/80)%2);
-    if(vis){ c.save(); c.translate(P.x,P.y-(slid?P.h*.3:P.h*.55)); if(slid) c.scale(1.15,.6); if(P.dead) c.rotate((t-P.dead)/200); if(sk.flip) c.scale(-1,1); at.ds(c,fr,0,0,P.h*1.25); c.restore(); }
+    if(!P.dead){ var hgt=Math.max(0,groundY-P.y), shs=Math.max(.35,1-hgt/260); c.save(); c.fillStyle="rgba(0,0,0,"+(.28*shs)+")"; c.beginPath(); c.ellipse(P.x,groundY+2,P.h*.42*shs,P.h*.09*shs,0,0,7); c.fill(); c.restore(); } /* v104: parchhai + utarne par dabna (squash) */
+    var lq=P.lt&&t-P.lt<160?Math.sin((t-P.lt)/160*Math.PI)*.18:0;
+    if(vis){ c.save(); c.translate(P.x,P.y-(slid?P.h*.3:P.h*.55)); if(slid) c.scale(1.15,.6); else if(lq){ c.translate(0,P.h*.55*lq*.6); c.scale(1+lq,1-lq); } if(P.dead) c.rotate((t-P.dead)/200); if(sk.flip) c.scale(-1,1); at.ds(c,fr,0,0,P.h*1.25); c.restore(); }
     if(shield){ c.save(); c.globalAlpha=.35+.15*Math.sin(t/120); c.strokeStyle="#60a5fa"; c.lineWidth=5; c.beginPath(); c.arc(P.x,P.y-P.h*.5,P.h*.7,0,7); c.stroke(); c.restore(); }
     if(Z){ var hx=P.x+horde-40; ["z1","z3","zdog","z2","z4"].forEach(function(n,i){ var xx=hx-i*34, yy=groundY-34+Math.sin(t/140+i)*4; if(xx>-60) at.ds(c,n,xx,yy,n==="z2"?78:64); });
       c.save(); c.fillStyle="rgba(220,38,38,"+Math.max(0,(horde+200)/260)*.35+")"; c.fillRect(0,0,W*.12,H); c.restore(); }

@@ -44,7 +44,11 @@ function start(api,lv){ var K=window.AGK, AT={k:K.atlas("/brand/ag_kaam.webp?v=1
     shake=Math.max(0,shake-dt); c.save(); if(shake>0) c.translate((Math.random()-.5)*shake*30,0);
     if(lv>=12&&!done){ var ah=H-listH-8; items.forEach(function(o){ if(!o.vx||o.got) return; o.x+=o.vx*dt; o.y+=o.vy*dt; if(o.x<o.s/2||o.x>W-o.s/2) o.vx=-o.vx; if(o.y<o.s/2||o.y>ah-o.s/2) o.vy=-o.vy; }); }
     if(K.ok(bg)){ var ih=H-listH-8, iw=bg.naturalWidth*ih/bg.naturalHeight; c.drawImage(bg,(W-Math.max(W,iw))/2,0,Math.max(W,iw),ih); }
-    items.forEach(function(o){ if(o.got&&t-o.got>400) return; var k=o.got?(t-o.got)/400:0; c.save(); c.globalAlpha=o.al*(1-k); c.translate(o.x,o.y-k*30); c.rotate(o.r); if(o.fl) c.scale(-1,1); AT[o.a].ds(c,o.n,0,0,o.s*(1+k*.4)); c.restore(); });
+    /* v104: mili cheez chamak kar neeche ki list me apni jagah udti hai (hidden-object games jaisa) */
+    var ti_=targets.length, y0_=H-listH-4+24, bw_=W/Math.max(1,ti_), FLY=[];
+    items.forEach(function(o){ if(o.got&&t-o.got>600) return; var k=o.got?(t-o.got)/600:0, ix=targets.indexOf(o);
+      if(o.got&&ix>=0){ FLY.push([o,k,ix]); return; }
+      c.save(); c.globalAlpha=o.al*(1-k); c.translate(o.x,o.y-k*30); c.rotate(o.r); if(o.fl) c.scale(-1,1); AT[o.a].ds(c,o.n,0,0,o.s*(1+k*.4)); c.restore(); });
     if(dark&&!done){ spot.r+=(Math.max(70,Math.min(W,H)*.2)-spot.r)*Math.min(1,dt*4); var dg=c.createRadialGradient(spot.x,spot.y,spot.r*.55,spot.x,spot.y,spot.r*1.35); dg.addColorStop(0,"rgba(0,0,0,0)"); dg.addColorStop(1,"rgba(3,3,12,.96)"); c.fillStyle=dg; c.fillRect(0,0,W,H-listH-8);
       c.save(); c.globalAlpha=.25; c.strokeStyle="#fde68a"; c.lineWidth=2; c.beginPath(); c.arc(spot.x,spot.y,spot.r*.6,0,7); c.stroke(); c.restore(); }
     if(mag&&t-mag.t0<2200){ var k2=(t-mag.t0)/2200; c.save(); c.strokeStyle="rgba(253,224,71,"+(1-k2)+")"; c.lineWidth=5; c.beginPath(); c.arc(mag.o.x,mag.o.y,mag.o.s*(1.6-k2*.8),0,7); c.stroke(); c.restore(); }
@@ -52,6 +56,9 @@ function start(api,lv){ var K=window.AGK, AT={k:K.atlas("/brand/ag_kaam.webp?v=1
     fx=fx.filter(function(f){ var k=(t-f.t0)/500; if(k>=1) return false; c.save(); c.globalAlpha=1-k; if(f.bad){ c.strokeStyle="#ef4444"; c.lineWidth=4; c.beginPath(); c.moveTo(f.x-12,f.y-12); c.lineTo(f.x+12,f.y+12); c.moveTo(f.x+12,f.y-12); c.lineTo(f.x-12,f.y+12); c.stroke(); } else { c.strokeStyle="#22c55e"; c.lineWidth=4; c.beginPath(); c.arc(f.x,f.y,20+k*30,0,7); c.stroke(); } c.restore(); return true; });
     /* list */ var y0=H-listH-4; c.save(); c.fillStyle="rgba(20,10,40,.85)"; c.fillRect(0,y0,W,listH+4); var bw=W/targets.length;
     targets.forEach(function(o,i){ var x=bw*i+bw/2; c.globalAlpha=o.got?.3:1; if(SIL&&!o.got) c.filter="brightness(0) invert(1)"; AT[o.a].ds(c,o.n,x,y0+24,Math.min(36,bw*.6)); c.filter="none"; c.fillStyle="#fff"; c.font="800 10px system-ui"; c.textAlign="center"; c.fillText(L(NAME[o.n]||o.n,o.n),x,y0+56); c.globalAlpha=1; if(o.got){ c.fillStyle="#22c55e"; c.font="900 26px system-ui"; c.fillText("✓",x,y0+34); } }); c.restore();
+    FLY.forEach(function(q){ var o=q[0], k=q[1], ix=q[2], e=k<.25?0:Math.pow((k-.25)/.75,2), tx_=bw_*ix+bw_/2, sc=k<.25?1+k*1.2:1.3-1.0*e, xx=o.x+(tx_-o.x)*e, yy=o.y+(y0_-o.y)*e-Math.sin(e*Math.PI)*80;
+      c.save(); c.globalCompositeOperation="lighter"; c.globalAlpha=(1-k)*.6; var hg=c.createRadialGradient(xx,yy,0,xx,yy,o.s); hg.addColorStop(0,"rgba(253,224,71,.9)"); hg.addColorStop(1,"rgba(253,224,71,0)"); c.fillStyle=hg; c.beginPath(); c.arc(xx,yy,o.s,0,7); c.fill(); c.restore();
+      c.save(); c.translate(xx,yy); c.rotate(o.r*(1-e)); AT[o.a].ds(c,o.n,0,0,o.s*Math.max(.4,sc)); c.restore(); });
     flies=flies.filter(function(f){ var k=(t-f.t0)/550; if(k>=1) return false; var e=1-Math.pow(1-k,3), x=f.x+(f.tx-f.x)*e, y=f.y+(f.ty-f.y)*e-Math.sin(k*Math.PI)*60; c.save(); c.globalAlpha=1-k*.3; AT[f.a].ds(c,f.n,x,y,f.s*(1-k*.4)); c.restore(); return true; });
     texts=texts.filter(function(o){ o.y-=40*dt; o.a-=dt*.9; if(o.a<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 18px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle="#fde68a"; c.fillText(o.t,o.x,o.y); c.restore(); return true; }); });
   if(dark) setTimeout(function(){ A.toast("🔦 "+L("Andhera kamra! Ungli ghumao — roshni wahin","Dark room! Move your finger — the light follows")); },500);

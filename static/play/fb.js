@@ -60,6 +60,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
     for(y=0;y<M;y++) for(x=0;x<N;x++) if(f.mark[y][x]) pop(x,y);
     spawn.forEach(function(s){ if(!box[s.y][s.x]) g[s.y][s.x]={t:s.t,sp:s.sp,x:s.x,y:s.y,dy:0,a:1}; });
     SND.play(chain>0?"combo":"pop"); if(chain>0) score+=20*chain; SND.vib(12);
+    try{ if(spawn.length){ api.fx.shake(.18); api.fx.flash("#fff7d6",.16); } if(chain>=2){ api.fx.shake(.12+chain*.05); api.fx.text(api.W/2,api.H*.3,(chain>=4?"🔥 ":"")+L(["","","Badhiya!","Zabardast!","Kamaal!","Phal Dhamaka!"],["","","Nice!","Great!","Amazing!","Fruit Blast!"])[Math.min(5,chain)],chain>=4?"#fb923c":"#fde047",chain>=4); } }catch(e){} /* v104: bade jod par jhatka, lagaataar combo par shabd */
     return true; }
   function fall(){ for(var x=0;x<N;x++){ var w=M-1; for(var y=M-1;y>=0;y--){ if(box[y][x]||mud[y][x]){ w=y-1; continue; } if(g[y][x]){ if(w!==y){ g[w][x]=g[y][x]; g[w][x].dy-=(w-y); g[y][x]=null; } w--; } }
       for(var k=w;k>=0;k--){ if(box[k][x]||mud[k][x]) continue; var n=mk(x,k); n.dy=-(w+2); g[k][x]=n; } }
