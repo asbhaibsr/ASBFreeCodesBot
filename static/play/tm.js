@@ -31,7 +31,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
   while(take.length<need){ var rest=slots.filter(function(s){ return take.indexOf(s)<0; }); if(!rest.length) break; take.push(rest[Math.floor(R()*rest.length)]); }
   take=take.slice(0,need); take.forEach(function(s,i){ tiles.push({x:s.x,y:s.y,z:s.z,n:bag[i],id:i,lock:lv>=8&&R()<Math.min(.22,.08+lv*.005)?1:0}); });
   if(lv>=5) goldN=pool[Math.floor(R()*pool.length)];
-  var cell, ox, oy, trayY, tsz;
+  var cell, ox, oy, trayY, tsz, TP=[];
   function layout(){ cell=Math.min((api.W-20)/COLS,(api.H-110)/ROWS); ox=(api.W-cell*COLS)/2; oy=8; trayY=oy+cell*ROWS+14; tsz=Math.min((api.W-24)/(typeof TRAY==="number"?TRAY:7),cell*1.05); }
   layout();
   function covered(tl){ for(var i=0;i<tiles.length;i++){ var o=tiles[i]; if(o===tl||o.z<=tl.z) continue; if(Math.abs(o.x-tl.x)<.98&&Math.abs(o.y-tl.y)<.98) return true; } return false; }
@@ -67,11 +67,14 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",
       if(tl.hl&&t-tl.hl<1500){ c.strokeStyle="rgba(253,224,71,"+(.6+.4*Math.sin(t/90))+")"; c.lineWidth=4; c.strokeRect(x+2,y+2,cell-4,cell-4); } c.restore(); });
     /* patti */ var tw=tsz*TRAY+12, tx=(api.W-tw)/2; c.save(); c.fillStyle="rgba(60,30,10,.85)"; c.fillRect(tx,trayY,tw,tsz+12); c.strokeStyle="#f59e0b"; c.lineWidth=3; c.strokeRect(tx,trayY,tw,tsz+12);
     for(var i=0;i<TRAY;i++){ c.fillStyle=i===7?"rgba(34,197,94,.25)":"rgba(255,255,255,.08)"; c.fillRect(tx+6+i*tsz+2,trayY+6,tsz-4,tsz); }
-    tray.forEach(function(n,i){ var x=tx+6+i*tsz, y=trayY+6; at.draw(c,"tile",x+tsz/2,y+tsz/2,tsz-4,tsz-4); at.ds(c,n,x+tsz/2,y+tsz/2-2,tsz*.6); });
+    var flyTo={}; fx.forEach(function(f){ if(t-f.t0<240) flyTo[f.to]=1; });
+    tray.forEach(function(n,i){ if(flyTo[i]) return; var x=tx+6+i*tsz, y=trayY+6, P=TP[i]; if(P==null) P=TP[i]=x; P+=(x-P)*Math.min(1,dt*18); TP[i]=P; at.draw(c,"tile",P+tsz/2,y+tsz/2,tsz-4,tsz-4); at.ds(c,n,P+tsz/2,y+tsz/2-2,tsz*.6); });
     if(tray.length>=TRAY-2){ c.strokeStyle="rgba(239,68,68,"+(.5+.5*Math.sin(t/120))+")"; c.lineWidth=4; c.strokeRect(tx,trayY,tw,tsz+12); } c.restore();
     burst=burst.filter(function(o){ o.vy+=700*dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.l-=dt*1.5; if(o.l<=0) return false; c.save(); c.globalAlpha=o.l; c.fillStyle=o.c; c.beginPath(); c.arc(o.x,o.y,2+o.l*3,0,7); c.fill(); c.restore(); return true; });
     texts=texts.filter(function(o){ o.y-=50*dt; o.a-=dt*.9; if(o.a<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.a*1.6); c.font="900 20px system-ui"; c.textAlign="center"; c.lineWidth=4; c.strokeStyle="rgba(0,0,0,.6)"; c.strokeText(o.t,o.x,o.y); c.fillStyle="#fde68a"; c.fillText(o.t,o.x,o.y); c.restore(); return true; });
-    fx=fx.filter(function(f){ var k=(t-f.t0)/200; if(k>=1) return false; var x2=tx+6+f.to*tsz+tsz/2, y2=trayY+6+tsz/2; at.ds(c,f.n,f.x+(x2-f.x)*k,f.y+(y2-f.y)*k,tsz*.6); return true; }); });
+    /* v104: tile ghoomti hui chaap (arc) me patti tak udti hai, pahunch kar dab jaati hai (Tile Master jaisa) */
+    fx=fx.filter(function(f){ var k=(t-f.t0)/240; if(k>=1) return false; var e=1-Math.pow(1-k,3), x2=tx+6+f.to*tsz+tsz/2, y2=trayY+6+tsz/2, xx=f.x+(x2-f.x)*e, yy=f.y+(y2-f.y)*e-Math.sin(k*Math.PI)*cell*.6, sz=cell+(tsz-cell)*e;
+      c.save(); c.translate(xx,yy); c.rotate(Math.sin(k*Math.PI)*.25); c.fillStyle="rgba(0,0,0,.25)"; c.fillRect(-sz/2+3,-sz/2+6,sz-4,sz-4); at.draw(c,"tile",0,0,sz-4,sz-4); at.ds(c,f.n,0,-2,sz*.6); c.restore(); return true; }); });
   hud();
   return {hint:function(){ var free=tiles.filter(function(t){ return !covered(t); }), best=null;
       free.forEach(function(t){ var inT=tray.filter(function(n){ return n===t.n; }).length, fr=free.filter(function(o){ return o.n===t.n; }).length; var sc=inT*3+fr; if(!best||sc>best.s) best={t:t,s:sc}; });

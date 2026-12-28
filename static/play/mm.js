@@ -51,7 +51,9 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_mem.webp?v=1",F)
       if(cd.gone){ var k=(t-cd.gone)/400; if(k>1) return; c.save(); c.globalAlpha=1-k; c.translate(cd.x+cw/2,cd.y+ch/2); c.scale(1+k*.3,1+k*.3); a2.draw(c,cd.f,0,0,cw*.98,ch*.98); c.restore();
         if(k<.6) at.ds(c,"spark",cd.x+cw/2,cd.y+ch/2,cw*(.6+k),1-k/.6); return; }
       var sh=cd.shake&&t-cd.shake<300?Math.sin((t-cd.shake)/25)*6:0;
-      c.save(); c.translate(cd.x+cw/2+sh,cd.y+ch/2); c.scale(Math.max(.04,sx),1); c.fillStyle="rgba(0,0,0,.3)"; c.fillRect(-cw/2+3,-ch/2+6,cw-6,ch-4);
+      var lift=Math.sin(Math.max(0,Math.min(1,cd.flip))*Math.PI); /* v104: palatte waqt card upar uthta hai (asli card jaisa), chhaya door jaati hai */
+      c.save(); c.fillStyle="rgba(0,0,0,"+(.18+.12*lift)+")"; c.beginPath(); c.ellipse(cd.x+cw/2+sh+lift*6,cd.y+ch*1.0+lift*8,cw*.42*Math.max(.3,sx),ch*.06+lift*4,0,0,7); c.fill(); c.restore();
+      c.save(); c.translate(cd.x+cw/2+sh,cd.y+ch/2-lift*ch*.08); c.scale(Math.max(.04,sx)*(1+lift*.1),1+lift*.1); c.fillStyle="rgba(0,0,0,.3)"; c.fillRect(-cw/2+3,-ch/2+6,cw-6,ch-4);
       if(face&&cd.f==="BOMB"){ c.fillStyle="#1f2937"; c.beginPath(); if(c.roundRect) c.roundRect(-cw/2,-ch/2,cw,ch,cw*.12); else c.rect(-cw/2,-ch/2,cw,ch); c.fill(); c.font=Math.round(cw*.55)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("💣",0,0); }
       else a2.draw(c,face?cd.f:"back",0,0,cw,ch);
       if(face&&cd.gold){ c.save(); c.globalAlpha=.55+.3*Math.sin(t/170); c.strokeStyle="#facc15"; c.lineWidth=4; c.strokeRect(-cw/2+2,-ch/2+2,cw-4,ch-4); c.restore(); }
