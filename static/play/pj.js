@@ -37,7 +37,7 @@ function start(api,lv){ var K=window.AGK, SND=api.SND, L=api.L, sk=SK.indexOf(ap
   /* v95 round 3: 🚧 L15+ na hilne wala cone · ⏱ L10+ chaal seemit (Best x2 + 6) · 💡 Hint aur ↩ Undo ab dukaan wale (shuru me 3 / 6) ·
      chhodne par gaadi khisak kar baithti hai, nikalte hi confetti aur horn */
   var BO=api.bo({hint:3,undo:6}), LIM=lv>=10?opt*2+6:0, snapO={}, conf=[];
-  var cell, ox, oy, drag=null;
+  var cell, ox, oy, drag=null, smoke=[];
   function layout(){ cell=Math.max(12,Math.floor(Math.min((api.W-40)/N,(api.H-40)/N))); ox=(api.W-cell*N)/2-8; oy=(api.H-cell*N)/2; }
   layout();
   function hud(){ api.hud([["Level",api.lv],[L("Chaal","Moves"),LIM?mv+"/"+LIM:mv],["⭐ "+L("Best","Best"),opt]]);
@@ -80,10 +80,13 @@ function start(api,lv){ var K=window.AGK, SND=api.SND, L=api.L, sk=SK.indexOf(ap
       if(cv.fix){ var fxp=ox+cv.x*cell+cell/2, fyp=oy+cv.y*cell+cell/2; c.save(); c.fillStyle="rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(fxp+3,fyp+cell*.3,cell*.32,cell*.1,0,0,7); c.fill(); c.font=Math.round(cell*.7)+"px serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(sk.k==="wood"?"🪨":"🚧",fxp,fyp); c.restore(); return; }
       if(done&&k===0) dx+=Math.min(cell*4,(t-out)/1000*cell*10);
       var w=(cv.h?cv.l:1)*cell, h=(cv.h?1:cv.l)*cell, x=ox+cv.x*cell+dx, y=oy+cv.y*cell+dy, col=k===0?"#ef4444":CC[(k*5+lv)%CC.length];
+      if(done&&k===0&&t-out<1200&&Math.random()<.6) smoke.push({x:x+4,y:y+h*.5+(Math.random()-.5)*h*.3,vx:-40-Math.random()*60,vy:(Math.random()-.5)*30,r:cell*.12,l:1}); /* v104: nikalte waqt dhuaan + raftaar ki lakeer */
+      if(done&&k===0&&t-out<900){ c.save(); c.globalAlpha=.5; c.strokeStyle="#fff"; c.lineWidth=2; for(var sl=0;sl<4;sl++){ var ly=y+h*(.2+sl*.2); c.beginPath(); c.moveTo(x-cell*.2-sl*6,ly); c.lineTo(x-cell*(.8+sl*.15),ly); c.stroke(); } c.restore(); }
       car(c,x,y,w,h,col,k===0,t);
       if(hint&&hint.m[0]===k){ c.save(); c.globalAlpha=.6+Math.sin(t/120)*.35; c.strokeStyle="#fde047"; c.lineWidth=5; rr(c,x+2,y+2,w-4,h-4,12); c.stroke(); c.restore();
         var tx=cv.h?(hint.m[1]>0?x+w+cell*.3:x-cell*.3):x+w/2, ty=cv.h?y+h/2:(hint.m[1]>0?y+h+cell*.3:y-cell*.3);
         c.save(); c.fillStyle="#fde047"; c.strokeStyle="rgba(0,0,0,.6)"; c.lineWidth=4; c.font="900 30px system-ui"; c.textAlign="center"; c.textBaseline="middle"; var ar=cv.h?(hint.m[1]>0?"➜":"⬅"):(hint.m[1]>0?"⬇":"⬆"); c.strokeText(ar,tx,ty); c.fillText(ar,tx,ty); c.restore(); } });
+    smoke=smoke.filter(function(o){ o.x+=o.vx*dt; o.y+=o.vy*dt; o.r+=dt*cell*.35; o.l-=dt*1.6; if(o.l<=0) return false; c.save(); c.globalAlpha=o.l*.45; c.fillStyle="#e5e7eb"; c.beginPath(); c.arc(o.x,o.y,o.r,0,7); c.fill(); c.restore(); return true; });
     conf=conf.filter(function(o){ o.vy+=500*dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.r+=o.vr*dt; o.l-=dt*.8; if(o.l<=0) return false; c.save(); c.globalAlpha=Math.min(1,o.l); c.translate(o.x,o.y); c.rotate(o.r); c.fillStyle=o.c; c.fillRect(-5,-3,10,6); c.restore(); return true; }); });
   if(LIM) setTimeout(function(){ A.toast("⏱ "+L("Sirf "+LIM+" chaal milengi!","Only "+LIM+" moves!")); },500);
   hud();

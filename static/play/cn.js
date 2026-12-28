@@ -65,6 +65,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_knife.webp?v=1",
         if(p.gold){ c.save(); c.globalAlpha=(1-k)*(.5+.3*Math.sin(t/160)); c.fillStyle="#fde047"; c.beginPath(); c.arc(0,R0+R0*.16+k*40,R0*.26,0,7); c.fill(); c.restore(); c.filter="sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.15)"; }
         at.ds(c,"apple",0,R0+R0*.16+k*40,R0*.36*(1+k)*(p.gold?1.1:1),1-k); c.filter="none"; c.restore(); });
       at.draw(c,tg,0,0,R0*2.15);
+      if(pulse>.5){ c.save(); c.globalCompositeOperation="lighter"; c.globalAlpha=(pulse-.5)*.9; var hf=c.createRadialGradient(0,R0*.7,0,0,R0*.7,R0*1.1); hf.addColorStop(0,"rgba(255,244,214,1)"); hf.addColorStop(1,"rgba(255,244,214,0)"); c.fillStyle=hf; c.beginPath(); c.arc(0,0,R0*1.05,0,7); c.fill(); c.restore(); } /* v104: chaku lagte hi lakdi par chamak */
       shields.forEach(function(q){ var a0=q.a-Math.PI/2; c.save(); c.lineCap="round"; c.lineWidth=R0*.14; c.strokeStyle="#334155"; c.beginPath(); c.arc(0,0,R0*1.02,a0-q.w/2,a0+q.w/2); c.stroke();
         var mg=c.createLinearGradient(-R0,-R0,R0,R0); mg.addColorStop(0,"#e2e8f0"); mg.addColorStop(.5,"#94a3b8"); mg.addColorStop(1,"#f8fafc"); c.lineWidth=R0*.09; c.strokeStyle=mg; c.stroke();
         for(var b=-1;b<=1;b+=2){ var ba=a0+b*q.w*.32; c.fillStyle="#1e293b"; c.beginPath(); c.arc(Math.cos(ba)*R0*1.02,Math.sin(ba)*R0*1.02,R0*.025,0,7); c.fill(); } c.restore(); });

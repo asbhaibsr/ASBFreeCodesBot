@@ -5,7 +5,14 @@
 - 🔢 Sudoku: line / dabba poora hone par lehar me chingari + "Poora!" / "Dohra!". 🔤 Word Connect: shabd milte hi har khaane par chingari.
 - 🟦 Rang Zameen: khiladi gol kinaron wala chamakdar 3D dabba, aankhein, naam ki patti, judi hui lakeer. 🎨 Rang Milao: rang judne par chamakti lehar + awaaz.
 - 🏍 Bike Daudao: letkar (landscape) me pedal chhote, bike upar — ab chhupti nahi. ⛳ Golf: hole me gend = chingari, BIRDIE / PAR shabd. 💧 Paani Pahunchao: jeet par chamak.
-- 📝 pending/prompts_round20.md: Mini Jung, Bike Daudao, Qila Raksha ke 6 tasveer prompt.
+- 📝 pending/prompts_round20.md: Mini Jung, Bike Daudao, Qila Raksha ke 6 tasveer prompt — Asad ne 6 tasveerein bhej di, sab lag gayin:
+  - 🪂 Mini Jung: 3 parat parallax (aasmaan + suraj, pahaad + tambu + machaan, paas ke ped), ghaas-mitti ke chabootre, lakdi ke dabbe wale khambe, lohe ka pul, hathiyar ke dabbe par chamakta hathiyar (SMG / Shotgun / Sniper / Rocket / Dawai). Purani sipahi / bandook tasveerein wahi.
+  - 🏍 Bike Daudao: 3 nayi bike (Laal / Neeli / Sunehri, apne ghoomte pahiye) — 🏍 button se badlo (phone par yaad), purani bike "Classic" me. Ghaas / ret / barf ki zameen dhalaan ke saath chalti hai.
+  - 🏰 Qila Raksha: Hara Jungle (level 1–10) me nayi ghaas ki zameen.
+  - Tasveerein kaat kar (checkerboard / kaala / safed background hata kar) halki webp: kul ~430 KB.
+- 🛸 Neon Toofan: rangeen antariksh (nebula, grah, 3 parat taare), dhaatu ka jahaz + 2 engine ki lau + pankh ki batti, chamakti goliyan, dhamake ki lehar.
+- 🔢 Number Merge: juda dabba khisak kar aata hai phir uchhalta hai. 🃏 Memory Match: palatte waqt card upar uthta hai. 🀄 Tile Master: tile ghoomti hui patti tak udti hai, patti ke tile khisakte hain.
+- 🚗 Parking Jam: laal gaadi nikalte waqt dhuaan + raftaar ki lakeer. 🔪 Chaku Nishana: chaku lagte hi lakdi par chamak.
 - GV 104.0.0, SW v148.
 
 ## v103 — Play Store jaisa (gehra kaam, 3 games)
