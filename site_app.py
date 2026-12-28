@@ -5444,7 +5444,7 @@ def create_app(ctx: dict) -> web.Application:
         url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
         return web.json_response({"ok": True, "mid": url.rstrip("/").split("/")[-1], "kind": kind}, headers={"Cache-Control": "no-store"})
 
-    def _pid(b):
+    def _postid(b):   # v104: pehle naam _pid tha — upar wale avatar _pid(uid) ko chhupa deta tha ('int' has no .get)
         return re.sub(r"[^A-Za-z0-9]", "", str(b.get("id") or ""))[:20]
 
     async def api_post_me(request):
@@ -5459,7 +5459,7 @@ def create_app(ctx: dict) -> web.Application:
             re.sub(r"[^A-Za-z0-9_\-]", "", str(b.get("mid") or ""))[:40]))
 
     async def api_post_del(request):
-        return await action(request, "post_del", lambda uid, b: (uid, _pid(b)))
+        return await action(request, "post_del", lambda uid, b: (uid, _postid(b)))
 
     async def api_post_feed(request):
         def build(uid, b):
@@ -5470,21 +5470,21 @@ def create_app(ctx: dict) -> web.Application:
         return await action(request, "post_feed", build)
 
     async def api_post_get(request):
-        return await action(request, "post_get", lambda uid, b: (uid, _pid(b)))
+        return await action(request, "post_get", lambda uid, b: (uid, _postid(b)))
 
     async def api_post_view(request):
         def build(uid, b):
             try:
-                return (uid, _pid(b), int(b.get("s") or 0))
+                return (uid, _postid(b), int(b.get("s") or 0))
             except (TypeError, ValueError):
                 return None
         return await action(request, "post_view", build)
 
     async def api_post_report(request):
-        return await action(request, "post_report", lambda uid, b: (uid, _pid(b), str(b.get("why") or "")[:40]))
+        return await action(request, "post_report", lambda uid, b: (uid, _postid(b), str(b.get("why") or "")[:40]))
 
     async def api_post_click(request):
-        return await action(request, "post_click", lambda uid, b: (uid, _pid(b)))
+        return await action(request, "post_click", lambda uid, b: (uid, _postid(b)))
 
     async def post_page(request):
         """asbrewards.online/p/<id> — bahar (WhatsApp / YouTube) share hone wala link. Jhalak + 'Telegram me dekho'.

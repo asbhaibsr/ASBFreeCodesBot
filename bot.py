@@ -423,6 +423,8 @@ _EW_NOISE = re.compile(r"FloodWait|flood control|Retry after|TelegramRetryAfter|
                        r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for|"
                        r"ConnectionError: Connection lost|Cannot write to closing transport|ClientConnectionResetError|"
                        r"MongoClient background task encountered an error.*(NetworkTimeout|timed out|AutoReconnect)", re.I)   # v101: Atlas ka heartbeat ek baar ruka (pymongo khud dobara judta hai) — asli DB band ho to doosri galtiyan aati hain   # v90.7: user ne beech me app band kiya — galti nahi
+_EW_DBDOWN = re.compile(r"ServerSelectionTimeoutError|AutoReconnect|NetworkTimeout|ConnectionFailure|"
+                        r"No replica set members|mongodb\.net:\d+: (timed out|\[Errno)", re.I)
 _EW_WARN = re.compile(r"fail|error|galti|exception|traceback|nahi hua|nahi gaya|timeout|invalid|denied|refused|crash", re.I)
 _EW_HIDE = re.compile(r"\b\d{6,12}:[\w-]{30,}\b|mongodb(\+srv)?://\S+|X-API-Key\S*|api_key=\S+", re.I)
 
@@ -443,6 +445,14 @@ class _ErrWatch(logging.Handler):
                 where = f" @{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}" if tb is not None else ""
                 msg += f" · {type(e).__name__}: {e}{where}"
             if _EW_NOISE.search(msg):
+                return
+            # v104 (Asad: "kitne sare errors"): DB tak pahunch hi nahi (Atlas / network) to har loop ka alag 🔴 nahi —
+            # monitor ko turant ping karne ko kaho; 3 min se zyada band rahe to sirf EK "Database connect nahi ho raha" + wapas aane par 🟢
+            if _EW_DBDOWN.search(msg):
+                try:
+                    DB_HEALTH["suspect"] = True
+                except Exception:
+                    pass
                 return
             msg = _EW_HIDE.sub("***", msg)[:400]
             sig = rec.name + "|" + re.sub(r"\d+", "#", msg)[:90]
