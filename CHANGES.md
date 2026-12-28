@@ -13,6 +13,10 @@
 - 🛸 Neon Toofan: rangeen antariksh (nebula, grah, 3 parat taare), dhaatu ka jahaz + 2 engine ki lau + pankh ki batti, chamakti goliyan, dhamake ki lehar.
 - 🔢 Number Merge: juda dabba khisak kar aata hai phir uchhalta hai. 🃏 Memory Match: palatte waqt card upar uthta hai. 🀄 Tile Master: tile ghoomti hui patti tak udti hai, patti ke tile khisakte hain.
 - 🚗 Parking Jam: laal gaadi nikalte waqt dhuaan + raftaar ki lakeer. 🔪 Chaku Nishana: chaku lagte hi lakdi par chamak.
+- 🧰 Kholo Master / 👨‍🍳 Kaam Wala / 🏴‍☠️ Khazana Khojo / 📦 Dabba Dhakelo: jeet / kaam poora hone par jhatka + chamak.
+- 🌉 Pul Banao: chalte pahiye se dhool. 🐝 Line Se Bachao: makhkhi ke peeche raftaar ki lakeer. 🏃 Bhaago: parchhai + kood ke baad dabna. 🔍 Dhundo Toh Jaane: mili cheez chamak kar neeche list me udti hai. 🍓 Phal Dhamaka: bade jod par jhatka, lagaataar combo par "Badhiya! / Zabardast! / Kamaal!".
+- Core games: achhi awaaz par ungli wali jagah chingari (sab core games me). 💧 Rang Bharo: girte rang ki chheente. 🛒 Dukaan Jodo: teen jude to takhta uchhalta hai. 🚗 Jam Chhudao: nikalti gaadi ka dhuaan. 🌀 Maze: darwaze par dhadakti roshni. 🏃 Bhool Bhulaiya: khazane se ghoomti kirne. ⬡ Shapes: rang jude to raaste par lehar. ✏️ Ek Line: kalam ki nok chamakti hai. ➜ Teer Nikalo: teer dheere shuru ho kar tez nikalta hai + lakeer. 🧱 Dabba Jodo: uthaye tukde ki chhaya. 🫧 Bubble Shooter: gire bulbule neeche uchhalte hain.
+- 🎲 Ludo: goti ghar pahunche to rangeen phuljhadi. ♟ Chess: pichhli chaal ke dono khaane peele + maarne par lehar. 🎯 Carrom: goti pocket me jaate hi chamakti lehar. 🏃 Rasta Daud 3D: tez raftaar par hawa ki lakeeren.
 - GV 104.0.0, SW v148.
 
 ## v103 — Play Store jaisa (gehra kaam, 3 games)

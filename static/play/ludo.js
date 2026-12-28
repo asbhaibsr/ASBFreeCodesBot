@@ -81,7 +81,7 @@ function doMove(c,i,v,done){ var p=G.pos[c][i]; G.busy=true; G.anim={c:c,i:i};
   function fin(){ G.anim=null; var np=G.pos[c][i], g=gidx(c,np), extra=false, hit=0;
     if(g>=0&&!SAFE[g]){ G.seats.forEach(function(s){ if(s.c===c) return; G.pos[s.c].forEach(function(q,j){ if(gidx(s.c,q)===g){ G.pos[s.c][j]=-1; hit++; pop(L("Maar diya! 💥","Captured! 💥"),np,c); var cq=cell(c,np,0); burst(cq[0],cq[1],COLS[s.c].c,16); } }); }); }
     if(hit){ snd("hit",1); extra=true; shake(); try{ A.haptic&&A.haptic("heavy"); }catch(e){} }
-    if(np===56){ extra=true; pop(L("Ghar pahunch gayi! 🏠","Home! 🏠"),np,c); A.sfx("coin"); }
+    if(np===56){ extra=true; pop(L("Ghar pahunch gayi! 🏠","Home! 🏠"),np,c); A.sfx("coin"); try{ var hq=cell(c,np,0); ["#ef4444","#22c55e","#facc15","#3b82f6","#ffffff"].forEach(function(cc){ burst(hq[0],hq[1],cc,8); }); shake(); }catch(e){} /* v104: ghar pahunchne par rangeen phuljhadi */ }
     if(G.pos[c].every(function(q){ return q>=56; })){ G.done=true; G.win=c; G.busy=false; persist(); setTimeout(end,700); done&&done(); return; }
     G.busy=false; if(v===6||extra){ G.rolled=false; if(v===6&&!extra) G.six++; hud(); toastS(extra&&v!==6?L("Ek aur baari! 🎉","One more turn! 🎉"):L("6 aaya — ek aur baari! 🎲","Rolled a 6 — roll again! 🎲")); maybeBot(); persist(); }
     else nextTurn(); done&&done(); }

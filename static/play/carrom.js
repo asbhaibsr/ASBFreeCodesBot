@@ -153,7 +153,8 @@ function draw(){ if(!G||!G.cv) return; var x=G.cx, now=performance.now(); x.setT
   x.shadowColor="rgba(0,0,0,.55)"; x.shadowBlur=28; x.shadowOffsetY=12; var fg=x.createLinearGradient(ox,oy,ox+S,oy+S); fg.addColorStop(0,"#7a3e16"); fg.addColorStop(1,"#3a1a07"); x.fillStyle=fg; x.fillRect(ox-fw,oy-fw,S+2*fw,S+2*fw); x.shadowColor="transparent";
   x.save(); x.translate(ox,oy); if(G.flip){ x.translate(S,S); x.rotate(Math.PI); }
   x.drawImage(boardCv(S,G.dpr),0,0,S,S);
-  function coin(o,isS){ var im=isS?IMG.st:IMG[o.k], r=(isS?RS:RC)*u, sc=1; if(o.in){ var k=Math.min(1,(now-(o.tin||now))/260); sc=1-k; if(sc<=0) return; }
+  function coin(o,isS){ var im=isS?IMG.st:IMG[o.k], r=(isS?RS:RC)*u, sc=1; if(o.in){ var k0=Math.min(1,(now-(o.tin||now))/520); if(o.px!=null&&k0<1){ x.save(); x.globalAlpha=(1-k0)*.85; x.strokeStyle=o.k==="queen"?"#f87171":"#fde047"; x.lineWidth=(3+5*(1-k0))*u; x.beginPath(); x.arc(o.px*u,o.py*u,(RC*.8+RC*1.6*k0)*u,0,7); x.stroke(); x.restore(); } /* v104: pocket me girte hi chamakti lehar */
+    var k=Math.min(1,(now-(o.tin||now))/260); sc=1-k; if(sc<=0) return; }
     x.beginPath(); x.ellipse(o.x*u+r*.12,o.y*u+r*.22,r,r*.92,0,0,7); x.fillStyle="rgba(0,0,0,.3)"; x.fill();
     if(im&&im.complete&&im.naturalWidth) x.drawImage(im,o.x*u-r*sc,o.y*u-r*sc,2*r*sc,2*r*sc); else { x.beginPath(); x.arc(o.x*u,o.y*u,r*sc,0,7); x.fillStyle=isS?"#f5e6c8":o.k==="white"?"#f3e3c0":o.k==="black"?"#222":"#d32f2f"; x.fill(); } }
   G.c.forEach(function(o){ if(o.in&&!o.tin) o.tin=now; if(!o.in) o.tin=0; coin(o,false); });

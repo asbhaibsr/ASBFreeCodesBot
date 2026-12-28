@@ -700,6 +700,7 @@ function step(dt){
   if(S.on&&!S.paused&&!S.dead){
     const C=lvCfg(S.lv); S.spd=lerp(S.spd,C.spd*(1+Math.min(.12,(S.dist-(S.lvAt-LVLEN))/LVLEN*.12)),Math.min(1,dt*.8));
     const mv=S.spd*dt; S.dist+=mv; S.runT+=dt; if(S.dist>=S.lvAt) levelUp();
+    /* v104: tez raftaar par hawa ki chamakti lakeeren (raftaar mehsoos ho) */ if(S.spd>16&&!S.dead&&Math.random()<Math.min(.9,(S.spd-16)*.06)){ const sx=(Math.random()<.5?-1:1)*rnd(3.2,6.5); emit(S.x+sx,rnd(.6,4.2),-rnd(20,34),1,[.85,.92,1],.15,.45,0,.9); }
     for(const k of UPK) if(S.pw[k]>0){ S.pw[k]=Math.max(0,S.pw[k]-dt); if(S.pw[k]===0){ if(k==="jet"){ S.air=true; S.vy=0; } msg(PWC[k].em+" "+PWC[k].n+" khatam"); } }
     S.inv=Math.max(0,S.inv-dt); S.slide=Math.max(0,S.slide-dt);
     /* chalti train aage badhe (hero ki taraf) */
