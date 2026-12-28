@@ -46,7 +46,7 @@ function start(api,lv){
   for(var n=0,tries=0;n<Math.round(MW*MH/36000)&&tries<3000;tries++){ var tx=60+R()*(MW-120), ty=60+R()*(MH-120); if(far(tx,ty,48)){ trees.push({x:tx,y:ty,hp:3,max:3,s:.85+R()*.4,re:0,sh:0}); n++; } }
   for(var m=0,t2=0;m<Math.round(MW*MH/110000)&&t2<2000;t2++){ var rx=60+R()*(MW-120), ry=60+R()*(MH-120); if(far(rx,ry,60)){ rocks.push({x:rx,y:ry,hp:4,max:4,s:.8+R()*.5,re:0,sh:0,k:Math.floor(R()*3)}); m++; } }
   /* zameen ka pattern (ek baar) */
-  var GP=null;
+  var GP=null, GPI=null, GIM=wi===0?K.img("/brand/qr_grass.webp?v=1"):null;
   (function(){ var cv=document.createElement("canvas"); cv.width=cv.height=160; var g=cv.getContext("2d"), r2=K.rng(77+wi);
     g.fillStyle=WD.g1; g.fillRect(0,0,160,160); g.fillStyle=WD.g2; for(var i=0;i<9;i++){ g.beginPath(); g.ellipse(r2()*160,r2()*160,20+r2()*26,10+r2()*14,r2()*3,0,7); g.fill(); }
     g.strokeStyle=WD.dot; g.lineWidth=1.6; for(var k=0;k<46;k++){ var x=r2()*160, y=r2()*160; g.beginPath(); g.moveTo(x,y); g.lineTo(x-2,y-6); g.moveTo(x,y); g.lineTo(x+2,y-5); g.stroke(); }
@@ -200,7 +200,9 @@ function start(api,lv){
     cam.x+=((hero.x-W/2)-cam.x)*Math.min(1,dt*5); cam.y+=((hero.y-H*.55)-cam.y)*Math.min(1,dt*5); cam.x=Math.max(-40,Math.min(MW-W+40,cam.x)); cam.y=Math.max(-60,Math.min(MH-H+60,cam.y));
     c.fillStyle="#1f2937"; c.fillRect(0,0,W,H);
     c.save(); c.translate(-Math.round(cam.x),-Math.round(cam.y));
-    c.fillStyle=GP||WD.g1; c.fillRect(0,0,MW,MH);
+    /* v104: Hara Jungle me Asad ki ghaas wali tasveer (seamless) */
+    if(wi===0&&!GPI&&K.ok(GIM)){ try{ GPI=c.createPattern(GIM,"repeat"); if(GPI.setTransform) GPI.setTransform(new DOMMatrix().scale(.72)); }catch(e){ GPI=0; } }
+    c.fillStyle=(wi===0&&GPI)||GP||WD.g1; c.fillRect(0,0,MW,MH);
     c.fillStyle=WD.path; c.globalAlpha=.75; c.beginPath(); c.arc(CX,CY,150,0,7); c.fill(); c.globalAlpha=1;
     c.strokeStyle="rgba(0,0,0,.25)"; c.lineWidth=6; c.strokeRect(-3,-3,MW+6,MH+6);
     /* y ke hisaab se: jo neeche wo aage (2.5D) */
