@@ -1,3 +1,11 @@
+## v102 — realistic look (batch 2)
+- 🪂 Mini Jung: suraj ki chamak, baadal neeche se saaye wale, pahaad door dhundhle, ped do rang ke.
+- 🔢 Number Merge: andar dhanse khaane, board par chhaya. 🏢 Stack Tower: har manzil par jalti / band khidkiyan.
+- 🔷 Rang Shapes: bindu ab 3D moti, raasta chamakdar nali. ✏️ Ek Line: dhaatu ki keel, dhansi khaanch, chamakdar line.
+- 🥷 Chupke Chupke: raat ka andhera — sirf ninja ke paas, torch aur saaman par roshni.
+- 🎨 Rang Milao: dhanse khaane, chamakdar raasta. 🏹 Teer Nikalo: teer ke neeche chhaya.
+- GV 102.0.0, SW v146.
+
 ## v101 — bot ki galti + games ka naya look
 - 🐞 Bot: autopost post_goal / post_sunday me KeyError 'target' — GOAL_DEF me ek comment line ke beech me tha aur "target" + "rs" ko chhupa raha tha. Theek kiya.
 - 🐞 Galti-alert: MongoDB Atlas ka akela heartbeat timeout (pymongo khud dobara judta hai) ab alert nahi bhejta.

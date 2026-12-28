@@ -430,6 +430,13 @@ function draw(){ var c=G.c, M=G.M, S=G.S, P=G.P, W=G.W, H=G.H; c.setTransform(G.
   var ox=G.cx, oy=G.cy; if(G.shake>0){ ox+=(Math.random()-.5)*G.shake*.4; oy+=(Math.random()-.5)*G.shake*.4; }
   c.fillStyle="#0b0d16"; c.fillRect(0,0,W,H);
   c.drawImage(G.bg,-ox*S,-oy*S,M.w*S,(M.h+.5)*S);
+  /* v101 (Asad: realistic): raat ka andhera — poore naqshe par halki kaali chadar, ninja ke aas-paas aur pahredaaron ki torch me roshni katkar dikhti hai */
+  try{ if(!G.dk||G.dk.width!==Math.round(W)||G.dk.height!==Math.round(H)){ G.dk=document.createElement("canvas"); G.dk.width=Math.round(W); G.dk.height=Math.round(H); }
+    var dx=G.dk.getContext("2d"); dx.globalCompositeOperation="source-over"; dx.clearRect(0,0,W,H); dx.fillStyle="rgba(6,10,30,.5)"; dx.fillRect(0,0,W,H); dx.globalCompositeOperation="destination-out";
+    var PX=(P.x-ox)*S, PY=(P.y-oy)*S, lg=dx.createRadialGradient(PX,PY,S*.5,PX,PY,S*3.6); lg.addColorStop(0,"rgba(0,0,0,1)"); lg.addColorStop(1,"rgba(0,0,0,0)"); dx.fillStyle=lg; dx.fillRect(PX-S*3.6,PY-S*3.6,S*7.2,S*7.2);
+    G.gs.forEach(function(g){ if(g.dead) return; if(g.x<ox-6||g.x>ox+vw+6||g.y<oy-6||g.y>oy+vh+6) return; dx.save(); cone(dx,g.x,g.y-.15,g.a,g.R*(g.st==="alert"?1.25:1),g.fov,["rgba(0,0,0,.95)","rgba(0,0,0,.55)"],S,ox,oy); dx.restore(); });
+    G.items.forEach(function(it){ if(it.got) return; var IX=(it.x-ox)*S, IY=(it.y-oy)*S, ig=dx.createRadialGradient(IX,IY,0,IX,IY,S*1.1); ig.addColorStop(0,"rgba(0,0,0,.8)"); ig.addColorStop(1,"rgba(0,0,0,0)"); dx.fillStyle=ig; dx.fillRect(IX-S*1.1,IY-S*1.1,S*2.2,S*2.2); });
+    c.drawImage(G.dk,0,0,W,H); }catch(e){ if(!G._dke){ G._dke=1; console.error("dk "+e.message); } }
   /* roshni */
   G.gs.forEach(function(g){ if(g.dead) return; if(g.x<ox-6||g.x>ox+vw+6||g.y<oy-6||g.y>oy+vh+6) return; var al=g.st==="alert", sus=g.seeT>0||g.st==="search";
     cone(c,g.x,g.y-.15,g.a,g.R*(al?1.25:1),g.fov,al?["rgba(255,55,55,.58)","rgba(255,55,55,.07)"]:sus?["rgba(255,185,50,.58)","rgba(255,185,50,.07)"]:["rgba(255,251,225,.66)","rgba(255,251,225,.09)"],S,ox,oy);

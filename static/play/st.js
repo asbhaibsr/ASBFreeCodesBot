@@ -38,6 +38,9 @@ function start(api,lv){ var AS=window.AGK.atlas("/brand/ag_stack.webp?v=1",{"sky
     c.fillStyle="hsl("+h+","+(gold?100:85)+"%,"+(gold?78:74)+"%)"; c.beginPath(); c.moveTo(x,sy); c.lineTo(x+D*.6,sy-D*.5); c.lineTo(x+w+D*.6,sy-D*.5); c.lineTo(x+w,sy); c.closePath(); c.fill();
     c.fillStyle="hsl("+h+",75%,42%)"; c.beginPath(); c.moveTo(x+w,sy); c.lineTo(x+w+D*.6,sy-D*.5); c.lineTo(x+w+D*.6,sy+BH-D*.5); c.lineTo(x+w,sy+BH); c.closePath(); c.fill();
     c.fillStyle="rgba(255,255,255,.25)"; c.fillRect(x,sy,w,3); c.fillStyle="rgba(0,0,0,.12)"; c.fillRect(x,sy+BH-3,w,3);
+    /* v101 (Asad: realistic): har manzil par khidkiyan — kuch jalti, kuch band (asli imaarat jaisi) */
+    if(w>18&&BH>12){ var nw=Math.max(1,Math.floor(w/22)), ww_=Math.min(10,w/nw*.42), wh_=BH*.42, sd_=Math.floor(x*.37+sy*.11);
+      for(var wi=0;wi<nw;wi++){ var wx_=x+(wi+.5)*w/nw-ww_/2, lit=((wi*7+sd_)%5)<2; c.fillStyle=lit?"rgba(255,236,160,.92)":"rgba(20,30,60,.38)"; c.fillRect(wx_,sy+BH*.28,ww_,wh_); c.fillStyle="rgba(255,255,255,.35)"; c.fillRect(wx_,sy+BH*.28,ww_,1.5); } }
     if(gold){ c.save(); c.globalAlpha=.45+.25*Math.sin(performance.now()/180); c.fillStyle="#fff7cc"; c.fillRect(x+w*.1,sy+3,w*.25,BH*.3); c.restore(); } }
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
     if(window.AGK.ok(AS.img)){ var sf=AS.F.sky, sh=Math.max(api.H,api.W*sf[3]/sf[2]), up=Math.min(sh-api.H,camY*.25); c.save(); c.globalAlpha=.9; c.drawImage(AS.img,sf[0]+4,sf[1]+4,sf[2]-8,sf[3]-8,0,api.H-sh+up,api.W,sh); c.restore(); }   /* v74: aasmaan — upar jao to taare */

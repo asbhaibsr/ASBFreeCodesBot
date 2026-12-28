@@ -6920,7 +6920,9 @@ function rmDraw(){
   var G=RM.G; if(!G||!G.cx) return; var ctx=G.cx, s=G.size, N=G.N, cs=s/N, i, j;
   ctx.setTransform(G.dpr,0,0,G.dpr,0,0); ctx.clearRect(0,0,s,s);
   var LT=gmTheme()==="light", COL=gmPal();
-  ctx.fillStyle=LT?"#fbf9ff":"#0c0a20"; ctx.fillRect(0,0,s,s);
+  ctx.fillStyle=LT?"#e9e3f7":"#07061a"; ctx.fillRect(0,0,s,s);
+  /* v101 (Asad: realistic): har khaana andar dhansa hua (upar chhaya, neeche halki roshni) */
+  for(i=0;i<N*N;i++){ var gx_=(i%N)*cs, gy_=((i/N)|0)*cs, wg=ctx.createLinearGradient(0,gy_,0,gy_+cs); if(LT){ wg.addColorStop(0,"#ddd5f0"); wg.addColorStop(1,"#fdfcff"); } else { wg.addColorStop(0,"#05040f"); wg.addColorStop(1,"#1a1640"); } ctx.fillStyle=wg; ctx.fillRect(gx_+2,gy_+2,cs-4,cs-4); }
   for(i=0;i<N*N;i++){ var o=G.occ[i]; if(o>=0&&(G.paths[o].indexOf(i)>=0||rmComplete(o))){ ctx.fillStyle=COL[o]; ctx.globalAlpha=LT?0.13:0.17; ctx.fillRect((i%N)*cs,((i/N)|0)*cs,cs,cs); } }
   ctx.globalAlpha=1; ctx.strokeStyle=LT?"rgba(80,60,150,.18)":"rgba(255,200,61,.22)"; ctx.lineWidth=1; ctx.beginPath();
   for(i=1;i<N;i++){ ctx.moveTo(i*cs+.5,0); ctx.lineTo(i*cs+.5,s); ctx.moveTo(0,i*cs+.5); ctx.lineTo(s,i*cs+.5); } ctx.stroke();
@@ -6928,7 +6930,8 @@ function rmDraw(){
   function cx_(x){ return (x%N)*cs+cs/2; } function cy_(x){ return ((x/N)|0)*cs+cs/2; }
   ctx.lineCap="round"; ctx.lineJoin="round";
   for(i=0;i<G.k;i++){ var P=G.paths[i]; if(P.length<2) continue; ctx.strokeStyle=COL[i]; ctx.lineWidth=cs*0.32; ctx.shadowColor=COL[i]; ctx.shadowBlur=LT?cs*0.06:cs*0.22;
-    ctx.beginPath(); ctx.moveTo(cx_(P[0]),cy_(P[0])); for(j=1;j<P.length;j++) ctx.lineTo(cx_(P[j]),cy_(P[j])); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(cx_(P[0]),cy_(P[0])); for(j=1;j<P.length;j++) ctx.lineTo(cx_(P[j]),cy_(P[j])); ctx.stroke();
+    ctx.shadowBlur=0; ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=cs*0.09; ctx.save(); ctx.translate(-cs*.03,-cs*.05); ctx.stroke(); ctx.restore(); }
   ctx.shadowBlur=0;
   for(var d in G.lv.dots){ var ci=G.lv.dots[d], x=cx_(+d), y=cy_(+d), done=rmComplete(ci);
     var dn=RMDOT[ci];   /* v17: chamakte gem-dot (nayi art), na mile to purana gol */
@@ -7333,7 +7336,7 @@ function tnDraw(){
     bx.fillStyle=LT?"rgba(80,60,150,.16)":"rgba(160,170,255,.14)";
     for(i=0;i<W*H;i++) if(G.lv.m[i]&&G.occ[i]<0){ bx.beginPath(); bx.arc((i%W+0.5)*cs,(((i/W)|0)+0.5)*cs,Math.max(1,cs*0.06),0,6.2832); bx.fill(); }
     G.lv.arrows.forEach(function(A,ix){ if(!A.alive||animIx[ix]||ix===G.hint) return; var col=COL[A.col];
-      bx.shadowBlur=0;
+      bx.shadowBlur=0; if(cs>=7){ bx.save(); bx.translate(cs*.04,cs*.08); tnDrawArrow(bx,G,A,0,LT?"rgba(60,40,120,.22)":"rgba(0,0,0,.45)",lw,1); bx.restore(); }   /* v101: teer ke neeche chhaya — board se ubhre dikhte hain */
       tnDrawArrow(bx,G,A,0,col,lw,1); if(cs>=7){ var sb=bx.shadowBlur; bx.shadowBlur=0; tnDrawArrow(bx,G,A,0,LT?"rgba(255,255,255,.55)":"rgba(255,255,255,.34)",Math.max(0.8,lw*0.32),1,1); bx.shadowBlur=sb; } });
     bx.shadowBlur=0; }
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,G.cv.width,G.cv.height); ctx.drawImage(G.bc,0,0); ctx.setTransform(G.dpr,0,0,G.dpr,0,0);
@@ -15046,7 +15049,7 @@ try{
 (function(){
   function L(h,e){ return S.lang==="en"?e:h; }
   var GP=/^\/tn\//.test(location.pathname);
-  try{ GV="101.0.0"; ASBG.v=GV; }catch(e){}     /* v101: games ki nayi files (dukaan wali) phone tak pahunchein */
+  try{ GV="102.0.0"; ASBG.v=GV; }catch(e){}     /* v102: games ki nayi files (dukaan wali) phone tak pahunchein */
 
   /* ---------- 0) games page (website / Mini App ke andar / app): inaam wala ad sirf Mini App (AdsGram) aur app (AdMob) me — website par Monetag ki policy ---------- */
   if(GP){

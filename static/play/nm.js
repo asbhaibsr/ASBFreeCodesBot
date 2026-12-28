@@ -66,8 +66,8 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng;
   window.addEventListener("keydown",key);
   var pos={};
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
-    c.save(); c.fillStyle="rgba(15,10,45,.55)"; rr(c,ox-8,oy-8,cell*N+16,cell*N+16,22); c.fill(); c.strokeStyle="rgba(255,255,255,.25)"; c.lineWidth=3; c.stroke();
-    for(var i=0;i<N*N;i++){ var x=ox+(i%N)*cell+gap/2, y=oy+Math.floor(i/N)*cell+gap/2; c.fillStyle="rgba(255,255,255,.08)"; rr(c,x,y,cell-gap,cell-gap,cell*.16); c.fill(); }
+    c.save(); c.shadowColor="rgba(0,0,0,.45)"; c.shadowBlur=20; c.shadowOffsetY=10; var bgd=c.createLinearGradient(0,oy-8,0,oy+cell*N+8); bgd.addColorStop(0,"rgba(40,30,90,.72)"); bgd.addColorStop(1,"rgba(15,10,45,.82)"); c.fillStyle=bgd; rr(c,ox-8,oy-8,cell*N+16,cell*N+16,22); c.fill(); c.restore(); c.save(); c.strokeStyle="rgba(255,255,255,.28)"; c.lineWidth=2; rr(c,ox-7,oy-7,cell*N+14,cell*N+14,21); c.stroke();
+    for(var i=0;i<N*N;i++){ var x=ox+(i%N)*cell+gap/2, y=oy+Math.floor(i/N)*cell+gap/2; /* v101: andar dhanse khaane (upar gehri chhaya, neeche halki roshni) */ var wg_=c.createLinearGradient(0,y,0,y+cell-gap); wg_.addColorStop(0,"rgba(0,0,0,.32)"); wg_.addColorStop(1,"rgba(255,255,255,.10)"); c.fillStyle=wg_; rr(c,x,y,cell-gap,cell-gap,cell*.16); c.fill(); c.strokeStyle="rgba(255,255,255,.12)"; c.lineWidth=1; c.stroke(); }
     c.restore();
     var seen={};
     g.forEach(function(tl,i){ if(!tl) return; var tx=ox+(i%N)*cell+gap/2, ty=oy+Math.floor(i/N)*cell+gap/2, P=pos[tl.id];

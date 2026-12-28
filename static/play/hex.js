@@ -225,19 +225,22 @@ function hexPath(x,cx,cy,s){ x.beginPath(); for(var i=0;i<6;i++){ var a=Math.PI/
 function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), s=G.u||G.s, o=owner(), lt=LT(), C=cols(); x.setTransform(G.dpr,0,0,G.dpr,0,0); x.clearRect(0,0,G.W,G.H);
   var FC=lt?["#ffffff","#ece7fb","#dcd3f6"]:["#2a2160","#1b1545","#120e30"];
   G.pt.forEach(function(p,i){ if(G.ppx){ x.beginPath(); G.ppx[i].forEach(function(q,k){ if(k) x.lineTo(q[0],q[1]); else x.moveTo(q[0],q[1]); }); x.closePath(); x.fillStyle=FC[G.Bd.face[i]]; }
-    else { hexPath(x,p[0],p[1],s*0.98); x.fillStyle=lt?"#fbf9ff":"#14102e"; } x.fill();
+    else { hexPath(x,p[0],p[1],s*0.98); var hg=x.createLinearGradient(p[0],p[1]-s,p[0],p[1]+s); if(lt){ hg.addColorStop(0,"#ffffff"); hg.addColorStop(1,"#e4dcf7"); } else { hg.addColorStop(0,"#241c52"); hg.addColorStop(1,"#0d0a24"); } x.fillStyle=hg; } x.fill();   /* v101: khaana upar se roshan, neeche gehra */
     if(o[i]>=0){ x.fillStyle=hexA(C[o[i]],complete(o[i])?(lt?.2:.26):(lt?.12:.16)+(G.ppx?.06:0)); x.fill(); }
     x.lineWidth=Math.max(1,G.s*(G.ppx?.035:.07)); x.strokeStyle=G.ppx?(lt?"rgba(80,60,150,.35)":"rgba(255,200,61,.42)"):(lt?"rgba(80,60,150,.22)":"rgba(255,200,61,.3)"); x.stroke(); });
   x.lineCap="round"; x.lineJoin="round";
   G.paths.forEach(function(p,ci){ if(p.length<2) return; x.strokeStyle=C[ci]; x.lineWidth=s*.56; x.shadowColor=C[ci]; x.shadowBlur=lt?s*.08:s*.32;
-    x.beginPath(); p.forEach(function(v,k){ var q=G.pt[v]; if(k) x.lineTo(q[0],q[1]); else x.moveTo(q[0],q[1]); }); x.stroke(); });
+    x.beginPath(); p.forEach(function(v,k){ var q=G.pt[v]; if(k) x.lineTo(q[0],q[1]); else x.moveTo(q[0],q[1]); }); x.stroke();
+    x.shadowBlur=0; x.strokeStyle="rgba(255,255,255,.35)"; x.lineWidth=s*.16; x.save(); x.translate(-s*.06,-s*.08); x.stroke(); x.restore(); });   /* v101: raasta ek chamakdar nali jaisa */
   x.shadowBlur=0;
   var sk=(A.skin&&A.skin("hex"))||"";
   G.dots.forEach(function(ci,i){ if(ci<0) return; var q=G.pt[i], dn=complete(ci);
     if(sk){ var hi=hx32(C[ci]); if(hi&&hi.complete&&hi.naturalWidth){ if(dn){ x.fillStyle=C[ci]; x.globalAlpha=.35; x.beginPath(); x.arc(q[0],q[1],s*.95,0,7); x.fill(); x.globalAlpha=1; } var z=s*(dn?1.5:1.38); x.drawImage(hi,q[0]-z/2,q[1]-z/2,z,z); return; } }
-    x.fillStyle=C[ci]; x.shadowColor=C[ci]; x.shadowBlur=lt?(dn?s*.15:0):(dn?s*.5:s*.18);
-    x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.fill(); x.shadowBlur=0;
-    x.fillStyle="rgba(255,255,255,.38)"; x.beginPath(); x.arc(q[0]-s*.18,q[1]-s*.2,s*.18,0,Math.PI*2); x.fill();
+    /* v101: bindu ab chamakdar 3D moti — neeche chhaya, gol roshni, upar chamak */
+    x.fillStyle="rgba(0,0,0,.28)"; x.beginPath(); x.ellipse(q[0],q[1]+s*.5,s*.5,s*.16,0,0,7); x.fill();
+    var dg=x.createRadialGradient(q[0]-s*.2,q[1]-s*.24,s*.06,q[0],q[1],s*.62); dg.addColorStop(0,"#ffffff"); dg.addColorStop(.25,C[ci]); dg.addColorStop(1,hexA(C[ci],1)); x.fillStyle=dg; x.shadowColor=C[ci]; x.shadowBlur=lt?(dn?s*.15:0):(dn?s*.5:s*.18);
+    x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.fill(); x.shadowBlur=0; x.strokeStyle="rgba(0,0,0,.22)"; x.lineWidth=1.2; x.stroke();
+    x.fillStyle="rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(q[0]-s*.16,q[1]-s*.28,s*.2,s*.09,-.5,0,Math.PI*2); x.fill();
     if(lt&&C[ci]==="#f1f1f1"){ x.lineWidth=1; x.strokeStyle="#888"; x.beginPath(); x.arc(q[0],q[1],s*.6,0,Math.PI*2); x.stroke(); } });
   if(G.fx&&G.cur>=0){ x.globalAlpha=.28; x.fillStyle=C[G.cur]; x.beginPath(); x.arc(G.fx[0],G.fx[1],s*1.6,0,Math.PI*2); x.fill(); x.globalAlpha=1; } }
 function hexA(h,a){ var n=parseInt(h.slice(1),16); return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"; }
