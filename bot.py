@@ -421,7 +421,8 @@ ERRWATCH = {"q": [], "seen": {}, "on": os.getenv("ERR_ALERTS", "1").strip().lowe
 _EW_NOISE = re.compile(r"FloodWait|flood control|Retry after|TelegramRetryAfter|message is not modified|query is too old|bot was blocked|"
                        r"user is deactivated|chat not found|alert \(quiet\)|alert_admin fail|ServerDisconnected|Connection reset by peer|"
                        r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for|"
-                       r"ConnectionError: Connection lost|Cannot write to closing transport|ClientConnectionResetError", re.I)   # v90.7: user ne beech me app band kiya — galti nahi
+                       r"ConnectionError: Connection lost|Cannot write to closing transport|ClientConnectionResetError|"
+                       r"MongoClient background task encountered an error.*(NetworkTimeout|timed out|AutoReconnect)", re.I)   # v101: Atlas ka heartbeat ek baar ruka (pymongo khud dobara judta hai) — asli DB band ho to doosri galtiyan aati hain   # v90.7: user ne beech me app band kiya — galti nahi
 _EW_WARN = re.compile(r"fail|error|galti|exception|traceback|nahi hua|nahi gaya|timeout|invalid|denied|refused|crash", re.I)
 _EW_HIDE = re.compile(r"\b\d{6,12}:[\w-]{30,}\b|mongodb(\+srv)?://\S+|X-API-Key\S*|api_key=\S+", re.I)
 
@@ -10592,7 +10593,9 @@ async def active_drop() -> Optional[dict]:
 # ======================================================================
 GOAL_TYPES = {"checkin", "ad", "video", "quest", "offer", "game_task", "game_lv", "gamer", "tn_challenge", "squad",
               "post_view", "level", "spin", "card"}      # sirf user ke apne kaam (creator/contest jaise apne-aap wale nahi)
-GOAL_DEF = {"on": os.getenv("GOAL_ON", "0").strip().lower() in ("1", "on", "yes", "true"),   # v35: drop roz khule (sirf 3 kaam ki shart) "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
+# v35: drop roz khule (sirf 3 kaam ki shart). v101: ye comment pehle line ke beech me tha aur "target" + "rs" ko chhupa deta tha (KeyError 'target')
+GOAL_DEF = {"on": os.getenv("GOAL_ON", "0").strip().lower() in ("1", "on", "yes", "true"),
+            "target": int(os.getenv("GOAL_TARGET", "200")), "rs": int(os.getenv("GOAL_DROP_RS", "10")),
             "sunday_hour": int(os.getenv("SUNDAY_DROP_HOUR", "20")), "drop_hour": int(os.getenv("GOAL_DROP_HOUR", "20")), "claim_need": int(os.getenv("GOAL_CLAIM_NEED", "3")),
             "thanks_pts": int(os.getenv("GW_THANKS_PTS", "10")), "budget_pct": 40}
 

@@ -78,11 +78,15 @@ function start(api,lv){
     if(!done){ P.forEach(function(p){ if(p.alive){ if(p.bot) botThink(p,dt); if(p.bot||go) move(p,dt); } else if(p.bot&&performance.now()-p.dead>2500) spawn(p.id,true); });
       pctT-=dt; if(pctT<=0){ pctT=.4; myPct=pct(1); var cnt={}; for(var q0=0;q0<N2;q0++){ var oo=own[q0]; if(oo) cnt[oo]=(cnt[oo]||0)+1; } lbs=P.filter(function(p){ return p.alive; }).map(function(p){ return [p,(cnt[p.id]||0)*100/N2]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3); hud(); if(myPct>=goal&&me.alive){ done=true; SND.play("win"); api.fx.shake(.5); var sec=(performance.now()-t0)/1000, st=sec<60+lv*6?3:sec<110+lv*8?2:1; setTimeout(function(){ api.win(st,Math.round(myPct*100)); },600); } } }
     var camx=me.x*CS-W/2, camy=me.y*CS-H/2;
-    c.fillStyle="#e9edf3"; c.fillRect(0,0,W,H);
+    /* v101 (Asad: realistic): maidan ke bahar gehra paani (lehren), maidan ek ubhra hua ghaas ka chabootra — 2x2 chaukhane, kinare par mitti ki deewar aur chhaya */
+    var wg=c.createLinearGradient(0,0,0,H); wg.addColorStop(0,"#0b3a5c"); wg.addColorStop(1,"#06243d"); c.fillStyle=wg; c.fillRect(0,0,W,H);
+    c.save(); c.strokeStyle="rgba(125,211,252,.12)"; c.lineWidth=2; var wo=(t/40)%40; for(var wy_=-40;wy_<H+40;wy_+=40){ c.beginPath(); for(var wx_=-20;wx_<W+20;wx_+=20) c.lineTo(wx_,wy_+wo+Math.sin((wx_+camx)/38+t/600)*5); c.stroke(); } c.restore();
     var x0=Math.max(0,Math.floor(camx/CS)), y0=Math.max(0,Math.floor(camy/CS)), x1=Math.min(G,Math.ceil((camx+W)/CS)+1), y1=Math.min(G,Math.ceil((camy+H)/CS)+1);
-    c.fillStyle="#f8fafc"; c.fillRect(-camx,-camy,G*CS,G*CS);
-    c.strokeStyle="rgba(148,163,184,.25)"; c.lineWidth=1; c.beginPath(); for(var gx=x0;gx<=x1;gx+=2){ c.moveTo(gx*CS-camx,y0*CS-camy); c.lineTo(gx*CS-camx,y1*CS-camy); } for(var gy=y0;gy<=y1;gy+=2){ c.moveTo(x0*CS-camx,gy*CS-camy); c.lineTo(x1*CS-camx,gy*CS-camy); } c.stroke();
-    c.strokeStyle="#94a3b8"; c.lineWidth=4; c.strokeRect(-camx,-camy,G*CS,G*CS);
+    var DEP=Math.round(CS*.9); c.save(); c.shadowColor="rgba(0,0,0,.45)"; c.shadowBlur=24; c.shadowOffsetY=14; c.fillStyle="#7c4a1e"; c.fillRect(-camx,-camy,G*CS,G*CS+DEP); c.restore();
+    var eg=c.createLinearGradient(0,G*CS-camy,0,G*CS-camy+DEP); eg.addColorStop(0,"#a0652b"); eg.addColorStop(1,"#5b3412"); c.fillStyle=eg; c.fillRect(-camx,G*CS-camy,G*CS,DEP);
+    c.fillStyle="#dcefc9"; c.fillRect(-camx,-camy,G*CS,G*CS); c.fillStyle="#cfe7b8";
+    for(var cy_=y0-(y0%2);cy_<y1;cy_+=2) for(var cx_=x0-(x0%2);cx_<x1;cx_+=2){ if(((cx_+cy_)/2)%2) c.fillRect(cx_*CS-camx,cy_*CS-camy,CS*2,CS*2); }
+    c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=3; c.strokeRect(-camx+1.5,-camy+1.5,G*CS-3,G*CS-3);
     for(var yy=y0;yy<y1;yy++) for(var xx=x0;xx<x1;xx++){ var k=idx(xx,yy), o=own[k], tr=trail[k], px=xx*CS-camx, py=yy*CS-camy;
       if(o){ var cc=P[o-1].col; c.fillStyle=cc[1]; c.fillRect(px,py+CS*.18,CS+.5,CS); c.fillStyle=cc[0]; c.fillRect(px,py,CS+.5,CS*.86); }
       if(tr){ c.fillStyle=P[tr-1].col[0]; c.globalAlpha=.45; c.fillRect(px+CS*.12,py+CS*.12,CS*.76,CS*.76); c.globalAlpha=1; } }

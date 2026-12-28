@@ -72,10 +72,13 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.s
         if(GOLF&&cue.in&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+2?2:1,Math.max(50,(maxShots-shots)*60+100+bonus),shots<=par-1?"🦅 Birdie!":shots<=par?"⛳ Par":""); },500); }
         else if(!GOLF&&potted>=need&&!done){ done=true; SND.play("combo"); setTimeout(function(){ api.win(shots<=par?3:shots<=par+3?2:1,potted*50+(maxShots-shots)*30+bonus); },500); }
         else if(!done&&shots>=maxShots){ done=true; setTimeout(function(){ api.lose(GOLF?L("Shot khatam","Out of shots"):L("Shot khatam — gend bachi","Out of shots")); },400); } } }
-    /* maidan */ c.save(); if(GOLF){ c.fillStyle="#065f46"; rr(c,T.x-8,T.y-8,T.w+16,T.h+16,22); c.fill(); var g=c.createLinearGradient(0,T.y,0,T.y+T.h); g.addColorStop(0,"#4ade80"); g.addColorStop(1,"#16a34a"); c.fillStyle=g; rr(c,T.x,T.y,T.w,T.h,16); c.fill();
+    /* maidan */ c.save(); if(GOLF){ c.save(); c.shadowColor="rgba(0,0,0,.4)"; c.shadowBlur=20; c.shadowOffsetY=10; c.fillStyle="#065f46"; rr(c,T.x-8,T.y-8,T.w+16,T.h+16,22); c.fill(); c.restore(); var g=c.createLinearGradient(0,T.y,0,T.y+T.h); g.addColorStop(0,"#4ade80"); g.addColorStop(1,"#16a34a"); c.fillStyle=g; rr(c,T.x,T.y,T.w,T.h,16); c.fill();
         if(!GP&&K.ok(AG.img)&&AG.F.grass){ try{ var oc=document.createElement("canvas"), gf=AG.F.grass; oc.width=160; oc.height=160; oc.getContext("2d").drawImage(AG.img,gf[0]+gf[2]*.04,gf[1]+gf[3]*.04,gf[2]*.92,gf[3]*.92,0,0,160,160); GP=c.createPattern(oc,"repeat"); }catch(e){ GP=0; } }
         if(GP){ c.save(); rr(c,T.x,T.y,T.w,T.h,16); c.clip(); c.globalAlpha=.85; c.fillStyle=GP; c.fillRect(T.x,T.y,T.w,T.h); c.restore(); }
         else { c.globalAlpha=.08; c.fillStyle="#fff"; for(var y=T.y;y<T.y+T.h;y+=40) c.fillRect(T.x,y,T.w,20); c.globalAlpha=1; }
+        /* v101 (Asad: realistic): kati ghaas ki dhaariyan (ek halki, ek gehri) + kinare par andar ki chhaya */
+        c.save(); rr(c,T.x,T.y,T.w,T.h,16); c.clip(); for(var sy=0,si=0;sy<T.h;sy+=34,si++){ c.fillStyle=si%2?"rgba(0,40,10,.09)":"rgba(255,255,255,.07)"; c.fillRect(T.x,T.y+sy,T.w,34); }
+        var ish=c.createLinearGradient(0,T.y,0,T.y+22); ish.addColorStop(0,"rgba(0,0,0,.28)"); ish.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=ish; c.fillRect(T.x,T.y,T.w,22); c.restore();
         sand.forEach(function(s){ if(!AG.draw(c,"sand",s.x+s.w/2,s.y+s.h/2,s.w*1.18,s.h*1.9)){ c.fillStyle="#fde68a"; rr(c,s.x,s.y,s.w,s.h,s.h/2); c.fill(); } });
         water.forEach(function(w){ if(!AG.draw(c,"water",w.x+w.w/2,w.y+w.h/2,w.w*1.2,w.h*2)){ c.fillStyle="#38bdf8"; rr(c,w.x,w.y,w.w,w.h,w.h/2); c.fill(); } });
         walls.forEach(function(w){ var hz=w.w>=w.h, ln=hz?w.w:w.h, th=(hz?w.h:w.w)*2.3; if(!AG.draw(c,w.mv?"wall_s":"wall_l",w.x+w.w/2,w.y+w.h/2,ln*1.06,th,1,hz?0:Math.PI/2)){ c.fillStyle="#78350f"; rr(c,w.x,w.y,w.w,w.h,5); c.fill(); } }); }

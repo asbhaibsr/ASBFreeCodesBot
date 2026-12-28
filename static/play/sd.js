@@ -64,7 +64,12 @@ function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floo
   function key(e){ if(/^[1-9]$/.test(e.key)) put(+e.key); else if(e.key==="Backspace"&&sel>=0&&!giv[sel]){ b[sel]=0; } else { var m={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key]; if(m!=null&&sel>=0){ e.preventDefault(); sel=Math.max(0,Math.min(80,sel+m)); } } }
   window.addEventListener("keydown",key);
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
-    c.save(); c.fillStyle="rgba(0,0,0,.25)"; rr(c,ox-6,oy-4,cell*9+12,cell*9+12,14); c.fill(); c.fillStyle="#fffaf0"; rr(c,ox-3,oy-3,cell*9+6,cell*9+6,10); c.fill(); c.restore();
+    /* v101 (Asad: realistic): lakdi ka frame (chamak + chhaya), kaagaz jaisa board, har 3x3 dabba halka alag rang, diye hue ank ubhre tile par */
+    c.save(); c.shadowColor="rgba(0,0,0,.45)"; c.shadowBlur=18; c.shadowOffsetY=8; var fr=c.createLinearGradient(ox,oy-12,ox,oy+cell*9+12); fr.addColorStop(0,"#b77b45"); fr.addColorStop(1,"#6b3f1d"); c.fillStyle=fr; rr(c,ox-11,oy-11,cell*9+22,cell*9+22,16); c.fill(); c.restore();
+    c.save(); c.strokeStyle="rgba(255,220,170,.5)"; c.lineWidth=1.5; rr(c,ox-10,oy-10,cell*9+20,cell*9+20,15); c.stroke(); c.fillStyle="#fffaf0"; rr(c,ox-2,oy-2,cell*9+4,cell*9+4,6); c.fill();
+    for(var bq=0;bq<9;bq++) if(bq%2){ c.fillStyle="#f3ead6"; c.fillRect(ox+(bq%3)*cell*3,oy+Math.floor(bq/3)*cell*3,cell*3,cell*3); }
+    for(var gq=0;gq<81;gq++) if(giv[gq]){ var gx_=ox+(gq%9)*cell, gy_=oy+Math.floor(gq/9)*cell, gg=c.createLinearGradient(0,gy_,0,gy_+cell); gg.addColorStop(0,"rgba(255,255,255,.9)"); gg.addColorStop(1,"rgba(214,200,170,.55)"); c.fillStyle=gg; rr(c,gx_+2,gy_+2,cell-4,cell-4,cell*.14); c.fill(); }
+    c.restore();
     var sv=sel>=0?b[sel]:0, sr=Math.floor(sel/9), sc=sel%9, sb=sel>=0?BOX(sel):-1;
     for(var i=0;i<81;i++){ var x=ox+(i%9)*cell, y=oy+Math.floor(i/9)*cell, r=Math.floor(i/9), cc=i%9;
       var bg=null; if(sel>=0&&(r===sr||cc===sc||BOX(i)===sb)) bg="#e0ecff"; if(sv&&b[i]===sv) bg="#bcd4ff"; if(i===sel) bg="#7aa7ff";

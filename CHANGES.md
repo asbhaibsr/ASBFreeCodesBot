@@ -1,3 +1,12 @@
+## v101 — bot ki galti + games ka naya look
+- 🐞 Bot: autopost post_goal / post_sunday me KeyError 'target' — GOAL_DEF me ek comment line ke beech me tha aur "target" + "rs" ko chhupa raha tha. Theek kiya.
+- 🐞 Galti-alert: MongoDB Atlas ka akela heartbeat timeout (pymongo khud dobara judta hai) ab alert nahi bhejta.
+- 🎮 Saare kit games: kinaron par halki roshni-chhaya (vignette), upar se garam roshni, hawa me tairte chamakte kan, chamakti chingari.
+- 📦 Dabba Dhakelo: pathar ka farsh, 2.5D eent ki deewar + chhaya. 🏴‍☠️ Khazana Khojo: ubhri ret ke tile, khude gaddhe.
+- 🟦 Rang Kabza: ghaas ka ubhra chabootra, bahar lehron wala paani. 🔤 Word Connect: chamakdar tile, sheeshe jaisa pahiya, 3D akshar goliyan.
+- 🔢 Sudoku: lakdi ka frame, 3x3 dabbe alag rang, diye ank ubhre tile par. ⛳ Golf: kati ghaas ki dhaariyan + chhaya.
+- GV 101.0.0, SW v145.
+
 ## v100 — round 3 (batch 7)
 - 🎨 Rang Milao: timer wale level me ⏱ +20 sec (Extra: thaila / 🪙 / ad).
 - GV 100.0.0, SW v144.

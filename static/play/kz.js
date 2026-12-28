@@ -53,7 +53,14 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kz.webp?v=1",F),
     for(var wv=0;wv<3;wv++){ var ph=t/900+wv*2.1, pad=12+wv*7+Math.sin(ph)*3; c.globalAlpha=.35-wv*.1; c.strokeStyle="#e0f2fe"; c.lineWidth=2; rr(c,ox-pad,oy-pad,cell*C+pad*2,cell*RW+pad*2,22+wv*4); c.stroke(); } c.restore();
     cells.forEach(function(q){ var x=ox+q.x*cell, y=oy+q.y*cell;
       if(q.rock){ c.fillStyle="#a8a29e"; rr(c,x+1,y+1,cell-2,cell-2,8); c.fill(); at.ds(c,"rock",x+cell/2,y+cell/2,cell*.9); return; }
-      var g=c.createLinearGradient(x,y,x,y+cell); g.addColorStop(0,q.dug?"#a16207":"#fde68a"); g.addColorStop(1,q.dug?"#713f12":"#f59e0b"); c.fillStyle=g; rr(c,x+1,y+1,cell-2,cell-2,8); c.fill();
+      /* v101 (Asad: realistic): ret ka ubhra hua dher (neeche moti chhaya, upar chamak, ret ke daane) · khuda khaana = andar dhansa gaddha */
+      var sd=(q.x*31+q.y*17)%97, R1=function(n){ var v=Math.sin((sd+n)*12.9898)*43758.5453; return v-Math.floor(v); };
+      if(!q.dug){ c.fillStyle="#b45309"; rr(c,x+1,y+3,cell-2,cell-3,9); c.fill();
+        var g=c.createLinearGradient(x,y,x+cell*.3,y+cell); g.addColorStop(0,"#fff1b8"); g.addColorStop(.45,"#fcd34d"); g.addColorStop(1,"#e9a23b"); c.fillStyle=g; rr(c,x+1,y+1,cell-2,cell-5,9); c.fill();
+        c.fillStyle="rgba(255,255,255,.45)"; rr(c,x+cell*.16,y+3,cell*.5,cell*.1,cell*.05); c.fill();
+        c.fillStyle="rgba(146,64,14,.28)"; for(var gq=0;gq<5;gq++){ c.fillRect(x+cell*(.12+R1(gq)*.76),y+cell*(.2+R1(gq+9)*.62),1.6,1.6); } }
+      else { var hg=c.createRadialGradient(x+cell/2,y+cell*.42,cell*.08,x+cell/2,y+cell/2,cell*.62); hg.addColorStop(0,"#5b3410"); hg.addColorStop(1,"#a16207"); c.fillStyle=hg; rr(c,x+1,y+1,cell-2,cell-2,9); c.fill();
+        c.strokeStyle="rgba(0,0,0,.35)"; c.lineWidth=2; rr(c,x+2,y+2,cell-4,cell-4,8); c.stroke(); c.strokeStyle="rgba(253,230,138,.35)"; c.lineWidth=1; c.beginPath(); c.moveTo(x+cell*.18,y+cell-2.5); c.lineTo(x+cell*.82,y+cell-2.5); c.stroke(); }
       if(q.row&&!q.dug){ c.fillStyle="rgba(239,68,68,.18)"; rr(c,x+1,y+1,cell-2,cell-2,8); c.fill(); }
       if(q.glow&&t-q.glow<3000&&!q.dug){ c.strokeStyle="rgba(253,224,71,"+(.5+.5*Math.sin(t/100))+")"; c.lineWidth=3; rr(c,x+3,y+3,cell-6,cell-6,8); c.stroke(); }
       if(!q.dug){ if(q.deco) at.ds(c,q.deco,x+cell/2,y+cell/2,cell*.8); if(q.show) at.ds(c,"xmark",x+cell/2,y+cell/2,cell*.7); return; }
