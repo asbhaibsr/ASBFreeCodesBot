@@ -1,3 +1,9 @@
+## v103 — Play Store jaisa (gehra kaam, 3 games)
+- 🗼 Stack Tower: ab asli 3D (three.js, MIT) — roshni + chhaya, chamakdar dabbe, kata tukda ghoomta hua girta hai, PERFECT par lehar + 3D chingari, oonchai ke saath aasmaan ka rang badalta hai. Khel wahi. WebGL na chale to purana 2D.
+- 🧱 Dabba Jodo: rakhte hi dabbe uchhalte hain, line beech se kinaron tak lehar me toot-ti hai, chamakti ghoomti chingari, bade combo par board ka jhatka.
+- 🫧 Bubble Shooter: gend lagte hi aas-paas ki gende hilti hain, jodi gende lagne ki jagah se ek-ek karke phootti hain (har ek ki awaaz).
+- GV 103.0.0, SW v147.
+
 ## v102 — realistic look (batch 2)
 - 🪂 Mini Jung: suraj ki chamak, baadal neeche se saaye wale, pahaad door dhundhle, ped do rang ke.
 - 🔢 Number Merge: andar dhanse khaane, board par chhaya. 🏢 Stack Tower: har manzil par jalti / band khidkiyan.
