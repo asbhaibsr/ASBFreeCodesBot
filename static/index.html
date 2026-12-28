@@ -6933,13 +6933,18 @@ function rmDraw(){
     ctx.beginPath(); ctx.moveTo(cx_(P[0]),cy_(P[0])); for(j=1;j<P.length;j++) ctx.lineTo(cx_(P[j]),cy_(P[j])); ctx.stroke();
     ctx.shadowBlur=0; ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=cs*0.09; ctx.save(); ctx.translate(-cs*.03,-cs*.05); ctx.stroke(); ctx.restore(); }
   ctx.shadowBlur=0;
+  /* v104 (store jaisa): rang judte hi dono bindu se chamakti lehar + halki awaaz; lehar chalne tak khud dobara banata hai */
+  G._cd=G._cd||{}; var _now=performance.now(), _anim=false;
   for(var d in G.lv.dots){ var ci=G.lv.dots[d], x=cx_(+d), y=cy_(+d), done=rmComplete(ci);
+    if(done&&!G._cd[ci]){ G._cd[ci]=_now; try{ SFX.play("star"); }catch(e){} } if(!done&&G._cd[ci]&&_now-G._cd[ci]>700) delete G._cd[ci];
+    if(done&&G._cd[ci]&&_now-G._cd[ci]<650){ var rk=(_now-G._cd[ci])/650; _anim=true; ctx.save(); ctx.globalAlpha=1-rk; ctx.strokeStyle=COL[ci]; ctx.lineWidth=cs*0.08*(1-rk)+1; ctx.beginPath(); ctx.arc(x,y,cs*(0.4+rk*0.9),0,6.2832); ctx.stroke(); ctx.restore(); }
     var dn=RMDOT[ci];   /* v17: chamakte gem-dot (nayi art), na mile to purana gol */
     if(done&&!LT){ ctx.fillStyle=COL[ci]; ctx.globalAlpha=0.35; ctx.beginPath(); ctx.arc(x,y,cs*0.46,0,6.2832); ctx.fill(); ctx.globalAlpha=1; }
     if(dn&&rmSk32(ctx,dn,x,y,cs*(done?0.9:0.84))) continue;
     if(dn&&window.ASBG&&ASBG.art&&ASBG.art.at(ctx,"rang",dn,x,y,cs*(done?0.84:0.78))) continue;
     ctx.fillStyle=COL[ci]; ctx.shadowColor=COL[ci]; ctx.shadowBlur=LT?(done?cs*0.12:0):(done?cs*0.35:cs*0.12); ctx.beginPath(); ctx.arc(x,y,cs*0.34,0,6.2832); ctx.fill(); ctx.shadowBlur=0;
     ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(x-cs*0.1,y-cs*0.11,cs*0.11,0,6.2832); ctx.fill(); }
+  if(_anim&&!G._raf){ G._raf=requestAnimationFrame(function(){ G._raf=0; if(RM.G===G) rmDraw(); }); }
   if(G.touch&&G.active>=0){ ctx.globalAlpha=0.28; ctx.fillStyle=COL[G.active]; ctx.beginPath(); ctx.arc(G.touch.x,G.touch.y,cs*0.85,0,6.2832); ctx.fill(); ctx.globalAlpha=1; }
 }
 /* ---- Net gaya: patti me game ka button; net gaya = seedha Offline Games, net aaya = "Wapas jao" patti (v8) */

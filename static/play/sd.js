@@ -53,7 +53,10 @@ function start(api,lv){ var SND=api.SND, L=api.L, holes=Math.min(58,30+Math.floo
     SND.play("ok"); flash[sel]=performance.now(); popT[sel]=performance.now(); clearNotes(sel,v); streak++; bestSt=Math.max(bestSt,streak); if(streak>=3&&streak%3===0){ SND.play("combo"); A.toast("🔥 "+streak+" "+L("lagataar sahi!","in a row!")); }
     var r=Math.floor(sel/9), c=sel%9, bx=BOX(sel), rowDone=true, colDone=true, boxDone=true;
     for(var j=0;j<81;j++){ var ok=b[j]===sol[j]; if(Math.floor(j/9)===r&&!ok) rowDone=false; if(j%9===c&&!ok) colDone=false; if(BOX(j)===bx&&!ok) boxDone=false; }
-    if(rowDone||colDone||boxDone){ SND.play("combo"); for(var j2=0;j2<81;j2++) if((rowDone&&Math.floor(j2/9)===r)||(colDone&&j2%9===c)||(boxDone&&BOX(j2)===bx)) flash[j2]=performance.now()+((j2%9)+Math.floor(j2/9))*15; }
+    if(rowDone||colDone||boxDone){ SND.play("combo"); for(var j2=0;j2<81;j2++) if((rowDone&&Math.floor(j2/9)===r)||(colDone&&j2%9===c)||(boxDone&&BOX(j2)===bx)) flash[j2]=performance.now()+((j2%9)+Math.floor(j2/9))*15;
+      /* v104: poori line / dabba par chamakti chingariyan lehar me + upar uthta shabd */
+      for(var j3=0;j3<81;j3++) if((rowDone&&Math.floor(j3/9)===r)||(colDone&&j3%9===c)||(boxDone&&BOX(j3)===bx)) (function(j3){ setTimeout(function(){ try{ api.fx.burst(ox+(j3%9+.5)*cell,oy+(Math.floor(j3/9)+.5)*cell,["#fde047","#60a5fa","#34d399"][j3%3],4); }catch(e){} },((j3%9)+Math.floor(j3/9))*15); })(j3);
+      try{ api.fx.text(ox+(c+.5)*cell,oy+(r+.5)*cell,(rowDone&&colDone)||(rowDone&&boxDone)||(colDone&&boxDone)?L("Dohra!","Double!"):L("Poora!","Complete!"),"#fde047",1); }catch(e){} }
     hud(); check(); }
   function check(){ for(var i=0;i<81;i++) if(b[i]!==sol[i]) return; done=true; var secs=(performance.now()-t0)/1000;
     for(var q=0;q<60;q++) conf.push({x:api.W*Math.random(),y:-20-Math.random()*api.H*.4,vx:(Math.random()-.5)*80,vy:120+Math.random()*160,r:Math.random()*6,vr:(Math.random()-.5)*8,c:["#f43f5e","#f59e0b","#22c55e","#3b82f6","#a855f7"][q%5]});

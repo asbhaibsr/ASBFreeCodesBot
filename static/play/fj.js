@@ -24,6 +24,58 @@ var UPK="asb_fj_up";
 function upLoad(){ try{ var o=JSON.parse(localStorage.getItem(UPK)||"{}"); return {c:o.c|0,f:o.f|0,s:o.s|0,h:o.h|0}; }catch(e){ return {c:0,f:0,s:0,h:0}; } }
 function upSave(o){ try{ localStorage.setItem(UPK,JSON.stringify(o)); }catch(e){} }
 function upCost(n){ return 40+n*35; }
+/* v104 (Asad: "Play Store jaisa", 3D): ASLI 3D maidan (three.js, MIT) — zameen, rasta, kinare ki patti, baad, low-poly ped / pathar / jhaadi,
+   suraj ki roshni + chhaya, aasmaan. Fauj, darwaze, qila, dev — Asad ki apni tasveerein hi (koi tasveer nahi hati), ab asli perspective me.
+   Camera aise set hota hai ki neeche top aur upar qila wahi jagah rahein — khel bilkul wahi. WebGL na chale to purana 2D. */
+var T3P=null; function three(){ return T3P||(T3P=import("/g/three/three.module.min.js")); }
+function make3dF(api,THREE,th){
+  var stage=api.cv.parentNode, gc=document.createElement("canvas"); gc.className="fj3d"; gc.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0;border-radius:inherit";
+  stage.insertBefore(gc,api.cv); api.cv.style.position=api.cv.style.position||"relative"; api.cv.style.zIndex="1";
+  var low=(navigator.hardwareConcurrency||4)<=4, ren=new THREE.WebGLRenderer({canvas:gc,antialias:!low,alpha:false,powerPreference:"high-performance"});
+  ren.setPixelRatio(Math.min(low?1.2:1.6,window.devicePixelRatio||1)); ren.shadowMap.enabled=true; ren.shadowMap.type=THREE.PCFSoftShadowMap; ren.toneMapping=THREE.ACESFilmicToneMapping; ren.toneMappingExposure=1.05; ren.outputColorSpace=THREE.SRGBColorSpace;
+  var sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,1,5,8000), key="", V=new THREE.Vector3(), V2=new THREE.Vector3();
+  var skyTop=new THREE.Color(th.n==="snow"?0x9cc3e6:th.n==="desert"?0x7cc0e8:0x5fb4f0), skyBot=new THREE.Color(0xdff1ff); sc.background=skyBot.clone(); sc.fog=new THREE.Fog(skyBot.getHex(),900,3200);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x5a6b3a,.95)); var sun=new THREE.DirectionalLight(0xfff1d6,2.1); sun.castShadow=true; sun.shadow.mapSize.set(low?1024:2048,low?1024:2048); var S_=sun.shadow.camera; S_.left=-900; S_.right=900; S_.top=1400; S_.bottom=-600; S_.near=10; S_.far=4000; sun.shadow.bias=-.0008; sc.add(sun); sc.add(sun.target);
+  var grp=new THREE.Group(); sc.add(grp);
+  function M(c,r){ return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r,flatShading:true}); }
+  function build(W,H,RX,RW,topY,botY){ while(grp.children.length){ var o=grp.children.pop(); o.traverse&&o.traverse(function(n){ if(n.geometry) n.geometry.dispose(); }); }
+    var span0=botY-topY;
+    /* camera ko fit karo: neeche (botY) aur upar (topY) wahi screen jagah, neeche rasta poori chaudai, upar ~58% (asli perspective). KZ = rasta duniya me kitna lamba */
+    cam.aspect=W/H; cam.updateProjectionMatrix();
+    function err(h,d,l,f,k){ cam.fov=f; cam.updateProjectionMatrix(); cam.position.set(0,h,d); cam.lookAt(0,0,-l); cam.updateMatrixWorld(); var a=sy(0,0), b=sy(0,-span0*k), xr=sx(RW/2,0)-W/2, xt=sx(RW/2,-span0*k)-W/2; return Math.pow(a-botY,2)+Math.pow(b-topY,2)+Math.pow(xr-RW/2,2)*.5+Math.pow(xt-RW/2*.58,2)*.5; }
+    var best=[700,600,span0,40,2], be=err.apply(null,best);
+    for(var it=0;it<6000;it++){ var cnd=it<4000?[100+Math.random()*2900,-1000+Math.random()*3000,Math.random()*span0*3,25+Math.random()*50,1+Math.random()*3]:(function(sc_){ return [best[0]+(Math.random()-.5)*400*sc_,best[1]+(Math.random()-.5)*400*sc_,best[2]+(Math.random()-.5)*span0*sc_,Math.max(25,Math.min(75,best[3]+(Math.random()-.5)*10*sc_)),Math.max(1,Math.min(4,best[4]+(Math.random()-.5)*sc_))]; })(it<5200?.4:.08);
+      if(cnd[0]<60) continue; var e=err.apply(null,cnd); if(e<be){ be=e; best=cnd; } }
+    err.apply(null,best); R.fit=Math.sqrt(be); R.KZ=best[4];
+    var span=span0*best[4], len=span+1400, z0=-span-700; var cd0=cam.position.length(); sc.fog.near=cd0+span*.6; sc.fog.far=cd0+span+2600;
+    /* zameen: halke ubhar wali low-poly ghaas */
+    var gg=new THREE.PlaneGeometry(5000,len+2200,60,60); gg.rotateX(-Math.PI/2); var pa=gg.attributes.position, cols=[], cS=new THREE.Color(th.side), cS2=new THREE.Color(th.side2);
+    for(var i=0;i<pa.count;i++){ var x=pa.getX(i), z=pa.getZ(i); var far=Math.abs(x)>RW*.5+60?1:0; pa.setY(i,far*(Math.sin(x*.011)*Math.cos(z*.009)*18+Math.sin(x*.03+z*.02)*6)-2); var k=.5+.5*Math.sin(x*.05+z*.03); var cc=cS.clone().lerp(cS2,k*.6); cols.push(cc.r,cc.g,cc.b); }
+    gg.setAttribute("color",new THREE.Float32BufferAttribute(cols,3)); gg.computeVertexNormals(); var gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})); gm.position.z=(z0+400)/1; gm.receiveShadow=true; grp.add(gm);
+    /* rasta + kinare */
+    var road=new THREE.Mesh(new THREE.BoxGeometry(RW,6,len),M(th.road,.9)); road.position.set(0,1,-span/2-200); road.receiveShadow=true; grp.add(road);
+    var red=new THREE.Mesh(new THREE.BoxGeometry(RW-8,7,700),M(0xb91c1c,.8)); red.position.set(0,1.6,-span+30*best[4]-350); red.receiveShadow=true; grp.add(red);
+    [RW*.33-RW/2,RW*.66-RW/2].forEach(function(lx){ for(var z=60;z>-span-600;z-=46){ var dl=new THREE.Mesh(new THREE.BoxGeometry(4,1,22),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6})); dl.position.set(lx,4.6,z); grp.add(dl); } });
+    for(var z2=80,ci=0;z2>-span-700;z2-=24,ci++){ [-1,1].forEach(function(sd){ var cb=new THREE.Mesh(new THREE.BoxGeometry(14,10,24),M(ci%2?0xffffff:0xe11d48,.6)); cb.position.set(sd*(RW/2+7),5,z2); cb.castShadow=true; cb.receiveShadow=true; grp.add(cb); }); }
+    /* lakdi ki baad */
+    for(var z3=60;z3>-span-500;z3-=60){ [-1,1].forEach(function(sd){ var po=new THREE.Mesh(new THREE.BoxGeometry(6,26,6),M(0x8d5524)); po.position.set(sd*(RW/2+30),13,z3); po.castShadow=true; grp.add(po); var rl=new THREE.Mesh(new THREE.BoxGeometry(4,4,60),M(0xa0673a)); rl.position.set(sd*(RW/2+30),20,z3-30); grp.add(rl); }); }
+    /* ped, pathar, jhaadi (low-poly, apne bane) */
+    var R_=function(n){ var v=Math.sin(n*12.9898)*43758.5453; return v-Math.floor(v); }, trunk=M(0x7c4a21), leaf=[M(th.deco),M(0x3f8f2f),M(0x2f7d32)], rock=M(0x9ca3af,.95);
+    for(var j=0;j<70;j++){ var sd2=j%2?-1:1, x2=sd2*(RW/2+80+R_(j)*900), z4=60-R_(j+99)*(span+1400); var ty=R_(j+7);
+      if(ty<.6){ var tr=new THREE.Group(), h_=60+R_(j+3)*70; var tk=new THREE.Mesh(new THREE.CylinderGeometry(5,7,h_*.45,6),trunk); tk.position.y=h_*.22; tr.add(tk);
+        var lv_=leaf[j%3]; for(var q=0;q<3;q++){ var cn=new THREE.Mesh(th.n==="snow"||th.n==="grass"?new THREE.ConeGeometry(h_*.32-q*7,h_*.42,7):new THREE.IcosahedronGeometry(h_*.26-q*5,0),lv_); cn.position.y=h_*.45+q*h_*.2; cn.castShadow=true; tr.add(cn); }
+        tr.position.set(x2,0,z4); tr.rotation.y=R_(j)*6; grp.add(tr); }
+      else if(ty<.8){ var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(14+R_(j)*22,0),rock); rk.position.set(x2,6,z4); rk.rotation.set(R_(j)*3,R_(j+1)*3,0); rk.castShadow=true; rk.receiveShadow=true; grp.add(rk); }
+      else { var bu=new THREE.Mesh(new THREE.IcosahedronGeometry(16+R_(j)*12,0),leaf[(j+1)%3]); bu.position.set(x2,10,z4); bu.scale.y=.7; bu.castShadow=true; grp.add(bu); } }
+    sun.position.set(-500,1400,600); sun.target.position.set(0,0,-span*.5); S_.top=span+800; S_.bottom=-600; S_.far=span*2+4000; S_.updateProjectionMatrix(); }
+  function sx(x,z){ V.set(x,0,z).project(cam); return (V.x+1)/2*api.W; }
+  function sy(x,z){ V.set(x,0,z).project(cam); return (1-V.y)/2*api.H; }
+  var R={ok:true,
+    frame:function(W,H,RX,RW,topY,botY){ var k=W+"x"+H+"|"+RW+"|"+topY+"|"+botY; if(k!==key){ key=k; ren.setSize(W,H,false); build(W,H,RX,RW,topY,botY); R.botY=botY; R.W=W; R.s0=null; } ren.render(sc,cam); },
+    P:function(x,y){ var z=-(R.botY-y)*(R.KZ||1); V.set(x-R.W/2,0,z).project(cam); var X=(V.x+1)/2*api.W, Y=(1-V.y)/2*api.H; V2.set(x-R.W/2+10,0,z).project(cam); var s=((V2.x+1)/2*api.W-X)/10; return [X,Y,s]; },
+    dispose:function(){ try{ ren.dispose(); }catch(e){} try{ gc.remove(); }catch(e){} R.ok=false; }};
+  return R; }
+var R3F=null;
 function start(api,lv){
   var UP=upLoad(), paused=false, frz=0, BO=api.bo({fr:1,bm:1}), pw=BO;
   /* v95 round 3: ❄️ Jamao aur 💣 Bomb ab dukaan wale (har level 1 muft, phir 🎬 ad / 🪙) · 🎁 L3+ khazane ka darwaza (sipahi guzre = sikke) */
@@ -34,6 +86,8 @@ function start(api,lv){
   var eHP=Math.round((90+lv*38)*(api.boss?1.35:api.hard?1.2:1)), eMax=eHP, redT=1.4, redRate=Math.max(.32,1.25-lv*.035), redBurst=Math.min(9,2+Math.floor(lv/3));
   function layout(){ W=api.W; H=api.H; RW=Math.min(W*.86,420); RX=(W-RW)/2; topY=H*.13; botY=H-110; }
   layout(); cannon.x=cannon.tx=W/2;
+  var R3=null; try{ if(R3F){ R3F.dispose(); R3F=null; } [].forEach.call(api.cv.parentNode.querySelectorAll(".fj3d"),function(n){ n.remove(); }); }catch(e){}
+  three().then(function(THREE){ if(!api.cv.isConnected) return; try{ R3=R3F=make3dF(api,THREE,th); }catch(e){ R3=null; } }).catch(function(){});
   /* darwaze: level jitna bada, utne kam aur chhote multiplier */
   var gid=0;
   function mkGate(y,x,w,kind,v,mv){ gates.push({id:++gid,y:y,x:x,w:w,x0:x,kind:kind,v:v,mv:mv||0,ph:R()*6}); }
@@ -151,9 +205,11 @@ function start(api,lv){
     }
     /* ── dikhao (v75: tirchha 3D jaisa rasta + Asad ki tasveerein) ── */
     var ok=K.ok(AF.img), span=Math.max(1,botY-topY);
+    var R3ok=false; if(R3&&R3.ok){ try{ R3.frame(W,H,RX,RW,topY,botY); R3ok=true; }catch(e){ console.error(e); R3.dispose(); R3=null; } }
     function dep(y){ var t=Math.max(-.25,Math.min(1.15,(y-topY)/span)); return .64+.36*t; }
-    function P(x,y){ var s2=dep(y); return [W/2+(x-W/2)*s2, y, s2]; }
-    var g0=c.createLinearGradient(0,0,0,H); g0.addColorStop(0,th.side2); g0.addColorStop(1,th.side); c.fillStyle=g0; c.fillRect(0,0,W,H);
+    function P(x,y){ if(R3ok) return R3.P(x,y); var s2=dep(y); return [W/2+(x-W/2)*s2, y, s2]; }
+    if(R3ok) c.clearRect(0,0,W,H);
+    if(!R3ok){ var g0=c.createLinearGradient(0,0,0,H); g0.addColorStop(0,th.side2); g0.addColorStop(1,th.side); c.fillStyle=g0; c.fillRect(0,0,W,H);
     c.fillStyle=th.deco; for(var d=0;d<16;d++){ var dy=(d*97+(d%3)*31)%H, s3=dep(dy), side=d%2?-1:1, dx2=W/2+side*(RW/2*s3+18+((d*29)%Math.max(12,(W-RW*s3)/2-26))); c.globalAlpha=.6; c.beginPath(); c.arc(dx2,dy,(10+(d%4)*4)*s3,0,7); c.fill(); }
     c.globalAlpha=1;
     function quad(x0,x1,y0,y1,col){ var a=P(x0,y0), b=P(x1,y0), e=P(x1,y1), f=P(x0,y1); c.fillStyle=col; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.lineTo(e[0],e[1]); c.lineTo(f[0],f[1]); c.closePath(); c.fill(); }
@@ -161,8 +217,8 @@ function start(api,lv){
     quad(RX+RW*.33-2,RX+RW*.33+2,-40,H+40,"rgba(255,255,255,.5)"); quad(RX+RW*.66-2,RX+RW*.66+2,-40,H+40,"rgba(255,255,255,.5)");
     for(var fy=-20;fy<H+20;fy+=24){ var pl=P(RX-10,fy), pr=P(RX+RW+10,fy), s4=pl[2]; c.fillStyle="#8d5524"; c.fillRect(pl[0]-3*s4,fy,6*s4,16*s4); c.fillRect(pr[0]-3*s4,fy,6*s4,16*s4); }
     /* laal maidan + qila */
-    quad(RX+4,RX+RW-4,-40,topY+30,"#b91c1c");
-    if(ok&&AF.F.castle){ var cp0=P(W/2,topY-10), cw=RW*.6*cp0[2]; AF.draw(c,"castle",cp0[0],Math.max(cw*.45,topY-cw*.2),cw,cw*494/528); }
+    quad(RX+4,RX+RW-4,-40,topY+30,"#b91c1c"); }
+    if(ok&&AF.F.castle){ var cp0=P(W/2,topY-10), cw=RW*.6*(R3ok?Math.max(.55,cp0[2]):cp0[2]); AF.draw(c,"castle",cp0[0],R3ok?cp0[1]-cw*.32:Math.max(cw*.45,topY-cw*.2),cw,cw*494/528); }
     var hb=P(W/2,topY+24); c.fillStyle="#1e3a8a"; rr(c,hb[0]-RW*.3*hb[2],topY+12,RW*.6*hb[2],24,8); c.fill(); c.fillStyle="#fde047"; rr(c,hb[0]-RW*.3*hb[2]+3,topY+15,(RW*.6*hb[2]-6)*Math.max(0,eHP/eMax),18,6); c.fill();
     num(c,"🏰 "+Math.max(0,Math.ceil(eHP)),hb[0],topY+24,17);
     /* deewar */ walls.forEach(function(wl){ if(wl.hp<=0) return; var a=P(wl.x+wl.w/2,wl.y+wl.h/2), ww=wl.w*a[2];
