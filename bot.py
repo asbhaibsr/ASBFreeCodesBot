@@ -1350,26 +1350,27 @@ def _env_int(k: str, d: int) -> int:
         return d
 
 
-async def init_db() -> None:
+async def init_db(tries: int = 8) -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes, dev_links, wd_unlocks
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
     global posts, post_views, post_reports, sl2x_col
     # v47: free tier ke hisaab se: thoda lamba wait (Atlas M0 ka primary badalna / Koyeb network ka jhatka ~5-10 sec),
     # retryReads/Writes, kam connections (M0 limit 500), idle connection jaldi band nahi (har baar naya TLS = slow)
-    mongo = AsyncMongoClient(
+    if mongo is None:       # v104: dobara try par naya client nahi (purana khud judta rehta hai)
+      mongo = AsyncMongoClient(
         MONGO_URI, tz_aware=True, appName="asb-bot",
         serverSelectionTimeoutMS=_env_int("MONGO_SEL_MS", 12000), connectTimeoutMS=_env_int("MONGO_CONNECT_MS", 10000),
         socketTimeoutMS=_env_int("MONGO_SOCKET_MS", 20000), retryReads=True, retryWrites=True,
         maxPoolSize=_env_int("MONGO_POOL", 30), minPoolSize=_env_int("MONGO_MIN_POOL", 2), maxConnecting=3, maxIdleTimeMS=_env_int("MONGO_IDLE_MS", 300000),
         heartbeatFrequencyMS=_env_int("MONGO_HB_MS", 10000), waitQueueTimeoutMS=_env_int("MONGO_WAITQ_MS", 15000),   # v86: garam connection + line me atka request 15s me chhoote
     )
-    for _i in range(8):          # start par DB na mile to crash/restart loop nahi — ruk ruk kar ~2.5 min tak try
+    for _i in range(tries):      # start par DB na mile to crash/restart loop nahi — ruk ruk kar try
         try:
             await mongo.admin.command("ping")
             break
         except Exception as e:
-            if not is_db_conn_error(e) or _i == 7:
+            if not is_db_conn_error(e) or _i >= tries - 1:
                 raise
             _w = min(30, 2 ** (_i + 1))
             logger.warning("MongoDB abhi nahi mila (%s) — %ss baad dobara (%s/8)", type(e).__name__, _w, _i + 1)
@@ -17525,7 +17526,15 @@ async def main() -> None:
     dp.errors.register(on_handler_error)      # v8.5: koi button/command toote to user ko jawab + admin ko saaf wajah
 
     # DB init aur Telegram calls ek saath (pehle line se chalte the = der se start)
-    me, _, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False), init_db())
+    me, _ = await asyncio.gather(bot.get_me(), bot.delete_webhook(drop_pending_updates=False))
+    # v104 (Asad: "bot start bhi nahi ho raha"): DB band ho aur usi waqt naya deploy aaye to pehle bot ~2.5 min chup rehta tha aur phir
+    # crash ho kar dobara shuru — koi jawab nahi. Ab: jaldi 3 try, na mile to har message par "thoda busy" jawab + /start note, DB aate hi normal.
+    try:
+        await init_db(tries=3)
+    except Exception as e:
+        if not is_db_conn_error(e):
+            raise
+        await _busy_until_db(bot)
     logger.info("Bot started: @%s", me.username)
     spawn(junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX))      # v85: 🗑 kachra DB peeche se (na mile to sab main DB par)
     if not LIC_OK:
@@ -17692,6 +17701,62 @@ async def domain_watch_loop() -> None:
         except Exception:
             logger.exception("domain_watch")
         await asyncio.sleep(600)
+
+
+async def _busy_until_db(b: Bot) -> None:
+    """v104: start par DB nahi mila — bot chup na rahe. Har message par 'thoda busy' + Mini App button, /start note (DB aate hi replay)."""
+    logger.warning("Start par MongoDB nahi mila — jab tak nahi milta, har message par 'busy' jawab")
+    DB_HEALTH.update(down=True, since=time.time())
+    base = WEBSITE_URL.rstrip("/")
+    d2 = Dispatcher()
+
+    @d2.message()
+    async def _m(m: Message):
+        try:
+            _ALLOW_CID.set(m.chat.id)
+            txt = (m.text or "").strip()
+            if txt.split(" ", 1)[0].split("@", 1)[0].lower() == "/start" and m.from_user is not None:
+                if len(_PENDING_START) > 3000:
+                    _PENDING_START.clear()
+                _PENDING_START[m.from_user.id] = (time.time(), m.from_user, txt.split(" ", 1)[1].strip() if " " in txt else "")
+            await m.answer("👋 <b>Salaam!</b>\n\n⏳ Server abhi thoda busy hai, isliye poora menu nahi khula. "
+                           "Aapka /start note ho gaya hai — thodi der me sab normal ho jayega.\n\n👇 Tab tak App yahan se kholo",
+                           reply_markup=kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL)], [btn("🌐 Website kholo", url=f"{base}/")]))
+        except Exception:
+            pass
+
+    @d2.callback_query()
+    async def _c(c: CallbackQuery):
+        try:
+            await c.answer("⏳ Server abhi thoda busy hai — 1 minute baad dobara try karo 🙏", show_alert=True)
+        except Exception:
+            pass
+
+    task = asyncio.create_task(d2.start_polling(b, handle_signals=False, close_bot_session=False))
+    n = 0
+    try:
+        while True:
+            await asyncio.sleep(15)
+            n += 1
+            try:
+                await init_db(tries=1)
+                logger.info("MongoDB mil gaya — bot normal shuru")
+                break
+            except Exception as e:
+                if not is_db_conn_error(e):
+                    raise
+                DB_HEALTH["last_err"] = f"{type(e).__name__}: {str(e)[:160]}"
+                if n == 12 and not DB_HEALTH.get("alerted"):       # ~3 min — ek hi alert (monitor abhi chalu nahi)
+                    spawn(_db_down_alert(DB_HEALTH["last_err"]))
+    finally:
+        try:
+            await d2.stop_polling()
+        except Exception:
+            pass
+        try:
+            await asyncio.wait_for(task, 25)
+        except Exception:
+            task.cancel()
 
 
 async def _copy_bot_loop(b: Bot) -> None:
