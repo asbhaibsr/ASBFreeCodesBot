@@ -169,7 +169,11 @@ function make(D){ var G={D:D}, KEY=D.key;
       text:function(x,y,str,col,big){ FX.txt.push({x:x,y:y,s:str,c:col||"#ffd24a",t0:performance.now(),big:big}); },
       burst:function(x,y,col,n){ for(var i=0;i<(n||12);i++){ var a=Math.random()*6.283, v=120+Math.random()*260; FX.pt.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,c:col||"#ffd24a",t0:performance.now(),r:2+Math.random()*3}); } }};
     var PRAISE=[["Badhiya!","Nice!"],["Shandaar!","Great!"],["Kamaal!","Awesome!"],["Zabardast!","Amazing!"],["Dhamaal!","Epic!"]], pi=0, lastP=0;
+    /* v104 (Play Store jaisa): har achhe kaam (sikka, star, pop, sahi, combo) par ungli wali jagah chamakti chingari — saare kit games me */
+    var LP={x:0,y:0,t:-1e9}, lastB=0; cv.addEventListener("pointerdown",function(e){ var r=cv.getBoundingClientRect(); LP.x=e.clientX-r.left; LP.y=e.clientY-r.top; LP.t=performance.now(); },{passive:true});
+    var _sh0=null;
     api.sndHook=function(n){ var now=performance.now();
+      if(!D.noTapFx&&now-LP.t<900&&now-lastB>90&&(n==="coin"||n==="star"||n==="pop"||n==="ok"||n==="combo"||n==="clear")){ lastB=now; api.fx.burst(LP.x,LP.y,n==="coin"?"#fde047":n==="combo"?"#f472b6":n==="star"?"#fff7ae":"#7dd3fc",n==="combo"?18:8); }
       if(n==="combo"){ api.fx.shake(.35); api.fx.flash("#ffd24a",.18); if(now-lastP>700){ lastP=now; var p=PRAISE[pi++%PRAISE.length]; api.fx.text((api.W||300)/2,(api.H||400)*.38,L(p[0],p[1]),"#ffd24a",1); } }
       else if(n==="bad"||n==="lose"){ api.fx.shake(.45); api.fx.flash("#ef4444",.22); } else if(n==="clang"){ api.fx.shake(.3); } else if(n==="thud"){ api.fx.shake(.15); } else if(n==="star"||n==="coin"){ api.fx.flash("#fff7ae",.08); } };
     /* v101 (Asad: "aur realistic"): har kit game par halki cinema roshni — kinaron par vignette, upar se garam roshni, hawa me tairte chamakte kan.

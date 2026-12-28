@@ -28,7 +28,8 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, BGI=K
       {k:"save",e:"🪂",n:L("Bachao","Shield"),c:BO.save,on:shield,fn:function(){ if(done||BO.save<=0||shield) return; BO.save--; shield=true; SND.play("star"); A.toast("🪂 "+L("Agli baar girne se bach jaoge","Your next crash is saved")); hud(); }}]); }
   var bt=[];
   function mkBtns(){ var w=api.w; bt.forEach(function(e){ e.remove(); }); bt=[];
-    [["🛑 BRAKE","left","#ef4444","#7f1d1d",function(v){ brk=v; }],["⛽ GAS","right","#22c55e","#14532d",function(v){ gas=v; }]].forEach(function(o){ var e=document.createElement("button"); e.type="button"; e.textContent=o[0];
+    if(!document.getElementById("brpst")){ var bst=document.createElement("style"); bst.id="brpst"; bst.textContent="@media (orientation:landscape){.brpedal{width:19%!important;height:58px!important;font-size:1rem!important;opacity:.9;border-radius:18px!important}}"; document.head.appendChild(bst); }
+    [["🛑 BRAKE","left","#ef4444","#7f1d1d",function(v){ brk=v; }],["⛽ GAS","right","#22c55e","#14532d",function(v){ gas=v; }]].forEach(function(o){ var e=document.createElement("button"); e.type="button"; e.textContent=o[0]; e.className="brpedal";
       e.style.cssText="position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));"+o[1]+":12px;z-index:5;width:42%;height:78px;border-radius:22px;border:4px solid "+o[3]+";background:linear-gradient(180deg,"+o[2]+","+o[3]+");color:#fff;font:900 1.3rem system-ui;box-shadow:0 6px 0 "+o[3]+";touch-action:none;user-select:none";
       var on=function(ev){ ev.preventDefault(); o[4](true); e.style.transform="translateY(4px)"; }, off=function(ev){ ev&&ev.preventDefault(); o[4](false); e.style.transform=""; };
       e.addEventListener("pointerdown",on); e.addEventListener("pointerup",off); e.addEventListener("pointerleave",off); e.addEventListener("pointercancel",off); w.appendChild(e); bt.push(e); }); }
@@ -37,7 +38,7 @@ function start(api,lv){ var SND=api.SND, L=api.L, R=api.rng, K=window.AGK, BGI=K
   window.addEventListener("keydown",key); window.addEventListener("keyup",key);
   function crash(){ if(done) return; if(shield){ shield=false; b.ground=true; b.y=gy(b.x); b.a=slope(b.x); b.va=0; b.vx*=.4; b.vy=0; SND.play("coin"); SND.vib(40); A.toast("🪂 "+L("Bach gaye!","Saved!")); hud(); return; } done=true; crashT=performance.now(); SND.play("thud"); SND.play("bad"); SND.vib(150); setTimeout(function(){ api.lose(L("Bike ulat gayi!","You crashed!")); },900); }
   var hudT=0, eng=0;
-  api.loop(function(dt,t){ var c=api.c; W=api.W; H=api.H; base=H*(H<520?.5:.6); c.clearRect(0,0,W,H);
+  api.loop(function(dt,t){ var c=api.c; W=api.W; H=api.H; base=H*(W>H*1.2?.36:H<520?.5:.6);   /* v104: letkar (landscape) me bike upar — pedal ke peeche na chhupe */ c.clearRect(0,0,W,H);
     if(!done){ var g=900;
       for(var ci=0;ci<coins.length;ci++){ var cn=coins[ci]; if(cn.got||Math.abs(b.x-cn.x)>26) continue; if(b.y>gy(cn.x)-cn.h-70){ cn.got=1; cgot++; SND.play("coin"); } }
       if(FUEL){ if(gas&&fuel>0) fuel=Math.max(0,fuel-burn*dt); cans.forEach(function(k){ if(!k.got&&Math.abs(b.x-k.x)<45){ k.got=1; fuel=100; SND.play("coin"); A.toast("⛽ +100%"); } });
