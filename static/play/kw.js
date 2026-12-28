@@ -43,7 +43,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kaam.webp?v=1",F
     if(sk.k==="chef"){ var idx=ord.need.indexOf(it); if(idx>=0){ ord.need.splice(idx,1); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play("pop"); if(!ord.need.length) ok(); } else bad(); return; }
     if(it===need){ ord.need.shift(); ord.done.push(it); if(ord.need.length) ord.left=Math.min(ord.time,ord.left+ord.time*.2); fx.push({n:it,t0:performance.now()}); SND.play(sk.k==="mech"?"clang":"thud"); SND.vib(10); if(!ord.need.length) ok(); } else bad(); }
   function ok(){ served++; var bonus=Math.round(ord.left*10), fast=ord.left/ord.time>.55, tip=0; if(fast){ streak++; tip=15*Math.min(5,streak); } else streak=0;
-    var gain=(50+bonus+tip)*(ord.vip?2:1); score+=gain; SND.play("coin"); SND.play("ok"); wait=.8; ord.win=performance.now();
+    var gain=(50+bonus+tip)*(ord.vip?2:1); score+=gain; SND.play("coin"); SND.play("ok"); wait=.8; ord.win=performance.now(); try{ api.fx.shake(.18); api.fx.flash("#fde68a",.18); }catch(e){} /* v104 */
     texts.push({x:api.W/2,y:api.H*.22,t:(ord.vip?"👑 x2 ":"")+(tip?"💸 TIP +"+tip+(streak>=2?" 🔥"+streak:""):"+"+gain),a:1});
     for(var q=0;q<7;q++) coinsF.push({x:api.W/2+(Math.random()-.5)*60,y:api.H*.3,t0:performance.now()+q*60}); hud(); }
   function bad(){ mist++; ord.left=Math.max(0,ord.left-ord.time*.12); ord.bad=performance.now(); SND.play("bad"); SND.vib(50); }

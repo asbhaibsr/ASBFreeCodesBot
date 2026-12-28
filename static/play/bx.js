@@ -56,7 +56,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_run.webp?v=1",F)
       if(dead(bi)) setTimeout(function(){ A.toast("☠️ "+L("Dabba kone me phans gaya — ↩ Undo karo","Box stuck in a corner — use ↩ Undo")); SND.play("bad"); },150); }
     else hist.push({b:boxes.slice(),p:pl});
     pl=p; moves++; SND.vib(6); hud();
-    if(boxes.every(function(b,i){ return onGoal(i); })){ done=true; SND.play("combo"); setTimeout(function(){ api.win(moves<=G0.par*1.6+4?3:moves<=G0.par*2.6+8?2:1,Math.max(50,600-moves*4)); },500); } }
+    if(boxes.every(function(b,i){ return onGoal(i); })){ done=true; SND.play("combo"); try{ api.fx.flash("#fef08a",.3); api.fx.shake(.25); }catch(e){} /* v104 */ setTimeout(function(){ api.win(moves<=G0.par*1.6+4?3:moves<=G0.par*2.6+8?2:1,Math.max(50,600-moves*4)); },500); } }
   var sx=0, sy=0, dn=false;
   api.cv.addEventListener("pointerdown",function(e){ var p=api.pt(e); sx=p[0]; sy=p[1]; dn=true; });
   api.cv.addEventListener("pointerup",function(e){ if(!dn) return; dn=false; var p=api.pt(e), dx=p[0]-sx, dy=p[1]-sy;

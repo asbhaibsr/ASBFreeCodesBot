@@ -38,7 +38,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kz.webp?v=1",F),
     c.dug=performance.now(); if(!free) dig--; SND.play("thud"); SND.vib(15);
     for(var q2=0;q2<10;q2++) sand.push({x:ox+(c.x+.5)*cell,y:oy+(c.y+.5)*cell,vx:(Math.random()-.5)*240,vy:-Math.random()*260-40,l:1,s:2+Math.random()*4});
     if(c.k==="chest"&&c.lock&&!hasKey){ c.locked=1; SND.play("clang"); A.toast("🔒 "+L("Taala laga hai — 🗝 chaabi bhi dhundo!","It's locked — find the 🗝 key too!")); }
-    else if(c.k==="chest"){ found++; score+=100; SND.play("combo"); fx.push({x:c.x,y:c.y,t0:performance.now(),k:"coin"}); rays.push({x:c.x,y:c.y,t0:performance.now()}); }
+    else if(c.k==="chest"){ found++; score+=100; SND.play("combo"); try{ api.fx.shake(.35); api.fx.flash("#facc15",.25); }catch(e){} /* v104 */ fx.push({x:c.x,y:c.y,t0:performance.now(),k:"coin"}); rays.push({x:c.x,y:c.y,t0:performance.now()}); }
     else if(c.k==="key"){ hasKey=true; SND.play("star"); A.toast("🗝 "+L("Chaabi mili!","Key found!")); tre.forEach(function(t){ if(t.locked){ t.locked=0; found++; score+=150; fx.push({x:t.x,y:t.y,t0:performance.now(),k:"coin"}); rays.push({x:t.x,y:t.y,t0:performance.now()}); } }); }
     else if(c.k==="parrot"){ var tt=tre.filter(function(q){ return !q.dug; })[0]; if(tt){ c.arrow=Math.atan2(tt.y-c.y,tt.x-c.x); SND.play("star"); A.toast("🦜 "+L("Tota bolta: khazana us taraf!","Parrot says: treasure that way!")); } }
     else if(c.k==="skull"){ dig=Math.max(0,dig-1); SND.play("bad"); SND.vib(80); A.toast("💀 "+L("Jaal! Ek ⛏ gaya","Trap! Lost a shovel")); }
