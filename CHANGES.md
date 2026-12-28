@@ -1,6 +1,12 @@
-## v104 — (bana raha hoon, abhi push nahi — Asad: sab poora hone par ek push)
-- 🏆 Sab kit games ki jeet screen: bada score ginti karta badhta hai, sikke udkar upar ke batue me jaate hain.
+## v104 — gehra kaam (ek saath push, Asad ka niyam)
+- 🏆 Sab kit games ki jeet screen: bada score ginti karta badhta hai, sikke udkar upar ke batue me jaate hain. Har achhe tap (sikka / star / pop / combo) par ungli wali jagah chamakti chingari.
+- 🪖 Fauj Control: asli 3D maidan (three.js) — low-poly zameen, rasta, laal-safed kinara, lakdi ki baad, ped / pathar / jhaadi, suraj ki chhaya; camera asli perspective me. Fauj, darwaze, qila, dev Asad ki tasveeron se hi.
 - 🍉 Phal Kaato: 4+ combo par 0.7 sec slow-motion + sunehri chamak + jhatka.
+- 🔢 Sudoku: line / dabba poora hone par lehar me chingari + "Poora!" / "Dohra!". 🔤 Word Connect: shabd milte hi har khaane par chingari.
+- 🟦 Rang Zameen: khiladi gol kinaron wala chamakdar 3D dabba, aankhein, naam ki patti, judi hui lakeer. 🎨 Rang Milao: rang judne par chamakti lehar + awaaz.
+- 🏍 Bike Daudao: letkar (landscape) me pedal chhote, bike upar — ab chhupti nahi. ⛳ Golf: hole me gend = chingari, BIRDIE / PAR shabd. 💧 Paani Pahunchao: jeet par chamak.
+- 📝 pending/prompts_round20.md: Mini Jung, Bike Daudao, Qila Raksha ke 6 tasveer prompt.
+- GV 104.0.0, SW v148.
 
 ## v103 — Play Store jaisa (gehra kaam, 3 games)
 - 🗼 Stack Tower: ab asli 3D (three.js, MIT) — roshni + chhaya, chamakdar dabbe, kata tukda ghoomta hua girta hai, PERFECT par lehar + 3D chingari, oonchai ke saath aasmaan ka rang badalta hai. Khel wahi. WebGL na chale to purana 2D.
