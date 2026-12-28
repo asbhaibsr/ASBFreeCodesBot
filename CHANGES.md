@@ -1,3 +1,7 @@
+## v104 — (bana raha hoon, abhi push nahi — Asad: sab poora hone par ek push)
+- 🏆 Sab kit games ki jeet screen: bada score ginti karta badhta hai, sikke udkar upar ke batue me jaate hain.
+- 🍉 Phal Kaato: 4+ combo par 0.7 sec slow-motion + sunehri chamak + jhatka.
+
 ## v103 — Play Store jaisa (gehra kaam, 3 games)
 - 🗼 Stack Tower: ab asli 3D (three.js, MIT) — roshni + chhaya, chamakdar dabbe, kata tukda ghoomta hua girta hai, PERFECT par lehar + 3D chingari, oonchai ke saath aasmaan ka rang badalta hai. Khel wahi. WebGL na chale to purana 2D.
 - 🧱 Dabba Jodo: rakhte hi dabbe uchhalte hain, line beech se kinaron tak lehar me toot-ti hai, chamakti ghoomti chingari, bade combo par board ka jhatka.

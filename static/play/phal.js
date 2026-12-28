@@ -161,11 +161,11 @@ function bind(cv){
     for(var i=0;i<G.f.length;i++){ var f=G.f[i]; if(!f.cut&&segHit(l.x,l.y,p[0],p[1],f.x,f.y,G.r*(f.k==="pg"?1.1:.9))) cut(f); if(G.done) return; } });
   function up(){ if(!G) return; G.down=false; } cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
 }
-function upd(dt){ var H=G.H, sd=dt*(G.slow>0?.45:1);
-  G.t+=dt; ["slow","dbl","shake","flash","frz","_sw"].forEach(function(k){ if(G[k]>0) G[k]=Math.max(0,G[k]-dt); });
+function upd(dt){ var H=G.H, sd=dt*(G.slow>0?.45:1)*(G.cslo>0?.35:1);   /* v103: bade combo par 0.7 sec slow-motion (Play Store jaisa) */
+  G.t+=dt; ["slow","dbl","shake","flash","frz","_sw","cslo"].forEach(function(k){ if(G[k]>0) G[k]=Math.max(0,G[k]-dt); });
   if(G.fz>0){ G.fz=Math.max(0,G.fz-dt); G.fzT-=dt; if(G.fzT<=0&&!G.done){ G.fzT=.16; throwOne("fruit",G.R()<.5?-1:1); } }
   if(G.slash){ G.slash.life-=dt; if(G.slash.life<=0) G.slash=null; }
-  if(G.cT>0){ G.cT-=dt; if(G.cT<=0){ if(G.combo>=3){ var bonus=G.combo*(G.dbl>0?2:1); G.score+=bonus; pop("🔥 "+G.combo+" COMBO +"+bonus,G.W/2,G.H*.3,"#ffd60a"); A.sfx&&A.sfx("combo"); A.fun&&G.combo>=5&&A.fun("good"); G.maxC=Math.max(G.maxC,G.combo); hud(); if(G.score>=G.C.need) end(true); } G.combo=0; } }
+  if(G.cT>0){ G.cT-=dt; if(G.cT<=0){ if(G.combo>=3){ var bonus=G.combo*(G.dbl>0?2:1); G.score+=bonus; if(G.combo>=4){ G.cslo=.7; G.flash=Math.max(G.flash,.25); G.fcol="255,214,10"; G.shake=Math.max(G.shake,.25); } pop("🔥 "+G.combo+" COMBO +"+bonus,G.W/2,G.H*.3,"#ffd60a"); A.sfx&&A.sfx("combo"); A.fun&&G.combo>=5&&A.fun("good"); G.maxC=Math.max(G.maxC,G.combo); hud(); if(G.score>=G.C.need) end(true); } G.combo=0; } }
   G.spawn-=dt; if(G.spawn<=0&&!G.done&&!(G.fz>0)) spawn();
   for(var i=G.f.length-1;i>=0;i--){ var f=G.f[i]; if(f.cd>0) f.cd-=dt; f.vy+=G.g*sd; f.x+=f.vx*sd; f.y+=f.vy*sd; f.a+=f.va*sd;
     if(f.cut){ G.f.splice(i,1); continue; }
