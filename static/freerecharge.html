@@ -405,7 +405,7 @@ $("frm").addEventListener("submit",function(e){ e.preventDefault(); if(!T0) T0=D
     $("ov").classList.add("on"); chime(); setTimeout(confetti,500);
   }).catch(function(){ b.disabled=false; b.textContent="Register karein 🎁"; bad(null,"Net check karke dobara try karein"); });
 });
-$("ovB").addEventListener("click",function(){ $("ov").classList.remove("on"); $("steps").scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); });
+$("ovB").addEventListener("click",function(){ $("ov").classList.remove("on"); $(VIEW&&VIEW.done?"more":"steps").scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); });
 /* ---- meri entry */
 function showDash(){ if(!ME) return; $("reg").classList.add("hide"); ["dash","steps","more","delw"].forEach(function(i){ $(i).classList.remove("hide"); });
   $("cta").textContent="Meri entry dekho 👇"; $("cta").setAttribute("href","#dash");

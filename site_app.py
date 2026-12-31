@@ -2379,6 +2379,13 @@ def create_app(ctx: dict) -> web.Application:
 
     async def sl2x_done_page(request):
         sec = request.match_info.get("sec", "")
+        try:        # v110: /sl/<sec> Free Recharge ki shortlink ka bhi aakhri page hai
+            if await freerecharge.owns_sec(sec):
+                return await fr_sl_page(request)
+        except web.HTTPException:
+            raise
+        except Exception:
+            logger.exception("fr owns_sec")
         fn = ctx.get("hooks", {}).get("sl2x_arrive")
         try:
             r = await fn(sec) if fn else {"status": "bad"}
@@ -6455,7 +6462,7 @@ def create_app(ctx: dict) -> web.Application:
                 'a{display:block;margin:10px auto;max-width:260px;padding:14px 20px;border-radius:99px;background:linear-gradient(135deg,#ffc83d,#ff9f1c);color:#2a1400;font-weight:800;text-decoration:none}'
                 'a.s{background:rgba(255,255,255,.12);color:#fff}</style></head><body><div class="c">'
                 f'<div class="i">{ic}</div><h1>{h1}</h1><p>{p1}</p>'
-                + (f'<a href="/freerecharge/sl/{htmllib.escape(sec, quote=True)}">🔄 Dobara check karo</a>' if again else "")
+                + (f'<a href="/sl/{htmllib.escape(sec, quote=True)}">🔄 Dobara check karo</a>' if again else "")
                 + '<a class="s" href="/freerecharge">Free Recharge page</a></div></body></html>')
         return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
 

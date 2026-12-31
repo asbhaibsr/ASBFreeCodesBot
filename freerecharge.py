@@ -422,6 +422,13 @@ async def sl_start(code, key) -> dict:
     return {"ok": True, "short": r["short"]}
 
 
+async def owns_sec(sec: str) -> bool:
+    """/sl/<sec> page Inam x2 ka bhi hai — ye sec Free Recharge ka hai?"""
+    if S["col"] is None or not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or ""):
+        return False
+    return bool(await S["col"].find_one({"sl.sec": sec}, {"_id": 1}))
+
+
 async def sl_arrive(sec: str) -> dict:
     """Shortlink ka aakhri page. Return status: ok / fast / wait / bad / cap"""
     if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or ""):

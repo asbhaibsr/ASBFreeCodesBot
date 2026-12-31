@@ -3619,10 +3619,10 @@ async def fr_sl_on() -> bool:
 
 
 async def fr_sl_make(sec: str) -> Optional[dict]:
-    """ASB Links par apne aap shortlink — aakhri page hamari website ka /freerecharge/sl/<sec>."""
+    """ASB Links par apne aap shortlink — aakhri page hamari website ka /sl/<sec> (ASB Links sirf /sl/ wala main-site pata maanta hai)."""
     r = None
     for base in sl2x_dests():
-        r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/freerecharge/sl/{sec}", "title": "ASB Free Recharge"})
+        r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Free Recharge"})
         if r and r.get("ok") and r.get("short"):
             return {"short": str(r["short"]), "code": str(r.get("code") or "")}
         if (r or {}).get("error") != "bad_url":
