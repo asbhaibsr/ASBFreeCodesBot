@@ -1158,11 +1158,15 @@ def _gw_status_line(c: Optional[dict], en: bool = False) -> str:
 
 
 _ULANG: dict = {}       # v108: uid → English? (Telegram language se; default English)
+_ULANG_PIN: dict = {}   # v110: user ne khud /language se chuna (DB users.lang) — Telegram ki bhasha se upar
 
 
 def _uen(u) -> bool:
-    """v108: English default — sirf Hindi wale Telegram par Hinglish."""
+    """v108: English default — sirf Hindi wale Telegram par Hinglish. v110: user ki apni pasand (/language) sabse upar."""
     en = not (getattr(u, "language_code", "") or "en").lower().startswith("hi")
+    pin = _ULANG_PIN.get(getattr(u, "id", None))
+    if pin is not None:
+        en = pin
     if getattr(u, "id", None):
         if len(_ULANG) > 200000:
             _ULANG.clear()
@@ -1569,6 +1573,13 @@ async def init_db(tries: int = 8) -> None:
     for _k in ("entry_video", "drop_video", "bot_video", "welcome_image", "entry_video_show", "drop_video_show", "bot_video_show"):
         if _k in _tl:
             LINKS[_k] = str(_tl.get(_k) or "")
+    _wa = await config.find_one({"_id": "welcome_anim"}) or {}      # v110: /start animation (file_id cache + admin on/off)
+    WELCOME_ANIM.update(off=bool(_wa.get("off")), fid=str(_wa.get("fid") or ""), sz=int(_wa.get("sz") or 0))
+    try:                                                           # v110: jinhone khud bhasha chuni (thode hi log) — memory me
+        async for _d in users.find({"lang": {"$in": ["en", "hi"]}}, {"lang": 1}):
+            _ULANG_PIN[_d["_id"]] = _d.get("lang") == "en"
+    except Exception as _e:
+        logger.warning("lang pins load nahi hue: %s", _e)
     nt = await config.find_one({"_id": "notice"})
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
@@ -3383,6 +3394,54 @@ async def referral_watch_loop() -> None:
 # ======================================================================
 WELCOME_IMG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "welcome.jpg")
 _welcome_fid: dict = {}      # ek baar upload, phir Telegram ka file_id (har /start par dobara upload nahi)
+WELCOME_ANIM_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "welcome.mp4")
+WELCOME_ANIM: dict = {"off": False, "fid": "", "sz": 0}     # v110: /start par 3D sikka animation (tools/welcome/make.py se bani)
+_wa_lock = asyncio.Lock()
+
+
+async def send_welcome_anim(m: Message, text: str, markup) -> bool:
+    """v110: /start par chhoti animation (4 sec, bina awaaz, loop) — caption aur buttons wahi. Ek baar upload, phir file_id.
+    Na chale (ya admin ne /welcomeanim off kiya) to False — purani photo wali raah chalti hai."""
+    if WELCOME_ANIM.get("off") or not os.path.isfile(WELCOME_ANIM_FILE):
+        return False
+    try:
+        sz = os.path.getsize(WELCOME_ANIM_FILE)
+    except OSError:
+        return False
+    for _try in range(2):
+        fid = WELCOME_ANIM.get("fid") if WELCOME_ANIM.get("sz") == sz else ""
+        if fid:
+            try:
+                await m.answer_animation(fid, caption=text, reply_markup=markup)
+                return True
+            except TelegramAPIError as e:
+                if "file" not in str(e).lower():
+                    logger.warning("Welcome animation nahi gayi (%s) — photo try", e)
+                    return False
+                WELCOME_ANIM["fid"] = ""          # purana file_id bekaar — file se dobara
+        async with _wa_lock:
+            if WELCOME_ANIM.get("fid") and WELCOME_ANIM.get("sz") == sz:
+                continue                          # doosre /start ne abhi upload kar diya — wahi file_id
+            try:
+                sent = await m.answer_animation(FSInputFile(WELCOME_ANIM_FILE, filename="asb_welcome.mp4"), caption=text,
+                                                reply_markup=markup, width=960, height=540, duration=4)
+            except TelegramAPIError as e:
+                logger.warning("Welcome animation upload nahi hui (%s) — photo try", e)
+                return False
+            nf = ""
+            for att in ("animation", "video", "document"):
+                o = getattr(sent, att, None)
+                if o is not None and getattr(o, "file_id", None):
+                    nf = o.file_id
+                    break
+            if nf:
+                WELCOME_ANIM.update(fid=nf, sz=sz)
+                try:
+                    await config.update_one({"_id": "welcome_anim"}, {"$set": {"fid": nf, "sz": sz}}, upsert=True)
+                except Exception:
+                    pass
+            return True
+    return False
 
 
 async def welcome_photo_src() -> str:
@@ -3401,7 +3460,9 @@ async def welcome_photo_src() -> str:
 
 
 async def send_photo_or_text(m: Message, text: str, markup) -> None:
-    """Pehle admin ki welcome image, phir apni default image, dono na chalein to sirf text."""
+    """v110: pehle 3D animation; na chale to admin ki welcome image, phir apni default image, sab na chalein to sirf text."""
+    if await send_welcome_anim(m, text, markup):
+        return
     img = await welcome_photo_src()
     if img:
         try:
@@ -3419,26 +3480,44 @@ async def send_photo_or_text(m: Message, text: str, markup) -> None:
             _welcome_fid.pop("id", None)
             logger.warning("Default welcome image nahi gayi (%s) — text bhej raha hu", e)
     await m.answer(text, reply_markup=markup)
+
+
+def silent_start_view(u) -> tuple:
+    """v110: /start ka chhota message + buttons — English default, Hindi Telegram (ya /language) par Hinglish."""
+    en = _uen(u)
+    name = esc(((u.first_name if u else "") or ("Friend" if en else "Dost"))[:30])
+    if en:
+        text = (f"👋 <b>Hi {name}!</b> Welcome to ASB Rewards 🎉\n\n"
+                "🎁 Daily bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
+                "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
+                + ("💎 Today's Treasure: 3 small tasks = extra reward\n" if QUEST_CFG["on"] else "")
+                + "\n👇 Everything is in the Mini App")
+    else:
+        text = (f"👋 <b>Salaam {name}!</b> ASB Rewards me swagat 🎉\n\n"      # v88: chhota aur saaf (Asad)
+                "🎁 Roz bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
+                "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
+                + ("💎 Aaj ka Khazana: 3 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
+                + "\n👇 Sab kuch Mini App me")
+    base = WEBSITE_URL.rstrip("/")
+    # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
+    markup = kb([btn("🚀 Open Mini App" if en else "🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
+                [btn("💎 Today's Treasure" if en else "💎 Aaj ka Khazana", web_app=f"{base}/?go=khazana"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
+                [btn("✅ Payment proof", url=PAYPROOF_LINK or f"{base}/proofs"), btn("🌐 Website", url=f"{base}/")],
+                [btn("🔤 Hinglish me dekho" if en else "🔤 Switch to English", f"lg:{'hi' if en else 'en'}")])
+    return text, markup
 
 
 async def start_silent(m: Message) -> None:
-    """v12: /start — photo (admin ki /link wali) + chhota saaf message + Mini App button."""
-    name = esc((m.from_user.first_name or "Dost")[:30])
-    text = (f"👋 <b>Salaam {name}!</b> ASB Rewards me swagat 🎉\n\n"      # v88: chhota aur saaf (Asad)
-            "🎁 Roz bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
-            "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
-            + ("💎 Aaj ka Khazana: 3 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
-            + "\n👇 Sab kuch Mini App me")
-    base = WEBSITE_URL.rstrip("/")
-    # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
-    await send_photo_or_text(m, text, kb([btn("🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
-                                         [btn("💎 Aaj ka Khazana", web_app=f"{base}/?go=khazana"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
-                                         [btn("✅ Payment proof", url=PAYPROOF_LINK or f"{base}/proofs"), btn("🌐 Website", url=f"{base}/")]))
+    """v12: /start — photo (admin ki /link wali) + chhota saaf message + Mini App button. v110: 3D animation + bhasha button."""
+    text, markup = silent_start_view(m.from_user)
+    await send_photo_or_text(m, text, markup)
 
 
 async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) -> None:
-    """Welcome message: admin ki image (/links) ya apni default welcome image; image na chale to sirf text."""
+    """Welcome message: v110 pehle 3D animation, phir admin ki image (/links) ya apni default welcome image; kuch na chale to sirf text."""
     text = welcome_text(name, c, en=_uen(m.from_user) if m and m.from_user else True)
+    if await send_welcome_anim(m, text, markup):
+        return
     img = await welcome_photo_src()
     if img:
         try:
@@ -3456,6 +3535,50 @@ async def send_welcome(m: Message, name: str, markup, c: Optional[dict] = None) 
             _welcome_fid.pop("id", None)
             logger.warning("Default welcome image nahi gayi (%s) — text bhej raha hu", e)
     await m.answer(text, reply_markup=markup)
+
+
+@router.message(Command("language", "lang", "bhasha"))
+async def cmd_language(m: Message):
+    """v110: bot ki bhasha khud chuno — English (default) ya Hinglish."""
+    en = _uen(m.from_user)
+    await m.answer("🌐 <b>Choose language</b>" if en else "🌐 <b>Bhasha chuno</b>",
+                   reply_markup=kb([btn("🇬🇧 English", "lg:en"), btn("🇮🇳 Hinglish", "lg:hi")]))
+
+
+@router.callback_query(F.data.in_({"lg:en", "lg:hi"}))
+async def cb_language(cb: CallbackQuery):
+    en, uid = cb.data == "lg:en", cb.from_user.id
+    _ULANG_PIN[uid] = en
+    _ULANG[uid] = en
+    try:
+        await users.update_one({"_id": uid}, {"$set": {"lang": "en" if en else "hi"}})
+    except Exception as e:
+        logger.warning("lang save nahi hua: %s", e)
+    await cb.answer("✅ English" if en else "✅ Hinglish")
+    text, markup = silent_start_view(cb.from_user)
+    try:
+        if cb.message and (cb.message.photo or cb.message.animation or cb.message.video or cb.message.document):
+            await cb.message.edit_caption(caption=text, reply_markup=markup)
+        elif cb.message:
+            await cb.message.edit_text(text, reply_markup=markup)
+    except TelegramAPIError:
+        try:
+            await bot.send_message(uid, text, reply_markup=markup)
+        except TelegramAPIError:
+            pass
+
+
+@router.message(Command("welcomeanim"))
+async def cmd_welcomeanim(m: Message, command: CommandObject):
+    """v110 (admin): /start ki 3D animation — /welcomeanim off = purani photo, /welcomeanim on = animation."""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip().lower()
+    if arg in ("on", "off"):
+        WELCOME_ANIM["off"] = arg == "off"
+        await config.update_one({"_id": "welcome_anim"}, {"$set": {"off": WELCOME_ANIM["off"]}}, upsert=True)
+    await m.answer("🎬 /start animation: <b>" + ("OFF (photo)" if WELCOME_ANIM["off"] else "ON") + "</b>\n"
+                   "<code>/welcomeanim off</code> · <code>/welcomeanim on</code>")
 
 
 @router.message(Command("dlink"))
@@ -3889,6 +4012,7 @@ USER_COMMANDS = [      # v105: menu me sirf 10 kaam ke command (baaki /aaj /kama
     ("wallet", "💳 Mere points aur redeem"),
     ("help", "❓ Madad, rules aur sawaal"),
     ("support", "🆘 Dikkat? Hume batao"),
+    ("language", "🌐 Bhasha: English / Hinglish"),
 ]
 STAFF_COMMANDS = [
     ("dash", "👑 Dashboard — aaj ke numbers"),
@@ -3951,6 +4075,7 @@ USER_COMMANDS_EN = [
     ("wallet", "💳 My points & redeem"),
     ("help", "❓ Help, rules & FAQ"),
     ("support", "🆘 Problem? Tell us"),
+    ("language", "🌐 Language: English / Hinglish"),
 ]
 BOT_DESCRIPTION_EN = de_spin(
     "🎁 ASB Rewards — do small daily tasks, collect points, redeem to UPI or Google Play codes.\n\n"

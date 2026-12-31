@@ -14,7 +14,7 @@ Saath wale files (folder `pending/`):
 - Recharge ki max value (abhi "jald batayi jayegi") → `/fr max 299`.
 - Aakhri din 31 Jan 2027, result 2 Feb 2027 — badalna ho to `/fr end ...` / `/fr result ...`.
 - v111: "Ad wala link" ab bina key bhi chalta hai (ASB Links apne aap banata hai).
-- ⏸ Roka hua (Asad ne 1 Jan ko roka): bot /start ki animation (welcome.mp4) + bot ki bhasha badalna — git stash me "v110 ROKA HUA", Asad bole tab push.
+- ✅ v113: /start animation + /language push ho gaya (1 Jan).
 
 ---
 

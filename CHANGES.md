@@ -1,3 +1,9 @@
+## v113 — 🎬 Bot /start par 3D animation + bhasha (1 Jan 2027, Asad ne haan kaha)
+- /start par 4 sec ki 3D sikka animation (bina awaaz, loop), wahi chhota message + buttons. Ek baar upload, phir Telegram file_id se turant. Na chale to purani photo.
+- Admin: /welcomeanim off (purani photo) · /welcomeanim on.
+- Bhasha: English default; Hindi Telegram par Hinglish; user /language se khud badle (yaad rehta hai).
+- Animation banane ka tool: tools/welcome (make.py + welcome_anim.html).
+
 ## v112 — 🎁 Free Recharge: form sabse upar, zaroori sirf 5 dost + 1 group (1 Jan 2027, Asad)
 - Page khulte hi pehle screen par form (naam, number, SIM, Register). Khadaan / Telegram ab zaroori nahi.
 - Zaroori: form + 5 dost + 1 group ko bhejna — bas. Baaki sab "⭐ Naam upar le jao (optional)": Khadaan +3, dost aaye +1, dost register +2, ad link, website, ASB Links, Mini App ke kaam.
