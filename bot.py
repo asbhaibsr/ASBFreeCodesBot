@@ -385,7 +385,7 @@ PAYPROOF_CH = int(os.getenv("PAYPROOF_CHANNEL_ID", "-1005865377021") or 0)
 PAYPROOF_LINK = os.getenv("PAYPROOF_LINK", "https://t.me/+_AFQYKV8UNdjMjFl").strip()
 PROOF_MAIN_ON = os.getenv("PROOF_MAIN", "on").strip().lower() not in ("0", "off", "false", "no")   # v87: main channel par chhota proof + proof channel ka button
 UPI_MAX_ACCTS = int(os.getenv("UPI_MAX_ACCTS", "2") or 2)      # v86: ek UPI max 2 account
-DROP_GAP_DAYS = int(os.getenv("DROP_GAP_DAYS", "2") or 0)   # v105 (Asad): drop jeeta to agle 2 din koi drop nahi — dusron ko mauka
+DROP_GAP_DAYS = int(os.getenv("DROP_GAP_DAYS", "1") or 0)   # v105 (Asad, 31 Dec): drop jeeta to agle 1 din koi drop nahi — dusron ko mauka
 DROP_GAP = 0 if DROP_GAP_DAYS > 0 else int(os.getenv("DROP_GAP", "3") or 0)      # v86: purana niyam (drop ginti se) — sirf jab din wala band ho
 WD_ETA_TEXT = os.getenv("WD_ETA_TEXT", "24-48 ghante")
 REPORT_PER_HOUR = int(os.getenv("REPORT_PER_HOUR", "3"))                             # problem report limit
@@ -11468,7 +11468,7 @@ async def cb_drop(cb: CallbackQuery):
             elif st == "need_work":
                 await cb.answer(f"⏳ Pehle aaj ke {r.get('need', 2)} kaam karo (Daily Bonus, Task, Video, Entry…) — abhi {r.get('have', 0)} hue.", show_alert=True)
             elif st == "gap" and r.get("next_day"):
-                await cb.answer(f"🙏 Aapne {r.get('won_day')} ko drop jeeta — {r.get('days', 2)} din dusron ka mauka. "
+                await cb.answer(f"🙏 Aapne {r.get('won_day')} ko drop jeeta — " + ("kal ka din" if r.get('days', 1) == 1 else f"{r.get('days')} din") + " dusron ka mauka. "
                                 f"{r.get('next_day')} se phir claim kar sakte ho.", show_alert=True)
             elif st == "gap":
                 await cb.answer(f"🙏 Aapne haal hi me drop jeeta hai — agle {r.get('gap', 3)} drop dusron ke liye. "

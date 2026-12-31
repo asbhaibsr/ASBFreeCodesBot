@@ -2446,8 +2446,8 @@ function dropGap105(me){ var n=+(cfg.drop_gap_days||0); if(!n||!me) return null;
   var last=null; (me.my_claims||[]).forEach(function(x){ if(x&&x.at&&(x.pts||x.code)&&(!last||x.at>last.at)) last=x; }); if(!last) return null;
   var won=dGapDay(last.at); if(!won) return null; var nx=new Date(Date.parse(won+"T00:00:00Z")+(n+1)*864e5).toISOString().slice(0,10);
   return dGapDay(new Date().toISOString())<nx?{won:won,next:nx,days:n,drop:last.drop}:null; }
-function dropGapText(g){ return S.lang==="en"?("🙏 You won a drop on "+dGapNice(g.won)+". The next "+g.days+" days are for others — you can claim again from "+dGapNice(g.next)+"."):
-  ("🙏 Aapne "+dGapNice(g.won)+" ko drop jeeta. Agle "+g.days+" din dusron ka mauka — "+dGapNice(g.next)+" se phir claim kar sakte ho."); }
+function dropGapText(g){ var one=(+g.days||1)===1; return S.lang==="en"?("🙏 You won a drop on "+dGapNice(g.won)+". "+(one?"The next day is":"The next "+g.days+" days are")+" for others — you can claim again from "+dGapNice(g.next)+"."):
+  ("🙏 Aapne "+dGapNice(g.won)+" ko drop jeeta. "+(one?"Agla 1 din":"Agle "+g.days+" din")+" dusron ka mauka — "+dGapNice(g.next)+" se phir claim kar sakte ho."); }
 function renderDrops(d){
   var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me, gp=dropGap105(me);
   
@@ -2883,7 +2883,7 @@ function claimDrop(no,btn,lucky){
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} else if(r.pts&&r.status==="ok"){ showPts35(r); } notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
     else if(r.status==="need_work"){ notify("warning"); try{ workSheet34(r.need|0,r.have|0); }catch(e){ toast(t(m.need_work)); } }
-    else if(r.status==="gap"&&r.next_day){ notify("warning"); toast(dropGapText({won:r.won_day,next:r.next_day,days:r.days||2})); }
+    else if(r.status==="gap"&&r.next_day){ notify("warning"); toast(dropGapText({won:r.won_day,next:r.next_day,days:r.days||1})); }
     else if(r.status==="gap"){ notify("warning"); toast(t("🙏 Aapne haal hi me drop jeeta — agle "+(r.gap||3)+" drop dusron ke liye. Drop #"+r.next+" se phir le sakte ho")); }
     else { toast(t(m[r.status]||"Kuch gadbad hui, dobara try karein")); notify("error"); }
     load();

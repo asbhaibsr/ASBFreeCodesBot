@@ -19,7 +19,7 @@ ICONS = json.loads((ROOT / "icons.json").read_text(encoding="utf-8")) if (ROOT /
 BRANCH = os.getenv("KOYEB_GIT_BRANCH", "") or os.getenv("TS_BRANCH", "test")
 COMMIT = (os.getenv("KOYEB_GIT_SHA", "") or "")[:7]
 CFG = {"bot_username": "ASBFreeCodesBot", "bot_link": "https://t.me/ASBFreeCodesBot", "post_rate": 100, "post_on": True, "post_max_vid": 40,
-       "google_client_id": "", "test_site": True, "drop_gap_days": 2}
+       "google_client_id": "", "test_site": True, "drop_gap_days": 1}
 CSP = ("script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://telegram.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
        "frame-ancestors 'self'; object-src 'none'; base-uri 'self'")          # ads ki script (Monetag / AdsGram) yahan load hi nahi hoti
 BADGE = ('<div style="position:fixed;left:8px;bottom:8px;z-index:2147483647;background:#ff3d71;color:#fff;font:700 11px/1.2 system-ui,sans-serif;'
