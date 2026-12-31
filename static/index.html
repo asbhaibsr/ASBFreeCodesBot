@@ -15240,19 +15240,24 @@ boot();
 <style id="ui105">/* v105 (Asad): har button dabane par saaf feedback, chhote button bade, disabled saaf, drop-gap card */
 @media (prefers-reduced-motion:no-preference){
 :where(button,[role=button],.mis-row,.hs34,.wa-earn,.q15b):not(:disabled):not(.rmw *):not(:is(.btn,.bigbtn,.au-btn,.wbtn,.hbtn,.dr-it,.u82p,.gcb,.gmib,.rmwbtn,.wadbtn,.x2b,.lbtn,.qbtn,.g91btn)){transition:scale .18s cubic-bezier(.2,.8,.2,1),filter .18s ease-out}
-:where(button,[role=button],.hs34,.wa-earn,.q15b):not(:disabled):not(.rmw *):not(:is(.btn,.bigbtn,.au-btn,.wbtn,.hbtn,.dr-it,.u82p,.gcb,.gmib,.rmwbtn,.wadbtn,.x2b,.lbtn,.qbtn,.g91btn)):active{scale:.96;filter:brightness(.92);transition-duration:.08s}
+:where(button,[role=button],.hs34,.wa-earn,.q15b):not(:disabled):not(.rmw *):not(:is(.btn,.bigbtn,.au-btn,.wbtn,.hbtn,.dr-it,.u82p,.gcb,.gmib,.rmwbtn,.wadbtn,.x2b,.lbtn,.qbtn,.g91btn)):is(:active,.prs105){scale:.96;filter:brightness(.92);transition-duration:.08s}
 }
 :where(button):disabled{cursor:not-allowed}
 :where(button,a,[role=button],summary,input,select,textarea):focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
 #app .seg>button,#app .seg88>button{min-height:44px}
 #app .btn.sm{min-height:42px}
-.claim.off105{background:linear-gradient(135deg,rgba(148,163,184,.28),rgba(100,116,139,.22))!important;color:#e2e8f0!important;box-shadow:none!important;animation:none!important;font-size:1.05rem;cursor:not-allowed}
+.claim.off105{background:linear-gradient(135deg,rgba(148,163,184,.34),rgba(100,116,139,.30))!important;color:#f1f5f9!important;opacity:1!important;border:1px dashed rgba(226,232,240,.35)!important;box-shadow:none!important;animation:none!important;font-size:1.05rem;cursor:not-allowed}
 .claim.off105::before,.claim.off105::after{display:none!important}
 .gap105{border:1px solid rgba(52,211,153,.35)!important;background:linear-gradient(160deg,rgba(52,211,153,.14),rgba(124,92,255,.10))!important}
 .gap105 h3{margin:0 0 6px}.gap105 p{margin:0 0 6px;line-height:1.45}.gap105 small{display:block;opacity:.8}
 @media (prefers-reduced-motion:no-preference){.gap105{animation:gap105in .45s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes gap105in{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 </style>
+<script>/* v105: kuch button pointerdown par preventDefault karte hain — tab :active nahi lagta. Isliye dabate hi .prs105 class (sirf dikhawa) */
+(function(){ try{ var cur=null; function off(){ if(cur){ cur.classList.remove("prs105"); cur=null; } }
+  document.addEventListener("pointerdown",function(e){ off(); var b=e.target&&e.target.closest&&e.target.closest("button,[role=button]"); if(!b||b.disabled||b.closest(".rmw")) return; cur=b; b.classList.add("prs105"); },true);
+  ["pointerup","pointercancel","dragstart","scroll"].forEach(function(k){ document.addEventListener(k,off,true); }); window.addEventListener("blur",off);
+}catch(e){} })();</script>
 <script>/* v82: har page par animation + Mini App guide (alag file, sirf transform/opacity) */(function(){try{var s=document.createElement("script");s.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);var s2=document.createElement("script");s2.src="/play/v88.v105-0-0.js";s2.async=true;document.head.appendChild(s2);}catch(e){}})();</script>
 </body>
 </html>
