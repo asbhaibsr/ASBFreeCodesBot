@@ -2,7 +2,7 @@
 <!-- Copyright by - @asbhaibsr · All rights reserved. · Bina likhit permission copy / use / bechna mana hai — LICENSE dekho. · Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr -->
 <html lang="hi"><head><meta charset="utf-8"><script>/* v80: 🔒 http se khula to turant https (sirf apna domain) */if(location.protocol==="http:"&&/(^|\.)asbrewards\.online$/.test(location.hostname))location.replace("https:"+location.href.slice(5));</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASB Rewards — Saare Links Ek Jagah | Telegram Channel, Group, Bots, ASB Links</title>
-<meta name="description" content="ASB Rewards ke saare official links ek jagah: Telegram channel, group, ASB Free Codes bot, ASB Links bot, ASB Links website aur ASB Games. Roz raat free code drop. Bilkul free.">
+<meta name="description" content="ASB Rewards ke saare official links ek jagah: Telegram channel, group, ASB Rewards bot, ASB Links bot, ASB Links website aur ASB Games. Roz raat free code drop. Bilkul free.">
 <link rel="canonical" href="https://asbrewards.online/join">
 <meta name="theme-color" content="#1b0b45">
 <meta property="og:type" content="website"><meta property="og:url" content="https://asbrewards.online/join">
@@ -26,6 +26,7 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
 /* upar */
 .bar{display:flex;align-items:center;justify-content:space-between;flex:none}
 .bar img{height:clamp(34px,6svh,46px);width:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.tbar{display:flex;gap:8px}.snd.lng{font:800 .78rem/1 inherit;width:44px}
 .snd{width:40px;height:40px;border-radius:14px;border:0;background:rgba(255,255,255,.1);color:var(--ink);font-size:1.2rem;display:grid;place-items:center;cursor:pointer}
 .snd:focus-visible,.btn:focus-visible,.tile:focus-visible,.mz:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 /* mascot ka mela */
@@ -113,7 +114,7 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
 
 <div class="bar in" style="animation-delay:.05s">
   <img src="/brand/logo.webp" alt="ASB Rewards" width="96" height="46">
-  <button class="snd" id="snd" type="button" aria-label="Awaaz chalu / band">🔊</button>
+  <span class="tbar"><button class="snd lng" id="lng" type="button" aria-label="Language">EN</button><button class="snd" id="snd" type="button" aria-label="Sound on / off">🔊</button></span>
 </div>
 
 <section class="stage">
@@ -147,6 +148,19 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+  /* v108: 🌐 English default, HI/EN button se badlo (app wala hi "asb_lang") */
+  var EN=true; try{ EN=(localStorage.getItem("asb_lang")||"en")!=="hi"; }catch(e){}
+  (function(){ var TR={"Arre waah! Reel dekh ke aaye ho? 😎":"Wow! Came from a reel? 😎","Agla free code drop":"Next free drop","Telegram Channel join karo":"Join Telegram channel",
+    "Free codes aur giveaway yahin aate hain":"Free drops and giveaways land here first","Codes Bot":"Rewards Bot","Daily bonus, wheel":"Daily bonus, wheel","Link se kamai":"Earn from links",
+    "40+ apne games":"40+ own games","Baat karo, madad":"Chat & help","Login karke kamao":"Log in and earn","ka offer dekho — aapki marzi":"offer — only if you want",
+    "🔒 Hum kabhi OTP, PIN ya password nahi maangte":"🔒 We never ask for OTP, PIN or password"};
+    function run(){ var b=document.getElementById("lng"); if(b) b.textContent=EN?"EN":"HI"; if(!EN) return; var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n;
+      while((n=w.nextNode())){ var k=n.nodeValue.trim(); if(TR[k]) n.nodeValue=n.nodeValue.replace(k,TR[k]); else if(/^Madad /.test(k)) n.nodeValue=n.nodeValue.replace("Madad","Help"); }
+      [].forEach.call(document.querySelectorAll("b,small,p,span"),function(e){ var k=e.textContent.trim(); if(TR[k]&&e.children.length) e.textContent=TR[k]; }); document.documentElement.lang="en"; }
+    if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run); else run();
+    document.addEventListener("click",function(e){ if(e.target&&e.target.id==="lng"){ try{ localStorage.setItem("asb_lang",EN?"hi":"en"); }catch(_){} location.reload(); } });
+  })();
+
 (function(){
   "use strict";
   var DROP_H={{DROP_HOUR}};
@@ -170,12 +184,15 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
     try{ var a=base?base.cloneNode():new Audio(src(k)); a.volume=g==="fun"?.85:.7; var p=a.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
   function sndUi(){ $("snd").textContent=mute?"🔇":"🔊"; }
   sndUi();
-  $("snd").addEventListener("click",function(){ mute=!mute; try{ localStorage.setItem("asb_join_mute",mute?"1":"0"); }catch(e){} sndUi(); if(!mute) play("pop"); toast(mute?"🔇 Awaaz band":"🔊 Awaaz chalu"); });
+  $("snd").addEventListener("click",function(){ mute=!mute; try{ localStorage.setItem("asb_join_mute",mute?"1":"0"); }catch(e){} sndUi(); if(!mute) play("pop"); toast(mute?(EN?"🔇 Sound off":"🔇 Awaaz band"):(EN?"🔊 Sound on":"🔊 Awaaz chalu")); });
   document.addEventListener("pointerdown",warm,{once:true,passive:true});
 
   /* 💬 mascot ki baatein */
-  var LINES=["Arre waah! Reel dekh ke aaye ho? 😎","Free redeem codes chahiye? Pehle channel join karo 👇","Roz raat "+(DROP_H>12?DROP_H-12:DROP_H)+" baje free code drop — late aaye to code gaya 😜","Sab bilkul free hai. Haan, sach me free 🙌","Mujhe tap karke dekho… kuch nahi hoga. Shayad 😏"];
-  var TAPS=["Aaah! Gudgudi hoti hai 🤭","Itna tap karoge to code nahi milega, channel join karo 😂","Main mascot hoon, button nahi! 😤","Theek hai theek hai… upar wala peela button dabao 😅","Tumhara tap record ban gaya 🏆 ab join bhi kar lo"];
+  var HR_=(DROP_H>12?DROP_H-12:DROP_H);
+  var LINES=EN?["Wow! Came from a reel? 😎","Want free rewards? Join the channel first 👇","Free drop every night at "+HR_+" — come late and it's gone 😜","It's all free. Yes, really free 🙌","Tap me… nothing happens. Maybe 😏"]
+    :["Arre waah! Reel dekh ke aaye ho? 😎","Free inaam chahiye? Pehle channel join karo 👇","Roz raat "+HR_+" baje free drop — late aaye to gaya 😜","Sab bilkul free hai. Haan, sach me free 🙌","Mujhe tap karke dekho… kuch nahi hoga. Shayad 😏"];
+  var TAPS=EN?["Haha! That tickles 🤭","Tapping me won't give rewards — join the channel 😂","I'm a mascot, not a button! 😤","Okay okay… tap the yellow button up there 😅","New tap record 🏆 now join too"]
+    :["Aaah! Gudgudi hoti hai 🤭","Itna tap karoge to inaam nahi milega, channel join karo 😂","Main mascot hoon, button nahi! 😤","Theek hai theek hai… upar wala peela button dabao 😅","Tumhara tap record ban gaya 🏆 ab join bhi kar lo"];
   var POSE=["mascot_wave","mascot_point","mascot_heart"];
   var say=$("say"), li=0, tw=null, cyc=null, lock=0;
   function type(txt){ clearInterval(tw); var j=0; say.textContent=""; tw=setInterval(function(){ j+=1; say.textContent=txt.slice(0,j); if(j>=txt.length) clearInterval(tw); },26); }
@@ -193,7 +210,7 @@ body{background:var(--deep);color:var(--ink);font-family:"Baloo 2",system-ui,-ap
     var left=d.getTime()-(now+330*60000); if(left<=0) left+=86400000;
     var h=Math.floor(left/3600000), m=Math.floor(left%3600000/60000), s=Math.floor(left%60000/1000);
     $("dtm").textContent=(h<10?"0":"")+h+" : "+(m<10?"0":"")+m+" : "+(s<10?"0":"")+s;
-    $("dlab").textContent=left<3600000?"Drop bas aane wala hai! 🔥":"Free code drop ("+(DROP_H>12?DROP_H-12:DROP_H)+(DROP_H>=12?" PM":" AM")+")"; }
+    $("dlab").textContent=left<3600000?(EN?"Drop is almost here! 🔥":"Drop bas aane wala hai! 🔥"):((EN?"Free drop (":"Free drop (")+(DROP_H>12?DROP_H-12:DROP_H)+(DROP_H>=12?" PM":" AM")+")"); }
   tick(); setInterval(tick,1000);
 
   /* toast */

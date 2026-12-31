@@ -47,7 +47,7 @@ h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.1;margin:6px 0 6px;letter-sp
 </head>
 <body>
 <div class="wrap">
-  <nav><img src="/brand/logo.webp" alt=""><b>ASB Rewards</b><a class="home" href="/">← Home</a></nav>
+  <nav><img src="/brand/logo.webp" alt=""><b>ASB Rewards</b><button type="button" id="lng" class="home" style="margin-left:auto;margin-right:8px;border:0;cursor:pointer;font:inherit">EN</button><a class="home" href="/">← Home</a></nav>
   <h1>Payment proofs ✅</h1>
   <p class="sub">Asli logon ko asli payment — naam aur amount ke saath. UPI ID, mobile aur account number hamesha chhupe rehte hain.</p>
   <div class="stats"><div><b id="tp">₹0</b><small>Ab tak total bheja</small></div><div><b id="tn">0</b><small>Payments</small></div></div>
@@ -57,21 +57,31 @@ h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.1;margin:6px 0 6px;letter-sp
 </div>
 <div class="zoom" id="z"><img alt=""></div>
 <script>
+  /* v108: 🌐 English default, HI/EN button */
+  var EN=true; try{ EN=(localStorage.getItem("asb_lang")||"en")!=="hi"; }catch(e){}
+  (function(){ var TR={"Payment proofs ✅":"Payment proofs ✅","Asli logon ko asli payment — naam aur amount ke saath. UPI ID, mobile aur account number hamesha chhupe rehte hain.":"Real payments to real people — with name and amount. UPI ID, mobile and account numbers are always hidden.",
+      "Ab tak total bheja":"Total paid so far","Payments":"Payments","🎁 Aap bhi kamao — FREE":"🎁 Earn too — FREE","Load ho raha hai…":"Loading…","Payment successful":"Payment successful",
+      "Points sirf loyalty reward hain. Payment proof admin ke asli screenshot hain (zaroori jaankari chhupa kar).":"Points are loyalty rewards only. Proofs are real admin screenshots (private details hidden)."};
+    function run(){ var b=document.getElementById("lng"); if(b){ b.textContent=EN?"EN":"HI"; b.onclick=function(){ try{ localStorage.setItem("asb_lang",EN?"hi":"en"); }catch(_){} location.reload(); }; }
+      if(!EN) return; document.documentElement.lang="en"; [].forEach.call(document.querySelectorAll("h1,h2,p,b,small,a,span,div"),function(e){ if(e.children.length) return; var k=e.textContent.trim(); if(TR[k]&&TR[k]!==k) e.textContent=TR[k]; }); }
+    if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run); else run();
+  })();
+
 /* Copyright by - @asbhaibsr */
 (function(){
   function rs(p){ var r=(p||0)/100; return "₹"+(r%1?r.toFixed(2):r.toLocaleString("en-IN")); }
-  function ago(t){ if(!t) return ""; var s=(Date.now()-new Date(t).getTime())/1000; if(s<3600) return Math.max(1,Math.round(s/60))+" min pehle"; if(s<86400) return Math.round(s/3600)+" ghante pehle"; return Math.round(s/86400)+" din pehle"; }
+  function ago(t){ if(!t) return ""; var s=(Date.now()-new Date(t).getTime())/1000; if(s<3600) return Math.max(1,Math.round(s/60))+(EN?" min ago":" min pehle"); if(s<86400) return Math.round(s/3600)+(EN?" h ago":" ghante pehle"); return Math.round(s/86400)+(EN?" d ago":" din pehle"); }
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
   fetch("/api/proofs").then(function(r){ return r.json(); }).then(function(d){
     document.getElementById("tp").textContent=rs(d.total_p); document.getElementById("tn").textContent=String(d.n||0);
     if(d.channel) document.getElementById("ch").href=d.channel;
     var g=document.getElementById("g"); g.textContent="";
-    if(!d.items||!d.items.length){ g.appendChild(el("div","empty","Abhi koi proof nahi — jald aayenge.")); return; }
+    if(!d.items||!d.items.length){ g.appendChild(el("div","empty",EN?"No proofs yet — coming soon.":"Abhi koi proof nahi — jald aayenge.")); return; }
     d.items.forEach(function(it){ var c=el("div","pc"), im=el("div","im");
       if(it.img){ var i=new Image(); i.loading="lazy"; i.alt="Payment proof — "+it.n; i.src=it.img; i.onclick=function(){ var z=document.getElementById("z"); z.querySelector("img").src=it.img; z.classList.add("on"); }; im.appendChild(i); }
       else { var rc=el("div","rc"); rc.appendChild(el("i",null,"✅")); rc.appendChild(el("b",null,rs(it.a))); rc.appendChild(el("small",null,"Payment successful")); im.appendChild(rc); }
       c.appendChild(im); var tx=el("div","tx"); tx.appendChild(el("b",null,it.n+" ne kamaya")); var sp=el("span"); sp.appendChild(el("em",null,rs(it.a))); sp.appendChild(el("i",null,(it.m?it.m+" · ":"")+ago(it.t))); sp.lastChild.style.fontStyle="normal"; tx.appendChild(sp); c.appendChild(tx); g.appendChild(c); });
-  }).catch(function(){ var g=document.getElementById("g"); g.textContent=""; g.appendChild(el("div","empty","Abhi load nahi hua — thodi der baad dekho.")); });
+  }).catch(function(){ var g=document.getElementById("g"); g.textContent=""; g.appendChild(el("div","empty",EN?"Couldn't load — try again in a bit.":"Abhi load nahi hua — thodi der baad dekho.")); });
   document.getElementById("z").onclick=function(){ this.classList.remove("on"); };
 })();
 </script>

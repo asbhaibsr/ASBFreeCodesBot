@@ -44,6 +44,14 @@ CFG = {
     "team_pct": 10,        # dost ke Sona ka itna % referrer ko (sirf is mahine ke dost)
     "game_s": 30, "game_max": 200,
     "remind_max": 2,
+    # v108: ✋ Haath mode — user khud patthar todta hai (auto band rehta hai, energy bachi rehti hai)
+    "hand_sona": 10, "hand_gold": 30,  # ek toota patthar = itna Sona (har ~20 me 1 sone wala)
+    "hand_day": 1500,      # din me haath se zyada se zyada itna Sona (clicker bhi isse aage nahi)
+    "hand_rps": 1.0,       # 1 second me zyada se zyada itne patthar
+    "hand_tps": 8,         # 1 second me zyada se zyada itne tap (insaan ki had)
+    "hand_en_s": 30,       # ek patthar = itne second ka khana
+    "hand_hold_s": 180,    # aakhri tap ke itne second baad apne aap Auto wapas
+    "hand_hpr": [5, 4, 3, 3],   # patthar todne ke liye vaar (Lakdi / Loha / Sona / Heera kudal)
 }
 PICKS = [(0, "lakdi", "Lakdi", 0), (2000, "loha", "Loha", 10), (10000, "sona", "Sona", 20), (40000, "heera", "Heera", 35)]
 ZONES = [(0, "mitti", "Mitti"), (1000, "patthar", "Patthar"), (3000, "koyla", "Koyla"), (7000, "chandi", "Chandi"),
@@ -242,6 +250,9 @@ def _settle(d: dict, now: float, speed: float) -> None:
     ws = float(d.get("ws") or now)
     if now < ws:
         ws = now
+    hu = float(d.get("hu") or 0)        # v108: Haath mode chalu tha to us waqt auto khudai band (khana bhi kharch nahi)
+    if hu > ws:
+        ws = min(now, hu)
     en = float(d.get("en") or 0)
     if d.get("on") and en > 0 and now > ws:
         dt = min(now - ws, en)
@@ -274,7 +285,7 @@ def _settle(d: dict, now: float, speed: float) -> None:
 
 _FIELDS = ("on", "ws", "en", "depth", "nid", "rk", "acc", "sona", "tot", "lost", "day", "free", "ads", "tasks", "task_seen",
            "mon", "fr_used", "wk", "wsona", "wads", "streak", "sday", "best", "mvday", "moved", "mv_n", "last_clk", "old",
-           "eend", "rem", "games")
+           "eend", "rem", "games", "hand", "hu", "ht", "hc", "hday", "hdsona", "hbot")
 
 
 async def _mutate(uid: int, fn) -> dict:
@@ -347,6 +358,9 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
               "diamond": depth >= 30000, "flame": best >= 7, "team": tot_fr >= 3}[key]
         badges.append({"k": key, "t": label, "ok": ok})
     rocks = [[r[0], r[1], r[2], 1 if rock_value(d["_id"], r[0]) > CFG["sona_rock"] else 0] for r in (d.get("rk") or [])]
+    dk = day_key(now)
+    hc = int(d.get("hc") or 0)
+    hand_on = bool(d.get("hand")) and float(d.get("hu") or 0) > now
     return {
         "status": "ok", "now": now, "on": bool(d.get("on")), "working": bool(d.get("on")) and en > 0, "en": int(en),
         "en_cap": CFG["energy_cap_h"] * 3600, "depth": round(depth, 1), "zone": {"k": z[1], "t": z[2], "at": z[0]},
@@ -365,7 +379,24 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
         "helpers": min(act_fr, 5), "streak": int(d.get("streak") or 0), "best": best, "badges": badges,
         "wk_sona": int(d.get("wsona") or 0), "wk_ads": int(d.get("wads") or 0),
         "chances": chances, "game_s": CFG["game_s"], "game_max": CFG["game_max"], "moved": int(d.get("moved") or 0),
+        "hand": hand_on, "hand_pref": bool(d.get("hand")), "hc": hc, "hand_day": CFG["hand_day"],
+        "hand_used": int(d.get("hdsona") or 0) if d.get("hday") == dk else 0, "hand_hpr": _hpr(depth),
+        "hand_sona": CFG["hand_sona"], "hand_gold_v": CFG["hand_gold"], "hand_tps": CFG["hand_tps"],
+        "hand_gold": [i for i in range(60) if _hand_gold(d["_id"], hc + i)], "hand_bot": d.get("hbot") == dk,
     }
+
+
+def _hpr(depth: float) -> int:
+    p, _ = pick_of(depth)
+    i = next((k for k, row in enumerate(PICKS) if row[1] == p[1]), 0)
+    arr = CFG.get("hand_hpr") or [5, 4, 3, 3]
+    return int(arr[min(i, len(arr) - 1)])
+
+
+def _hand_gold(uid: int, idx: int) -> bool:
+    """Haath se toda k-va patthar sone wala hai ya nahi — server aur phone dono ek hi formula (pehle se tay)."""
+    h = (int(uid) * 2654435761 + (int(idx) + 5_000_000) * 40503) & 0xFFFFFFFF
+    return h % max(2, int(CFG["gold_every"])) == 0
 
 
 _MEMO: dict = {}
@@ -440,6 +471,93 @@ async def start(uid: int, on: bool) -> dict:
         return r
     st = await state(uid)
     st["hungry"] = r.get("hungry")
+    return st
+
+
+async def mode(uid: int, hand: bool) -> dict:
+    """v108: ⚙ Auto ya ✋ Haath. Haath = auto khudai ruk jaati hai jab tak user tap karta rahe (3 min baad apne aap Auto)."""
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+
+    async def fn(d, now, speed):
+        d["hand"] = bool(hand)
+        if hand:
+            d["hu"] = now + CFG["hand_hold_s"]
+            d["ht"] = now
+        else:
+            d["hu"] = min(float(d.get("hu") or 0), now)
+        return {"status": "ok"}
+    r = await _mutate(uid, fn)
+    if r.get("status") != "ok":
+        return r
+    return await state(uid)
+
+
+def _streak_touch(d: dict, now: float) -> None:
+    dk = day_key(now)
+    if d.get("sday") != dk:
+        yest = (date.fromisoformat(dk) - timedelta(days=1)).isoformat()
+        d["streak"] = int(d.get("streak") or 0) + 1 if d.get("sday") == yest else 1
+        d["sday"] = dk
+        d["best"] = max(int(d.get("best") or 0), d["streak"])
+
+
+async def hand(uid: int, n: int, hits: int, ms: int, miss: int, sd: float) -> dict:
+    """v108: haath se tode patthar (phone 8 sec me ek baar bhejta hai). Clicker rok: time se zyada tap nahi,
+    1 sec me 1 patthar, din ki had, aur machine jaisa ek-dum barabar gap = us din haath bonus band."""
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    n, hits, miss = max(0, int(n or 0)), max(0, int(hits or 0)), max(0, int(miss or 0))
+
+    async def fn(d, now, speed):
+        dk = day_key(now)
+        if d.get("hday") != dk:
+            d.update(hday=dk, hdsona=0)
+        if not d.get("hand"):
+            return {"status": "auto"}
+        d["hu"] = now + CFG["hand_hold_s"]
+        if d.get("hbot") == dk:
+            return {"status": "bot"}
+        if not d.get("on") or float(d.get("en") or 0) <= 0:
+            return {"status": "hungry"}
+        if hits >= 24 and sd is not None and 0 <= float(sd) < 8:
+            d["hbot"] = dk
+            return {"status": "bot"}
+        last = float(d.get("ht") or (now - 10))
+        dt = max(0.0, min(120.0, now - last))
+        hits_ok = min(hits, int(dt * CFG["hand_tps"] + 12))
+        hpr = _hpr(float(d.get("depth") or 0))
+        n_ok = max(0, min(n, hits_ok // max(1, hpr), int(dt * CFG["hand_rps"] + 2)))
+        left = max(0, CFG["hand_day"] - int(d.get("hdsona") or 0))
+        idx, got, gold, k = int(d.get("hc") or 0), 0, 0, 0
+        for _ in range(n_ok):
+            g = _hand_gold(uid, idx)
+            v = CFG["hand_gold"] if g else CFG["hand_sona"]
+            if got + v > left:
+                break
+            got += v
+            gold += 1 if g else 0
+            idx += 1
+            k += 1
+        d["ht"] = now
+        if k:
+            d["hc"] = idx
+            d["hdsona"] = int(d.get("hdsona") or 0) + got
+            d["sona"] = int(d.get("sona") or 0) + got
+            d["tot"] = int(d.get("tot") or 0) + got
+            d["wsona"] = int(d.get("wsona") or 0) + got
+            d["depth"] = float(d.get("depth") or 0) + 2.0 * speed * k
+            d["en"] = max(0.0, float(d.get("en") or 0) - CFG["hand_en_s"] * k)
+            _streak_touch(d, now)
+        return {"status": "ok", "got": got, "n": k, "gold": gold, "cap": left - got <= 0}
+    r = await _mutate(uid, fn)
+    if r.get("status") == "ok" and r.get("got"):
+        asyncio.ensure_future(_team_share(uid, int(r["got"])))
+    st = await state(uid)
+    st.update({k: v for k, v in r.items() if k != "status"})
+    st["hstatus"] = r.get("status", "error")
     return st
 
 

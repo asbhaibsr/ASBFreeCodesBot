@@ -5129,6 +5129,24 @@ def create_app(ctx: dict) -> web.Application:
             return (uid, str(b.get("gid") or "")[:40], h) if h is not None and b.get("gid") else None
         return await kh_action(request, "kh_gend", build)
 
+    async def api_kh_mode(request):       # v108: ⚙ Auto / ✋ Haath
+        return await kh_action(request, "kh_mode", lambda uid, b: (uid, bool(b.get("hand"))))
+
+    def _kh_int(b, k, hi):
+        try:
+            return max(0, min(hi, int(b.get(k) or 0)))
+        except (TypeError, ValueError):
+            return 0
+
+    async def api_kh_hand(request):       # v108: haath se tode patthar (8 sec ka batch)
+        def build(uid, b):
+            try:
+                sd = float(b.get("sd")) if b.get("sd") is not None else None
+            except (TypeError, ValueError):
+                sd = None
+            return (uid, _kh_int(b, "n", 200), _kh_int(b, "hits", 2000), _kh_int(b, "ms", 600000), _kh_int(b, "miss", 2000), sd)
+        return await kh_action(request, "kh_hand", build)
+
     async def api_kh_top(request):
         return await kh_action(request, "kh_top", lambda uid, b: (uid,))
 
@@ -6136,7 +6154,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/adr/start", api_adr_start)
     for _p, _h in (("state", api_kh_state), ("start", api_kh_start), ("feed", api_kh_feed), ("ad", api_kh_ad),
                    ("collect", api_kh_collect), ("move", api_kh_move), ("game/start", api_kh_gstart),
-                   ("game/end", api_kh_gend), ("top", api_kh_top)):
+                   ("game/end", api_kh_gend), ("top", api_kh_top), ("mode", api_kh_mode), ("hand", api_kh_hand)):
         app.router.add_post("/api/kh/" + _p, _h)        # v106: ⛏ Khadaan
     app.router.add_post("/api/adr/claim", api_adr_claim)
     app.router.add_post("/api/verify/q", api_verify_q)
