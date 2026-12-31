@@ -1,3 +1,12 @@
+## v112 — 🎁 Free Recharge: form sabse upar, zaroori sirf 5 dost + 1 group (1 Jan 2027, Asad)
+- Page khulte hi pehle screen par form (naam, number, SIM, Register). Khadaan / Telegram ab zaroori nahi.
+- Zaroori: form + 5 dost + 1 group ko bhejna — bas. Baaki sab "⭐ Naam upar le jao (optional)": Khadaan +3, dost aaye +1, dost register +2, ad link, website, ASB Links, Mini App ke kaam.
+- Winners = top list ke 1, 2, 3 (poori entry wale). Page, niyam, share message, Status photo me "Top 3".
+- Chhota hero: heading ke akshar udte hain, 5 SIM alag dishaon se ghoomte aate hain, chhoti ghadi. 3D recharge card ab top list me "inaam" bankar girta hai.
+- Battery 4 khaane (form + 3 round). Bhasha badalne par list dobara nahi udti. Chhote phone par bhi "+chance" dikhta hai.
+- Bot /start fr_<code>: "Free Recharge se jud gaye — Khadaan = +3 chance".
+- ASB Links v77: admin panel aasaan — har kaam ek bada dabba + ek line ka matlab; 💰 Rate / kamai: rate ₹ me dikhta hai, − / + se badlo, Save = turant (Koyeb env nahi chhedna), ↩ Koyeb wala rate wapas.
+
 ## v111 — 🎁 Free Recharge page: naya design + Khadaan kadam + apne aap share link (1 Jan 2027)
 - 3 aasaan kadam (anpadh bhi kar le): ⛏ 1) Telegram me ASB Rewards kholo → Khadaan me khudai (page apne aap pakadta hai) · 📝 2) naam + number + SIM · 📣 3) 2 dost → 3 dost → 1 group. Har kadam ke saath 🔊 Hindi awaaz me samjhana. Bhasha: हिंदी / Hinglish / English.
 - Animation: SIM card chaaron taraf se ghoomte hue aate hain, 3D recharge card upar se girta hai, heading ke akshar alag-alag jagah se udte hain (Hindi me poore shabd), har dabba alag disha se (darwaze jaisa ghoom kar), battery har kadam par charge hoti hai, podium upar uthta hai, gift khulta hai + sikkon ki baarish. Kamzor phone par halki, "kam animation" setting maani jaati hai.

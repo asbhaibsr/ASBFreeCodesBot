@@ -3672,9 +3672,10 @@ async def fr_start(m: Message, code: str) -> None:
     kh_url = WEBSITE_URL.rstrip("/") + "/?tab=khadaan"
     page = WEBSITE_URL.rstrip("/") + "/freerecharge"
     if res in ("ok", "same"):
-        txt = ("🎁 <b>Free Recharge — kadam 1</b>\n\n"           # v111 (Asad): Khadaan zaroori, chhota message
-               "⛏ Neeche <b>Khadaan kholo</b> → <b>Start</b> dabao (khudai shuru)\n"
-               "↩️ Phir recharge page par wapas jao — form khul jayega")
+        txt = ("🎁 <b>Free Recharge se jud gaye!</b>\n\n"           # v112 (Asad): Khadaan optional — naam upar
+               "⛏ <b>Khadaan</b> me khudai = +3 chance\n"
+               "🎯 Mini App ke kaam = aur chance\n"
+               "🏆 Top 3 ko recharge")
         mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url, style="success")], [btn("🎁 Recharge page par wapas", url=page)])
     elif res == "other":
         txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."

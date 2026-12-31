@@ -10,7 +10,7 @@ Saath wale files (folder `pending/`):
 - `pending/image_audit_63_unused.md` — repo ki 63 tasveerein jo abhi kahin nahi lagi + kahan lagengi.
 
 ### 🆕 v110 (31 Dec) Free Recharge — Asad batayein
-- Kitne winners page par likhe (abhi 3) → bot me `/fr winners 1`.
+- Winners = top list ke 1, 2, 3 (v112, Asad). Badalna ho to `/fr winners 1`.
 - Recharge ki max value (abhi "jald batayi jayegi") → `/fr max 299`.
 - Aakhri din 31 Jan 2027, result 2 Feb 2027 — badalna ho to `/fr end ...` / `/fr result ...`.
 - v111: "Ad wala link" ab bina key bhi chalta hai (ASB Links apne aap banata hai).

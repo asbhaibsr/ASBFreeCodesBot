@@ -9,7 +9,8 @@ Asad ka plan (31 Dec 2026): lucky logon ko 1 mahine ka free mobile recharge. Ek 
 - Form: naam + mobile + SIM. Poora form SIRF Telegram log channel me jaata hai (server / DB me mobile number NAHI).
 - DB me sirf chhota record (45 din baad apne aap mit jaata hai): refer code, pehla naam (top list ke liye),
   mobile ka hash (ek number = ek entry; hash se number wapas nahi banta), steps aur ginti.
-- Entry poori = share ke 3 round (2 dost, 3 dost, 1 group) — har round ke baad 10 second ka intezaar.
+- Entry poori = form + share ke 3 round (2 dost, 3 dost, 1 group) — har round ke baad 10 second ka intezaar. (v112: Khadaan zaroori nahi)
+- Winners = top list ke 1, 2, 3 (poori entry wale). Baaki sab kaam optional — karne se naam upar.
   Ye user ka apna kaam hai, page kabhi jhootha "check fail" nahi dikhata.
 - Zyada chance (top list me upar): har ASB Links shortlink poori karna (+1, asli check: ASB Links ki ginti),
   dost jo link se register kare (+2), Khadaan me khudai (+3, asli check), ASB Links site (+1), website (+1).
@@ -220,8 +221,8 @@ def share_done(d: dict) -> bool:
 
 
 def entry_done(d: dict) -> bool:
-    """v111 (Asad, 1 Jan): entry poori = form + Khadaan me khudai + share ke 3 round (5 dost + 1 group)."""
-    return bool(d.get("n")) and bool(d.get("kh")) and share_done(d)
+    """v112 (Asad, 1 Jan): entry poori = sirf form + share ke 3 round (5 dost + 1 group). Khadaan / baaki sab optional (naam upar)."""
+    return bool(d.get("n")) and share_done(d)
 
 
 def app_score(app: dict) -> int:
@@ -315,18 +316,13 @@ async def pre(ref, ip: str) -> dict:
 
 # ---------------------------------------------------------------- register (kadam 2: form)
 async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, key=None) -> dict:
+    """v112 (Asad): form sabse pehle — Telegram / Khadaan zaroori nahi. Purana kadam-1 record (code + chaabi) ho to wahi bharta hai."""
     c = await cfg()
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya. Result ka intezaar karein."}
     d0 = await _owner(code, key) if code else None
-    if not d0:
-        return {"ok": False, "error": "step1", "msg": "Pehle kadam 1 karein: Telegram me ASB Rewards kholo, Khadaan me khudai karo."}
-    if d0.get("n"):      # pehle hi form bhar chuka (dobara dabaya) — wahi entry
+    if d0 and d0.get("n"):      # pehle hi form bhar chuka (dobara dabaya) — wahi entry
         return {"ok": True, "code": d0["_id"], "key": key, "name": d0.get("n"), "link": await _share(d0) or (base_url.rstrip("/") + "/freerecharge-" + d0["_id"])}
-    if not d0.get("tg"):
-        return {"ok": False, "error": "step1", "msg": "Pehle Telegram me ASB Rewards kholo (kadam 1)."}
-    if not d0.get("kh") and not await _kh_done(int(d0["tg"])):
-        return {"ok": False, "error": "step1", "msg": "Pehle Khadaan me khudai shuru karo (kadam 1)."}
     nm, ph = norm_name(name), norm_phone(mobile)
     sk = str(sim or "").strip().lower()
     if not nm:
@@ -341,34 +337,50 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
     phh = _h("ph|" + ph)
     if await col.find_one({"ph": phh}, {"_id": 1}):
         return {"ok": False, "error": "dup", "msg": "Ye number pehle se register hai. Jis phone se register kiya tha, usi me page kholein."}
-    code = d0["_id"]
-    by = d0.get("by") or ""
-    if not by:
-        by = valid_code(ref)
-    byd = await col.find_one({"_id": by, "n": {"$exists": True}}, {"_id": 1, "n": 1}) if by and by != code else None
+    by = (d0 or {}).get("by") or valid_code(ref)
+    if by and d0 and by == d0["_id"]:
+        by = ""
+    byd = await col.find_one({"_id": by, "n": {"$exists": True}}, {"_id": 1, "n": 1}) if by else None
     if not byd:
         by = ""
     now = datetime.now(timezone.utc)
+    fresh = d0 is None
     try:
-        r = await col.update_one({"_id": code, "n": {"$exists": False}},
-                                 {"$set": {"n": first_name(nm), "ph": phh, "sim": sk, "by": by, "kh": True, "t": now}, "$unset": {"pre": ""}})
+        if fresh:
+            key = secrets.token_urlsafe(18)
+            for _ in range(6):
+                code = _new_code()
+                if not await col.find_one({"_id": code}, {"_id": 1}):
+                    break
+            else:
+                return {"ok": False, "error": "busy", "msg": "Thodi der baad try karein."}
+            await col.insert_one({"_id": code, "k": _h("k|" + key), "n": first_name(nm), "ph": phh, "sim": sk, "by": by, "t": now, "regs": 0, "vis": 0,
+                                  "vh": [], "sc": 0, "slc": 0, "s1": 0.0, "s2": 0.0, "s3": 0.0, "up": False, "site": False, "kh": False, "done": False})
+        else:
+            code = d0["_id"]
+            r = await col.update_one({"_id": code, "n": {"$exists": False}},
+                                     {"$set": {"n": first_name(nm), "ph": phh, "sim": sk, "by": by, "t": now}, "$unset": {"pre": ""}})
+            if not getattr(r, "modified_count", 1):
+                return {"ok": False, "error": "busy", "msg": "Thodi der baad try karein."}
     except Exception as e:
         if _is_dup(e):
             return {"ok": False, "error": "dup", "msg": "Ye number pehle se register hai."}
         raise
-    if not getattr(r, "modified_count", 1):
-        return {"ok": False, "error": "busy", "msg": "Thodi der baad try karein."}
     link = base_url.rstrip("/") + "/freerecharge-" + code
     by_txt = f"<code>{_esc(by)}</code> ({_esc(byd.get('n'))})" if byd else "—"
+    tg = (d0 or {}).get("tg")
     sent = await _log(f"🎁 <b>Free Recharge — nayi entry</b>\n"
                       f"👤 Naam: <b>{_esc(nm)}</b>\n"
                       f"📱 Mobile: <code>{ph}</code>\n"
                       f"📶 SIM: {_esc(SIMS[sk])}\n"
-                      f"🔑 Code: <code>{code}</code> · Telegram <code>{int(d0['tg'])}</code> · ⛏ Khadaan ✅\n"
+                      f"🔑 Code: <code>{code}</code>" + (f" · Telegram <code>{int(tg)}</code>" if tg else "") + "\n"
                       f"👥 Kisne bulaya: {by_txt}\n"
                       f"🕒 {_now_ist()}")
-    if not sent:      # form kahin save nahi hua = entry bhi nahi (number kho na jaye) — wapas kadam 2 par
-        await col.update_one({"_id": code}, {"$set": {"ph": "pre:" + code, "pre": True}, "$unset": {"n": "", "sim": ""}})
+    if not sent:      # form kahin save nahi hua = entry bhi nahi (number kho na jaye)
+        if fresh:
+            await col.delete_one({"_id": code})
+        else:
+            await col.update_one({"_id": code}, {"$set": {"ph": "pre:" + code, "pre": True}, "$unset": {"n": "", "sim": ""}})
         return {"ok": False, "error": "busy", "msg": "Abhi entry save nahi hui. 1 minute baad dobara try karein."}
     if by:
         await col.update_one({"_id": by}, {"$inc": {"regs": 1}})
@@ -553,7 +565,7 @@ async def sl_start(code, key) -> dict:
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya."}
     if not entry_done(d):
-        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (Khadaan + share ke 3 round)."}
+        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (5 dost + 1 group ko bhejo)."}
     if not await sl_on():
         return {"ok": False, "error": "off", "msg": "Abhi ye link band hai. Thodi der baad aayein."}
     sld = d.get("sld") or {}
@@ -671,7 +683,7 @@ async def admin_text() -> str:
     done = await col.count_documents({"done": True})
     pre_n = await col.count_documents({"pre": True})
     lines = [f"🎁 <b>Free Recharge</b> · {'🟢 chalu' if is_open(c) else '🔴 band'}",
-             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · kadam 1 par: {pre_n} · winners (page par): {c['winners']}",
+             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · adhoore (form nahi): {pre_n} · winners (top list ke): {c['winners']}",
              f"Aakhri din: {c['end']} · Result: {c['result']} · Max: {('₹' + str(c['max_rs'])) if c.get('max_rs') else 'abhi nahi bataya'}",
              f"Shortlink: {'🟢' if await sl_on() else '🔴'} · din me {c['sl_day']} · share link: ASB Links par apne aap",
              "", "🏆 <b>Top 10</b> (code · naam · chance · poori?)"]
