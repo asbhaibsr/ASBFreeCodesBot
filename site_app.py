@@ -6086,7 +6086,7 @@ def create_app(ctx: dict) -> web.Application:
     async def sitemap_xml(_request):
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         urls = [("/", "daily", "1.0"), ("/earn-money-online", "weekly", "0.9"), ("/free-redeem-code", "weekly", "0.9"), ("/about", "monthly", "0.6"), ("/join", "weekly", "0.7"),
-                ("/tn/games", "weekly", "0.8"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
+                ("/tn/games", "weekly", "0.8"), ("/proofs", "daily", "0.7"), ("/rules", "monthly", "0.5"), ("/terms", "yearly", "0.3"), ("/privacy", "yearly", "0.3"),
                 ("/games/privacy", "yearly", "0.3"), ("/games/support", "monthly", "0.4"), ("/tn/", "monthly", "0.6")]
         body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(
             f"<url><loc>https://asbrewards.online{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>" for u, c, p in urls) + "</urlset>"
@@ -6097,7 +6097,7 @@ def create_app(ctx: dict) -> web.Application:
 
     # v80: 🤖 /llms.txt — ChatGPT / Gemini / Perplexity jaise AI tools ko site ka saaf parichay (llmstxt.org wala tareeka)
     _llms = ("# ASB Rewards\n\n"
-             "> Free rewards community for India on Telegram and the web: daily check-in points, Bonus Wheel, free code drops, giveaways, "
+             "> Free rewards community for India on Telegram and the web: daily check-in points, Bonus Wheel, a points drop every night at 8 PM, free code drops, giveaways, "
              "200+ free games (many work offline) and ASB Links (earn by sharing short links). 100 points = Rs 1, paid to UPI, bank "
              "or as a Google Play redeem code. No joining fee; ASB never asks for OTP, UPI PIN or passwords.\n\n"
              "Made by @asbhaibsr. Languages: Hinglish (Hindi + English), English.\n\n"
@@ -6106,6 +6106,7 @@ def create_app(ctx: dict) -> web.Application:
              "- [Earn money online](https://asbrewards.online/earn-money-online): the ways to earn points and how payout works\n"
              "- [Free Google Play redeem code](https://asbrewards.online/free-redeem-code): code drops and redeeming points as a Google Play code\n"
              "- [ASB Games](https://asbrewards.online/tn/games): 200+ free browser games (Camera War, Line Se Bachao, Pul Banao, Ludo, Carrom, Chess), offline play, points per level\n"
+             "- [Payment proofs](https://asbrewards.online/proofs): real payouts with name, amount and date (UPI / account hidden)\n"
              "- [About](https://asbrewards.online/about): who runs ASB Rewards, products, FAQ\n"
              "- [All links](https://asbrewards.online/join): Telegram bot, channel, group\n\n"
              "## Rules and policies\n\n"
@@ -6143,7 +6144,7 @@ def create_app(ctx: dict) -> web.Application:
                 if time.time() - float(d.get("t") or 0) < 20 * 3600:
                     return
                 await kv.update_one({"_id": "indexnow"}, {"$set": {"t": time.time()}}, upsert=True)
-                urls = ["https://asbrewards.online" + u for u in ("/", "/earn-money-online", "/free-redeem-code", "/about", "/join", "/tn/games",
+                urls = ["https://asbrewards.online" + u for u in ("/", "/earn-money-online", "/free-redeem-code", "/about", "/join", "/tn/games", "/proofs",
                                                                   "/rules", "/terms", "/privacy", "/games/privacy", "/games/support", "/llms.txt")]
                 body = {"host": "asbrewards.online", "key": _INDEXNOW_KEY,
                         "keyLocation": f"https://asbrewards.online/{_INDEXNOW_KEY}.txt", "urlList": urls}

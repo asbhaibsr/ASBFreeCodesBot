@@ -137,6 +137,9 @@ class H(BaseHTTPRequestHandler):
         m = re.fullmatch(r"(/play/[a-z0-9_]+)\.v[0-9-]+\.(js|mp3)", path)
         if m:
             path = m.group(1) + "." + m.group(2)
+        m = re.fullmatch(r"/spin/([a-z]+\.webp)", path)          # asli site jaisa: /spin/*.webp → static/Spin/
+        if m and (ROOT / "Spin" / m.group(1)).is_file():
+            return self.file(ROOT / "Spin" / m.group(1))
         if path in ("/tn", "/g"):
             return self.send(302, b"", "text/plain", {"Location": path + "/"})
         f = ROOT / path.lstrip("/")

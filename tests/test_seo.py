@@ -18,7 +18,7 @@ async def main():
         r = await c.get("/llms.txt"); print("llms (koyeb address)", r.status)
         assert r.status == 404
         r = await c.get("/sitemap.xml", headers=H); t = await r.text()
-        assert r.status == 200 and "/tn/</loc>" in t and "/tn/games</loc>" in t
+        assert r.status == 200 and "/tn/</loc>" in t and "/tn/games</loc>" in t and "/proofs</loc>" in t
         r = await c.get("/tn/games", headers=H); t = await r.text()
         assert 'content="ASB Games — 200+ free games' in t and "lg_1.webp" in t and 'google-site-verification" content="abcDEF123_test-code"' in t
         r = await c.get("/", headers=H); t = await r.text()

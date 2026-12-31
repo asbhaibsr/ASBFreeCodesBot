@@ -1044,28 +1044,33 @@ def back_kb() -> InlineKeyboardMarkup:
 
 
 def admin_kb() -> InlineKeyboardMarkup:
+    """v105: kaam ke hisaab se group — roz wale upar, settings beech me, video tools neeche. Callback wahi purane."""
     return kb(
-        [btn("📊 Stats", "adm:stats"), btn("📅 Aaj ka Dashboard", "adm:dash")],
-        [btn("➕ Add Giveaway Code", "adm:add")],
-        [btn("✏️ Edit Giveaway", "adm:edit"), btn("📣 Repost", "adm:repost")],
-        [btn("🏆 Select Winner", "adm:winner")],
-        [btn("📢 Broadcast", "adm:bc")],
-        [btn("⚡ Free Code Drop", "adm:drop"), btn("🤝 Sponsors", "adm:sponsors")],
-        [btn("🎯 Aaj ka Goal + Sunday Drop", "adx:goal")],
-        [btn("🎡 Spin Settings", "adm:spin"), btn("📢 Sponsor Ads", "adm:ads")],
-        [btn("📥 Reward Requests", "adm:rw"), btn("🎯 Reward Cards", "adm:rwcfg")],
-        [btn("💸 Withdrawals", "wa:list")],
-        [btn("🔔 Notification", "adm:notice"), btn("🧹 Clear Junk", "adm:junk")],
-        [btn("📈 Funnel", "adx:funnel"), btn("🔎 User Dekho", "adx:usr")],
-        [btn("⚡ Bonus Points Hour", "adx:boost"), btn("🗑 User Data Delete", "adx:del")],
-        [btn("📣 Update Message Bhejo", "adx:upd")],
-        [btn("📤 Post Views ka Rate", "adx:prate"), btn("😂 Game Challenge Points", "adx:tnp")],
-        [btn("🔥 Daily Check-in Points", "adx:ci")],
-        [btn("🎥 Feature Reel Banao (apne aap)", "adx:reelmake", style="success")],
-        [btn("🎬 3D Reel (feature / apna prompt)", "adx:video3d", style="success")],
-        [btn("🧠 Fact Video (topic / YouTube link)", "adx:factvideo", style="success")],
-        [btn("📱 Screen Reel (har line ek app me)", "adx:screenreel", style="success")],
         [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
+        # 1) roz ka kaam
+        [btn("📅 Aaj ka Dashboard", "adm:dash"), btn("📊 Stats", "adm:stats")],
+        [btn("💸 Withdrawals", "wa:list", style="success"), btn("📥 Reward Requests", "adm:rw")],
+        # 2) giveaway
+        [btn("➕ Giveaway Code", "adm:add"), btn("✏️ Edit Giveaway", "adm:edit")],
+        [btn("🏆 Winner Chuno", "adm:winner"), btn("📣 Repost", "adm:repost")],
+        # 3) drop + goal
+        [btn("⚡ Drop (points / code)", "adm:drop"), btn("🎯 Goal + Sunday Drop", "adx:goal")],
+        # 4) users
+        [btn("🔎 User Dekho", "adx:usr"), btn("📈 Funnel", "adx:funnel")],
+        # 5) message bhejo
+        [btn("📢 Broadcast", "adm:bc"), btn("📣 Update Message", "adx:upd")],
+        [btn("🔔 Notification", "adm:notice")],
+        # 6) points settings
+        [btn("🎡 Spin Settings", "adm:spin"), btn("🎯 Reward Cards", "adm:rwcfg")],
+        [btn("🔥 Check-in Points", "adx:ci"), btn("⚡ Bonus Hour", "adx:boost")],
+        [btn("📤 Post Views Rate", "adx:prate"), btn("😂 Game Challenge", "adx:tnp")],
+        # 7) sponsor
+        [btn("🤝 Sponsors", "adm:sponsors"), btn("📢 Sponsor Ads", "adm:ads")],
+        # 8) video tools
+        [btn("🎥 Feature Reel", "adx:reelmake", style="success"), btn("🎬 3D Reel", "adx:video3d", style="success")],
+        [btn("🧠 Fact Video", "adx:factvideo", style="success"), btn("📱 Screen Reel", "adx:screenreel", style="success")],
+        # 9) safai (dhyan se)
+        [btn("🧹 Clear Junk", "adm:junk"), btn("🗑 User Data Delete", "adx:del", style="danger")],
     )
 
 
@@ -1077,7 +1082,12 @@ def admin_cancel_kb() -> InlineKeyboardMarkup:
     return kb([btn("❌ Cancel", "adm:home")])
 
 
-ADMIN_HOME_TEXT = "👑 <b>Admin Panel</b>\n\nKya karna chahte hain? 👇"
+ADMIN_HOME_TEXT = (                  # v105: buttons kis kram me hain — ek nazar me
+    "👑 <b>Admin Panel</b>\n\n"
+    "📅 Roz ka kaam → 🎟 Giveaway → ⚡ Drop → 👤 Users → 📢 Message\n"
+    "⚙️ Points settings → 🤝 Sponsor → 🎬 Video tools → 🧹 Safai\n\n"
+    "<i>Sab kuch ek jagah: upar wala <b>Poora Admin Panel</b>.</i>"
+)
 
 
 # ---------------------------------------------------------------- texts
@@ -1120,11 +1130,11 @@ def welcome_text(name: str, c: Optional[dict] = None) -> str:
         f"👋 <b>Namaste {esc(name)}!</b> ASB Rewards me swagat 🎉\n\n"
         + (gl + "\n\n" if gl else "")
         + gift
-        + "🎁 Roz bonus  ·  🎡 Free spin  ·  🎟 Giveaway\n"
-        "🎬 Video banao  ·  👥 Dost ke saath chest\n\n"
+        + "💰 Roz chhote kaam karo → points jodo → <b>UPI / Google Play code</b> me redeem\n"
+        "⚡ Raat 8 baje Points Drop  ·  🎁 Daily Bonus  ·  🎟 Giveaway\n\n"
         "✅ Bilkul FREE  ·  🔒 OTP kabhi nahi  ·  🏆 Har winner ka proof\n"
         "<i>100 points = ₹1 · 18+ · Google / Telegram iske sponsor nahi</i>\n\n"
-        "👇 <b>Neeche dabao, shuru karo</b>"
+        "👇 <b>Neeche pehla button dabao — shuru!</b>"
     )
 
 
@@ -1159,11 +1169,11 @@ def help_text() -> str:
         "❓ <b>Madad</b>\n\n"
         "<b>🔑 Entry:</b> Verify → channel join → video / post me chhupa code dhundo → code bhejo "
         "(bot ya app, dono me chalega).\n\n"
-        "<b>⚡ Drop:</b> Free redeem code <b>Mini App</b> me claim hota hai. Channel par announce hote hi "
-        "<b>Remind Me</b> dabao, live hone par Mini App me <b>CLAIM NOW</b>.\n\n"
+        "<b>⚡ Drop:</b> roz raat 8 baje <b>Points Drop</b> Mini App me. Live hote hi <b>CLAIM NOW</b> dabao — "
+        "jo pehle dabaye uske wallet me points. Us din ke kaam pehle pure rakho.\n\n"
         "<b>🎬 Video:</b> App ki video apne YouTube/Instagram par daalo (link bhejo) ya Free Fire edit video /video se bhejo — points milte hain.\n\n"
-        f"💸 <b>Withdraw:</b> kam se kam {rs(MIN_WITHDRAW_PAISE)} aur {WD_MIN_ACTIVE_REFS} pakke dost "
-        f"(dost {REF_RULE_TEXT} kare tab pakka). Rule: {WD_RULE_TEXT}. Charges {fee_text()} katte hain. Payment {WD_ETA_TEXT} me.\n\n"
+        f"💸 <b>Redeem:</b> {WD_RULE_TEXT}. Dost tab pakka jab wo {REF_RULE_TEXT} kare. "
+        f"Charges {fee_text()}. Payment baari-baari {WD_ETA_TEXT} me.\n\n"
         f"⚠️ Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock. Ek giveaway me ek entry.\n\n"
         f"{APP_INSTALL_NOTE}\n\n"
         "🆘 Dikkat? Neeche <b>Support</b> button dabao."
@@ -3645,27 +3655,17 @@ async def cmd_support(m: Message):
 # Band karna ho (BotFather wala rakhna ho) to Koyeb env: BOT_PROFILE=0
 BOT_PROFILE_ON = os.getenv("BOT_PROFILE", "1") != "0"
 
-USER_COMMANDS = [
-    ("start", "🏠 Menu kholo"),
-    ("giveaway", "🎟 Giveaway — live hai? entry kaise?"),
+USER_COMMANDS = [      # v105: menu me sirf 10 kaam ke command (baaki /aaj /kamai /video /squad /entries /top /winners /faq /about /cancel chalte rehte hain)
+    ("start", "🏠 Main menu"),
+    ("app", "📱 ASB Rewards app kholo"),
     ("daily", "🎁 Aaj ka Daily Bonus lo"),
-    ("aaj", "💎 Aaj ka Khazana — 3 kaam, 1 inaam"),
-    ("kamai", "💡 Kamai kaise hoti hai — points aur withdraw"),
-    ("video", "🎬 Video banao, points pao"),
-    ("squad", "👥 Squad Chest — dosto ke saath roz chest"),
-    ("refer", "🤝 Dost bulao — Friend Invite Bonus"),
-    ("code", "🔑 Giveaway code daalo"),
-    ("drop", "🎁 Free Drop — abhi claim karo"),
-    ("entries", "🎟 Meri Entries — result aur jeet"),
-    ("wallet", "💳 Mere points aur balance"),
-    ("app", "📱 Mini App kholo · 🎮 ASB Games"),
-    ("top", "🏆 Top players ki list"),
-    ("winners", "🥇 Pichhle winners (proof)"),
-    ("help", "❓ Madad — kaise khele"),
-    ("faq", "📋 Rules aur sawaal-jawab"),
-    ("support", "🆘 Problem batao"),
-    ("about", "ℹ️ Bot aur app ki jaankari"),
-    ("cancel", "❌ Chalu kaam band karo"),
+    ("drop", "⚡ Raat 8 baje ka Points Drop"),
+    ("giveaway", "🎟 Giveaway me free entry"),
+    ("code", "🔑 Giveaway ka secret code daalo"),
+    ("refer", "👥 Dost bulao, points pao"),
+    ("wallet", "💳 Mere points aur redeem"),
+    ("help", "❓ Madad, rules aur sawaal"),
+    ("support", "🆘 Dikkat? Hume batao"),
 ]
 STAFF_COMMANDS = [
     ("dash", "👑 Dashboard — aaj ke numbers"),
@@ -3701,18 +3701,19 @@ OWNER_COMMANDS = [
     ("junkdb", "👑 Kachra DB — purane bot ka DB jodo / haal"),
     ("proof", "👑 Payment proof bhejo — haal ke paid withdraw"),
 ]
-BOT_DESCRIPTION = (                       # v35: chhota, saaf — max 512
-    "🎁 ASB Rewards — roz FREE points kamao!\n\n"
-    "⚡ Roz raat 8 baje Points Drop — jo pehle CLAIM kare\n"
-    "🎁 Daily Bonus · 🎡 Bonus Wheel · 🎮 Games\n"
-    "🎟 Giveaway — winner ko points seedha wallet me\n"
-    "👥 Dost bulao, saath me kamao\n"
-    "💸 Points se UPI / Google Play redeem\n\n"
-    "✅ 100% FREE — OTP, password ya paise kabhi nahi maangte.\n"
-    "100 points = ₹1 · har winner ka proof channel par · 18+ · Google, Meta ya Telegram sponsor nahi.\n\n"
-    + (f"👇 START dabao — {SPIN_WELCOME_SPINS} FREE spins ka welcome gift!" if SPIN_WELCOME_SPINS > 0 else "👇 START dabao aur shuru karo!")
+BOT_DESCRIPTION = (                       # v105: ek saaf vaada + bharosa + madad ka pata (max 512)
+    "🎁 ASB Rewards — roz chhote kaam karo, points jodo, UPI ya Google Play code me redeem karo.\n\n"
+    "✅ Daily Bonus + Bonus Wheel\n"
+    "⚡ Har raat 8 baje Points Drop\n"
+    "🎟 Free Giveaway · 🎮 Games\n"
+    "👥 Dost bulao — points pao\n\n"
+    "🔒 100% free — OTP, PIN ya paise kabhi nahi maangte.\n"
+    "100 pts = ₹1 · winners ka proof channel par · 18+\n"
+    "Google / Telegram iske sponsor nahi.\n"
+    "🆘 Madad: " + SUPPORT_USERNAME + "\n\n"
+    "👇 START dabao"
 )
-BOT_SHORT_DESCRIPTION = "⚡ Roz raat 8 baje FREE Points Drop · 🎁 Daily Bonus · 🎮 Games · 💸 UPI / Google Play redeem. 100% FREE ✅"
+BOT_SHORT_DESCRIPTION = "Roz Daily Bonus, 8 PM Points Drop, Giveaway aur Games. Points ko UPI / Google Play code me redeem karo. 100% free ✅"
 BOT_DESCRIPTION = de_spin(BOT_DESCRIPTION)      # v15: "spin" ki jagah "Bonus"
 
 
@@ -7264,7 +7265,7 @@ async def post_giveaway():
         "🎁 <b>Giveaway LIVE</b> — winner ko points seedha wallet me\n"
         + (f"✅ <b>{n['entries']}</b> entry ho chuki{when}\n" if n["entries"] else f"✅ Abhi 0 entry — sabse pehle aap!{when}\n")
         + "👉 Bot kholo → Verify → chhupa code bhejo\n"
-        f"<i>Free entry · stock rehne tak · rules: {WEBSITE_URL}/rules</i>"
+        f"<i>Free entry · winner random · rules: {WEBSITE_URL}/rules</i>"
     )
     return text, _post_rows(("entry",), "🔑 Entry karo")
 
@@ -7361,7 +7362,8 @@ async def post_earn_ways():
     text = (
         "🎁 <b>Points kaise milte hain?</b>\n"
         f"👥 Dost: {pts(REF_REWARD_PAISE)} · 🎡 Wheel · 📋 Tasks · 🔥 Streak · 🎮 Games\n"
-        f"💸 Redeem {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakka dost se — UPI / Google Play code\n"
+        + (f"💸 Pehla ₹10 redeem: 1 dost YA {WD_ALT_TASKS} task + {WD_ALT_DAYS} din Daily Bonus — UPI / Google Play code\n" if WD_ALT_ON
+           else f"💸 Redeem {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} pakka dost se — UPI / Google Play code\n") +
         "<i>Points sirf asli kaam par · koi guarantee nahi</i>"
     )
     return text, _post_rows(("bot",), "🎁 Shuru karo")
@@ -9313,10 +9315,12 @@ async def cb_about(cb: CallbackQuery):
         cb,
         f"ℹ️ <b>{sc('about us')}</b>\n"
         "━━━━━━━━━━━━━━━\n"
-        f"🎁 <b>{BOT_NAME}</b> par free entry giveaway aur Google Play Redeem Code drops (stock rehne tak) hote hain.\n\n"
+        f"🎁 <b>{BOT_NAME}</b> — roz chhote kaam karo, points jodo, UPI ya Google Play code me redeem karo.\n\n"
+        "⚡ Roz raat 8 baje Points Drop · 🎟 free giveaway · 🎁 Daily Bonus · 🎮 Games\n"
         "✅ 100% FREE — OTP, password ya card detail kabhi nahi maangte.\n"
         "🏆 Har winner aur har payment ka proof channel par aata hai.\n\n"
-        "📱 Withdraw aur free code drops <b>Mini App</b> me.",
+        "📱 Redeem aur Drops <b>Mini App</b> me.\n"
+        "<i>100 points = ₹1 · 18+ · Google / Telegram iske sponsor nahi</i>",
         kb(
             [btn("🆘 " + sc("support se baat karo"), url=SUPPORT_LINK)],
             [btn("🎮 " + sc("asb games app"), url=games_page_url())],
@@ -9339,11 +9343,11 @@ FAQ_TEXT = (
     "<b>Invite code kab laga sakte hain?</b>\n"
     f"Sirf naye user, pehle <b>{INVITE_MAX_AGE_HOURS:g} ghante</b> me, aur ek hi baar.\n\n"
     "<b>Withdraw kaise?</b>\n"
-    f"Balance <b>{rs(MIN_WITHDRAW_PAISE)}</b> se. Admin khud paisa bhejta hai, <b>{esc(WD_ETA_TEXT)}</b> me. "
+    f"Rule: {esc(WD_RULE_TEXT)}. Payment baari-baari <b>{esc(WD_ETA_TEXT)}</b> me aata hai. "
     "Bhejte hi proof channel par aata hai.\n\n"
     "<b>Points kya hain?</b>\n100 points = ₹1. Spin, tasks, daily bonus, refer aur video se points milte hain.\n\n"
-    "<b>Free code drop kahan milega?</b>\nDrop ka code <b>Mini App</b> me claim hota hai (Drops). "
-    "Bot ka 🔔 Remind Me dabao — live hote hi pata chalega.\n\n"
+    "<b>Drop kahan milega?</b>\nRoz raat 8 baje <b>Mini App → Drops</b> me. Jo pehle <b>CLAIM NOW</b> dabaye, "
+    "points uske wallet me. Bot ka 🔔 Remind Me dabao — live hote hi pata chalega.\n\n"
     "<b>Video se points?</b>\n2 tarah: (1) app ki video apne YouTube/Instagram par daalo aur link bhejo — aadhe points approve par, "
     "baaki 5 din me views aane par. (2) Free Fire edit video /video se bhejo.\n\n"
     "<b>Kya galat hai?</b>\n"
