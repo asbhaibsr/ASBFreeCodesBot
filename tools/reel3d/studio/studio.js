@@ -227,5 +227,6 @@ function frame(now) { if (!window.__recording) TT = (now / 1000) % (TOTAL || 1);
   const p = dust.geometry.attributes.position.array, b = dust.userData.base; for (let i = 0; i < p.length; i += 3) { p[i + 1] = b[i + 1] + ((t * .25 * (dust.userData.s[i / 3] + .3)) % 6); p[i] = b[i] + Math.sin(t * .5 + i) * .2; } dust.geometry.attributes.position.needsUpdate = true;
   rimA.intensity = 50 + Math.sin(t * 2) * 15; rimB.intensity = 45 + Math.cos(t * 1.7) * 12;
   $('bar').style.width = (t / TOTAL * 100).toFixed(2) + '%';
+  if (window.__bfxFrame) try { window.__bfxFrame(t, TOTAL); } catch (e) {}      /* v109: ASB brand layer (run/brand_fx.js) — 3D text, sikka intro, kirne */
   composer.render(); requestAnimationFrame(frame); }
 build().then(() => requestAnimationFrame(frame));

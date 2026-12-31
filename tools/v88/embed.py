@@ -23,10 +23,10 @@ s = re.sub(r"<script>/\*ag90h\*/.*?</script>\n", "", s, flags=re.S)          # v
 lt = '<script src="https://libtl.com/sdk.js" data-zone="12395325" data-sdk="show_12395325" async></script>\n'
 s = s.replace(lt, "")                                                        # v90: Telegram Mini App se Monetag SDK hata — ab sirf AdsGram
 s = re.sub(r"/play/ui82\.v[0-9-]+\.js", "/play/ui82.v88-0-0.js", s)
-s = re.sub(r"/play/v88\.v[0-9-]+\.js", "/play/v88.v105-0-0.js", s)
+s = re.sub(r"/play/v88\.v[0-9-]+\.js", "/play/v88.v109-0-0.js", s)
 if "/play/v88.v" not in s:
     s = s.replace('s.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);',
-                  's.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);var s2=document.createElement("script");s2.src="/play/v88.v105-0-0.js";s2.async=true;document.head.appendChild(s2);', 1)
-assert "/play/v88.v105-0-0.js" in s
+                  's.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);var s2=document.createElement("script");s2.src="/play/v88.v109-0-0.js";s2.async=true;document.head.appendChild(s2);', 1)
+assert "/play/v88.v109-0-0.js" in s
 open(p, "w", encoding="utf-8").write(s)
 print("ok", len(s))

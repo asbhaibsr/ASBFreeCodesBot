@@ -270,6 +270,10 @@ def render(plan: list, out: Path, fps: int = int(os.environ.get("REEL3D_FPS", "3
         shutil.rmtree(RUN)
     RUN.mkdir(parents=True)
     shutil.copy(REEL / "fonts" / "Poppins-Bold.ttf", RUN / "Poppins-Bold.ttf")
+    try:  # v109: reel wala brand layer (3D shabd, sikka intro, kirne) — na mile to video phir bhi banti hai
+        shutil.copy(REEL / "brand_fx.js", RUN / "brand_fx.js")
+    except Exception as e:
+        print("brand_fx copy fail:", e, flush=True)
     for s in plan:
         if s.get("src"):
             shutil.copy(s["src"], RUN / Path(s["src"]).name)

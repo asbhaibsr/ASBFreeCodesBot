@@ -123,7 +123,7 @@
     if(x.status==="blocked") return "🚫 "+t("Aaj ke sponsor kaam band ho gaye — kal phir aana");
     if(x.status==="short"||x.status==="nostart") return "⚠️ "+t("Kaam poora nahi hua — “Karo” dabao, bot ho to Start, channel ho to Join karo, phir wapas aao.");
     return ""; }
-  function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove();
+  function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove(); box.__mt=Date.now();   /* v109: kab maanga — 3 min baad wapas aane par naya kaam */
     var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k";
     el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b" data-st="hide">'+t("Karo")+'</div><div slot="done" class="ag90d"></div>';
     var bt=el_.querySelector('[slot="button"]'), cl=el_.querySelector('[slot="claim"]');
@@ -190,6 +190,9 @@
     return null; }
   function place(){ if(isOff(AG.T)) return;
     if(BOX&&BOX.style.display==="none"&&!busy()){ BOX.remove(); BOX=null; }          /* 30 min baad AdsGram ko phir mauka */
+    /* v109 (Asad): wahi ek kaam atka na rahe — card 3 min purana, user beech me nahi, aur abhi screen par nahi dikh raha → AdsGram se naya kaam maango */
+    try{ if(BOX&&BOX.querySelector("adsgram-task")){ var rr=BOX.getBoundingClientRect(), vis=BOX.isConnected&&!document.hidden&&!!BOX.offsetParent&&rr.bottom>0&&rr.top<innerHeight;
+        if(!vis) BOX.__away=1; else if(BOX.__away){ BOX.__away=0; if(!busy()&&BOX.__mt&&Date.now()-BOX.__mt>180000) taskEl(BOX); } } }catch(e){}
     var g=target(); if(!g) return;
     if(BOX&&BOX.isConnected&&busy()&&shown(BOX)) return;
     if(!BOX) BOX=makeBox();

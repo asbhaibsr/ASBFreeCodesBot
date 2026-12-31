@@ -48,7 +48,7 @@
   function mount(host, o) {
     o = o || {};
     var mini = !!o.mini, S = sprites();
-    var logo = img("/brand/logo_v2.webp?v=1");
+    var logo = img(o.logo || "/brand/logo_v2.webp?v=1");
     var icons = TOK.map(function (n) { return img("/icons/" + n + ".webp?v=6"); });
     var cv = document.createElement("canvas"); cv.className = "l3cv"; cv.setAttribute("aria-hidden", "true");
     host.insertBefore(cv, host.firstChild);
@@ -61,7 +61,7 @@
 
     function resize() {
       var r = host.getBoundingClientRect();
-      W = Math.max(1, r.width); H = Math.max(1, r.height); D = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, r.width); H = Math.max(1, r.height); D = Math.min(1.5, window.devicePixelRatio || 1);   /* v109: kam RAM wale Android par halka — canvas max 1.5x */
       cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + "px"; cv.style.height = H + "px";
       R = mini ? Math.min(W * 0.2, H * 0.3) : Math.min(W * 0.23, H * 0.3);
       CX = W / 2; CY = mini ? H * 0.5 : H * 0.47;
@@ -264,6 +264,20 @@
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     }
+    /* v109: khazane ka portal — 3 chhalle, har ek alag raftaar aur alag gehrai (parallax) par */
+    function portal(t, ox, oy, p) {
+      var L = [[1.32, .35, 0.9, "rgba(167,139,250,", 14], [1.62, .65, -0.55, "rgba(255,211,77,", 22], [1.98, 1.0, 0.32, "rgba(56,189,248,", 30]];
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (var i = 0; i < L.length; i++) {
+        var q = L[i], r = R * q[0] * (0.6 + 0.4 * eo(p)), x = CX + ox * q[1] * 1.6, y = CY + oy * q[1] * 1.6;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * q[2]);
+        ctx.setLineDash([r * 0.18, r * 0.09, r * 0.04, r * 0.09]); ctx.lineWidth = Math.max(1.5, R * 0.035 - i);
+        ctx.strokeStyle = q[3] + (0.42 - i * 0.08) * p + ")"; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1; ctx.strokeStyle = q[3] + (0.18 * p) + ")"; ctx.beginPath(); ctx.arc(0, 0, r + q[4] * 0.12, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     var landed = false;
     function frame(now) {
       if (!alive) return;
@@ -293,6 +307,7 @@
       var hs = R * 5.2 * k; ctx.globalAlpha = 0.6 + 0.12 * Math.sin(t * 2.2); ctx.drawImage(S.vio, CX + ox - hs / 2, CY + oy - hs / 2, hs, hs);
       hs = R * 3.4 * k; ctx.globalAlpha = 0.75; ctx.drawImage(S.gold, CX + ox - hs / 2, CY + oy - hs / 2, hs, hs);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      portal(t, ox, oy, p);
       drawDust(dt, (1 - p) * (mini ? 0.3 : 1));
       drawShards(dt, false);
       /* zameen par parchhai */

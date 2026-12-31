@@ -6607,8 +6607,8 @@ async def start_reelmake(uid: int, day: Optional[int] = None) -> None:
         await bot.send_message(uid, "⚙️ <b>Reel system abhi set nahi hai.</b>\nKoyeb → Environment variables me <code>GH_TOKEN</code> daalo "
                                     "(GitHub token, Actions: Read and write) aur GitHub repo secret <code>BOT_TOKEN</code>. Phir /reelmake.")
         return
-    await bot.send_message(uid, "🎬 <b>Kis feature ki reel banani hai?</b>\nHar reel ~25 sec: hook → step-by-step phone demo → result → join karo.\n"
-                                "Video + Hindi voice script + caption 3-6 min me yahin aayega.", reply_markup=reel_feat_kb())
+    await bot.send_message(uid, "🎬 <b>Kis feature ki reel?</b>\n~25 sec · 3D sikka intro · 3D sone wale shabd · phone demo · join card\n"   # v109: naya brand look
+                                "Video + voice script + caption 3-6 min me yahin.", reply_markup=reel_feat_kb())
 
 
 @router.callback_query(F.data.startswith("rlf:"))
@@ -6665,8 +6665,8 @@ async def start_reel3d(uid: int, prompt: str = "") -> None:
         ok, err = await gh_dispatch_reel({"prompt": prompt[:600], "chat": uid}, REEL3D_WORKFLOW)
         await bot.send_message(uid, "🎬 <b>3D reel ban rahi hai…</b> 6-10 min me yahin aayegi. ⏳" if ok else f"⚠️ GitHub ko request nahi gayi: {esc(err)}")
         return
-    await bot.send_message(uid, "🎬 <b>3D reel kis cheez ki?</b>\nApp ki asli screen 3D phone me, sikke / gift / wheel, aakhir me JOIN — ~18 sec, 1080x1920.\n"
-                                "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel — AI poori script likhta hai (koi key nahi chahiye).",
+    await bot.send_message(uid, "🎬 <b>3D reel kis cheez ki?</b>\nSikka intro → asli screen 3D phone me → sikke / gift / wheel → JOIN. ~18 sec, 1080x1920.\n"
+                                "✍️ <b>Apna prompt</b>: jo likhoge usi ki reel — AI script likhta hai (koi key nahi).",
                            reply_markup=reel3d_kb())
 
 

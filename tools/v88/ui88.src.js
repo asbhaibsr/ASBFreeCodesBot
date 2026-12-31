@@ -174,7 +174,7 @@ try{ var _siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView
 /* ------------------------------------------------------------------ tab badle: cards video jaisi udti hui aati hain */
 var lastTab="";
 function tabIn(sec){
-  if(!sec||RM) return; var kids=[].slice.call(sec.children).filter(function(k){ return k.offsetParent!==null&&!k.classList.contains("h88"); }).slice(0,9);
+  if(!sec||RM||W.__pro109) return;   /* v109: pro109.js poore page ko 3D stage ki tarah ghumata hai — dono ek saath nahi */ var kids=[].slice.call(sec.children).filter(function(k){ return k.offsetParent!==null&&!k.classList.contains("h88"); }).slice(0,9);
   var lite=LITE();
   kids.forEach(function(k,i){
     A(k,[{opacity:0,transform:lite?"translateY(18px)":"perspective(800px) translateY(34px) rotateX(14deg) scale(.96)"},{opacity:1,transform:"none"}],{d:lite?360:560,l:40+i*(lite?35:60),e:SPRING});
@@ -324,8 +324,9 @@ function capWidget(onok){
 function gateBox(box,opts){
   /* box: login ka hissa. opts.cb = sharten wala checkbox, opts.btns = jin button ko rokna hai, opts.g = google ka dabba */
   if(!box||box.__g88) return; box.__g88=1;
-  var cap=capWidget(function(){ upd(); });
-  var anchor=opts.before||null; if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(cap,anchor); else box.appendChild(cap);
+  /* v109 (Asad): login par captcha nahi — sirf sharten wala tick. Captcha ab sirf ASB Links ke link page par (+/− wala) */
+  var cap=opts.nocap?{__ok:true,classList:{remove:function(){},add:function(){}},querySelector:function(){return null;}}:capWidget(function(){ upd(); });
+  if(!opts.nocap){ var anchor=opts.before||null; if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(cap,anchor); else box.appendChild(cap); }
   function ok(){ return !!(cap&&cap.__ok)&&(!opts.cb||opts.cb.checked); }
   function upd(){ if(opts.g) opts.g.classList.toggle("open",ok()); }
   if(opts.cb) opts.cb.addEventListener("change",upd);
@@ -333,6 +334,7 @@ function gateBox(box,opts){
   function warn(){ var need=!cap.__ok?cap:(opts.cb&&!opts.cb.checked?(opts.cb.closest("label")||opts.cb):cap); need.classList.remove("shk88"); void need.offsetWidth; need.classList.add("shk88");
     try{ BR().toast&&BR().toast(!cap.__ok?L("🔐 Pehle code bharo","🔐 Type the code first"):L("☑️ Pehle sharten wala tick karo","☑️ Tick the terms first")); }catch(e){}
     if(!cap.__ok) try{ cap.querySelector("input").focus(); }catch(e){} }
+  if(opts.nocap&&!opts.cb) return null;
   box.addEventListener("click",function(e){ var b=e.target&&e.target.closest&&e.target.closest("button,a"); if(!b||!box.contains(b)) return;
     if(opts.btns&&opts.btns.indexOf(b)<0&&!(opts.match&&opts.match(b))) return;
     if(!ok()){ e.preventDefault(); e.stopImmediatePropagation(); warn(); } },true);
@@ -345,14 +347,13 @@ function login88(){
     var tx=c.querySelector(".w4agree span"); if(tx&&!tx.__t88){ tx.__t88=1; tx.textContent=""; tx.appendChild(D.createTextNode(L("Main 18+ hu aur ","I'm 18+ and I have read the "))); var a1=mk("a",null,"Terms"); a1.href="/terms"; a1.target="_blank"; var a2=mk("a",null,"Rules"); a2.href="/rules"; a2.target="_blank"; var a3=mk("a",null,"Privacy"); a3.href="/privacy"; a3.target="_blank";
       tx.appendChild(a1); tx.appendChild(D.createTextNode(", ")); tx.appendChild(a2); tx.appendChild(D.createTextNode(L(" aur "," and "))); tx.appendChild(a3); tx.appendChild(D.createTextNode(L(" padh li — sab maanta hu"," — I agree"))); }
     var g=c.querySelector(".w4g"); var lb=c.querySelector(".w4agree");
-    gateBox(c,{cb:cb,g:g,before:lb,match:function(b){ return /gold|w4em|wghost/.test(b.className||"")&&!b.closest(".w4seg"); }});
+    gateBox(c,{nocap:true,cb:cb,g:g,before:lb,match:function(b){ return /gold|w4em|wghost/.test(b.className||"")&&!b.closest(".w4seg"); }});
     flyIn(c.parentNode&&c.parentNode.parentNode||c);
   });
   /* app wala poora login page (#auth) */
   var au=$("#auth:not([hidden]) #auStart");
-  if(au&&!au.__g88){ var cb2=$("#auAgree"), lb2=$("#auAgreeL"); gateBox(au,{cb:cb2,g:$("#auGoogle"),before:lb2,btns:[$("#auTg"),$("#auEmailGo")].filter(Boolean)}); flyIn($("#auth")); }
-  var af=$("#auth:not([hidden]) #auForm:not([hidden])");
-  if(af&&!af.__g88){ var gb=$("#auGo"); if(gb){ gateBox(af,{btns:[gb],before:gb}); } }
+  if(au&&!au.__g88){ var cb2=$("#auAgree"), lb2=$("#auAgreeL"); gateBox(au,{nocap:true,cb:cb2,g:$("#auGoogle"),before:lb2,btns:[$("#auTg"),$("#auEmailGo")].filter(Boolean)}); flyIn($("#auth")); }
+  /* email form par ab koi captcha nahi (v109) */
 }
 function flyIn(root){ /* login khulte hi cheezein alag-alag disha se udkar aati hain */
   if(!root||root.__fly88||RM) return; root.__fly88=1;
