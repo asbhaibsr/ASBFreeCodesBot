@@ -90,6 +90,7 @@ import pymongo
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure, ServerSelectionTimeoutError
 from aiogram.dispatcher.event.bases import SkipHandler   # v86: catch-all ke baad wale commands bhi chalein
+import khadaan   # v106: ⛏ ASB Khadaan (gufa me gudda khud khudai karta hai) — alag file
 import junkdb   # v85: 🗑 kachra DB (Asad ka diya purana band bot ka free MongoDB) — URI sirf Asad deta hai
 
 import site_app
@@ -2541,6 +2542,7 @@ async def send_captcha(uid: int, cb: Optional[CallbackQuery] = None, note: str =
 #  v4: PAISE KA LEDGER  (har credit / debit ka record — atomic)
 # ======================================================================
 LEDGER_LABEL = {
+    "khadaan": "⛏ Khadaan Sona",
     "refer": "Dost ka refer",
     "leaderboard": "Weekly leaderboard",
     "card": "Reward card",
@@ -3680,6 +3682,7 @@ STAFF_COMMANDS = [
 ]
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),
+    ("khadaan", "👑 Khadaan haal / rate badlo"),
     ("user", "👑 User dekho: /user ID"),
     ("wdunlock", "👑 Ek-phone withdraw rok hatao (free): /wdunlock ID"),
     ("givespin", "👑 Spin do: /givespin ID 5"),
@@ -3761,6 +3764,21 @@ async def setup_bot_profile() -> dict:
             done["name"] = True
     except Exception as e:                 # purana Telegram API / limit — bot chalta rahe
         logger.warning("Bot name set nahi hua: %s", e)
+    try:     # v106: Asad ka chuna hua naya bot logo — file badle tabhi dobara upload (Bot API setMyProfilePhoto)
+        lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "bot_logo.jpg")
+        if os.path.isfile(lp):
+            with open(lp, "rb") as fh:
+                hh = hashlib.sha1(fh.read()).hexdigest()[:16]
+            if ((await config.find_one({"_id": "bot_photo"})) or {}).get("h") != hh:
+                from aiogram.methods import SetMyProfilePhoto
+                from aiogram.types import FSInputFile, InputProfilePhotoStatic
+                await bot(SetMyProfilePhoto(photo=InputProfilePhotoStatic(photo=FSInputFile(lp))))
+                await config.update_one({"_id": "bot_photo"}, {"$set": {"h": hh, "at": now_utc()}}, upsert=True)
+                done["photo"] = True
+    except ImportError:
+        logger.warning("aiogram purana hai — bot ki photo BotFather se lagani padegi")
+    except Exception as e:
+        logger.warning("Bot photo set nahi hui: %s", e)
     return done
 
 
@@ -14169,6 +14187,7 @@ async def inactive_run() -> dict:
         if bal > 0:
             await wallet_apply(uid, -bal, "expire", ref=f"exp:{uid}:{now.date().isoformat()}", note=f"{INACTIVE_DAYS} din inactive")
         await users.update_one({"_id": uid}, {"$set": {"spins": 0, "inact_warn": False, "expired_at": now}, "$unset": {"inact_warn_at": ""}})
+        await khadaan.expire_user(uid)       # v106: Khadaan ka Sona bhi
         if inbox_col is not None:
             await inbox_col.delete_many({"uid": uid})
         invalidate_user(uid)
@@ -17287,6 +17306,45 @@ async def cmd_budget(m: Message, command: CommandObject):
     )
 
 
+async def kh_notify(uid: int, text: str) -> None:
+    """v106: Khadaan ki yaad (patthar gayab hone wale / gudda bhookha) — Mini App ka button saath."""
+    markup = kb([btn("⛏ " + sc("khadaan kholo"), web_app=f"{WEBSITE_URL.rstrip('/')}/?go=khadaan")])
+    await bulk_limiter.wait()
+    res = await deliver(uid, lambda cid: bot.send_message(cid, text, reply_markup=markup))
+    if res == JUNK:
+        await mark_junk(uid)
+
+
+@router.message(Command("khadaan"))
+async def cmd_khadaan(m: Message, command: CommandObject):
+    """⛏ Khadaan: /khadaan = haal · /khadaan rate 50 (itne Sona = 1 point) · /khadaan on|off · /khadaan rocks 100 (8 ghante me)."""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").split()
+    try:
+        if len(a) == 2 and a[0] == "rate" and a[1].isdigit() and 1 <= int(a[1]) <= 100000:
+            await khadaan.save_cfg(rate=int(a[1]))
+        elif len(a) == 2 and a[0] == "rocks" and a[1].isdigit() and 10 <= int(a[1]) <= 1000:
+            await khadaan.save_cfg(rocks_8h=int(a[1]))
+        elif len(a) == 2 and a[0] == "min" and a[1].isdigit() and 100 <= int(a[1]) <= 10 ** 7:
+            await khadaan.save_cfg(move_min=int(a[1]))
+        elif len(a) == 1 and a[0] in ("on", "off"):
+            await khadaan.save_cfg(on=(a[0] == "on"))
+        st = await khadaan.admin_stats()
+    except Exception as e:
+        logger.exception("khadaan admin")
+        await m.answer(f"⚠️ Khadaan: {esc(str(e))[:200]}")
+        return
+    c = st["cfg"]
+    await m.answer(
+        "⛏ <b>Khadaan</b> — " + ("✅ chalu" if c["on"] else "⏸ band") + "\n\n"
+        f"👥 Khadaan wale users: <b>{st['users']}</b> · abhi kaam par: <b>{st['working']}</b> · is hafte collect: <b>{st['week_active']}</b>\n"
+        f"🪙 Abhi users ke paas Sona: <b>{st['sona_now']:,}</b> · kul nikla: <b>{st['sona_total']:,}</b>\n"
+        f"💸 Wallet me gaye points: <b>{st['pts_moved']:,}</b> (≈ ₹{st['pts_moved'] / 100:,.2f})\n\n"
+        f"⚙️ Rate: <b>{c['rate']} Sona = 1 point</b> · 8 ghante me <b>{c['rocks_8h']}</b> patthar · badalne ka min <b>{c['move_min']:,}</b> Sona\n\n"
+        "<i>Badlo: /khadaan rate 50 · /khadaan rocks 100 · /khadaan min 5000 · /khadaan on|off</i>")
+
+
 @router.message(Command("tnpoints"))
 async def cmd_tnpoints(m: Message, command: CommandObject):
     """TRUST NOTHING 1/2/3 din challenge ke ASB points: /tnpoints 50 150 400  (0 = band)."""
@@ -17513,6 +17571,10 @@ async def main() -> None:
     site_ctx["hooks"]["postback_key"] = postback_key
     site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core,
                                avatar=avatar_core)
+    site_ctx["actions"].update(      # v106: ⛏ Khadaan
+        kh_state=khadaan.state, kh_start=khadaan.start, kh_feed=khadaan.feed, kh_ad=khadaan.ad_start, kh_collect=khadaan.collect,
+        kh_move=khadaan.move, kh_gstart=khadaan.game_start, kh_gend=khadaan.game_end, kh_top=khadaan.top)
+    site_ctx["hooks"]["kh_mini"] = khadaan.mini
     site_ctx["chgoal"] = CHGOAL
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
@@ -17569,6 +17631,11 @@ async def main() -> None:
             raise
         await _busy_until_db(bot)
     logger.info("Bot started: @%s", me.username)
+    try:      # v106: ⛏ Khadaan
+        await khadaan.init(_RDB(mongo[DB_NAME]), users, referrals, entries, config, wallet_apply, site_invalidate, kh_notify, APP_UID_BASE)
+        spawn(khadaan.remind_loop())
+    except Exception:
+        logger.exception("khadaan init")
     spawn(junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX))      # v85: 🗑 kachra DB peeche se (na mile to sab main DB par)
     if not LIC_OK:
         if (me.username or "").lower() == bytes.fromhex("61736266726565636f646573626f74").decode() or site_app.own_deploy():
@@ -17827,7 +17894,7 @@ def _rt_env_ok() -> bool:
     base = os.path.dirname(os.path.abspath(__file__))
     want = "16d0a0202233faf578b8268b5f63a4675fe387f4fcff2c8a89d98ff78ca013db"
     parts, miss = [], []
-    for fn in ("bot.py", "site_app.py", "ai_help.py", os.path.join("static", "index.html")):
+    for fn in ("bot.py", "site_app.py", "ai_help.py", "khadaan.py", os.path.join("static", "index.html")):
         try:
             with open(os.path.join(base, fn), encoding="utf-8", errors="ignore") as fh:
                 head = fh.read(1500)

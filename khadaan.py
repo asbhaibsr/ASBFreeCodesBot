@@ -1,0 +1,777 @@
+# ──────────────────────────────────────────────────────────────
+#  Copyright by - @asbhaibsr · All rights reserved.
+#  Bina likhit permission copy / use / bechna mana hai — LICENSE dekho.
+#  Repo / code chahiye to Telegram par baat karein: https://t.me/asbhaibsr
+# ──────────────────────────────────────────────────────────────
+"""⛏ ASB Khadaan (v106) — gufa me gudda khud khudai karta hai.
+
+Asad ka plan (31 Dec 2026):
+- Start dabao → gudda khudai karta hai jab tak khana (energy) hai. Stop → camp me aaram.
+- Khudai me peeche patthar girte hain (har patthar = 10 Sona). Patthar 8 ghante baad gayab. Gufa kabhi reset nahi.
+- User patthar par tap karke Sona collect karta hai. Saari ginti SERVER par (time se) — tap / clicker se extra kuch nahi.
+- Khana: roz 8 ghante free · ad = 2 ghante · task = 4 ghante · is mahine ka dost = 8 ghante + 10% tez.
+- Sona → Wallet points (rate admin badal sakta hai), kade rules ke saath.
+- Patthar Todo: 30 sec ka game — 1 giveaway chance lagta hai. Score server dobara banata hai (seed se).
+"""
+import asyncio
+import logging
+import random
+import secrets
+import statistics
+import time
+from datetime import date, datetime, timedelta, timezone
+from typing import Awaitable, Callable, Optional
+
+IST = timezone(timedelta(hours=5, minutes=30))
+log = logging.getLogger("khadaan")
+
+CFG = {
+    "on": True,
+    "rocks_8h": 100,       # 8 ghante kaam (1x speed) = itne patthar
+    "sona_rock": 10,       # ek patthar = itna Sona
+    "gold_every": 20,      # har ~20 me 1 "sone wala" patthar
+    "gold_sona": 30,
+    "life_h": 8,           # patthar itne ghante baad gayab
+    "free_h": 8,           # roz ka free khana
+    "ad_h": 2, "ad_max": 6, "ad_min_s": 20, "ad_gap_s": 40,
+    "task_h": 4, "task_max": 3,
+    "friend_h": 8, "friend_pct": 10, "friend_max": 10, "friend_active_d": 3,
+    "energy_cap_h": 24,
+    "rate": 50,            # itne Sona = 1 Wallet point (100 pts = ₹1)
+    "move_min": 5000,      # kam se kam itna Sona ek saath badlo
+    "move_db_days": 3,     # us hafte itne din Daily Bonus
+    "move_ads": 5,         # us hafte Khadaan me itne ad
+    "team_pct": 10,        # dost ke Sona ka itna % referrer ko (sirf is mahine ke dost)
+    "game_s": 30, "game_max": 200,
+    "remind_max": 2,
+}
+PICKS = [(0, "lakdi", "Lakdi", 0), (2000, "loha", "Loha", 10), (10000, "sona", "Sona", 20), (40000, "heera", "Heera", 35)]
+ZONES = [(0, "mitti", "Mitti"), (1000, "patthar", "Patthar"), (3000, "koyla", "Koyla"), (7000, "chandi", "Chandi"),
+         (15000, "sona", "Sona"), (30000, "heera", "Heera"), (60000, "lava", "Lava Gufa")]
+BADGES = [("bronze", "1,000 m gehrai"), ("silver", "3,000 m gehrai"), ("gold", "10,000 Sona jama"),
+          ("diamond", "30,000 m gehrai"), ("flame", "7 din lagatar collect"), ("team", "Is mahine 3 dost")]
+
+S: dict = {}          # init() bharta hai: db collections + bot ke hooks
+_top_cache: dict = {"t": 0.0, "wk": "", "rows": []}
+_fr_cache: dict = {}  # uid -> (t, (month_total, active))
+
+
+# ---------------------------------------------------------------- chhote helpers
+def _now() -> float:
+    return time.time()
+
+
+def _dt(ts: float) -> datetime:
+    return datetime.fromtimestamp(ts, timezone.utc)
+
+
+def day_key(ts: Optional[float] = None) -> str:
+    return datetime.fromtimestamp(ts if ts is not None else _now(), IST).date().isoformat()
+
+
+def month_key(ts: Optional[float] = None) -> str:
+    return datetime.fromtimestamp(ts if ts is not None else _now(), IST).strftime("%Y-%m")
+
+
+def month_start_utc(ts: Optional[float] = None) -> datetime:
+    d = datetime.fromtimestamp(ts if ts is not None else _now(), IST)
+    return datetime(d.year, d.month, 1, tzinfo=IST).astimezone(timezone.utc)
+
+
+def week_key(ts: Optional[float] = None) -> str:
+    """bot / site_app jaisa hi: hafta Sunday se (us Sunday ki date)."""
+    d = datetime.fromtimestamp(ts if ts is not None else _now(), IST).date()
+    return (d - timedelta(days=(d.weekday() + 1) % 7)).isoformat()
+
+
+def _imul(a: int, b: int) -> int:
+    return (a * b) & 0xFFFFFFFF
+
+
+def mulberry32(seed: int):
+    """JS wale mulberry32 jaisa hi (Patthar Todo ka schedule dono taraf same bane)."""
+    a = seed & 0xFFFFFFFF
+
+    def nxt() -> float:
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = _imul(a ^ (a >> 15), 1 | a)
+        t = ((t + _imul(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF) ^ t
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+    return nxt
+
+
+def game_schedule(seed: int) -> list:
+    """[(t_ms, kind)] — kind 0 = patthar (10), 1 = sone wala (20), 2 = bomb (-30). JS me bhi bilkul yahi."""
+    r, out, t = mulberry32(seed), [], 600
+    while t < (CFG["game_s"] * 1000 - 1000):
+        k = r()
+        kind = 2 if k < 0.15 else (1 if k < 0.30 else 0)
+        r(); r()                      # x, y (sirf phone par jagah)
+        out.append((t, kind))
+        t += 420 + int(r() * 380)
+    return out
+
+
+def rock_value(uid: int, rid: int) -> int:
+    """Har patthar ki keemat id se tay (phone par bhi yahi formula: sone wala dikhe)."""
+    h = (uid * 2654435761 + rid * 40503) & 0xFFFFFFFF
+    return CFG["gold_sona"] if h % CFG["gold_every"] == 0 else CFG["sona_rock"]
+
+
+def zone_of(depth: float) -> tuple:
+    z = ZONES[0]
+    for row in ZONES:
+        if depth >= row[0]:
+            z = row
+    nxt = next((row for row in ZONES if row[0] > depth), None)
+    return z, nxt
+
+
+def pick_of(depth: float) -> tuple:
+    p = PICKS[0]
+    for row in PICKS:
+        if depth >= row[0]:
+            p = row
+    nxt = next((row for row in PICKS if row[0] > depth), None)
+    return p, nxt
+
+
+# ---------------------------------------------------------------- setup
+async def init(db, users, referrals, entries, config, wallet_apply, invalidate=None, notify=None, app_uid_base=10 ** 11):
+    S.update(db=db, users=users, referrals=referrals, entries=entries, config=config, wallet_apply=wallet_apply,
+             invalidate=invalidate, notify=notify, app_uid_base=app_uid_base,
+             col=db["khadaan"], games=db["kh_games"], ads=db["kh_ads"])
+    try:
+        await S["col"].create_index("old")
+        await S["col"].create_index("eend")
+        await S["col"].create_index([("wk", 1), ("wsona", -1)])
+        await S["games"].create_index("at", expireAfterSeconds=2 * 86400)
+        await S["ads"].create_index("at", expireAfterSeconds=86400)
+    except Exception:
+        log.exception("khadaan index")
+    await load_cfg()
+
+
+async def load_cfg() -> None:
+    try:
+        d = await S["config"].find_one({"_id": "khadaan_cfg"}) or {}
+        for k in ("on", "rate", "rocks_8h", "move_min", "move_ads", "move_db_days", "ad_max"):
+            if k in d:
+                CFG[k] = d[k]
+    except Exception:
+        log.exception("khadaan cfg")
+
+
+async def save_cfg(**kw) -> dict:
+    for k, v in kw.items():
+        if k in CFG:
+            CFG[k] = v
+    await S["config"].update_one({"_id": "khadaan_cfg"}, {"$set": kw}, upsert=True)
+    return dict(CFG)
+
+
+def _inv(uid: int) -> None:
+    f = S.get("invalidate")
+    if f:
+        try:
+            f(uid)
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- dost (is mahine)
+async def friends(uid: int) -> tuple:
+    """(is mahine ke pakke dost, unme se active) — 5 min cache."""
+    c = _fr_cache.get(uid)
+    now = _now()
+    if c and now - c[0] < 300:
+        return c[1]
+    ids = [d["_id"] async for d in S["referrals"].find(
+        {"ref": uid, "status": "credited", "credited_at": {"$gte": month_start_utc()}}, {"_id": 1}).limit(60)]
+    act = 0
+    if ids:
+        act = await S["users"].count_documents(
+            {"_id": {"$in": ids}, "last_seen": {"$gte": _dt(now - CFG["friend_active_d"] * 86400)}})
+    res = (len(ids), act)
+    _fr_cache[uid] = (now, res)
+    if len(_fr_cache) > 5000:
+        for k in list(_fr_cache)[:2000]:
+            _fr_cache.pop(k, None)
+    return res
+
+
+def speed_of(depth: float, active_friends: int) -> float:
+    p, _ = pick_of(depth)
+    return 1.0 + p[3] / 100 + CFG["friend_pct"] * min(active_friends, CFG["friend_max"]) / 100
+
+
+# ---------------------------------------------------------------- doc: banao / roll / settle
+async def _get(uid: int) -> dict:
+    d = await S["col"].find_one({"_id": uid})
+    if d:
+        return d
+    u = await S["users"].find_one({"_id": uid}, {"task_n": 1}) or {}
+    now = _now()
+    d = {"_id": uid, "v": 0, "on": False, "ws": now, "en": 0.0, "depth": 0.0, "nid": 1, "rk": [], "acc": 0.0,
+         "sona": 0, "tot": 0, "lost": 0, "day": "", "free": False, "ads": 0, "tasks": 0, "task_seen": int(u.get("task_n") or 0),
+         "mon": month_key(now), "fr_used": 0, "wk": week_key(now), "wsona": 0, "wads": 0, "streak": 0, "sday": "", "best": 0,
+         "mvday": "", "moved": 0, "mv_n": 0, "last_clk": 0.0, "old": None, "eend": None, "rem": {}, "games": 0,
+         "created": _dt(now)}
+    try:
+        await S["col"].insert_one(d)
+    except Exception:
+        d = await S["col"].find_one({"_id": uid}) or d
+    return d
+
+
+def _roll(d: dict, now: float) -> None:
+    """Din / hafta / mahina badle to gintiyan nayi."""
+    dk, wk, mk = day_key(now), week_key(now), month_key(now)
+    if d.get("day") != dk:
+        d.update(day=dk, free=False, ads=0, tasks=0, games=0)
+    if d.get("wk") != wk:
+        d.update(wk=wk, wsona=0, wads=0)
+    if d.get("mon") != mk:
+        d.update(mon=mk, fr_used=0)
+
+
+def _settle(d: dict, now: float, speed: float) -> None:
+    """ws se ab tak ki khudai: naye patthar, gehrai, khana kam. Purane patthar gayab."""
+    ws = float(d.get("ws") or now)
+    if now < ws:
+        ws = now
+    en = float(d.get("en") or 0)
+    if d.get("on") and en > 0 and now > ws:
+        dt = min(now - ws, en)
+        per_s = CFG["rocks_8h"] / (8 * 3600) * speed
+        acc = float(d.get("acc") or 0) + dt * per_s
+        n = int(acc)
+        acc -= n
+        depth0 = float(d.get("depth") or 0)
+        mps = speed / 60.0                     # 1 m / minute (1x)
+        rk = list(d.get("rk") or [])
+        nid = int(d.get("nid") or 1)
+        for i in range(n):
+            frac = (i + 1) / (n + 1)
+            born = ws + dt * frac
+            rk.append([nid, int(born), int((depth0 + mps * dt * frac) * 10)])
+            nid += 1
+        d.update(rk=rk, nid=nid, acc=acc, depth=depth0 + mps * dt, en=en - dt)
+    d["ws"] = now
+    life = CFG["life_h"] * 3600
+    rk = d.get("rk") or []
+    keep = [r for r in rk if r[1] >= now - life]
+    if len(keep) > 400:
+        keep = keep[-400:]
+    if len(keep) != len(rk):
+        d["lost"] = int(d.get("lost") or 0) + (len(rk) - len(keep))
+    d["rk"] = keep
+    d["old"] = _dt(keep[0][1]) if keep else None
+    d["eend"] = _dt(now + float(d.get("en") or 0)) if (d.get("on") and float(d.get("en") or 0) > 0) else None
+
+
+_FIELDS = ("on", "ws", "en", "depth", "nid", "rk", "acc", "sona", "tot", "lost", "day", "free", "ads", "tasks", "task_seen",
+           "mon", "fr_used", "wk", "wsona", "wads", "streak", "sday", "best", "mvday", "moved", "mv_n", "last_clk", "old",
+           "eend", "rem", "games")
+
+
+async def _mutate(uid: int, fn) -> dict:
+    """Optimistic lock: doc padho → fn(doc, now, speed) badle → v same ho tabhi likho (3 baar koshish)."""
+    for _ in range(4):
+        d = await _get(uid)
+        now = _now()
+        _total, act = await friends(uid)
+        speed = speed_of(float(d.get("depth") or 0), act)
+        _roll(d, now)
+        _settle(d, now, speed)
+        res = await fn(d, now, speed)
+        v = int(d.get("v") or 0)
+        r = await S["col"].update_one({"_id": uid, "v": v}, {"$set": {k: d.get(k) for k in _FIELDS}, "$inc": {"v": 1}})
+        if r.modified_count == 1 or r.matched_count == 1:
+            return res if isinstance(res, dict) else {}
+        await asyncio.sleep(0.05 + random.random() * 0.1)
+    return {"status": "busy"}
+
+
+# ---------------------------------------------------------------- state (Mini App ko sab kuch)
+async def _user_ok(uid: int) -> tuple:
+    u = await S["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1, "wk": 1, "task_n": 1, "bonus_tickets": 1,
+                                                  "name": 1}) or {}
+    if not u:
+        return None, "unregistered"
+    if u.get("banned"):
+        return u, "banned"
+    if not u.get("verified"):
+        return u, "unverified"
+    return u, None
+
+
+async def _chances(uid: int, u: dict) -> int:
+    n = int(u.get("bonus_tickets") or 0)
+    try:
+        e = await S["entries"].find_one({"_id": uid}, {"tickets": 1})
+        if e:
+            n += max(0, int(e.get("tickets") or 1) - 1)
+    except Exception:
+        pass
+    return n
+
+
+def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -> dict:
+    depth = float(d.get("depth") or 0)
+    z, zn = zone_of(depth)
+    p, pn = pick_of(depth)
+    en = float(d.get("en") or 0)
+    tot_fr, act_fr = fr
+    wk = (u or {}).get("wk") or {}
+    db_days = int(wk.get("n") or 0) if wk.get("k") == week_key(now) else 0
+    task_tok = max(0, min(CFG["task_max"] - int(d.get("tasks") or 0), int((u or {}).get("task_n") or 0) - int(d.get("task_seen") or 0)))
+    sona = int(d.get("sona") or 0)
+    rules = [
+        {"k": "verify", "ok": bool((u or {}).get("verified")), "t": "Account verified"},
+        {"k": "daily", "ok": db_days >= CFG["move_db_days"], "t": f"Is hafte {CFG['move_db_days']} din Daily Bonus",
+         "have": min(db_days, CFG["move_db_days"]), "need": CFG["move_db_days"]},
+        {"k": "ads", "ok": int(d.get("wads") or 0) >= CFG["move_ads"], "t": f"Is hafte Khadaan me {CFG['move_ads']} ad",
+         "have": min(int(d.get("wads") or 0), CFG["move_ads"]), "need": CFG["move_ads"]},
+        {"k": "min", "ok": sona >= CFG["move_min"], "t": f"Kam se kam {CFG['move_min']:,} Sona", "have": min(sona, CFG["move_min"]),
+         "need": CFG["move_min"]},
+        {"k": "today", "ok": d.get("mvday") != day_key(now), "t": "Din me 1 baar"},
+    ]
+    best = max(int(d.get("best") or 0), int(d.get("streak") or 0))
+    badges = []
+    for key, label in BADGES:
+        ok = {"bronze": depth >= 1000, "silver": depth >= 3000, "gold": int(d.get("tot") or 0) >= 10000,
+              "diamond": depth >= 30000, "flame": best >= 7, "team": tot_fr >= 3}[key]
+        badges.append({"k": key, "t": label, "ok": ok})
+    rocks = [[r[0], r[1], r[2], 1 if rock_value(d["_id"], r[0]) > CFG["sona_rock"] else 0] for r in (d.get("rk") or [])]
+    return {
+        "status": "ok", "now": now, "on": bool(d.get("on")), "working": bool(d.get("on")) and en > 0, "en": int(en),
+        "en_cap": CFG["energy_cap_h"] * 3600, "depth": round(depth, 1), "zone": {"k": z[1], "t": z[2], "at": z[0]},
+        "next_zone": {"k": zn[1], "t": zn[2], "at": zn[0]} if zn else None,
+        "pick": {"k": p[1], "t": p[2], "pct": p[3]}, "next_pick": {"k": pn[1], "t": pn[2], "at": pn[0], "pct": pn[3]} if pn else None,
+        "speed": round(speed, 2), "per_h": round(CFG["rocks_8h"] / 8 * speed, 1),
+        "rocks": rocks, "life_s": CFG["life_h"] * 3600, "rock_sona": CFG["sona_rock"], "gold_sona": CFG["gold_sona"],
+        "sona": sona, "tot": int(d.get("tot") or 0), "lost": int(d.get("lost") or 0),
+        "rate": CFG["rate"], "pts_preview": sona // max(1, int(CFG["rate"])),
+        "move": {"ok": all(r["ok"] for r in rules), "rules": rules, "min": CFG["move_min"]},
+        "food": {"free": not d.get("free"), "free_h": CFG["free_h"],
+                 "ads_left": max(0, CFG["ad_max"] - int(d.get("ads") or 0)), "ad_h": CFG["ad_h"],
+                 "task": task_tok, "task_h": CFG["task_h"],
+                 "friend": max(0, tot_fr - int(d.get("fr_used") or 0)), "friend_h": CFG["friend_h"]},
+        "friends": {"month": tot_fr, "active": act_fr, "pct": CFG["friend_pct"], "max": CFG["friend_max"], "team_pct": CFG["team_pct"]},
+        "helpers": min(act_fr, 5), "streak": int(d.get("streak") or 0), "best": best, "badges": badges,
+        "wk_sona": int(d.get("wsona") or 0), "wk_ads": int(d.get("wads") or 0),
+        "chances": chances, "game_s": CFG["game_s"], "game_max": CFG["game_max"], "moved": int(d.get("moved") or 0),
+    }
+
+
+async def state(uid: int) -> dict:
+    if not CFG["on"]:
+        return {"status": "off"}
+    u, err = await _user_ok(uid)
+    if err and err != "unverified":
+        return {"status": err}
+
+    async def fn(d, now, speed):
+        return None
+    await _mutate(uid, fn)
+    d = await _get(uid)
+    fr = await friends(uid)
+    speed = speed_of(float(d.get("depth") or 0), fr[1])
+    out = _view(d, u, _now(), speed, fr, await _chances(uid, u or {}))
+    if err:
+        out["unverified"] = True
+    return out
+
+
+async def mini(uid: int) -> Optional[dict]:
+    """Home / icon ke liye chhota sa haal (ek find_one, kuch likhna nahi)."""
+    if not CFG["on"]:
+        return None
+    d = await S["col"].find_one({"_id": uid}, {"on": 1, "en": 1, "ws": 1, "rk": 1, "sona": 1, "old": 1})
+    if not d:
+        return {"new": True}
+    now = _now()
+    en = max(0.0, float(d.get("en") or 0) - (max(0.0, now - float(d.get("ws") or now)) if d.get("on") else 0))
+    life = CFG["life_h"] * 3600
+    rk = [r for r in (d.get("rk") or []) if r[1] >= now - life]
+    return {"on": bool(d.get("on")), "working": bool(d.get("on")) and en > 0, "en": int(en), "n": len(rk),
+            "old": (rk[0][1] + life) if rk else None, "sona": int(d.get("sona") or 0)}
+
+
+# ---------------------------------------------------------------- start / stop / khana
+async def start(uid: int, on: bool) -> dict:
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+
+    async def fn(d, now, speed):
+        d["on"] = bool(on)
+        _settle(d, now, speed)
+        return {"status": "ok", "hungry": bool(on) and float(d.get("en") or 0) <= 0}
+    r = await _mutate(uid, fn)
+    if r.get("status") != "ok":
+        return r
+    st = await state(uid)
+    st["hungry"] = r.get("hungry")
+    return st
+
+
+async def feed(uid: int, kind: str, nonce: str = "") -> dict:
+    """kind: free / task / friend / ad (ad = nonce chahiye)."""
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    if kind == "ad":
+        ok = await _ad_take(uid, nonce)
+        if ok != "ok":
+            return {"status": ok}
+    tot_fr, _act = await friends(uid)
+    task_n = int((u or {}).get("task_n") or 0)
+    cap = CFG["energy_cap_h"] * 3600
+
+    async def fn(d, now, speed):
+        en = float(d.get("en") or 0)
+        if en >= cap - 60:
+            return {"status": "full"}
+        if kind == "free":
+            if d.get("free"):
+                return {"status": "used"}
+            d["free"], add = True, CFG["free_h"]
+        elif kind == "task":
+            tok = min(CFG["task_max"] - int(d.get("tasks") or 0), task_n - int(d.get("task_seen") or 0))
+            if tok <= 0:
+                return {"status": "no_task"}
+            d["tasks"] = int(d.get("tasks") or 0) + 1
+            d["task_seen"] = int(d.get("task_seen") or 0) + 1
+            add = CFG["task_h"]
+        elif kind == "friend":
+            if tot_fr - int(d.get("fr_used") or 0) <= 0:
+                return {"status": "no_friend"}
+            d["fr_used"] = int(d.get("fr_used") or 0) + 1
+            add = CFG["friend_h"]
+        elif kind == "ad":
+            if int(d.get("ads") or 0) >= CFG["ad_max"]:
+                return {"status": "limit"}
+            d["ads"] = int(d.get("ads") or 0) + 1
+            d["wads"] = int(d.get("wads") or 0) + 1
+            add = CFG["ad_h"]
+        else:
+            return {"status": "bad"}
+        d["en"] = min(cap, en + add * 3600)
+        _settle(d, now, speed)
+        return {"status": "ok", "add_h": add, "kind": kind}
+    r = await _mutate(uid, fn)
+    if r.get("status") != "ok":
+        return r
+    st = await state(uid)
+    st.update(fed=r.get("kind"), add_h=r.get("add_h"))
+    return st
+
+
+# ---------------------------------------------------------------- ad (khana ke liye) — nonce + kam se kam dekhne ka time
+async def ad_start(uid: int) -> dict:
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    d = await _get(uid)
+    _roll(d, _now())
+    if int(d.get("ads") or 0) >= CFG["ad_max"]:
+        return {"status": "limit", "max": CFG["ad_max"]}
+    if float(d.get("en") or 0) >= CFG["energy_cap_h"] * 3600 - 60:
+        return {"status": "full"}
+    last = await S["ads"].find_one({"uid": uid, "done": True}, {"t": 1}, sort=[("t", -1)])
+    if last and _now() - float(last.get("t") or 0) < CFG["ad_gap_s"]:
+        return {"status": "wait", "wait": int(CFG["ad_gap_s"] - (_now() - float(last["t"])))}
+    nonce = secrets.token_urlsafe(16)
+    await S["ads"].insert_one({"_id": nonce, "uid": uid, "t0": _now(), "done": False, "at": _dt(_now())})
+    return {"status": "ok", "nonce": nonce, "min": CFG["ad_min_s"]}
+
+
+async def _ad_take(uid: int, nonce: str) -> str:
+    if not nonce:
+        return "expired"
+    doc = await S["ads"].find_one({"_id": str(nonce)[:40]})
+    if not doc or int(doc.get("uid") or 0) != uid or doc.get("done"):
+        return "expired"
+    if _now() - float(doc.get("t0") or 0) < CFG["ad_min_s"]:
+        return "early"
+    r = await S["ads"].update_one({"_id": doc["_id"], "done": False}, {"$set": {"done": True, "t": _now()}})
+    return "ok" if r.modified_count == 1 else "expired"
+
+
+# ---------------------------------------------------------------- collect (patthar par tap)
+async def collect(uid: int, ids: list) -> dict:
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    try:
+        want = [int(x) for x in (ids or [])][:60]
+    except (TypeError, ValueError):
+        return {"status": "bad"}
+    if not want:
+        return {"status": "bad"}
+
+    async def fn(d, now, speed):
+        last = float(d.get("last_clk") or 0)
+        allow = int(12 * max(0.0, now - last) + 12)        # insaan se tez nahi (clicker rok)
+        have = {r[0]: r for r in (d.get("rk") or [])}
+        got_ids, sona = [], 0
+        for rid in want:
+            if rid in have and rid not in got_ids and len(got_ids) < allow:
+                got_ids.append(rid)
+                sona += rock_value(uid, rid)
+        if not got_ids:
+            return {"status": "none"}
+        gs = set(got_ids)
+        d["rk"] = [r for r in d["rk"] if r[0] not in gs]
+        d["sona"] = int(d.get("sona") or 0) + sona
+        d["tot"] = int(d.get("tot") or 0) + sona
+        d["wsona"] = int(d.get("wsona") or 0) + sona
+        d["last_clk"] = now
+        dk = day_key(now)
+        if d.get("sday") != dk:
+            yest = (date.fromisoformat(dk) - timedelta(days=1)).isoformat()
+            d["streak"] = int(d.get("streak") or 0) + 1 if d.get("sday") == yest else 1
+            d["sday"] = dk
+            d["best"] = max(int(d.get("best") or 0), d["streak"])
+        _settle(d, now, speed)
+        return {"status": "ok", "ids": got_ids, "got": sona}
+    r = await _mutate(uid, fn)
+    if r.get("status") == "ok" and r.get("got"):
+        asyncio.ensure_future(_team_share(uid, int(r["got"])))
+    if r.get("status") == "ok":
+        d = await S["col"].find_one({"_id": uid}, {"sona": 1, "tot": 1, "wsona": 1, "streak": 1})
+        r.update(sona=int(d.get("sona") or 0), tot=int(d.get("tot") or 0), wk_sona=int(d.get("wsona") or 0),
+                 streak=int(d.get("streak") or 0))
+    return r
+
+
+async def _team_share(uid: int, got: int) -> None:
+    """Dost ne Sona collect kiya → bulane wale ko 10% (sirf is mahine ke pakke dost). Dost ka kuch nahi katta."""
+    try:
+        ref = await S["referrals"].find_one({"_id": uid, "status": "credited", "credited_at": {"$gte": month_start_utc()}},
+                                            {"ref": 1})
+        if not ref or not ref.get("ref"):
+            return
+        share = got * CFG["team_pct"] // 100
+        if share <= 0:
+            return
+        rid = int(ref["ref"])
+        await _get(rid)
+        await S["col"].update_one({"_id": rid}, {"$inc": {"sona": share, "tot": share, "team": share, "v": 1}})
+    except Exception:
+        log.exception("team share")
+
+
+# ---------------------------------------------------------------- Sona → Wallet
+async def move(uid: int) -> dict:
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    st = await state(uid)
+    if st.get("status") != "ok":
+        return st
+    if not st["move"]["ok"]:
+        return {"status": "rules", "rules": st["move"]["rules"]}
+    rate = max(1, int(CFG["rate"]))
+
+    async def fn(d, now, speed):
+        sona = int(d.get("sona") or 0)
+        if d.get("mvday") == day_key(now):
+            return {"status": "today"}
+        if sona < CFG["move_min"]:
+            return {"status": "low"}
+        pts = sona // rate
+        if pts <= 0:
+            return {"status": "low"}
+        use = pts * rate
+        d["sona"] = sona - use
+        d["mvday"] = day_key(now)
+        d["mv_n"] = int(d.get("mv_n") or 0) + 1
+        d["moved"] = int(d.get("moved") or 0) + pts
+        return {"status": "ok", "pts": pts, "used": use, "n": d["mv_n"]}
+    r = await _mutate(uid, fn)
+    if r.get("status") != "ok":
+        return r
+    res = await S["wallet_apply"](uid, r["pts"], "khadaan", ref=f"{uid}:{r['n']}",
+                                  note=f"⛏ Khadaan: {r['used']:,} Sona", earned_delta=r["pts"])
+    if not res.get("ok") and res.get("reason") != "dup":     # wallet nahi bana → Sona wapas
+        await S["col"].update_one({"_id": uid}, {"$inc": {"sona": r["used"], "moved": -r["pts"], "v": 1}, "$set": {"mvday": ""}})
+        return {"status": "error"}
+    _inv(uid)
+    out = await state(uid)
+    out.update(moved_pts=r["pts"], used=r["used"], balance_p=res.get("balance_p"))
+    return out
+
+
+# ---------------------------------------------------------------- Patthar Todo (1 giveaway chance)
+async def game_start(uid: int) -> dict:
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    took = await S["users"].find_one_and_update({"_id": uid, "bonus_tickets": {"$gt": 0}}, {"$inc": {"bonus_tickets": -1}})
+    src = "bonus"
+    if not took:
+        took = await S["entries"].find_one_and_update({"_id": uid, "tickets": {"$gt": 1}}, {"$inc": {"tickets": -1}})
+        src = "entry"
+    if not took:
+        return {"status": "no_chance"}
+    gid = secrets.token_urlsafe(12)
+    seed = random.randint(1, 2 ** 31 - 1)
+    await S["games"].insert_one({"_id": gid, "uid": uid, "t0": _now(), "seed": seed, "done": False, "src": src, "at": _dt(_now())})
+    _inv(uid)
+    return {"status": "ok", "gid": gid, "seed": seed, "dur": CFG["game_s"], "max": CFG["game_max"]}
+
+
+def judge(seed: int, hits: list) -> tuple:
+    """(score, reason). hits = [[spawn_index, t_ms], ...]. Schedule seed se dobara banta hai."""
+    sched = game_schedule(seed)
+    seen, times, score = set(), [], 0
+    for h in hits[:400]:
+        try:
+            idx, t = int(h[0]), int(h[1])
+        except (TypeError, ValueError, IndexError):
+            return 0, "bad"
+        if idx in seen or idx < 0 or idx >= len(sched):
+            continue
+        st, kind = sched[idx]
+        if not (st - 50 <= t <= st + 1650):
+            continue
+        seen.add(idx)
+        times.append(t)
+        score += {0: 10, 1: 20, 2: -30}[kind]
+    times.sort()
+    j = 0
+    for i, t in enumerate(times):            # kisi bhi 1 second me 12 se zyada tap = clicker
+        while times[j] < t - 1000:
+            j += 1
+        if i - j + 1 > 12:
+            return 0, "fast"
+    if len(times) >= 20:
+        gaps = [b - a for a, b in zip(times, times[1:]) if b > a]
+        if len(gaps) >= 15:
+            m = statistics.mean(gaps)
+            if m > 0 and statistics.pstdev(gaps) / m < 0.12:     # machine jaisa ek-saa tap
+                return 0, "robot"
+    return max(0, min(CFG["game_max"], score)), "ok"
+
+
+async def game_end(uid: int, gid: str, hits: list) -> dict:
+    g = await S["games"].find_one({"_id": str(gid)[:40]})
+    if not g or int(g.get("uid") or 0) != uid:
+        return {"status": "expired"}
+    el = _now() - float(g.get("t0") or 0)
+    if el < CFG["game_s"] - 3:
+        return {"status": "early"}
+    r0 = await S["games"].update_one({"_id": g["_id"], "done": False}, {"$set": {"done": True}})
+    if r0.modified_count != 1:
+        return {"status": "done"}
+    if el > 600:
+        return {"status": "expired"}
+    score, why = judge(int(g["seed"]), hits if isinstance(hits, list) else [])
+    await S["games"].update_one({"_id": g["_id"]}, {"$set": {"score": score, "why": why}})
+    if score > 0:
+        async def fn(d, now, speed):
+            d["sona"] = int(d.get("sona") or 0) + score
+            d["tot"] = int(d.get("tot") or 0) + score
+            d["wsona"] = int(d.get("wsona") or 0) + score
+            d["games"] = int(d.get("games") or 0) + 1
+            return {"status": "ok"}
+        await _mutate(uid, fn)
+    d = await S["col"].find_one({"_id": uid}, {"sona": 1})
+    return {"status": "ok", "score": score, "why": why, "sona": int((d or {}).get("sona") or 0)}
+
+
+# ---------------------------------------------------------------- hafte ke Top 10
+async def top(uid: int) -> dict:
+    wk = week_key()
+    now = _now()
+    if _top_cache["wk"] != wk or now - _top_cache["t"] > 60:
+        rows = [d async for d in S["col"].find({"wk": wk, "wsona": {"$gt": 0}}, {"wsona": 1}).sort("wsona", -1).limit(10)]
+        names = {}
+        if rows:
+            async for u in S["users"].find({"_id": {"$in": [r["_id"] for r in rows]}}, {"name": 1}):
+                names[u["_id"]] = (u.get("name") or "User")[:24]
+        _top_cache.update(t=now, wk=wk, rows=[{"uid": r["_id"], "name": names.get(r["_id"], "User"), "sona": int(r["wsona"])}
+                                              for r in rows])
+    rows = [dict(r, me=(r["uid"] == uid)) for r in _top_cache["rows"]]
+    for r in rows:
+        r.pop("uid", None)
+    d = await S["col"].find_one({"_id": uid}, {"wsona": 1, "wk": 1}) or {}
+    return {"status": "ok", "rows": rows, "me": int(d.get("wsona") or 0) if d.get("wk") == wk else 0}
+
+
+# ---------------------------------------------------------------- yaad dilao (bot DM) — patthar gayab hone wale / gudda bhookha
+async def remind_once() -> int:
+    notify = S.get("notify")
+    if not notify or not CFG["on"]:
+        return 0
+    now = _now()
+    sent = 0
+    dk = day_key(now)
+    life = CFG["life_h"] * 3600
+    qs = [
+        ("old", {"old": {"$lt": _dt(now - life + 2 * 3600), "$gt": _dt(now - life + 600)}},
+         "⛏ <b>Aapke patthar 2 ghante me gayab ho jayenge!</b>\nGufa me jaakar tap karo — Sona collect karo 🪙"),
+        ("hun", {"on": True, "eend": {"$lt": _dt(now), "$gt": _dt(now - 6 * 3600)}},
+         "😴 <b>Aapka gudda bhookha hai</b> — khudai ruk gayi.\n🍌 Khana khilao, wo phir kaam par lag jayega!"),
+    ]
+    for kind, q, text in qs:
+        q = dict(q)
+        q["_id"] = {"$lt": S.get("app_uid_base") or 10 ** 11}
+        async for d in S["col"].find(q, {"rem": 1, "old": 1, "eend": 1}).limit(80):
+            rem = d.get("rem") or {}
+            if rem.get("d") == dk and int(rem.get("n") or 0) >= CFG["remind_max"]:
+                continue
+            key = f"{kind}:{d.get('old') if kind == 'old' else d.get('eend')}"
+            if rem.get("k") == key:
+                continue
+            n = (int(rem.get("n") or 0) + 1) if rem.get("d") == dk else 1
+            r = await S["col"].update_one({"_id": d["_id"], "rem.k": {"$ne": key}},
+                                          {"$set": {"rem": {"d": dk, "n": n, "k": key}}, "$inc": {"v": 1}})
+            if r.modified_count != 1:
+                continue
+            try:
+                await notify(int(d["_id"]), text)
+                sent += 1
+            except Exception:
+                log.exception("khadaan remind")
+    return sent
+
+
+async def remind_loop() -> None:
+    while True:
+        await asyncio.sleep(600)
+        try:
+            h = datetime.now(IST).hour
+            if 9 <= h < 22:
+                n = await remind_once()
+                if n:
+                    log.info("khadaan reminders: %s", n)
+        except Exception:
+            log.exception("khadaan remind loop")
+
+
+# ---------------------------------------------------------------- admin
+async def admin_stats() -> dict:
+    col = S["col"]
+    n = await col.count_documents({})
+    on = await col.count_documents({"on": True})
+    wk = week_key()
+    cur = await col.aggregate([{"$group": {"_id": None, "sona": {"$sum": "$sona"}, "tot": {"$sum": "$tot"},
+                                           "moved": {"$sum": "$moved"}}}])
+    agg = [d async for d in cur]
+    a = agg[0] if agg else {}
+    wkn = await col.count_documents({"wk": wk, "wsona": {"$gt": 0}})
+    return {"users": n, "working": on, "week_active": wkn, "sona_now": int(a.get("sona") or 0), "sona_total": int(a.get("tot") or 0),
+            "pts_moved": int(a.get("moved") or 0), "cfg": dict(CFG)}
+
+
+async def expire_user(uid: int) -> None:
+    """21 din inactive → Khadaan ka Sona bhi khatam (bot ke purane niyam jaisa)."""
+    try:
+        await S["col"].delete_one({"_id": uid})
+    except Exception:
+        log.exception("khadaan expire")

@@ -225,7 +225,7 @@ def verify_init_data(init_data: str, bot_token: str, max_age: int = 7 * 86400): 
 PERF: deque = deque(maxlen=2000)          # (group, ms, status)
 _IDEM: dict = {}                          # key -> (t, status, body, ctype)
 _IDEM_SAFE = re.compile(r"^/api/(claim|withdraw|wdunlock|reward/redeem|entercode|buyticket|lvclaim|mis/claim|gtask/claim|"
-                        r"vid/claim|gamer/claim|tn/claim|puzzle/claim|adr/claim|weekly|daily)$")
+                        r"vid/claim|gamer/claim|tn/claim|puzzle/claim|adr/claim|weekly|daily|kh/move|kh/feed|kh/game/start|kh/game/end)$")
 _PG_NUM = re.compile(r"/(?:[0-9a-f]{8,}|\d+)(?=/|$)")
 
 
@@ -1296,7 +1296,15 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
         "amount_p": _int(e.get("amount_p"), 0), "type": e.get("type"), "note": e.get("note") or "",
         "balance_after": e.get("balance_after"), "at": iso(e.get("at"))})
     pend_n, pend_p = pend if isinstance(pend, (tuple, list)) and len(pend) == 2 else (0, 0)
+    kh = None                    # v106: ⛏ Khadaan ka chhota haal (Home card + live icon ke liye)
+    khf = (ctx.get("hooks") or {}).get("kh_mini")
+    if khf:
+        try:
+            kh = await asyncio.wait_for(khf(uid), 2)
+        except Exception:
+            kh = None
     return {
+        "kh": kh,
         "registered": True,
         "joined": iso(u.get("joined_at")) if u.get("joined_at") else "",
         "ledger": led,
@@ -5055,6 +5063,75 @@ def create_app(ctx: dict) -> web.Application:
     def _adr(status: str, **kw):
         return web.json_response({"ok": True, "status": status, **kw}, headers={"Cache-Control": "no-store"})
 
+    # ------------------------------------------------ ⛏ v106: Khadaan (gufa me gudda) — saara hisaab bot ke khadaan.py me
+    app["kh_limiter"] = RateLimiter(120)
+
+    async def kh_action(request, name, build_args):
+        uid, _u, body, err = await authed(request, app["kh_limiter"])
+        if err:
+            return err
+        fn = ctx.get("actions", {}).get(name)
+        if not fn:
+            return jerr("starting", 503)
+        args = build_args(uid, body if isinstance(body, dict) else {})
+        if args is None:
+            return jerr("bad request", 400)
+        try:
+            res = await fn(*args)
+        except Exception:
+            logger.exception("khadaan %s", name)
+            return web.json_response({"ok": True, "status": "error"}, headers={"Cache-Control": "no-store"})
+        if name in ("kh_move", "kh_gstart"):
+            _invalidate(uid)
+        return web.json_response({"ok": True, **(res or {})}, headers={"Cache-Control": "no-store"})
+
+    def _kh_ids(b):
+        v = b.get("ids")
+        return [int(x) for x in v[:60] if isinstance(x, int) or (isinstance(x, str) and x.isdigit())] if isinstance(v, list) else None
+
+    def _kh_hits(b):
+        v = b.get("hits")
+        if not isinstance(v, list):
+            return None
+        out = []
+        for h in v[:400]:
+            if isinstance(h, list) and len(h) == 2 and all(isinstance(x, int) for x in h):
+                out.append([h[0], h[1]])
+        return out
+
+    async def api_kh_state(request):
+        return await kh_action(request, "kh_state", lambda uid, b: (uid,))
+
+    async def api_kh_start(request):
+        return await kh_action(request, "kh_start", lambda uid, b: (uid, bool(b.get("on"))))
+
+    async def api_kh_feed(request):
+        def build(uid, b):
+            k = str(b.get("kind") or "")
+            return (uid, k, str(b.get("nonce") or "")[:40]) if k in ("free", "task", "friend", "ad") else None
+        return await kh_action(request, "kh_feed", build)
+
+    async def api_kh_ad(request):
+        return await kh_action(request, "kh_ad", lambda uid, b: (uid,))
+
+    async def api_kh_collect(request):
+        return await kh_action(request, "kh_collect", lambda uid, b: (uid, _kh_ids(b)) if _kh_ids(b) else None)
+
+    async def api_kh_move(request):
+        return await kh_action(request, "kh_move", lambda uid, b: (uid,))
+
+    async def api_kh_gstart(request):
+        return await kh_action(request, "kh_gstart", lambda uid, b: (uid,))
+
+    async def api_kh_gend(request):
+        def build(uid, b):
+            h = _kh_hits(b)
+            return (uid, str(b.get("gid") or "")[:40], h) if h is not None and b.get("gid") else None
+        return await kh_action(request, "kh_gend", build)
+
+    async def api_kh_top(request):
+        return await kh_action(request, "kh_top", lambda uid, b: (uid,))
+
     async def api_adr_start(request):
         uid, _u, _b, err = await authed(request, app["claim_limiter"])
         if err:
@@ -6057,6 +6134,10 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/push/test", api_push_test)
     app.router.add_post("/api/admin/op", api_admin_op)
     app.router.add_post("/api/adr/start", api_adr_start)
+    for _p, _h in (("state", api_kh_state), ("start", api_kh_start), ("feed", api_kh_feed), ("ad", api_kh_ad),
+                   ("collect", api_kh_collect), ("move", api_kh_move), ("game/start", api_kh_gstart),
+                   ("game/end", api_kh_gend), ("top", api_kh_top)):
+        app.router.add_post("/api/kh/" + _p, _h)        # v106: ⛏ Khadaan
     app.router.add_post("/api/adr/claim", api_adr_claim)
     app.router.add_post("/api/verify/q", api_verify_q)
     app.router.add_post("/api/verify/a", api_verify_a)
