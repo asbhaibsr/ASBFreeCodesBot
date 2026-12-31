@@ -6349,7 +6349,7 @@ def create_app(ctx: dict) -> web.Application:
     # v110: 🎁 Free Recharge giveaway — /freerecharge (aur dost ka link /freerecharge-<code>). Form sirf Telegram log channel me.
     _fr_f = static_dir / "freerecharge.html"
     _fr_raw = _fr_f.read_text(encoding="utf-8") if _fr_f.exists() else ""
-    _fr_ip = RateLimiter(40)
+    _fr_ip = RateLimiter(90)      # v111: kadam 1 par page har 5 sec poochhta hai (Khadaan hua?) + ek IP par kai log
 
     def _fr_base(request) -> str:
         h = _seo_host(request)
@@ -6404,7 +6404,27 @@ def create_app(ctx: dict) -> web.Application:
             ms = 0.0
         if str(b.get("hp") or "") or not (2.5 <= ms / 1000 <= 86400):    # bot / bahut tez = nahi
             return _fr_ok({"ok": False, "error": "slow", "msg": "Form dhyan se bharein, phir dobara dabayein."})
-        return _fr_ok(await freerecharge.register(b.get("name"), b.get("mobile"), b.get("sim"), b.get("ref"), client_ip(request), _fr_base(request)))
+        return _fr_ok(await freerecharge.register(b.get("name"), b.get("mobile"), b.get("sim"), b.get("ref"), client_ip(request), _fr_base(request),
+                                                  code=b.get("code"), key=b.get("key")))
+
+    async def api_fr_pre(request):
+        """v111: kadam 1 (Khadaan) se pehle khaali record — code + chaabi."""
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.pre(b.get("ref"), client_ip(request)))
+
+    _fr_chk_ip = RateLimiter(120)
+
+    async def api_fr_chk(request):
+        """v111: ASB Links poochhta hai — ye entry / link asli hai? (bina key share link banane se pehle)"""
+        if freerecharge.S["col"] is None:
+            return jerr("busy", 503)
+        if not _fr_chk_ip.allow(client_ip(request)):
+            return jerr("rate", 429)
+        q = request.query
+        ok = await freerecharge.chk(str(q.get("code") or "")[:12], str(q.get("sec") or "")[:48])
+        return web.json_response({"ok": bool(ok)}, headers={"Cache-Control": "no-store"})
 
     async def api_fr_me(request):
         b, err = await _fr_body(request)
@@ -6470,6 +6490,8 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/freerecharge-{code}", fr_page)
     app.router.add_get("/freerecharge/sl/{sec}", fr_sl_page)
     app.router.add_post("/api/fr/reg", api_fr_reg)
+    app.router.add_post("/api/fr/pre", api_fr_pre)
+    app.router.add_get("/api/fr/chk", api_fr_chk)
     app.router.add_post("/api/fr/me", api_fr_me)
     app.router.add_post("/api/fr/mark", api_fr_mark)
     app.router.add_post("/api/fr/visit", api_fr_visit)

@@ -40,7 +40,8 @@ CFG = {
 SIMS = {"jio": "Jio", "airtel": "Airtel", "vi": "Vi", "bsnl": "BSNL", "mtnl": "MTNL"}
 SHARE = ("s1", "s2", "s3")      # 2 dost · 3 dost · 1 group
 SHARE_GAP = 8                   # do round ke beech kam se kam (page 10 sec dikhata hai)
-PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 0, "gw": 2}     # site = 0: Asad (31 Dec) — website abhi tayyar nahi
+PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 1, "gw": 2, "vis": 1}   # v111 (Asad, 1 Jan): website dekho wapas (+1), dost link se aaye (+1 har dost)
+VIS_CAP = 60          # dost jo link khol kar aaye — itne tak hi chance (nakli ginti se bachav)
 # v110.4 (Asad): ASB ke saare kaam se chance — Telegram judne ke baad wallet ki entries (ledger) se asli ginti, registration ke baad wali
 APP = {   # naam: (ledger types, har baar chance, zyada se zyada kitni baar)
     "daily": (("checkin",), 1, 31),
@@ -218,13 +219,19 @@ def share_done(d: dict) -> bool:
     return all(d.get(k) for k in SHARE)
 
 
+def entry_done(d: dict) -> bool:
+    """v111 (Asad, 1 Jan): entry poori = form + Khadaan me khudai + share ke 3 round (5 dost + 1 group)."""
+    return bool(d.get("n")) and bool(d.get("kh")) and share_done(d)
+
+
 def app_score(app: dict) -> int:
     app = app or {}
     return sum(min(int(app.get(k) or 0), cap) * pts for k, (_t, pts, cap) in APP.items())
 
 
 def score(d: dict) -> int:
-    return (PTS["done"] * share_done(d) + PTS["reg"] * int(d.get("regs") or 0) + PTS["sl"] * int(d.get("slc") or 0)
+    return (PTS["done"] * entry_done(d) + PTS["reg"] * int(d.get("regs") or 0) + PTS["sl"] * int(d.get("slc") or 0)
+            + PTS["vis"] * min(int(d.get("vis") or 0), VIS_CAP)
             + PTS["kh"] * bool(d.get("kh")) + PTS["up"] * bool(d.get("up")) + PTS["site"] * bool(d.get("site"))
             + PTS["gw"] * bool((d.get("app") or {}).get("gw")) + app_score(d.get("app")))
 
@@ -272,11 +279,54 @@ async def _log(text: str) -> bool:
         return False
 
 
-# ---------------------------------------------------------------- register
-async def register(name, mobile, sim, ref, ip: str, base_url: str) -> dict:
+# ---------------------------------------------------------------- v111: pehla kadam (Khadaan) — khaali record
+async def pre(ref, ip: str) -> dict:
+    """Page par 'Telegram me kholo' dabate hi chhota khaali record (code + chaabi). Form isi par baad me (Khadaan ke baad)."""
     c = await cfg()
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya. Result ka intezaar karein."}
+    if not _ip_ok("pre|" + str(ip), 40):      # v111: asli rok = 1 Telegram + 1 number; IP had sirf spam ke liye (Jio/Airtel me ek IP par bahut log)
+        return {"ok": False, "error": "rate", "msg": "Bahut zyada koshish. Thodi der baad try karein."}
+    col = S["col"]
+    by = valid_code(ref)
+    if by and not await col.find_one({"_id": by, "n": {"$exists": True}}, {"_id": 1}):
+        by = ""
+    key = secrets.token_urlsafe(18)
+    now = datetime.now(timezone.utc)
+    for _ in range(6):
+        code = _new_code()
+        doc = {"_id": code, "k": _h("k|" + key), "ph": "pre:" + code, "pre": True, "by": by, "t": now, "regs": 0, "vis": 0, "vh": [], "sc": 0,
+               "slc": 0, "s1": 0.0, "s2": 0.0, "s3": 0.0, "up": False, "site": False, "kh": False, "done": False}
+        try:
+            await col.insert_one(doc)
+            break
+        except Exception as e:
+            if not _is_dup(e):
+                raise
+    else:
+        return {"ok": False, "error": "busy", "msg": "Thodi der baad try karein."}
+    if secrets.randbelow(40) == 0:      # purane adhoore (2 din, Telegram nahi juda) kabhi-kabhi saaf
+        try:
+            await col.delete_many({"pre": True, "tg": {"$exists": False}, "t": {"$lt": now - timedelta(days=2)}})
+        except Exception:
+            pass
+    return {"ok": True, "code": code, "key": key}
+
+
+# ---------------------------------------------------------------- register (kadam 2: form)
+async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, key=None) -> dict:
+    c = await cfg()
+    if not is_open(c):
+        return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya. Result ka intezaar karein."}
+    d0 = await _owner(code, key) if code else None
+    if not d0:
+        return {"ok": False, "error": "step1", "msg": "Pehle kadam 1 karein: Telegram me ASB Rewards kholo, Khadaan me khudai karo."}
+    if d0.get("n"):      # pehle hi form bhar chuka (dobara dabaya) — wahi entry
+        return {"ok": True, "code": d0["_id"], "key": key, "name": d0.get("n"), "link": await _share(d0) or (base_url.rstrip("/") + "/freerecharge-" + d0["_id"])}
+    if not d0.get("tg"):
+        return {"ok": False, "error": "step1", "msg": "Pehle Telegram me ASB Rewards kholo (kadam 1)."}
+    if not d0.get("kh") and not await _kh_done(int(d0["tg"])):
+        return {"ok": False, "error": "step1", "msg": "Pehle Khadaan me khudai shuru karo (kadam 1)."}
     nm, ph = norm_name(name), norm_phone(mobile)
     sk = str(sim or "").strip().lower()
     if not nm:
@@ -285,51 +335,83 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str) -> dict:
         return {"ok": False, "error": "mobile", "msg": "10 ank ka sahi mobile number likhein."}
     if sk not in SIMS:
         return {"ok": False, "error": "sim", "msg": "Apni SIM company chunein."}
-    if not _ip_ok(ip):
+    if not _ip_ok(ip, 25):
         return {"ok": False, "error": "rate", "msg": "Bahut zyada koshish. Thodi der baad try karein."}
     col = S["col"]
     phh = _h("ph|" + ph)
     if await col.find_one({"ph": phh}, {"_id": 1}):
         return {"ok": False, "error": "dup", "msg": "Ye number pehle se register hai. Jis phone se register kiya tha, usi me page kholein."}
-    by = valid_code(ref)
-    byd = await col.find_one({"_id": by}, {"_id": 1, "n": 1}) if by else None
+    code = d0["_id"]
+    by = d0.get("by") or ""
+    if not by:
+        by = valid_code(ref)
+    byd = await col.find_one({"_id": by, "n": {"$exists": True}}, {"_id": 1, "n": 1}) if by and by != code else None
     if not byd:
         by = ""
-    key = secrets.token_urlsafe(18)
-    doc = None
-    for _ in range(6):
-        code = _new_code()
-        doc = {"_id": code, "n": first_name(nm), "k": _h("k|" + key), "ph": phh, "sim": sk, "by": by,
-               "t": datetime.now(timezone.utc), "regs": 0, "vis": 0, "vh": [], "sc": 0, "slc": 0,
-               "s1": 0.0, "s2": 0.0, "s3": 0.0, "up": False, "site": False, "kh": False, "done": False}
-        try:
-            await col.insert_one(doc)
-            break
-        except Exception as e:
-            if not _is_dup(e):
-                raise
-            if await col.find_one({"ph": phh}, {"_id": 1}):
-                return {"ok": False, "error": "dup", "msg": "Ye number pehle se register hai."}
-            doc = None
-    if not doc:
+    now = datetime.now(timezone.utc)
+    try:
+        r = await col.update_one({"_id": code, "n": {"$exists": False}},
+                                 {"$set": {"n": first_name(nm), "ph": phh, "sim": sk, "by": by, "kh": True, "t": now}, "$unset": {"pre": ""}})
+    except Exception as e:
+        if _is_dup(e):
+            return {"ok": False, "error": "dup", "msg": "Ye number pehle se register hai."}
+        raise
+    if not getattr(r, "modified_count", 1):
         return {"ok": False, "error": "busy", "msg": "Thodi der baad try karein."}
-    code = doc["_id"]
     link = base_url.rstrip("/") + "/freerecharge-" + code
     by_txt = f"<code>{_esc(by)}</code> ({_esc(byd.get('n'))})" if byd else "—"
     sent = await _log(f"🎁 <b>Free Recharge — nayi entry</b>\n"
                       f"👤 Naam: <b>{_esc(nm)}</b>\n"
                       f"📱 Mobile: <code>{ph}</code>\n"
                       f"📶 SIM: {_esc(SIMS[sk])}\n"
-                      f"🔑 Code: <code>{code}</code>\n"
+                      f"🔑 Code: <code>{code}</code> · Telegram <code>{int(d0['tg'])}</code> · ⛏ Khadaan ✅\n"
                       f"👥 Kisne bulaya: {by_txt}\n"
                       f"🕒 {_now_ist()}")
-    if not sent:      # form kahin save nahi hua = entry bhi nahi (number kho na jaye)
-        await col.delete_one({"_id": code})
+    if not sent:      # form kahin save nahi hua = entry bhi nahi (number kho na jaye) — wapas kadam 2 par
+        await col.update_one({"_id": code}, {"$set": {"ph": "pre:" + code, "pre": True}, "$unset": {"n": "", "sim": ""}})
         return {"ok": False, "error": "busy", "msg": "Abhi entry save nahi hui. 1 minute baad dobara try karein."}
     if by:
         await col.update_one({"_id": by}, {"$inc": {"regs": 1}})
         await _rescore(by)
-    return {"ok": True, "code": code, "key": key, "name": first_name(nm), "link": link}
+    _top["t"] = 0.0
+    d = await col.find_one({"_id": code}) or {"_id": code}
+    short = await _share(d)
+    return {"ok": True, "code": code, "key": key, "name": first_name(nm), "link": short or link, "direct": link}
+
+
+async def _share(d: dict) -> str:
+    """v111: dost ko bhejne wala link — ASB Links par apne aap (captcha + ad page), Asad ko kuch daalna nahi padta."""
+    if d.get("sh"):
+        return str(d["sh"])
+    hook = (S["sl"] or {}).get("share")
+    if not hook or not d.get("n"):
+        return ""
+    now = time.time()
+    if now - float(d.get("sh_t") or 0) < 90:      # abhi abhi koshish hui thi
+        return ""
+    await S["col"].update_one({"_id": d["_id"]}, {"$set": {"sh_t": now}})
+    try:
+        short = await hook(d["_id"])
+    except Exception:
+        log.exception("fr share link")
+        short = ""
+    if short and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(short)):
+        await S["col"].update_one({"_id": d["_id"]}, {"$set": {"sh": str(short)}})
+        d["sh"] = str(short)
+        return str(short)
+    return ""
+
+
+async def chk(code: str = "", sec: str = "") -> bool:
+    """ASB Links poochhta hai: ye entry / link asli hai? (tabhi wo bina key link banata hai)"""
+    if S["col"] is None:
+        return False
+    if code:
+        c = valid_code(code)
+        return bool(c and await S["col"].find_one({"_id": c, "n": {"$exists": True}}, {"_id": 1}))
+    if sec:
+        return await owns_sec(sec)
+    return False
 
 
 async def _owner(code, key) -> Optional[dict]:
@@ -347,7 +429,7 @@ async def _kh_done(tg: int) -> bool:
     if not tg or S["kh"] is None:
         return False
     hit = _kh_cache.get(tg)
-    if hit and time.time() - hit[0] < 60:
+    if hit and time.time() - hit[0] < (300 if hit[1] else 4):     # v111: "nahi" sirf 4 sec yaad — khudai karke lautte hi page aage badhe
         return hit[1]
     k = await S["kh"].find_one({"_id": int(tg)}, {"depth": 1, "on": 1, "tot": 1}) or {}
     ok = bool(float(k.get("depth") or 0) > 0 or k.get("on") or int(k.get("tot") or 0) > 0)
@@ -369,7 +451,7 @@ async def _refresh(d: dict) -> dict:
         if app is not None and app != (d.get("app") or {}):
             await col.update_one({"_id": d["_id"]}, {"$set": {"app": app}})
             d["app"] = app
-    if share_done(d) and not d.get("done"):
+    if entry_done(d) and not d.get("done"):
         r = await col.update_one({"_id": d["_id"], "done": {"$ne": True}}, {"$set": {"done": True, "done_at": datetime.now(timezone.utc)}})
         d["done"] = True
         if getattr(r, "modified_count", 1):
@@ -384,7 +466,8 @@ async def _refresh(d: dict) -> dict:
 
 def _view(d: dict) -> dict:
     sld = d.get("sld") or {}
-    return {"share": {k: bool(d.get(k)) for k in SHARE}, "done": share_done(d), "kh": bool(d.get("kh")), "tg": bool(d.get("tg")),
+    return {"share": {k: bool(d.get(k)) for k in SHARE}, "done": entry_done(d), "kh": bool(d.get("kh")), "tg": bool(d.get("tg")),
+            "reg": bool(d.get("n")), "short": str(d.get("sh") or ""),
             "up": bool(d.get("up")), "site": bool(d.get("site")), "regs": int(d.get("regs") or 0), "vis": int(d.get("vis") or 0),
             "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0),
             "app": {k: int((d.get("app") or {}).get(k) or 0) for k in list(APP) + ["gw"]}}
@@ -395,10 +478,12 @@ async def me(code, key) -> dict:
     if not d:
         return {"ok": False, "error": "nf"}
     d = await _refresh(d)
+    if d.get("n") and not d.get("sh"):
+        await _share(d)
     rank = None
     try:
         sc = int(d.get("sc") or 0)
-        rank = 1 + await S["col"].count_documents({"$or": [{"sc": {"$gt": sc}}, {"sc": sc, "t": {"$lt": d["t"]}}]})
+        rank = (1 + await S["col"].count_documents({"n": {"$exists": True}, "$or": [{"sc": {"$gt": sc}}, {"sc": sc, "t": {"$lt": d["t"]}}]})) if d.get("n") else None
     except Exception:
         pass
     return {"ok": True, "code": d["_id"], "name": d.get("n"), "rank": rank, **_view(d)}
@@ -410,6 +495,8 @@ async def mark(code, key, step: str) -> dict:
     d = await _owner(code, key)
     if not d:
         return {"ok": False, "error": "nf"}
+    if not d.get("n"):
+        return {"ok": False, "error": "step1", "msg": "Pehle form bharein (kadam 2)."}
     now = time.time()
     if step in SHARE:
         i = SHARE.index(step)
@@ -434,8 +521,11 @@ async def visit(ref, ip: str, ua: str = "") -> dict:
     if not code:
         return {"ok": False}
     hv = _h("v|" + str(ip) + "|" + str(ua)[:120], 10)
-    await S["col"].update_one({"_id": code, "vh": {"$ne": hv}, "vis": {"$lt": 5000}},
-                              {"$push": {"vh": {"$each": [hv], "$slice": -600}}, "$inc": {"vis": 1}})
+    push = {"vh": {"$each": [hv], "$slice": -600}}
+    r = await S["col"].update_one({"_id": code, "n": {"$exists": True}, "vh": {"$ne": hv}, "vis": {"$lt": VIS_CAP}},
+                                  {"$push": push, "$inc": {"vis": 1, "sc": PTS["vis"]}})      # v111: dost aaya = +1 chance (VIS_CAP tak)
+    if not getattr(r, "modified_count", 0):
+        await S["col"].update_one({"_id": code, "vh": {"$ne": hv}, "vis": {"$lt": 5000}}, {"$push": push, "$inc": {"vis": 1}})
     return {"ok": True}
 
 
@@ -443,11 +533,11 @@ async def top(n: int = 20) -> dict:
     if time.time() - _top["t"] < 45 and _top["rows"]:
         return {"ok": True, "rows": _top["rows"], "total": _top["n"]}
     rows = []
-    cur = S["col"].find({}, {"n": 1, "sc": 1, "done": 1}).sort([("sc", -1), ("t", 1)]).limit(n)
+    cur = S["col"].find({"n": {"$exists": True}}, {"n": 1, "sc": 1, "done": 1}).sort([("sc", -1), ("t", 1)]).limit(n)
     async for d in cur:
         rows.append({"n": d.get("n") or "User", "c": int(d.get("sc") or 0), "ok": bool(d.get("done"))})
     try:
-        total = await S["col"].estimated_document_count()
+        total = await S["col"].count_documents({"n": {"$exists": True}})
     except Exception:
         total = len(rows)
     _top.update(t=time.time(), rows=rows, n=int(total))
@@ -462,8 +552,8 @@ async def sl_start(code, key) -> dict:
     c = await cfg()
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya."}
-    if not share_done(d):
-        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (share ke 3 round)."}
+    if not entry_done(d):
+        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (Khadaan + share ke 3 round)."}
     if not await sl_on():
         return {"ok": False, "error": "off", "msg": "Abhi ye link band hai. Thodi der baad aayein."}
     sld = d.get("sld") or {}
@@ -509,7 +599,7 @@ async def sl_arrive(sec: str) -> dict:
         v = int(await S["sl"]["views"](str(sl.get("code") or ""))) if sl.get("code") else 0
     except Exception:
         log.exception("fr sl views")
-    if v < 1:        # ASB Links ne abhi tak ye khulna nahi gina (seedha aakhri page khola = bypass)
+    if 0 <= v < 1:   # ASB Links ne abhi tak ye khulna nahi gina (seedha aakhri page khola = bypass). v111: -1 = bina key wala link (gupt pata + samay hi jaanch)
         return {"status": "wait"}
     day = _day()
     r = await col.update_one({"_id": d["_id"], "sl.sec": sec},
@@ -531,7 +621,11 @@ async def tg_link(code, uid: int, tg_name: str = "") -> str:
         return "nf"
     if d.get("tg"):
         return "same" if int(d["tg"]) == int(uid) else "taken"
-    if await S["col"].find_one({"tg": int(uid)}, {"_id": 1}):
+    od = await S["col"].find_one({"tg": int(uid)}, {"_id": 1, "n": 1})
+    if od and not od.get("n"):       # v111: purana adhoora (form nahi bhara) — browser badla / data saaf hua. Naya wala jodo
+        await S["col"].delete_one({"_id": od["_id"], "n": {"$exists": False}})
+        od = await S["col"].find_one({"tg": int(uid)}, {"_id": 1})
+    if od:
         return "other"
     try:
         r = await S["col"].update_one({"_id": code, "tg": {"$exists": False}}, {"$set": {"tg": int(uid)}})
@@ -573,18 +667,19 @@ async def admin_del(code) -> bool:
 async def admin_text() -> str:
     c = await cfg()
     col = S["col"]
-    total = await col.count_documents({})
+    total = await col.count_documents({"n": {"$exists": True}})
     done = await col.count_documents({"done": True})
+    pre_n = await col.count_documents({"pre": True})
     lines = [f"🎁 <b>Free Recharge</b> · {'🟢 chalu' if is_open(c) else '🔴 band'}",
-             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · winners (page par): {c['winners']}",
+             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · kadam 1 par: {pre_n} · winners (page par): {c['winners']}",
              f"Aakhri din: {c['end']} · Result: {c['result']} · Max: {('₹' + str(c['max_rs'])) if c.get('max_rs') else 'abhi nahi bataya'}",
-             f"Shortlink: {'🟢' if await sl_on() else '🔴 (ASB Links key /asblinks se)'} · din me {c['sl_day']}",
+             f"Shortlink: {'🟢' if await sl_on() else '🔴'} · din me {c['sl_day']} · share link: ASB Links par apne aap",
              "", "🏆 <b>Top 10</b> (code · naam · chance · poori?)"]
     i = 0
-    async for d in col.find({}, {"n": 1, "sc": 1, "done": 1, "tg": 1, "regs": 1, "slc": 1}).sort([("sc", -1), ("t", 1)]).limit(10):
+    async for d in col.find({"n": {"$exists": True}}, {"n": 1, "sc": 1, "done": 1, "tg": 1, "regs": 1, "slc": 1, "vis": 1}).sort([("sc", -1), ("t", 1)]).limit(10):
         i += 1
         lines.append(f"{i}. <code>{d['_id']}</code> · {_esc(d.get('n'))} · {int(d.get('sc') or 0)} "
-                     f"(dost {int(d.get('regs') or 0)}, link {int(d.get('slc') or 0)}) · {'✅' if d.get('done') else '—'}"
+                     f"(dost {int(d.get('regs') or 0)}, aaye {int(d.get('vis') or 0)}, link {int(d.get('slc') or 0)}) · {'✅' if d.get('done') else '—'}"
                      f"{(' · tg ' + str(d['tg'])) if d.get('tg') else ''}")
     lines += ["", "Badlo: /fr winners 1 · /fr max 299 · /fr end 2027-01-31 · /fr result 2027-02-02 · /fr links 5 · /fr off · /fr on · /fr del CODE",
               "Mobile number log channel me code ke saath hai (yahan nahi)."]

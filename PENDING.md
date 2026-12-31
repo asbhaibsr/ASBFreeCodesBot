@@ -13,7 +13,8 @@ Saath wale files (folder `pending/`):
 - Kitne winners page par likhe (abhi 3) → bot me `/fr winners 1`.
 - Recharge ki max value (abhi "jald batayi jayegi") → `/fr max 299`.
 - Aakhri din 31 Jan 2027, result 2 Feb 2027 — badalna ho to `/fr end ...` / `/fr result ...`.
-- "Ad wala link" button tabhi dikhta hai jab ASB Links key bot me ho (`/asblinks`, wahi jo Inam x2 me lagti hai).
+- v111: "Ad wala link" ab bina key bhi chalta hai (ASB Links apne aap banata hai).
+- ⏸ Roka hua (Asad ne 1 Jan ko roka): bot /start ki animation (welcome.mp4) + bot ki bhasha badalna — git stash me "v110 ROKA HUA", Asad bole tab push.
 
 ---
 

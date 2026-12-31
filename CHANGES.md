@@ -1,3 +1,14 @@
+## v111 — 🎁 Free Recharge page: naya design + Khadaan kadam + apne aap share link (1 Jan 2027)
+- 3 aasaan kadam (anpadh bhi kar le): ⛏ 1) Telegram me ASB Rewards kholo → Khadaan me khudai (page apne aap pakadta hai) · 📝 2) naam + number + SIM · 📣 3) 2 dost → 3 dost → 1 group. Har kadam ke saath 🔊 Hindi awaaz me samjhana. Bhasha: हिंदी / Hinglish / English.
+- Animation: SIM card chaaron taraf se ghoomte hue aate hain, 3D recharge card upar se girta hai, heading ke akshar alag-alag jagah se udte hain (Hindi me poore shabd), har dabba alag disha se (darwaze jaisa ghoom kar), battery har kadam par charge hoti hai, podium upar uthta hai, gift khulta hai + sikkon ki baarish. Kamzor phone par halki, "kam animation" setting maani jaati hai.
+- Share: WhatsApp seedha message ke saath (sabse tez), Telegram, Facebook, Instagram (Story photo + link copy), Status photo (1080x1920, phone par hi banti hai), koi bhi app, message copy. WhatsApp se wapas aate hi round apne aap poora (10 sec ke baad).
+- Message sach wala, 3 bhasha me: ASB Rewards ka apna giveaway, koi sarkari yojana / "maine bhi kiya" nahi.
+- Dost ka link apne aap ASB Links par (captcha + ad page) — Asad ko kuch daalna nahi: ASB Links /api/public/fr, main site /api/fr/chk se asli entry check. Preview photo static/brand/fr_og.jpg.
+- Entry poori = Khadaan + form + 5 dost + 1 group. Zyada chance: dost link khol kar aaye +1 (60 tak), dost register +2, website +1, ASB Links site +1, ad link +1 (din me 5), ASB ke saare kaam.
+- Monetag: website zone page khulte hi; Vignette sirf entry poori hone ke baad (share ke beech koi ad link na pakde).
+- Data: form sirf Telegram log channel me. DB me sirf code, pehla naam, number ka hash, ginti — 45 din baad apne aap saaf. Kadam 1 ke khaali record 2 din baad saaf.
+- IP had dheeli (Jio/Airtel me ek IP par bahut log): asli rok = 1 Telegram + 1 number.
+
 ## v110.4 — 🎁 Free Recharge: Asad ke badlaav (31 Dec 2026)
 - Test entries (Aman = Asad ka test) ek baar apne aap hat jaati hain (startup par, sirf 31 Dec 23:23 IST se pehle wali).
 - Page chhota: chhota hero, kam likhawat, 4 line ke niyam.

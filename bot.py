@@ -3614,12 +3614,36 @@ async def cmd_start(m: Message, command: CommandObject):
 
 
 async def fr_sl_on() -> bool:
-    """v110: Free Recharge ki 'zyada chance' shortlink — ASB Links key (/asblinks) ho tabhi."""
-    return bool((await sl2x_cfg())["on"])
+    """v110: Free Recharge ki 'zyada chance' shortlink. v111: ASB Links v76 se bina key bhi (Asad ko kuch daalna nahi)."""
+    return True
+
+
+async def fr_keyless(js: dict) -> Optional[dict]:
+    """v111: ASB Links ka bina-key Free Recharge link (/api/public/fr) — ASB Links main site se pakka karke banata hai."""
+    base = (SL2X.get("base") or "https://up.asbrewards.online").rstrip("/")
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as cs:
+            async with cs.post(base + "/api/public/fr", json=js, headers={"Accept": "application/json"}) as r:
+                d = await r.json(content_type=None)
+    except Exception as e:
+        logger.warning("ASB Links fr link: %s", e)
+        return None
+    if d and d.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(d.get("short") or "")):
+        return {"short": str(d["short"]), "code": str(d.get("code") or "")}
+    spawn(alert_admin("fr_kl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(str((d or {}).get('error') or 'no reply'))[:80]}</code>", cooldown=3600))
+    return None
+
+
+async def fr_share_make(code: str) -> str:
+    """v111: dost ko bhejne ka link = ASB Links (captcha + ad page) → asbrewards.online/freerecharge-<code>."""
+    r = await fr_keyless({"code": code})
+    return (r or {}).get("short") or ""
 
 
 async def fr_sl_make(sec: str) -> Optional[dict]:
     """ASB Links par apne aap shortlink — aakhri page hamari website ka /sl/<sec> (ASB Links sirf /sl/ wala main-site pata maanta hai)."""
+    if not (await sl2x_cfg())["on"]:          # v111: key nahi = bina key wala raasta
+        return await fr_keyless({"sec": sec})
     r = None
     for base in sl2x_dests():
         r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Free Recharge"})
@@ -3633,6 +3657,8 @@ async def fr_sl_make(sec: str) -> Optional[dict]:
 
 
 async def fr_sl_views(code: str) -> int:
+    if not (await sl2x_cfg())["on"] or str(code).startswith("fs-"):
+        return -1          # v111: bina key wala link — ginti nahi milti, gupt pata + samay se jaanch
     st = await asbl_api("GET", f"/api/v1/links/{quote(code)}/stats?days=2") if code else None
     return int(((st or {}).get("stats") or {}).get("v") or 0)
 
@@ -3646,10 +3672,10 @@ async def fr_start(m: Message, code: str) -> None:
     kh_url = WEBSITE_URL.rstrip("/") + "/?tab=khadaan"
     page = WEBSITE_URL.rstrip("/") + "/freerecharge"
     if res in ("ok", "same"):
-        txt = ("🎁 <b>Free Recharge entry Telegram se jud gayi!</b>\n\n"
-               "Ab Mini App me jo bhi karoge, chance badhega: ⛏ Khadaan, 🔥 Daily check-in, 🎡 Bonus Wheel, 🎯 sponsor kaam, "
-               "🎮 games, 💎 Aaj ka Khazana, 🎟 giveaway entry. Sab apne aap gina jayega.")
-        mk = kb([btn("📱 Mini App kholo", web_app=WEBSITE_URL)], [btn("⛏ Khadaan", web_app=kh_url), btn("🎁 Recharge page", url=page)])
+        txt = ("🎁 <b>Free Recharge — kadam 1</b>\n\n"           # v111 (Asad): Khadaan zaroori, chhota message
+               "⛏ Neeche <b>Khadaan kholo</b> → <b>Start</b> dabao (khudai shuru)\n"
+               "↩️ Phir recharge page par wapas jao — form khul jayega")
+        mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url, style="success")], [btn("🎁 Recharge page par wapas", url=page)])
     elif res == "other":
         txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."
         mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)])
@@ -17866,7 +17892,7 @@ async def main() -> None:
     logger.info("Bot started: @%s", me.username)
     try:      # v110: 🎁 Free Recharge giveaway — form sirf log channel me, DB me chhota record (45 din baad apne aap saaf)
         freerecharge.init(_RDB(mongo[DB_NAME])["fr_reg"], config, _RDB(mongo[DB_NAME])["khadaan"], fr_log, BOT_TOKEN,
-                          {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views}, ledger=ledger, entries=entries)
+                          {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views, "share": fr_share_make}, ledger=ledger, entries=entries)
         spawn(freerecharge.ensure_indexes())
     except Exception:
         logger.exception("freerecharge init")
