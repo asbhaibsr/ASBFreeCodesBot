@@ -23,9 +23,9 @@ function key(v){ var s=""; for(var i=0;i<v.length;i++) s+=String.fromCharCode(48
 function solve(v,lim){ lim=lim||40000; var q=[v], prev={}, k0=key(v); prev[k0]=null; var mv={}, qi=0;
   while(qi<q.length&&qi<lim){ var s=q[qi++], ks=key(s); if(s[0].x+s[0].l===N){ var path=[], k=ks; while(prev[k]!=null){ path.unshift(mv[k]); k=prev[k]; } return path; }
     var ms=moves(s); for(var i=0;i<ms.length;i++){ var n=apply(s,ms[i]), kn=key(n); if(kn in prev) continue; prev[kn]=ks; mv[kn]=ms[i]; q.push(n); } } return null; }
-function gen(lv,R){ var want=Math.min(28,4+Math.floor(lv*.55)), cnt=Math.min(13,6+Math.floor(lv/5)), best=null, bestL=-1;
+function gen(lv,R,kind){ var want=Math.min(28,4+Math.floor(lv*.55)), cnt=Math.min(13,6+Math.floor(lv/5)), best=null, bestL=-1, pB=kind==="bus"?(lv>10?.6:.5):(lv>10?.35:.22);   /* v115: Traffic = zyada lambi bus */
   var T0=Date.now(); for(var tries=0;tries<70&&(tries<6||Date.now()-T0<380);tries++){   /* v72: phone par atke nahi — 0.4 sec me sabse mushkil chuno */ var v=[{h:1,l:2,x:Math.floor(R()*2),y:EXR}], g=occ(v);
-    for(var a=0;a<cnt*6&&v.length<cnt;a++){ var h=R()<.5?1:0, l=R()<(lv>10?.35:.22)?3:2, x=Math.floor(R()*(h?N-l+1:N)), y=Math.floor(R()*(h?N:N-l+1));
+    for(var a=0;a<cnt*6&&v.length<cnt;a++){ var h=R()<.5?1:0, l=R()<pB?3:2, x=Math.floor(R()*(h?N-l+1:N)), y=Math.floor(R()*(h?N:N-l+1));
       if(h&&y===EXR) continue; var okp=true; for(var j=0;j<l;j++){ if(g[(y+(h?0:j))*N+x+(h?j:0)]>=0){ okp=false; break; } } if(!okp) continue;
       v.push({h:h,l:l,x:x,y:y}); g=occ(v); }
     /* v95: 🚧 L15+ patthar / cone — hilta nahi */
@@ -33,7 +33,7 @@ function gen(lv,R){ var want=Math.min(28,4+Math.floor(lv*.55)), cnt=Math.min(13,
     var p=solve(v,25000); if(!p) continue; if(p.length>bestL){ best=v; bestL=p.length; } if(bestL>=want) break; }
   return {v:best,opt:bestL}; }
 var CC=["#3b82f6","#22c55e","#f59e0b","#a855f7","#14b8a6","#ec4899","#eab308","#06b6d4","#84cc16","#f97316","#6366f1","#10b981"];
-function start(api,lv){ var K=window.AGK, SND=api.SND, L=api.L, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], G0=gen(lv,api.rng), v=G0.v, opt=G0.opt, mv=0, hist=[], hint=null, out=0, done=false;
+function start(api,lv){ var K=window.AGK, SND=api.SND, L=api.L, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], G0=gen(lv,sk.k==="car"?api.rng:K.rng(K.hash("pj:"+sk.k+":"+lv)),sk.k),     /* v115 (Asad: "3 in 1 me problem"): har duniya ke apne level — pehle Parking aur Traffic me ek jaise */ v=G0.v, opt=G0.opt, mv=0, hist=[], hint=null, out=0, done=false;
   /* v95 round 3: 🚧 L15+ na hilne wala cone · ⏱ L10+ chaal seemit (Best x2 + 6) · 💡 Hint aur ↩ Undo ab dukaan wale (shuru me 3 / 6) ·
      chhodne par gaadi khisak kar baithti hai, nikalte hi confetti aur horn */
   var BO=api.bo({hint:3,undo:6}), LIM=lv>=10?opt*2+6:0, snapO={}, conf=[];

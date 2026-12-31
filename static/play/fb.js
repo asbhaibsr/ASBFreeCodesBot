@@ -13,8 +13,8 @@ var A=window.ASBG;
 function kit(){ return window.AGK?Promise.resolve():new Promise(function(res,rej){ var s=document.createElement("script"); s.src="/play/agk.v"+String(A.v||"1").replace(/\./g,"-")+".js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 var F={"apple":[0,0,135,150],"mango":[137,0,126,150],"grape":[265,0,136,150],"orange":[403,0,126,150],"kiwi":[531,0,150,148],"straw":[683,0,123,150],"bomb":[808,0,126,150],"rocket":[0,152,105,150],"rainbow":[107,152,139,150],"ice":[248,152,137,150],"box":[387,152,141,150],"boom":[530,152,137,150],"tile":[669,152,150,149],"tile2":[821,152,150,147],"cherry":[0,304,150,145],"leaf":[152,304,150,145],"star":[304,304,150,139],"heart":[456,304,150,125],"diamond":[608,304,150,126],"flower":[760,304,150,140],"mush":[0,451,150,144],"bell":[152,451,143,150],"crown":[297,451,150,123],"fish":[449,451,150,119],"carrot":[601,451,144,150],"cake":[747,451,137,150],"note":[0,603,150,141],"moon":[152,603,148,150],"sun":[302,603,150,143],"shell":[454,603,150,133],"fly":[606,603,150,122]};
 var SK=[{n:"Phal",ic:"/brand/fb_icon.webp",bg:"/brand/fb_bg.webp",set:["apple","mango","grape","orange","kiwi","straw"]},
-        {n:"Mithai",ic:"/brand/fb_icon.webp",bg:"/brand/bsh_bg.webp",set:["cherry","cake","heart","star","diamond","crown"]},
-        {n:"Jungle",ic:"/brand/fb_icon.webp",bg:"/brand/te_bg.webp",set:["leaf","flower","mush","carrot","fish","fly"]}];
+        {n:"Mithai",ic:"/brand/fb_icon.webp",bg:"/brand/s32bg_shbg_sweet.webp",set:["cherry","cake","heart","star","diamond","crown"]},
+        {n:"Jungle",ic:"/brand/fb_icon.webp",bg:"/brand/s32bg_path_jungle.webp",set:["leaf","flower","mush","carrot","fish","fly"]}];
 function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_fruit.webp?v=1",F), R=api.rng, SND=api.SND, L=api.L, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
   var C=Math.min(6,4+Math.floor((lv+2)/6)), N=8, M=8, moves=Math.max(14,30-Math.floor(lv/8)), goalK=Math.floor(R()*C), goalN=12+Math.min(40,lv*2), got=0, score=0;
   var iceN=lv>=4?Math.min(14,Math.floor(lv/3)):0, boxN=lv>=8?Math.min(10,Math.floor((lv-4)/4)):0;

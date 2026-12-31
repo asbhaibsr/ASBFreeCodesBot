@@ -15,7 +15,7 @@ var F={"s_red":[0,0,119,120],"s_blue":[121,0,119,120],"s_yel":[242,0,119,120],"s
 var SK=[{n:"Pech",k:"screw",ic:"/brand/km_icon.webp",bg:"/brand/km_bg.webp",logo:"/brand/km_logo.webp"},{n:"Rassi",k:"rope",ic:"/brand/kr_icon.webp",bg:"/brand/kr_bg.webp",logo:"/brand/kr_logo.webp"},{n:"Pin",k:"pin",ic:"/brand/kp_icon.webp",bg:"/brand/kp_bg.webp",logo:"/brand/kp_logo.webp"}];
 var COL=["#ef4444","#3b82f6","#facc15","#22c55e","#f59e0b","#a855f7"], SPR=["s_red","s_blue","s_yel","s_green","s_gold","s_silver"];
 function rr(c,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",F), SND=api.SND, L=api.L, R=api.rng, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0];
+function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",F), SND=api.SND, L=api.L, sk=SK.indexOf(api.skin)>=0?api.skin:SK[0], R=sk.k==="screw"?api.rng:K.rng(K.hash("km:"+sk.k+":"+lv));   /* v115: Pech / Rassi / Pin — har duniya ke apne level (pehle teeno me ek jaisa naksha) */
   var NC=Math.min(6,2+Math.floor(lv/3)), NP=Math.min(13,3+Math.floor(lv/2)), SR=.05, plates=[], screws=[], queue=[], box=[], buf=[], BUF=5, done=false, hist=[], used=0, BO=api.bo({undo:2,slot:1,mag:1}), fx=[];
   /* takhte */
   for(var i=0;i<NP;i++){ var w=.28+R()*.42, h=.12+R()*.16; if(R()<.35){ var t=w; w=h*1.2; h=Math.min(.6,t); }
@@ -36,7 +36,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
     /* thoda milao taaki seedha na lage (jodi ke andar) */
     for(k=0;k+5<order.length;k+=6) if(R()<.5){ var a=order[k+2], b=order[k+3], tc=a.c; a.c=b.c; b.c=tc; }
   })();
-  box=[{c:queue[0],n:0},{c:queue[1],n:0}]; var qi=2;
+  box=[{c:queue[0],n:0}]; if(queue.length>1) box.push({c:queue[1],n:0}); var qi=box.length;   /* v115: sirf 3 pech (1 rang) wale level par doosra dabba khali-rang nahi (galti hoti thi) */
   /* v95 round 3: 🧊 L8+ jame pech (pehla tap barf todta hai) · 💣 L12+ bomb takhta (ginti khatam hone se pehle uske saare pech nikalo) ·
      dabba bhara to chingaari + ⚡ COMBO · pech ghoom kar nikalta hai */
   var parts=[], texts=[], combo=0, lastFill=-9, bombP=null;
@@ -63,14 +63,14 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
   function tickBomb(){ if(!bombP||done) return; bombP.bomb--; if(bombP.bomb<=3&&bombP.bomb>0) SND.play("tick"); if(bombP.bomb<=0){ done=true; var a=S(bombP.x+bombP.w/2,bombP.y+bombP.h/2); for(var q=0;q<30;q++) parts.push({x:a[0],y:a[1],vx:(Math.random()-.5)*600,vy:(Math.random()-.5)*600,l:1,c:Math.random()<.5?"#f97316":"#fde047"}); SND.play("bad"); SND.vib(150); setTimeout(function(){ api.lose(L("💣 Bomb phat gaya — uske pech pehle nikalo","💣 The bomb went off — clear its bolts first")); },600); } }
   function settle(){ var ch=true; while(ch){ ch=false;
       box.forEach(function(b,i){ if(b.n>=3&&!b.gone){ b.gone=performance.now(); SND.play("combo"); try{ api.fx.shake(.22); api.fx.burst(bx0+i*(bw+14)+bw/2,by+bw*.5,["#ef4444","#3b82f6","#facc15","#22c55e"][i%4],18); }catch(e){} /* v104 */ var nowS=performance.now()/1000; if(nowS-lastFill<4){ combo++; texts.push({x:bx0+i*(bw+14)+bw/2,y:by+bw*.6,t:"⚡ COMBO x"+combo,a:1}); } else combo=1; lastFill=nowS;
-          for(var q=0;q<14;q++) parts.push({x:bx0+i*(bw+14)+bw/2,y:by+bw*.21,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*260,l:1,c:COL[b.c]}); setTimeout(function(){ var nb=qi<queue.length?{c:queue[qi++],n:0}:null; var k=box.indexOf(b); if(k<0) return; if(nb) box[k]=nb; else box.splice(k,1); pull(); hud(); fin(); },380); } }); } }
+          for(var q=0;q<14;q++) parts.push({x:bx0+i*(bw+14)+bw/2,y:by+bw*.21,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*260,l:1,c:(COL[b.c]||"#64748b")}); setTimeout(function(){ var nb=qi<queue.length?{c:queue[qi++],n:0}:null; var k=box.indexOf(b); if(k<0) return; if(nb) box[k]=nb; else box.splice(k,1); pull(); hud(); fin(); },380); } }); } }
   function pull(){ for(var k=0;k<box.length;k++){ var b=box[k]; while(b.n<3){ var j=-1; for(var q=0;q<buf.length;q++) if(buf[q].c===b.c){ j=q; break; } if(j<0) break; var s=buf.splice(j,1)[0]; b.n++; s.st="box"; SND.play("ok"); } } settle(); }
   function fin(){ if(!done&&screws.every(function(s){ return s.st==="box"; })&&!box.some(function(b){ return b.n>0&&!b.gone; })){ done=true; setTimeout(function(){ api.win(used===0?3:used<=1?2:1,screws.length*10+(BUF-buf.length)*20); },400); } }
   api.cv.addEventListener("pointerdown",function(e){ if(done) return; var p=api.pt(e), best=null, bd=1e9;
     screws.forEach(function(s){ if(s.st!=="on") return; var q=S(s.x,s.y), d=Math.hypot(q[0]-p[0],q[1]-p[1]); if(d<SR*BW*1.6&&d<bd){ bd=d; best=s; } }); if(best) take(best); });
   function drawItem(c,s,x,y,r,t){ if(sk.k==="screw"){ at.ds(c,SPR[s.c],x,y,r*2.2); return; }
-    if(sk.k==="rope"){ c.save(); c.translate(x,y); for(var k=3;k>=1;k--){ c.beginPath(); c.arc(0,0,r*(.35+k*.22),0,7); c.lineWidth=r*.32; c.strokeStyle=k%2?COL[s.c]:"rgba(255,255,255,.55)"; c.stroke(); } c.fillStyle=COL[s.c]; c.beginPath(); c.arc(0,0,r*.3,0,7); c.fill(); c.restore(); return; }
-    c.save(); c.translate(x,y); c.fillStyle="#d4a017"; c.fillRect(-r*.14,-r*.1,r*.28,r*1.3); var g=c.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r); g.addColorStop(0,"#fff"); g.addColorStop(.3,COL[s.c]); g.addColorStop(1,"rgba(0,0,0,.6)"); c.fillStyle=g; c.beginPath(); c.arc(0,-r*.15,r*.75,0,7); c.fill(); c.restore(); }
+    if(sk.k==="rope"){ c.save(); c.translate(x,y); for(var k=3;k>=1;k--){ c.beginPath(); c.arc(0,0,r*(.35+k*.22),0,7); c.lineWidth=r*.32; c.strokeStyle=k%2?(COL[s.c]||"#64748b"):"rgba(255,255,255,.55)"; c.stroke(); } c.fillStyle=(COL[s.c]||"#64748b"); c.beginPath(); c.arc(0,0,r*.3,0,7); c.fill(); c.restore(); return; }
+    c.save(); c.translate(x,y); c.fillStyle="#d4a017"; c.fillRect(-r*.14,-r*.1,r*.28,r*1.3); var g=c.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r); g.addColorStop(0,"#fff"); g.addColorStop(.3,(COL[s.c]||"#64748b")); g.addColorStop(1,"rgba(0,0,0,.6)"); c.fillStyle=g; c.beginPath(); c.arc(0,-r*.15,r*.75,0,7); c.fill(); c.restore(); }
   function plate(c,p,t){ var a=S(p.x,p.y), w=p.w*BW, h=p.h*BH, dy=p.dy||0; c.save(); c.translate(a[0]+w/2,a[1]+h/2+dy); c.rotate(p.rot||0);
     var g=c.createLinearGradient(0,-h/2,0,h/2);
     if(sk.k==="screw"){ g.addColorStop(0,"hsl("+(25+p.hue%20)+",70%,"+(58-p.z)+"%)"); g.addColorStop(1,"hsl("+(20+p.hue%20)+",65%,"+(40-p.z)+"%)"); }
@@ -84,7 +84,7 @@ function start(api,lv){ var K=window.AGK, at=K.atlas("/brand/ag_kholo.webp?v=1",
     c.restore(); }
   api.loop(function(dt,t){ var c=api.c; c.clearRect(0,0,api.W,api.H);
     /* dabbe */ box.forEach(function(b,i){ var x=bx0+i*(bw+14), y=by, h=bw*.42, k=b.gone?Math.min(1,(t-b.gone)/380):0; c.save(); c.globalAlpha=1-k; c.translate(0,-k*40);
-      c.fillStyle="rgba(0,0,0,.35)"; rr(c,x+3,y+5,bw,h,14); c.fill(); var g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,COL[b.c]); g.addColorStop(1,"rgba(0,0,0,.45)"); c.fillStyle=COL[b.c]; rr(c,x,y,bw,h,14); c.fill(); c.fillStyle=g; rr(c,x,y,bw,h,14); c.fill();
+      c.fillStyle="rgba(0,0,0,.35)"; rr(c,x+3,y+5,bw,h,14); c.fill(); var g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,(COL[b.c]||"#64748b")); g.addColorStop(1,"rgba(0,0,0,.45)"); c.fillStyle=(COL[b.c]||"#64748b"); rr(c,x,y,bw,h,14); c.fill(); c.fillStyle=g; rr(c,x,y,bw,h,14); c.fill();
       c.strokeStyle="rgba(255,255,255,.6)"; c.lineWidth=3; rr(c,x,y,bw,h,14); c.stroke();
       for(var m=0;m<3;m++){ var hx=x+bw*(.25+m*.25), hy=y+h/2; c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.arc(hx,hy,h*.28,0,7); c.fill(); if(m<b.n) drawItem(c,{c:b.c},hx,hy,h*.3,t); } c.restore(); });
     if(qi<queue.length){ c.save(); c.font="800 12px system-ui"; c.fillStyle="rgba(255,255,255,.85)"; c.textAlign="right"; c.fillText("+"+(queue.length-qi)+" "+L("aur dabbe","more"),api.W-8,by+bw*.42+12); c.restore(); }

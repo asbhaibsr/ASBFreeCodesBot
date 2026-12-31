@@ -1,3 +1,12 @@
+## v115 — 🎮 Games: pehla round (1 Jan 2027, Asad: "saare 40+ games theek karo, ek-ek karke")
+- Saare 45 game card khol kar jaancha (phone size): koi galti / gayab tasveer / awaaz nahi — har game ka screenshot.
+- 🖼 Kit wale 26 games: khel shuru hone se pehle saari tasveerein aa jati hain (dheema net par chhota loading bar); tasveer na aaye to 1 baar dobara. Pehle dheeme net par khiladi / cheezein gayab dikhti thi.
+- 🏃 Bhaago: screen ki oonchai badalne (address bar / Telegram khulna) par zameen upar khisak jati thi aur khiladi bina wajah gir jata tha — teeno duniya me. Ab sab saath khiskta hai.
+- 🃏 3-in-1 / 2-in-1: Parking Jam ke Parking aur Traffic me ek jaise level the — ab har duniya ke apne level (Traffic me zyada lambi bus). Kholo Master (Pech / Rassi / Pin) aur Paani Pahunchao (Bagicha / Karkhana) me bhi apne-apne naqshe. Kholo Master ke chhote level par rang ki galti theek.
+- 🍉 Phal Dhamaka: Mithai me Bubble Shooter ki aur Jungle me traffic (gaadiyon) ki tasveer lagi thi — ab mithai ki dukaan aur jungle.
+- 🌑 Bhool Maze + Bhool Bhulaiya ke andhere level: roshni badi, bahar ki deewarein halki dikhti hain ("kuch dikhta nahi" theek).
+- 📝 pending/prompts_round21.md: Rang Zameen + Neon Toofan ki nayi art ke 8 prompt (abhi code wali saadi art hai).
+
 ## v114 — Free Recharge "ad wala link" theek (1 Jan 2027)
 - Bot alert "Free Recharge ka ASB Links link nahi bana: not_found" ki wajah: link ka gupt code DB me baad me save hota tha, ASB Links pehle hi pooch leta tha. Ab pehle save, phir link.
 - /api/fr/chk ki had 120 → 900/min (saari jaanch ASB Links server ke ek hi IP se aati hai).

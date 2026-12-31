@@ -249,8 +249,9 @@ function draw(){ if(!G||!G.cv) return; var x=G.cv.getContext("2d"), M=G.M, lt=LT
   else { x.fillStyle="#fff"; x.beginPath(); x.arc(hp[0],hp[1],r*.8,0,7); x.fill(); x.fillStyle="#22e07a"; x.beginPath(); x.arc(hp[0],hp[1],r*.45,0,7); x.fill(); }
   if(G.ghost){ var gh=SPR("mz_ghost"), gq=P(M.cells[G.ghost.c].c), gs=Math.max(16,s*1.05), gf=Math.sin(now/200)*gs*.08;
     x.save(); x.globalAlpha=.88; x.shadowColor="#b9a6ff"; x.shadowBlur=lt?0:gs*.6; if(gh.complete&&gh.naturalWidth){ var gr2=gh.naturalWidth/gh.naturalHeight; x.drawImage(gh,gq[0]-gs*gr2/2,gq[1]-gs*.6+gf,gs*gr2,gs); } else { x.font=Math.round(gs*.8)+"px serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("👻",gq[0],gq[1]+gf); } x.restore(); }
-  if(M.fog&&!G.done){ var fr=Math.max(70,s*3.4)*(G.torchOk?1.8:1)*(1+Math.sin(now/400)*.03), gd=x.createRadialGradient(hp[0],hp[1],fr*.35,hp[0],hp[1],fr);
-    gd.addColorStop(0,"rgba(5,3,15,0)"); gd.addColorStop(1,lt?"rgba(30,20,60,.9)":"rgba(5,3,15,.95)"); x.fillStyle=gd; x.fillRect(0,0,G.W,G.H);
+  if(M.fog&&!G.done){ /* v115 (Asad: "kuch dikhta nahi"): roshni board ke hisaab se badi + bahar ki deewarein halki dikhti rahein (pura andhera nahi) */
+    var fr=Math.max(110,s*4.5,Math.min(G.W,G.H)*.3)*(G.torchOk?1.6:1)*(1+Math.sin(now/400)*.03), gd=x.createRadialGradient(hp[0],hp[1],fr*.45,hp[0],hp[1],fr);
+    gd.addColorStop(0,"rgba(5,3,15,0)"); gd.addColorStop(.7,lt?"rgba(30,20,60,.55)":"rgba(5,3,15,.6)"); gd.addColorStop(1,lt?"rgba(30,20,60,.72)":"rgba(5,3,15,.78)"); x.fillStyle=gd; x.fillRect(0,0,G.W,G.H);
     x.save(); x.globalAlpha=.55+Math.sin(now/250)*.2; if(dr.complete&&dr.naturalWidth) x.drawImage(dr,ep[0]-hs/2,ep[1]-hs/2,hs,hs); x.restore();
     var fg=SPR("mz_fog"); if(fg.complete&&fg.naturalWidth){ x.save(); x.globalAlpha=lt?.35:.22; for(var fc=0;fc<4;fc++){ var fw2=Math.max(90,G.W*.42), fx2=((now/60+fc*G.W*.37)%(G.W+fw2))-fw2, fy2=G.H*(.12+fc*.23); x.drawImage(fg,fx2,fy2,fw2,fw2*fg.naturalHeight/fg.naturalWidth); } x.restore(); }
     if(G.items&&G.items.torch!=null&&!G.torchOk){ var tq=P(M.cells[G.items.torch].c), ti=SPR("mz_torch"); x.save(); x.globalAlpha=.6+Math.sin(now/180)*.3; if(ti.complete&&ti.naturalWidth) x.drawImage(ti,tq[0]-isz*.35,tq[1]-isz/2,isz*.7,isz); x.restore(); } } }

@@ -249,8 +249,8 @@ function draw(){
   if(!drew&&!img(n,sx,sy-bob-cs*0.05,cs*1.45,G.face<0)){ c.font=Math.round(cs*0.9)+"px system-ui"; c.textAlign="center"; c.textBaseline="middle"; c.fillText("🏃",sx,sy); }
   /* andhera */
   if(M.fog&&!G.won){ var fc=G.fog; if(!fc||fc.width!==G.cv.width){ fc=G.fog=document.createElement("canvas"); fc.width=G.cv.width; fc.height=G.cv.height; }
-    var f=fc.getContext("2d"); f.setTransform(1,0,0,1,0,0); f.globalCompositeOperation="source-over"; f.clearRect(0,0,fc.width,fc.height); f.fillStyle="rgba(3,5,20,.96)"; f.fillRect(0,0,fc.width,fc.height);
-    f.globalCompositeOperation="destination-out"; var d=G.dpr, rad=cs*2.9*d, g2=f.createRadialGradient(sx*d,sy*d,rad*0.25,sx*d,sy*d,rad); g2.addColorStop(0,"rgba(0,0,0,1)"); g2.addColorStop(1,"rgba(0,0,0,0)"); f.fillStyle=g2; f.beginPath(); f.arc(sx*d,sy*d,rad,0,6.2832); f.fill();
+    var f=fc.getContext("2d"); f.setTransform(1,0,0,1,0,0); f.globalCompositeOperation="source-over"; f.clearRect(0,0,fc.width,fc.height); f.fillStyle="rgba(3,5,20,.82)"; f.fillRect(0,0,fc.width,fc.height);      /* v115: .96 → .82 — bahar ki deewarein halki dikhti rahein */
+    f.globalCompositeOperation="destination-out"; var d=G.dpr, rad=Math.max(cs*3.4,Math.min(fc.width,fc.height)/d*.2)*d, g2=f.createRadialGradient(sx*d,sy*d,rad*0.25,sx*d,sy*d,rad); g2.addColorStop(0,"rgba(0,0,0,1)"); g2.addColorStop(1,"rgba(0,0,0,0)"); f.fillStyle=g2; f.beginPath(); f.arc(sx*d,sy*d,rad,0,6.2832); f.fill();
     var g3=f.createRadialGradient(gx*d,gy*d,0,gx*d,gy*d,cs*0.9*d); g3.addColorStop(0,"rgba(0,0,0,.75)"); g3.addColorStop(1,"rgba(0,0,0,0)"); f.fillStyle=g3; f.beginPath(); f.arc(gx*d,gy*d,cs*0.9*d,0,6.2832); f.fill();
     c.setTransform(1,0,0,1,0,0); c.drawImage(fc,0,0); c.setTransform(G.dpr,0,0,G.dpr,0,0); }
   if(G.flash>now){ c.fillStyle="rgba(255,45,85,"+((G.flash-now)/600*0.35)+")"; c.fillRect(0,0,G.w,G.h); }
