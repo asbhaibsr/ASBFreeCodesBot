@@ -40,20 +40,30 @@ CFG = {
 SIMS = {"jio": "Jio", "airtel": "Airtel", "vi": "Vi", "bsnl": "BSNL", "mtnl": "MTNL"}
 SHARE = ("s1", "s2", "s3")      # 2 dost · 3 dost · 1 group
 SHARE_GAP = 8                   # do round ke beech kam se kam (page 10 sec dikhata hai)
-PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 1}
+PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 0, "gw": 2}     # site = 0: Asad (31 Dec) — website abhi tayyar nahi
+# v110.4 (Asad): ASB ke saare kaam se chance — Telegram judne ke baad wallet ki entries (ledger) se asli ginti, registration ke baad wali
+APP = {   # naam: (ledger types, har baar chance, zyada se zyada kitni baar)
+    "daily": (("checkin",), 1, 31),
+    "spin": (("spin",), 1, 20),
+    "task": (("ad", "adsgram", "offer"), 1, 30),
+    "game": (("game_lv", "game_task", "gamer", "contest", "tn_challenge"), 1, 20),
+    "quest": (("quest",), 2, 31),
+}
+CLEAN_BEFORE = datetime(2026, 12, 31, 17, 53, tzinfo=timezone.utc)   # 31 Dec 23:23 IST se pehle ki entries = sirf Asad + Claude ke test (tab kul 1 entry thi)
 _ALPHA = "abcdefghjkmnpqrstuvwxyz23456789"
 TTL_DAYS = 45
 
-S: dict = {"col": None, "config": None, "kh": None, "log": None, "secret": b"", "cfg_t": 0.0, "sl": None}
+S: dict = {"col": None, "config": None, "kh": None, "log": None, "secret": b"", "cfg_t": 0.0, "sl": None, "ledger": None, "entries": None}
+_app_cache: dict = {}
 _top: dict = {"t": 0.0, "rows": [], "n": 0}
 _kh_cache: dict = {}
 _ip_hits: dict = {}
 
 
 # ---------------------------------------------------------------- setup
-def init(col, config, kh_col, log_fn, secret: str, sl_hooks: Optional[dict] = None) -> None:
+def init(col, config, kh_col, log_fn, secret: str, sl_hooks: Optional[dict] = None, ledger=None, entries=None) -> None:
     """sl_hooks = {"on": async () -> bool, "make": async (sec) -> {"short", "code"} | None, "views": async (code) -> int}"""
-    S.update(col=col, config=config, kh=kh_col, log=log_fn, sl=sl_hooks or None,
+    S.update(col=col, config=config, kh=kh_col, log=log_fn, sl=sl_hooks or None, ledger=ledger, entries=entries,
              secret=hashlib.sha256(("asb-fr|" + str(secret or "")).encode()).digest(), cfg_t=0.0)
 
 
@@ -66,6 +76,23 @@ async def ensure_indexes() -> None:
     await col.create_index("sl.sec", sparse=True)
     await col.create_index([("sc", -1), ("t", 1)])
     await col.create_index("t", expireAfterSeconds=TTL_DAYS * 86400)     # ek mahine baad sab apne aap saaf
+    await clean_tests()
+
+
+async def clean_tests() -> int:
+    """v110.4 (Asad, 31 Dec): page banne ke waqt ki test entries ek baar hatao (sirf ek baar chalta hai)."""
+    conf = S["config"]
+    if conf is None or await conf.find_one({"_id": "fr_clean1"}):
+        return 0
+    n = 0
+    async for d in S["col"].find({"t": {"$lt": CLEAN_BEFORE}}, {"n": 1}):
+        await S["col"].delete_one({"_id": d["_id"]})
+        n += 1
+    await conf.update_one({"_id": "fr_clean1"}, {"$set": {"n": n, "at": datetime.now(timezone.utc)}}, upsert=True)
+    _top["t"] = 0.0
+    if n:
+        await _log(f"🧹 <b>Free Recharge</b> · {n} test entry hata di (page banne ke waqt wali)")
+    return n
 
 
 async def cfg() -> dict:
@@ -115,7 +142,7 @@ async def public_cfg() -> dict:
     c = await cfg()
     return {"open": is_open(c), "end": str(c.get("end")), "end_ts": int(end_ts(c)), "result": str(c.get("result")),
             "max_rs": int(c.get("max_rs") or 0), "winners": int(c.get("winners") or 3), "sl": await sl_on(),
-            "sl_day": int(c.get("sl_day") or 5), "pts": PTS}
+            "sl_day": int(c.get("sl_day") or 5), "pts": PTS, "app": {k: [v[1], v[2]] for k, v in APP.items()}}
 
 
 # ---------------------------------------------------------------- chhote helpers
@@ -191,9 +218,38 @@ def share_done(d: dict) -> bool:
     return all(d.get(k) for k in SHARE)
 
 
+def app_score(app: dict) -> int:
+    app = app or {}
+    return sum(min(int(app.get(k) or 0), cap) * pts for k, (_t, pts, cap) in APP.items())
+
+
 def score(d: dict) -> int:
     return (PTS["done"] * share_done(d) + PTS["reg"] * int(d.get("regs") or 0) + PTS["sl"] * int(d.get("slc") or 0)
-            + PTS["kh"] * bool(d.get("kh")) + PTS["up"] * bool(d.get("up")) + PTS["site"] * bool(d.get("site")))
+            + PTS["kh"] * bool(d.get("kh")) + PTS["up"] * bool(d.get("up")) + PTS["site"] * bool(d.get("site"))
+            + PTS["gw"] * bool((d.get("app") or {}).get("gw")) + app_score(d.get("app")))
+
+
+async def _app_counts(tg: int, since) -> Optional[dict]:
+    """Telegram user ne registration ke baad ASB me kya kiya (wallet entries + giveaway entry). 2 min cache."""
+    if not tg or S["ledger"] is None:
+        return None
+    hit = _app_cache.get(tg)
+    if hit and time.time() - hit[0] < 120:
+        return hit[1]
+    out = {}
+    for k, (types, _p, cap) in APP.items():
+        out[k] = min(cap, await S["ledger"].count_documents({"uid": int(tg), "at": {"$gte": since}, "type": {"$in": list(types)}}))
+    if S["entries"] is not None:
+        e = await S["entries"].find_one({"_id": int(tg)}, {"entered_at": 1}) or {}
+        ea = e.get("entered_at")
+        try:
+            out["gw"] = 1 if ea and (ea if ea.tzinfo else ea.replace(tzinfo=timezone.utc)) >= since else 0
+        except Exception:
+            out["gw"] = 0
+    if len(_app_cache) > 5000:
+        _app_cache.clear()
+    _app_cache[tg] = (time.time(), out)
+    return out
 
 
 async def _rescore(code: str) -> Optional[dict]:
@@ -307,6 +363,12 @@ async def _refresh(d: dict) -> dict:
     if d.get("tg") and not d.get("kh") and await _kh_done(int(d["tg"])):
         await col.update_one({"_id": d["_id"]}, {"$set": {"kh": True}})
         d["kh"] = True
+    if d.get("tg"):
+        since = d["t"] if d["t"].tzinfo else d["t"].replace(tzinfo=timezone.utc)
+        app = await _app_counts(int(d["tg"]), since)
+        if app is not None and app != (d.get("app") or {}):
+            await col.update_one({"_id": d["_id"]}, {"$set": {"app": app}})
+            d["app"] = app
     if share_done(d) and not d.get("done"):
         r = await col.update_one({"_id": d["_id"], "done": {"$ne": True}}, {"$set": {"done": True, "done_at": datetime.now(timezone.utc)}})
         d["done"] = True
@@ -324,7 +386,8 @@ def _view(d: dict) -> dict:
     sld = d.get("sld") or {}
     return {"share": {k: bool(d.get(k)) for k in SHARE}, "done": share_done(d), "kh": bool(d.get("kh")), "tg": bool(d.get("tg")),
             "up": bool(d.get("up")), "site": bool(d.get("site")), "regs": int(d.get("regs") or 0), "vis": int(d.get("vis") or 0),
-            "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0)}
+            "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0),
+            "app": {k: int((d.get("app") or {}).get(k) or 0) for k in list(APP) + ["gw"]}}
 
 
 async def me(code, key) -> dict:

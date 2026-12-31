@@ -1,3 +1,9 @@
+## v110.4 — 🎁 Free Recharge: Asad ke badlaav (31 Dec 2026)
+- Test entries (Aman = Asad ka test) ek baar apne aap hat jaati hain (startup par, sirf 31 Dec 23:23 IST se pehle wali).
+- Page chhota: chhota hero, kam likhawat, 4 line ke niyam.
+- Zyada chance = ASB ke saare kaam: "Telegram se jodo" ke baad registration ke baad wali wallet entries se asli ginti — Daily check-in, Bonus Wheel, sponsor kaam / ad, games, Aaj ka Khazana, giveaway entry, Khadaan; saath me ASB Links ad link, ASB Links site, dost ka register.
+- Website dekho wala chance hataya (Asad: website abhi tayyar nahi).
+
 ## v110 — 🎁 Free Recharge giveaway page (31 Dec 2026)
 - Naya page asbrewards.online/freerecharge (dost ka link /freerecharge-<code>): ghoomti SIM ring, ungli / phone jhukane se jhukta holographic recharge card, palat-ti ghadi, 3D gift box + sone ki baarish.
 - Form: naam + mobile + SIM (Jio / Airtel / Vi / BSNL / MTNL, sirf naam aur rang, kisi company ka logo nahi). Poora form sirf Telegram log channel me; log channel tak na pahunche to entry nahi banti. DB (fr_reg) me mobile NAHI — sirf code, pehla naam, mobile ka hash (ek number = ek entry), ginti; 45 din baad apne aap saaf.

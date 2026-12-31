@@ -3647,8 +3647,9 @@ async def fr_start(m: Message, code: str) -> None:
     page = WEBSITE_URL.rstrip("/") + "/freerecharge"
     if res in ("ok", "same"):
         txt = ("🎁 <b>Free Recharge entry Telegram se jud gayi!</b>\n\n"
-               "Ab Mini App kholo aur ⛏ <b>Khadaan</b> me <b>Start</b> dabao. Khudai shuru hote hi page par ye step ✅ ho jayega.")
-        mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)], [btn("🎁 Free Recharge page", url=page)])
+               "Ab Mini App me jo bhi karoge, chance badhega: ⛏ Khadaan, 🔥 Daily check-in, 🎡 Bonus Wheel, 🎯 sponsor kaam, "
+               "🎮 games, 💎 Aaj ka Khazana, 🎟 giveaway entry. Sab apne aap gina jayega.")
+        mk = kb([btn("📱 Mini App kholo", web_app=WEBSITE_URL)], [btn("⛏ Khadaan", web_app=kh_url), btn("🎁 Recharge page", url=page)])
     elif res == "other":
         txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."
         mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)])
@@ -17865,7 +17866,7 @@ async def main() -> None:
     logger.info("Bot started: @%s", me.username)
     try:      # v110: 🎁 Free Recharge giveaway — form sirf log channel me, DB me chhota record (45 din baad apne aap saaf)
         freerecharge.init(_RDB(mongo[DB_NAME])["fr_reg"], config, _RDB(mongo[DB_NAME])["khadaan"], fr_log, BOT_TOKEN,
-                          {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views})
+                          {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views}, ledger=ledger, entries=entries)
         spawn(freerecharge.ensure_indexes())
     except Exception:
         logger.exception("freerecharge init")

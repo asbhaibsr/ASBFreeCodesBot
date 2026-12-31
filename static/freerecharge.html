@@ -34,7 +34,7 @@ button,input{font:inherit;color:inherit}
 @keyframes pl{70%{box-shadow:0 0 0 9px rgba(62,230,168,0)}100%{box-shadow:0 0 0 0 rgba(62,230,168,0)}}
 /* ---------- hero: SIM ring + 3D card */
 .hero{position:relative;text-align:center;padding-top:6px}
-.stage{position:relative;height:250px;perspective:900px;margin:4px auto 0;max-width:360px;touch-action:pan-y}
+.stage{position:relative;height:214px;perspective:900px;margin:4px auto 0;max-width:360px;touch-action:pan-y}
 .orbit{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-30deg) rotateZ(-5deg)}
 .ring{transform-style:preserve-3d;animation:spin 16s linear infinite}
 @keyframes spin{to{transform:rotateY(360deg)}}
@@ -44,7 +44,7 @@ button,input{font:inherit;color:inherit}
 .sim span{position:relative;left:6px}
 .s-jio{background:linear-gradient(135deg,#2c64ff,#0d2fa8)}.s-airtel{background:linear-gradient(135deg,#ff4a4a,#b3001b)}.s-vi{background:linear-gradient(135deg,#ff3d6e,#f6b500)}
 .s-bsnl{background:linear-gradient(135deg,#1aa1ff,#0f6b2f)}.s-mtnl{background:linear-gradient(135deg,#8a5bff,#3b1b9e)}
-.card3d{position:absolute;left:50%;top:50%;width:min(76vw,268px);aspect-ratio:1.58;margin:0;transform-style:preserve-3d;
+.card3d{position:absolute;left:50%;top:50%;width:min(68vw,236px);aspect-ratio:1.58;margin:0;transform-style:preserve-3d;
   transform:translate(-50%,-50%) rotateX(var(--rx,8deg)) rotateY(var(--ry,-12deg));transition:transform .25s ease-out;will-change:transform}
 .card3d.idle{animation:flo 6s ease-in-out infinite}
 @keyframes flo{0%,100%{transform:translate(-50%,-52%) rotateX(9deg) rotateY(-14deg)}50%{transform:translate(-50%,-47%) rotateX(4deg) rotateY(12deg)}}
@@ -71,8 +71,8 @@ h1 .g{background:linear-gradient(180deg,#fff7d6,#ffcf4a 50%,#ff9e1b);-webkit-bac
 /* countdown */
 .cd{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}
 .cd .u{width:62px;text-align:center}
-.cd .n{position:relative;height:54px;border-radius:12px;background:linear-gradient(180deg,#2b1173 50%,#220d5c 50%);border:1px solid rgba(255,255,255,.14);
-  font-weight:800;font-size:1.8rem;line-height:54px;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25);perspective:300px;overflow:hidden}
+.cd .n{position:relative;height:46px;border-radius:12px;background:linear-gradient(180deg,#2b1173 50%,#220d5c 50%);border:1px solid rgba(255,255,255,.14);
+  font-weight:800;font-size:1.55rem;line-height:46px;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25);perspective:300px;overflow:hidden}
 .cd .n::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.45)}
 .cd .n.flip span{display:inline-block;animation:fl .45s ease-out}
 @keyframes fl{0%{transform:rotateX(-90deg);opacity:.2}100%{transform:none;opacity:1}}
@@ -95,7 +95,7 @@ h1 .g{background:linear-gradient(180deg,#fff7d6,#ffcf4a 50%,#ff9e1b);-webkit-bac
 .btn.sm::before,.btn.g::before{display:none}
 .btns{display:flex;gap:10px}.btns>*{flex:1;min-width:0}
 /* cards */
-.sec{margin-top:22px;padding:18px 16px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border:1px solid var(--line);
+.sec{margin-top:16px;padding:16px 14px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border:1px solid var(--line);
   box-shadow:0 18px 40px rgba(0,0,0,.25);opacity:0;transform:translateY(26px) rotateX(8deg);transform-origin:50% 0;transition:opacity .6s,transform .7s cubic-bezier(.2,.9,.25,1.2)}
 .sec.in{opacity:1;transform:none}
 .sec h2{margin:0 0 4px;font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:8px}
@@ -132,13 +132,13 @@ h1 .g{background:linear-gradient(180deg,#fff7d6,#ffcf4a 50%,#ff9e1b);-webkit-bac
 .path{position:relative;margin:6px 0 0;padding-left:34px}
 .path::before{content:"";position:absolute;left:14px;top:12px;bottom:18px;width:3px;border-radius:3px;background:rgba(255,255,255,.12)}
 .path .fill{position:absolute;left:14px;top:12px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--gold),var(--mint));box-shadow:0 0 12px var(--gold);height:0;transition:height .8s cubic-bezier(.2,.9,.3,1)}
-.rd{position:relative;margin-bottom:14px;padding:13px;border-radius:18px;background:rgba(10,3,30,.5);border:1px solid var(--line);transition:opacity .3s}
+.rd{position:relative;margin-bottom:10px;padding:11px 12px;border-radius:18px;background:rgba(10,3,30,.5);border:1px solid var(--line);transition:opacity .3s}
 .rd .node{position:absolute;left:-30px;top:14px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;background:#2b1173;border:2px solid rgba(255,255,255,.25)}
 .rd.cur .node{border-color:var(--gold);box-shadow:0 0 0 5px rgba(255,207,74,.18);animation:pl2 1.6s infinite}
 @keyframes pl2{50%{box-shadow:0 0 0 9px rgba(255,207,74,.05)}}
 .rd.ok .node{background:var(--mint);border-color:var(--mint);color:#04301f}
 .rd.lock{opacity:.45}
-.rd h3{margin:0 0 2px;font-size:1.05rem}.rd p{margin:0 0 10px;color:var(--mut);font-size:.85rem;font-weight:600;line-height:1.35}
+.rd h3{margin:0 0 8px;font-size:1.02rem}.rd p{margin:0 0 10px;color:var(--mut);font-size:.85rem;font-weight:600;line-height:1.35}
 .rd.ok p,.rd.ok .act{display:none}
 .rd .okt{display:none;font-weight:800;color:#b9ffe5}.rd.ok .okt{display:block}
 .wait{display:none;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,207,74,.09);border:1px solid rgba(255,207,74,.3)}
@@ -160,6 +160,8 @@ h1 .g{background:linear-gradient(180deg,#fff7d6,#ffcf4a 50%,#ff9e1b);-webkit-bac
 .x .go:active{transform:translateY(3px);box-shadow:0 1px 0 #b35d00}
 .x.ok .go{display:none}.x .tick{display:none;font-weight:800;color:var(--mint);font-size:1.3rem}.x.ok .tick{display:block}
 .x .go[disabled]{opacity:.5}
+.x{padding:9px 10px;gap:10px;border-radius:15px}.x .ic{width:38px;height:38px;font-size:1.2rem;border-radius:12px}.x .tx b{font-size:.92rem}.x .tx small{font-size:.74rem}
+.x .cnt{flex:none;font-weight:800;font-size:.78rem;color:var(--mint);margin-right:2px}
 .adw{margin-top:6px;font-size:.74rem;color:#ffd69a;font-weight:700}
 /* top list */
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:4px 0 14px;perspective:600px}
@@ -225,8 +227,7 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
       <div class="shadow"></div>
     </div>
     <h1>🎁 <span class="g">Free Recharge</span></h1>
-    <p class="lead">1 mahine ka recharge · Sirf <span class="wN">3</span> lucky winners</p>
-    <div class="pills"><span class="pill">✅ <b>Free</b> registration</span><span class="pill">🚫 Koi payment nahi</span><span class="pill">📶 Sab SIM</span></div>
+    <p class="lead">1 mahine ka recharge · <span class="wN">3</span> lucky winners · Free</p>
     <div class="cd" id="cd"><div class="u"><div class="n" id="cdD"><span>00</span></div><small>DIN</small></div><div class="u"><div class="n" id="cdH"><span>00</span></div><small>GHANTE</small></div><div class="u"><div class="n" id="cdM"><span>00</span></div><small>MINUTE</small></div><div class="u"><div class="n" id="cdS"><span>00</span></div><small>SECOND</small></div></div>
     <div class="cdl" id="cdl">Registration band hone me</div>
     <div style="margin-top:14px"><a class="btn" id="cta" href="#reg">Abhi register karein 🚀</a></div>
@@ -235,7 +236,6 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
   <!-- registration form -->
   <section class="sec" id="reg">
     <h2>📝 Giveaway registration</h2>
-    <p class="hint">Bas 3 cheezein. 20 second ka kaam.</p>
     <form id="frm" novalidate autocomplete="on">
       <input class="hp" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="f"><input id="nm" name="name" placeholder=" " maxlength="40" autocomplete="name" required><label for="nm">Aapka naam</label></div>
@@ -251,7 +251,7 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
       <div class="err" id="err" role="alert"></div>
       <button class="btn" id="go" type="submit">Register karein 🎁</button>
     </form>
-    <p class="note">🔒 Aapka naam, number aur SIM sirf ASB Rewards ki <b>private Telegram list</b> me jaata hai — website par number save nahi hota. Giveaway ke 1 mahine baad sab hata diya jayega. Hum kabhi <b>OTP, UPI PIN ya paisa</b> nahi maangte.</p>
+    <p class="note">🔒 Number sirf ASB ki private Telegram list me jaata hai, website par nahi. 1 mahine baad delete. OTP / UPI PIN / paisa kabhi nahi.</p>
   </section>
 
   <!-- meri entry -->
@@ -263,13 +263,13 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
 
   <section class="sec hide" id="steps">
     <h2>📣 Entry poori karo</h2>
-    <p class="hint">Apna link 3 baar me bhejo. Har baar bhej kar 10 second me wapas aao.</p>
+    <p class="hint">3 baar bhejo · har baar 10 second me wapas aao</p>
     <div class="path" id="path"><div class="fill" id="pfill"></div>
-      <div class="rd" data-r="s1"><div class="node">1</div><h3>2 dosto ko bhejo</h3><p>WhatsApp ya Telegram par 2 dosto ko apna link bhejo.</p>
+      <div class="rd" data-r="s1"><div class="node">1</div><h3>2 dosto ko bhejo</h3>
         <div class="act"><div class="btns"><button class="btn sm wa" data-sh="wa" type="button">WhatsApp</button><button class="btn sm tg" data-sh="tg" type="button">Telegram</button></div></div><div class="okt">✅ Ho gaya</div></div>
-      <div class="rd" data-r="s2"><div class="node">2</div><h3>3 aur dosto ko bhejo</h3><p>Ab 3 naye dosto ko bhejo (kul 5 dost).</p>
+      <div class="rd" data-r="s2"><div class="node">2</div><h3>3 aur dosto ko bhejo</h3>
         <div class="act"><div class="btns"><button class="btn sm wa" data-sh="wa" type="button">WhatsApp</button><button class="btn sm tg" data-sh="tg" type="button">Telegram</button></div></div><div class="okt">✅ Ho gaya</div></div>
-      <div class="rd" data-r="s3"><div class="node">3</div><h3>1 group me bhejo</h3><p>Apne kisi WhatsApp / Telegram group me link daalo.</p>
+      <div class="rd" data-r="s3"><div class="node">3</div><h3>1 group me bhejo</h3>
         <div class="act"><div class="btns"><button class="btn sm wa" data-sh="wa" type="button">WhatsApp group</button><button class="btn sm tg" data-sh="tg" type="button">Telegram group</button></div></div><div class="okt">✅ Ho gaya</div></div>
     </div>
     <div class="wait" id="wait"><div class="num"><svg viewBox="0 0 44 44"><circle class="bgc" cx="22" cy="22" r="19"/><circle class="fgc" id="ringc" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg><em id="wn">10</em></div>
@@ -280,14 +280,10 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
 
   <section class="sec hide" id="more">
     <h2>🚀 Zyada chance pao</h2>
-    <p class="hint">Jitne zyada chance, top list me utna upar. Winner chunte waqt upar wale aage.</p>
-    <div class="xs">
-      <div class="x" id="xSl"><div class="ic">🔗</div><div class="tx"><b>Ad wala link poora karo</b><small>ASB Links ka link khulega — captcha + thoda intezaar, aakhir me wapas yahin. Din me <span id="slDay">5</span> tak.</small><div class="adw" id="slNote"></div></div><span class="pt">+1</span><button class="go" id="slGo" type="button">Kholo</button></div>
-      <div class="x" id="xKh"><div class="ic">⛏</div><div class="tx"><b>Mini App me Khadaan chalao</b><small>Telegram bot kholo → Khadaan me Start dabao. Asli check hota hai.</small></div><span class="pt">+3</span><button class="go" id="khGo" type="button">Kholo</button><span class="tick">✓</span></div>
-      <div class="x" id="xUp"><div class="ic">🌐</div><div class="tx"><b>ASB Links site dekho</b><small>up.asbrewards.online</small></div><span class="pt">+1</span><button class="go" data-mk="up" type="button">Kholo</button><span class="tick">✓</span></div>
-      <div class="x" id="xSite"><div class="ic">🏠</div><div class="tx"><b>ASB Rewards website dekho</b><small>asbrewards.online</small></div><span class="pt">+1</span><button class="go" data-mk="site" type="button">Kholo</button><span class="tick">✓</span></div>
-      <div class="x"><div class="ic">👥</div><div class="tx"><b>Dost aapke link se register kare</b><small>Har dost: <span id="regN">0</span> ne kiya</small></div><span class="pt">+2</span></div>
-    </div>
+    <p class="hint">ASB me jo bhi karoge, chance badhega. Top list me upar = winner banne ka zyada mauka.</p>
+    <button class="btn sm tg" id="tgGo" type="button">📲 Telegram se jodo (ek baar)</button>
+    <div class="adw" id="tgNote" style="text-align:center;margin:6px 0 10px">Jodte hi Mini App ke kaam apne aap gine jayenge</div>
+    <div class="xs" id="xs"></div>
   </section>
 
   <p class="foot hide" id="delw"><button type="button" id="del" style="background:none;border:0;color:rgba(201,189,242,.75);font:600 .8rem inherit;text-decoration:underline;cursor:pointer">Meri entry hatao</button></p>
@@ -301,14 +297,12 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
   </section>
 
   <section class="sec" id="rules">
-    <h2>📋 Zaroori baatein</h2>
+    <h2>📋 Niyam</h2>
     <ul class="rules">
-      <li>📅 <span>Registration <b id="rEnd">31 Jan 2027</b> raat 11:59 baje tak.</span></li>
+      <li>📅 <span>Registration <b id="rEnd">31 Jan 2027</b> tak · result <b id="rRes">2 Feb 2027</b> ko <a id="chLink" href="{{CHANNEL}}" target="_blank" rel="noopener" style="color:var(--gold3)">Telegram channel</a> par.</span></li>
+      <li>🏆 <span><b><span class="wN">3</span> winners</b> ASB Rewards chunega — sirf poori entry walon me se, top list ke upar wale aage.</span></li>
       <li>💰 <span id="rMax">Recharge: aapki SIM ka 1 mahine wala plan.</span></li>
-      <li>🏆 <span><b><span class="wN">3</span> winners</b> ASB Rewards khud chunega — sirf jinki entry poori hai, unme se. Top list me upar = zyada mauka.</span></li>
-      <li>📢 <span>Result <b id="rRes">2 Feb 2027</b> ko ASB Rewards ke <a id="chLink" href="{{CHANNEL}}" target="_blank" rel="noopener" style="color:var(--gold3)">Telegram channel</a> par.</span></li>
-      <li>📱 <span>Recharge usi number par hoga jo form me diya. Ek number = ek entry.</span></li>
-      <li>🔒 <span>Data sirf private Telegram list me, 1 mahine baad delete. OTP / UPI PIN / paisa kabhi nahi maangenge.</span></li>
+      <li>📱 <span>Recharge usi number par jo form me diya. Ek number = ek entry.</span></li>
     </ul>
   </section>
   <p class="foot">ASB Rewards ka apna giveaway · kisi company ya sarkar ki yojana nahi<br>© ASB · Copyright by @asbhaibsr · <a href="/">asbrewards.online</a></p>
@@ -338,9 +332,8 @@ function fmtD(s){ try{ var p=String(s).split("-"); var m=["Jan","Feb","Mar","Apr
 if(CFG.end) $("rEnd").textContent=fmtD(CFG.end);
 if(CFG.result) $("rRes").textContent=fmtD(CFG.result);
 $("rMax").innerHTML=CFG.max_rs?("Recharge: aapki SIM ka 1 mahine wala plan, <b>₹"+(+CFG.max_rs)+"</b> tak."):'Recharge: aapki SIM ka 1 mahine wala plan. <span class="ph">Max value jald batayi jayegi.</span>';
-$("slDay").textContent=CFG.sl_day||5;
 /* ---- SIM ring: 5 SIM gol ghoomti hain */
-(function(){ var sims=$("ring").children, n=sims.length, R=Math.min(172,Math.max(140,innerWidth*.44));
+(function(){ var sims=$("ring").children, n=sims.length, R=Math.min(156,Math.max(128,innerWidth*.40));
   for(var i=0;i<n;i++) sims[i].style.transform="rotateY("+(i*360/n)+"deg) translateZ("+R+"px)"; })();
 /* ---- 3D card: ungli / phone jhukane se */
 (function(){ var st=$("stage"), c=$("card"), idleT=0, tx=0, ty=0;
@@ -410,6 +403,29 @@ $("ovB").addEventListener("click",function(){ $("ov").classList.remove("on"); $(
 function showDash(){ if(!ME) return; $("reg").classList.add("hide"); ["dash","steps","more","delw"].forEach(function(i){ $(i).classList.remove("hide"); });
   $("cta").textContent="Meri entry dekho 👇"; $("cta").setAttribute("href","#dash");
   $("av").textContent=(ME.name||"A").charAt(0).toUpperCase(); $("hi").textContent="Namaste, "+(ME.name||"dost")+"!"; $("mycode").textContent=String(ME.code).toUpperCase(); $("mylink").value=myLink(); reveal(); }
+var BOTL="https://t.me/"+BOT;
+var XS=[
+ {k:"kh",ic:"⛏",t:"Khadaan chalao",p:3,once:1,tg:1},
+ {k:"daily",ic:"🔥",t:"Daily check-in",tg:1},
+ {k:"spin",ic:"🎡",t:"Bonus Wheel ghumao",tg:1},
+ {k:"task",ic:"🎯",t:"Sponsor kaam / ad",tg:1},
+ {k:"game",ic:"🎮",t:"Games khelo (level / task)",tg:1},
+ {k:"quest",ic:"💎",t:"Aaj ka Khazana poora karo",tg:1},
+ {k:"gw",ic:"🎟",t:"Giveaway me entry",p:2,once:1,tg:1},
+ {k:"sl",ic:"🔗",t:"Ad wala link poora karo",p:1,sl:1},
+ {k:"up",ic:"🌐",t:"ASB Links site dekho",p:1,once:1},
+ {k:"reg",ic:"👥",t:"Dost aapke link se register kare",p:2}];
+function buildXs(){ var h=""; XS.forEach(function(x){ if(x.sl&&!CFG.sl) return; var a=(CFG.app||{})[x.k]; var pp=x.p||(a?a[0]:1);
+  h+='<div class="x" data-x="'+x.k+'"><div class="ic">'+x.ic+'</div><div class="tx"><b>'+x.t+'</b><small>+'+pp+' chance'+(x.once?'':(x.k==="sl"?' · din me '+(CFG.sl_day||5):(a?' har baar · '+a[1]+' tak':' har dost')))+'</small></div><span class="cnt"></span>'
+   +(x.k==="reg"?'':'<button class="go" type="button">'+(x.sl||x.k==="up"?"Kholo":"Karo")+'</button>')+'<span class="tick">✓</span></div>'; });
+  $("xs").innerHTML=h;
+  [].forEach.call($("xs").querySelectorAll(".x .go"),function(b){ var k=b.closest(".x").dataset.x; b.addEventListener("click",function(){ goX(k,b); }); }); }
+buildXs();
+function goX(k,b){ if(!ME) return;
+  if(k==="sl") return slGo(b);
+  if(k==="up"){ window.open(LINKS,"_blank","noopener"); api("/api/fr/mark",{code:ME.code,key:ME.key,step:"up"}).then(function(r){ if(r&&r.ok){ render(Object.assign({},VIEW||{},r,{rank:(VIEW||{}).rank})); toast("+1 chance 🎉"); } }); return; }
+  window.open(BOTL+"?start=fr_"+ME.code,"_blank","noopener"); toast(VIEW&&VIEW.tg?"Mini App kholo, kaam karo — wapas aate hi ginti":"Bot me Start dabao, phir Mini App kholo"); }
+$("tgGo").addEventListener("click",function(){ if(!ME) return; window.open(BOTL+"?start=fr_"+ME.code,"_blank","noopener"); toast("Bot me Start dabao — phir wapas aao"); });
 function render(v){ VIEW=v; var sh=v.share||{}, order=["s1","s2","s3"], cur=null, n=0;
   [].forEach.call(document.querySelectorAll(".rd"),function(rd){ var k=rd.dataset.r, ok=!!sh[k]; rd.classList.toggle("ok",ok); if(ok) n++; if(!ok&&!cur) cur=k;
     rd.classList.toggle("cur",k===cur); rd.classList.toggle("lock",!ok&&k!==cur); });
@@ -418,11 +434,12 @@ function render(v){ VIEW=v; var sh=v.share||{}, order=["s1","s2","s3"], cur=null
   if(!WAIT.k&&cur){ try{ var sw=JSON.parse(localStorage.getItem("asb_fr_w")||"null"); /* phone ne page dobara khola (WhatsApp se wapas) — ghadi wahin se */
     if(sw&&sw.k===cur&&ME&&sw.c===ME.code&&Date.now()-sw.t<1800000) startWait(cur,sw.t); }catch(e){} }
   $("donebox").classList.toggle("on",!!v.done); $("badge").textContent=v.done?"✅ Entry poori":"Entry adhoori ("+n+"/3)"; $("badge").classList.toggle("ok",!!v.done);
-  $("stC").textContent=v.sc||0; $("stR").textContent=v.rank?("#"+v.rank):"—"; $("stV").textContent=v.vis||0; $("regN").textContent=v.regs||0;
-  $("xKh").classList.toggle("ok",!!v.kh); $("xUp").classList.toggle("ok",!!v.up); $("xSite").classList.toggle("ok",!!v.site);
-  var slx=$("xSl"); slx.classList.toggle("hide",!CFG.sl); $("slGo").disabled=!v.done||(v.sl_today>=(CFG.sl_day||5));
-  $("slNote").textContent=!v.done?"Pehle entry poori karein":("Aaj "+(v.sl_today||0)+"/"+(CFG.sl_day||5)+" · ab tak "+(v.slc||0)+" link");
-  if(v.kh) $("khGo").parentNode.querySelector("small").textContent="✓ Khadaan chal rahi hai"; else if(v.tg) $("khGo").parentNode.querySelector("small").textContent="Telegram jud gaya ✓ · ab Khadaan me Start dabao";
+  $("stC").textContent=v.sc||0; $("stR").textContent=v.rank?("#"+v.rank):"—"; $("stV").textContent=v.vis||0;
+  var ap=v.app||{}, cnt={kh:v.kh?1:0,up:v.up?1:0,sl:v.slc||0,reg:v.regs||0}; Object.keys(ap).forEach(function(k){ cnt[k]=ap[k]; });
+  [].forEach.call($("xs").children,function(row){ var k=row.dataset.x, n=cnt[k]||0, x=XS.filter(function(y){return y.k===k;})[0]||{};
+    row.classList.toggle("ok",!!(x.once&&n)); row.querySelector(".cnt").textContent=(!x.once&&n)?("✓ "+n):"";
+    var g=row.querySelector(".go"); if(g&&k==="sl") g.disabled=!v.done||(v.sl_today>=(CFG.sl_day||5)); });
+  $("tgGo").classList.toggle("hide",!!v.tg); $("tgNote").textContent=v.tg?"":"Jodte hi Mini App ke kaam apne aap gine jayenge"; $("tgNote").classList.toggle("hide",!!v.tg);
 }
 function refresh(){ if(!ME) return; api("/api/fr/me",{code:ME.code,key:ME.key}).then(function(r){
   if(r&&r.ok){ if(r.name&&r.name!==ME.name){ ME.name=r.name; save(ME); } render(r); }
@@ -450,16 +467,11 @@ $("next").addEventListener("click",function(){ var k=WAIT.k; if(!k||!ME) return;
         $("ov").classList.add("on"); chime(); setTimeout(confetti,400); refresh(); } }
     else toast((r&&r.msg)||"Dobara try karein"); }).catch(function(){ b.disabled=false; toast("Net check karein"); }); });
 /* ---- zyada chance */
-var SITE=BASE||"https://asbrewards.online";
-[].forEach.call(document.querySelectorAll("[data-mk]"),function(b){ b.addEventListener("click",function(){ var k=b.dataset.mk; if(!ME) return;
-  window.open(k==="up"?LINKS:SITE+"/","_blank","noopener");
-  api("/api/fr/mark",{code:ME.code,key:ME.key,step:k}).then(function(r){ if(r&&r.ok){ render(Object.assign({},VIEW||{},r,{rank:(VIEW||{}).rank})); toast("+1 chance 🎉"); } }); }); });
-$("khGo").addEventListener("click",function(){ if(!ME) return; window.open("https://t.me/"+BOT+"?start=fr_"+ME.code,"_blank","noopener"); toast("Bot me Start dabao, phir Khadaan kholo"); });
-$("slGo").addEventListener("click",function(){ if(!ME) return; var b=this; b.disabled=true; b.textContent="…";
+function slGo(b){ if(!ME) return; b.disabled=true; b.textContent="…";
   var w=null; try{ w=window.open("","_blank"); }catch(e){}
   api("/api/fr/sl",{code:ME.code,key:ME.key}).then(function(r){ b.textContent="Kholo"; b.disabled=false;
     if(r&&r.ok&&/^https:\/\//.test(r.short||"")){ if(w&&!w.closed){ try{ w.opener=null; w.location.href=r.short; }catch(e){ location.href=r.short; } } else location.href=r.short; }
-    else { if(w) try{ w.close(); }catch(e){} toast((r&&r.msg)||"Dobara try karein"); } }).catch(function(){ if(w) try{ w.close(); }catch(e){} b.textContent="Kholo"; b.disabled=false; toast("Net check karein"); }); });
+    else { if(w) try{ w.close(); }catch(e){} toast((r&&r.msg)||"Dobara try karein"); } }).catch(function(){ if(w) try{ w.close(); }catch(e){} b.textContent="Kholo"; b.disabled=false; toast("Net check karein"); }); }
 $("del").addEventListener("click",function(){ if(!ME) return; if(!confirm("Aapki entry aur saare chance hat jayenge. Pakka?")) return;
   api("/api/fr/del",{code:ME.code,key:ME.key}).then(function(r){ if(r&&(r.ok||r.error==="nf")){ try{ localStorage.removeItem(LS); }catch(e){} location.replace("/freerecharge"); } else toast("Dobara try karein"); }).catch(function(){ toast("Net check karein"); }); });
 /* ---- top list */
