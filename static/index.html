@@ -12189,7 +12189,8 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var IC=[[/^(agla|next)/i,"ui5_next"],[/(dobara|phir se|retry|restart|replay)/i,"ui5_retry"],[/(share|bhejo|dost ko|friend)/i,"ui5_share"],[/(hint|sujhav|madad)/i,"ui5_hint"],
     [/(aaj ka|daily)/i,"ui5_streak"],[/(race|time|samay)/i,"ui5_stopwatch"],[/(challenge|chunauti|target)/i,"ui5_target"],[/(thaila|\bbag\b)/i,"ui5_card"],[/(setting)/i,"ui5_settings"],
     [/(mukabla|\bvs\b|ladai|fight)/i,"ui5_vs"],[/(awaaz on|sound on)/i,"ui5_sound"],[/(awaaz band|mute|sound off)/i,"ui5_mute"],[/(khelo|play)/i,"ui5_fist"]];
-  function deco(b){ if(b.__u5) return; b.__u5=1; if(b.querySelector("img,canvas,svg")) return; var tx=(b.textContent||"").replace(/^[^A-Za-z0-9]+/,"").trim(); if(!tx||tx.length>42) return;
+  function deco(b){ if(b.__u5) return; b.__u5=1; if(b.querySelector("img,canvas,svg,.agic")) return; var raw=(b.textContent||"").trim(), tx=raw.replace(/^[^A-Za-z0-9]+/,"").trim(); if(!tx||tx.length>42) return;
+    if(b.firstChild&&b.firstChild.nodeType!==3&&raw!==tx) return;   /* v105: button me pehle se icon / emoji hai — doosra icon nahi (double icon bug) */
     for(var i=0;i<IC.length;i++) if(IC[i][0].test(tx)){ var fc=b.firstChild; if(fc&&fc.nodeType===3) fc.nodeValue=fc.nodeValue.replace(/^[^A-Za-z0-9ऀ-ॿ]+/,"");
       var im=document.createElement("img"); im.src="/brand/"+IC[i][1]+".webp?v=1"; im.className="u5i"; im.alt=""; im.draggable=false; b.insertBefore(im,b.firstChild); return; } }
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
@@ -15094,7 +15095,7 @@ try{
 (function(){
   function L(h,e){ return S.lang==="en"?e:h; }
   var GP=/^\/tn\//.test(location.pathname);
-  try{ GV="104.0.0"; ASBG.v=GV; }catch(e){}     /* v104: games ki nayi files (dukaan wali) phone tak pahunchein */
+  try{ GV="105.0.0"; ASBG.v=GV; }catch(e){}     /* v105: game kit (agk) ka naya button code phone tak pahunche */
 
   /* ---------- 0) games page (website / Mini App ke andar / app): inaam wala ad sirf Mini App (AdsGram) aur app (AdMob) me — website par Monetag ki policy ---------- */
   if(GP){
