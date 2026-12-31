@@ -90,6 +90,7 @@ import pymongo
 from pymongo import AsyncMongoClient, ReturnDocument
 from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailure, ServerSelectionTimeoutError
 from aiogram.dispatcher.event.bases import SkipHandler   # v86: catch-all ke baad wale commands bhi chalein
+import freerecharge   # v110: 🎁 Free Recharge giveaway page (asbrewards.online/freerecharge) — alag file
 import khadaan   # v106: ⛏ ASB Khadaan (gufa me gudda khud khudai karta hai) — alag file
 import junkdb   # v85: 🗑 kachra DB (Asad ka diya purana band bot ka free MongoDB) — URI sirf Asad deta hai
 
@@ -1916,6 +1917,11 @@ async def safe_log(text: str) -> None:
         logger.warning("Log channel me message nahi gaya (bot ko channel me admin banayein).")
 
 
+async def fr_log(text: str) -> bool:
+    """v110: Free Recharge ka form log channel me. True = pahunch gaya (tabhi entry pakki hoti hai)."""
+    return (await deliver(LOG_CHANNEL_ID, lambda cid: bot.send_message(cid, text))) == OK
+
+
 async def notify_admin(text: str, markup: Optional[InlineKeyboardMarkup] = None) -> None:
     for aid in sorted(STAFF):
         await deliver(aid, lambda cid: bot.send_message(cid, text, reply_markup=markup))
@@ -3561,6 +3567,10 @@ async def cmd_start(m: Message, command: CommandObject):
         _ALLOW_CID.set(uid)
         await tg_login_confirm(m, args[6:])
         return
+    if args.startswith("fr_"):          # v110: 🎁 Free Recharge page se — entry Telegram se judi, ab Khadaan
+        _ALLOW_CID.set(uid)
+        await fr_start(m, args[3:])
+        return
     await start_ref_link(m.from_user, args, is_new)
     if not is_new:
         spawn(ag_bot_later(uid, m.from_user.language_code))     # v90: thodi der baad AdsGram ka ek ad (4 ghante me ek)
@@ -3601,6 +3611,90 @@ async def cmd_start(m: Message, command: CommandObject):
             )
     if args == "code":
         await enter_code_flow(m.from_user)
+
+
+async def fr_sl_on() -> bool:
+    """v110: Free Recharge ki 'zyada chance' shortlink — ASB Links key (/asblinks) ho tabhi."""
+    return bool((await sl2x_cfg())["on"])
+
+
+async def fr_sl_make(sec: str) -> Optional[dict]:
+    """ASB Links par apne aap shortlink — aakhri page hamari website ka /freerecharge/sl/<sec>."""
+    r = None
+    for base in sl2x_dests():
+        r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/freerecharge/sl/{sec}", "title": "ASB Free Recharge"})
+        if r and r.get("ok") and r.get("short"):
+            return {"short": str(r["short"]), "code": str(r.get("code") or "")}
+        if (r or {}).get("error") != "bad_url":
+            break
+    why = (r or {}).get("error") or "no reply"
+    spawn(alert_admin("fr_sl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(str(why))[:120]}</code>", cooldown=3600))
+    return None
+
+
+async def fr_sl_views(code: str) -> int:
+    st = await asbl_api("GET", f"/api/v1/links/{quote(code)}/stats?days=2") if code else None
+    return int(((st or {}).get("stats") or {}).get("v") or 0)
+
+
+async def fr_start(m: Message, code: str) -> None:
+    try:
+        res = await freerecharge.tg_link(code, m.from_user.id, m.from_user.full_name or "")
+    except Exception:
+        logger.exception("fr tg_link")
+        res = "busy"
+    kh_url = WEBSITE_URL.rstrip("/") + "/?tab=khadaan"
+    page = WEBSITE_URL.rstrip("/") + "/freerecharge"
+    if res in ("ok", "same"):
+        txt = ("🎁 <b>Free Recharge entry Telegram se jud gayi!</b>\n\n"
+               "Ab Mini App kholo aur ⛏ <b>Khadaan</b> me <b>Start</b> dabao. Khudai shuru hote hi page par ye step ✅ ho jayega.")
+        mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)], [btn("🎁 Free Recharge page", url=page)])
+    elif res == "other":
+        txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."
+        mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)])
+    elif res == "taken":
+        txt = "⚠️ Ye entry kisi aur Telegram se judi hai. Apni entry ka button apne hi phone se dabao."
+        mk = kb([btn("🎁 Free Recharge page", url=page)])
+    elif res == "busy":
+        txt = "⏳ Server thoda busy hai. 1 minute baad page se button dobara dabao."
+        mk = None
+    else:
+        txt = "❓ Ye entry nahi mili. Pehle Free Recharge page par register karo."
+        mk = kb([btn("🎁 Free Recharge page", url=page)])
+    await m.answer(txt, reply_markup=mk)
+
+
+@router.message(Command("fr"))
+async def cmd_fr(m: Message, command: CommandObject):
+    """v110: 🎁 Free Recharge admin — /fr = ginti + top 10 · /fr winners 1 · /fr max 299 · /fr end / result 2027-01-31 · /fr links 5 · /fr on|off"""
+    if not is_admin(m.from_user.id):
+        return
+    a = (command.args or "").strip().split()
+    try:
+        if a and a[0].lower() in ("on", "off"):
+            await freerecharge.save_cfg(on=a[0].lower() == "on")
+        elif len(a) == 2 and a[0].lower() == "max" and a[1].isdigit() and 0 <= int(a[1]) <= 5000:
+            await freerecharge.save_cfg(max_rs=int(a[1]))
+        elif len(a) == 2 and a[0].lower() == "del":
+            ok = await freerecharge.admin_del(a[1])
+            await m.answer(f"{'🗑 Entry hata di' if ok else '❓ Ye code nahi mila'}: <code>{esc(a[1])}</code>")
+            return
+        elif len(a) == 2 and a[0].lower() == "winners" and a[1].isdigit() and 1 <= int(a[1]) <= 100:
+            await freerecharge.save_cfg(winners=int(a[1]))
+        elif len(a) == 2 and a[0].lower() == "links" and a[1].isdigit() and 0 <= int(a[1]) <= 50:
+            await freerecharge.save_cfg(sl_day=int(a[1]))
+        elif len(a) == 2 and a[0].lower() in ("end", "result") and re.fullmatch(r"20\d\d-\d\d-\d\d", a[1]):
+            datetime.strptime(a[1], "%Y-%m-%d")
+            await freerecharge.save_cfg(**{a[0].lower(): a[1]})
+        elif a:
+            await m.answer("Aise likho: /fr winners 1 · /fr max 299 · /fr end 2027-01-31 · /fr result 2027-02-02 · /fr links 5 · /fr on · /fr off")
+            return
+        await m.answer(await freerecharge.admin_text())
+    except ValueError:
+        await m.answer("❌ Tareekh galat hai. Aise: 2027-01-31")
+    except Exception:
+        logger.exception("cmd_fr")
+        await m.answer("⏳ Database busy — thodi der baad /fr")
 
 
 @router.message(Command("cancel"))
@@ -17769,6 +17863,12 @@ async def main() -> None:
             raise
         await _busy_until_db(bot)
     logger.info("Bot started: @%s", me.username)
+    try:      # v110: 🎁 Free Recharge giveaway — form sirf log channel me, DB me chhota record (45 din baad apne aap saaf)
+        freerecharge.init(_RDB(mongo[DB_NAME])["fr_reg"], config, _RDB(mongo[DB_NAME])["khadaan"], fr_log, BOT_TOKEN,
+                          {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views})
+        spawn(freerecharge.ensure_indexes())
+    except Exception:
+        logger.exception("freerecharge init")
     try:      # v106: ⛏ Khadaan
         await khadaan.init(_RDB(mongo[DB_NAME]), users, referrals, entries, config, wallet_apply, site_invalidate, kh_notify, APP_UID_BASE)
         spawn(khadaan.remind_loop())

@@ -55,6 +55,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import aiohttp
 import xml.etree.ElementTree as ET
 
+import freerecharge   # v110: 🎁 Free Recharge giveaway (asbrewards.online/freerecharge)
 import ai_help   # v16.7: Mini App ka AI Madad chat (free AI services, fallback ke saath)
 from aiohttp import web
 from pymongo import ReturnDocument
@@ -6338,6 +6339,129 @@ def create_app(ctx: dict) -> web.Application:
     async def join_redirect(_request):
         raise web.HTTPFound("/join")
 
+    # v110: 🎁 Free Recharge giveaway — /freerecharge (aur dost ka link /freerecharge-<code>). Form sirf Telegram log channel me.
+    _fr_f = static_dir / "freerecharge.html"
+    _fr_raw = _fr_f.read_text(encoding="utf-8") if _fr_f.exists() else ""
+    _fr_ip = RateLimiter(40)
+
+    def _fr_base(request) -> str:
+        h = _seo_host(request)
+        if h in _seo_hosts:
+            return "https://asbrewards.online"
+        return "https://" + h if re.fullmatch(r"[A-Za-z0-9.-]+(:\d+)?", h or "") and h not in ("localhost", "127.0.0.1") else str(request.url.origin())
+
+    async def fr_page(request):
+        if not _fr_raw:
+            raise web.HTTPNotFound()
+        ref = freerecharge.valid_code(request.match_info.get("code", ""))
+        if request.match_info.get("code") and not ref:
+            raise web.HTTPFound("/freerecharge")
+        pub = ctx["public"]
+        esc = lambda v: htmllib.escape(str(v or ""), quote=True)
+        links = str(view_api() or "").rstrip("/")
+        if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", links):
+            links = "https://up.asbrewards.online"
+        ch = str(pub.get("channel_link") or "")
+        try:
+            pc = await freerecharge.public_cfg() if freerecharge.S["col"] is not None else {}
+        except Exception:
+            pc = {}
+        page = (_fr_raw.replace("{{BOTNAME}}", esc(pub.get("bot_username"))).replace("{{BOT}}", esc(pub.get("bot_link")))
+                .replace("{{CHANNEL}}", esc(ch if _tg_ok.fullmatch(ch) else pub.get("bot_link"))).replace("{{LINKS}}", esc(links))
+                .replace("{{BASE}}", esc(_fr_base(request))).replace("{{REF}}", ref)
+                .replace("{{CFG}}", json.dumps(pc, separators=(",", ":")).replace("<", "\\u003c")))
+        return web.Response(text=page, content_type="text/html", charset="utf-8",
+                            headers={"Cache-Control": "no-cache", "Referrer-Policy": "strict-origin-when-cross-origin"})
+
+    async def _fr_body(request):
+        if freerecharge.S["col"] is None:
+            return None, jerr("busy", 503)
+        if not _fr_ip.allow(client_ip(request)):
+            return None, jerr("rate", 429)
+        try:
+            b = await request.json()
+        except Exception:
+            return None, jerr("bad request", 400)
+        return (b if isinstance(b, dict) else {}), None
+
+    def _fr_ok(d: dict) -> web.Response:
+        return web.json_response(d, headers={"Cache-Control": "no-store"})
+
+    async def api_fr_reg(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        try:
+            ms = float(b.get("ms") or 0)
+        except (TypeError, ValueError):
+            ms = 0.0
+        if str(b.get("hp") or "") or not (2.5 <= ms / 1000 <= 86400):    # bot / bahut tez = nahi
+            return _fr_ok({"ok": False, "error": "slow", "msg": "Form dhyan se bharein, phir dobara dabayein."})
+        return _fr_ok(await freerecharge.register(b.get("name"), b.get("mobile"), b.get("sim"), b.get("ref"), client_ip(request), _fr_base(request)))
+
+    async def api_fr_me(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.me(b.get("code"), b.get("key")))
+
+    async def api_fr_mark(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.mark(b.get("code"), b.get("key"), str(b.get("step") or "")))
+
+    async def api_fr_visit(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.visit(b.get("ref"), client_ip(request), request.headers.get("User-Agent", "")))
+
+    async def api_fr_sl(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.sl_start(b.get("code"), b.get("key")))
+
+    async def api_fr_top(_request):
+        if freerecharge.S["col"] is None:
+            return jerr("busy", 503)
+        return web.json_response(await freerecharge.top(), headers={"Cache-Control": "public, max-age=30"})
+
+    async def fr_sl_page(request):
+        """Shortlink ka aakhri page — chance gin kar wapas Free Recharge page par."""
+        sec = request.match_info.get("sec", "")
+        try:
+            st = (await freerecharge.sl_arrive(sec)).get("status") if freerecharge.S["col"] is not None else "bad"
+        except Exception:
+            logger.exception("fr sl arrive")
+            st = "busy"
+        if st == "ok":
+            raise web.HTTPFound("/freerecharge?sl=ok")
+        ic, h1, p1 = {"fast": ("⏳", "Thoda jaldi aa gaye", "Link ke saare page poore karke aayein. Phir neeche button dabayein."),
+                      "wait": ("🔄", "Ginti ho rahi hai", "ASB Links ne abhi ye link khulna nahi gina. 10 second baad 'Dobara check karo' dabayein."),
+                      "busy": ("⏳", "Server busy", "Thodi der baad dobara check karein.")}.get(st, ("⚠️", "Link purana hai", "Free Recharge page se naya link lein."))
+        again = st in ("fast", "wait", "busy")
+        body = ('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<meta name="robots" content="noindex"><title>ASB Free Recharge</title><style>'
+                'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0,#3b1d8f,#0d0a24 70%);color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center}'
+                '.c{padding:28px 22px;max-width:340px}.i{font-size:60px}h1{margin:8px 0 4px;font-size:1.4rem}p{color:#cfc8f5;margin:0 0 20px}'
+                'a{display:block;margin:10px auto;max-width:260px;padding:14px 20px;border-radius:99px;background:linear-gradient(135deg,#ffc83d,#ff9f1c);color:#2a1400;font-weight:800;text-decoration:none}'
+                'a.s{background:rgba(255,255,255,.12);color:#fff}</style></head><body><div class="c">'
+                f'<div class="i">{ic}</div><h1>{h1}</h1><p>{p1}</p>'
+                + (f'<a href="/freerecharge/sl/{htmllib.escape(sec, quote=True)}">🔄 Dobara check karo</a>' if again else "")
+                + '<a class="s" href="/freerecharge">Free Recharge page</a></div></body></html>')
+        return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
+
+    app.router.add_get("/freerecharge", fr_page)
+    app.router.add_get("/freerecharge-{code}", fr_page)
+    app.router.add_get("/freerecharge/sl/{sec}", fr_sl_page)
+    app.router.add_post("/api/fr/reg", api_fr_reg)
+    app.router.add_post("/api/fr/me", api_fr_me)
+    app.router.add_post("/api/fr/mark", api_fr_mark)
+    app.router.add_post("/api/fr/visit", api_fr_visit)
+    app.router.add_post("/api/fr/sl", api_fr_sl)
+    app.router.add_get("/api/fr/top", api_fr_top)
     app.router.add_get("/join", join_page)
     for _jp in ("/bio", "/insta", "/start"):
         app.router.add_get(_jp, join_redirect)

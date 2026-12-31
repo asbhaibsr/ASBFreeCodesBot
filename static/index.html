@@ -7753,6 +7753,10 @@ function khOpen(){
   sc.onerror=function(){ clearTimeout(slow); khOpen.p=0; sc.remove(); toast("📶 "+t("Net check karo")); }; document.head.appendChild(sc);
 }
 ASBG.khOpen=khOpen;
+/* v110: 🎁 Free Recharge page / bot se ?tab=khadaan (ya startapp=kh) aaye to data aate hi Khadaan khud khule */
+(function(){ try{ var w=window.Telegram&&Telegram.WebApp, sp=(w&&w.initDataUnsafe&&w.initDataUnsafe.start_param)||"";
+  if(!/[?&]tab=khadaan(&|$)/.test(location.search)&&sp!=="kh") return; var n=0;
+  (function run(){ var me=S.data&&S.data.me; if(!me||!me.registered){ if(++n<60) setTimeout(run,500); return; } khOpen(); })(); }catch(e){} })();
 function khState(k){   /* icon / card ke liye: kya chal raha hai + ghadi */
   var now=Date.now()/1000, base=khState.t0||Date.now(); if(!k) return {s:"new"};
   if(k.new) return {s:"new"};

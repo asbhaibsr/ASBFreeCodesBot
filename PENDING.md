@@ -9,6 +9,12 @@ Saath wale files (folder `pending/`):
 - `pending/prompts_round18.md` — round 18 ke 5 prompt.
 - `pending/image_audit_63_unused.md` — repo ki 63 tasveerein jo abhi kahin nahi lagi + kahan lagengi.
 
+### 🆕 v110 (31 Dec) Free Recharge — Asad batayein
+- Kitne winners page par likhe (abhi 3) → bot me `/fr winners 1`.
+- Recharge ki max value (abhi "jald batayi jayegi") → `/fr max 299`.
+- Aakhri din 31 Jan 2027, result 2 Feb 2027 — badalna ho to `/fr end ...` / `/fr result ...`.
+- "Ad wala link" button tabhi dikhta hai jab ASB Links key bot me ho (`/asblinks`, wahi jo Inam x2 me lagti hai).
+
 ---
 
 ## ✅ Ho chuka (chhota)
