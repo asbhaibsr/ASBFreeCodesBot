@@ -476,6 +476,16 @@ async def tg_link(code, uid: int, tg_name: str = "") -> str:
     return "ok"
 
 
+async def self_del(code, key) -> dict:
+    """User khud apni entry hataye (page par 'Meri entry hatao')."""
+    d = await _owner(code, key)
+    if not d:
+        return {"ok": False, "error": "nf"}
+    await admin_del(d["_id"])
+    await _log(f"🗑 <b>Free Recharge</b> · code <code>{d['_id']}</code> ({_esc(d.get('n'))}) ne apni entry khud hata di")
+    return {"ok": True}
+
+
 async def admin_del(code) -> bool:
     """Galat / nakli entry hatao (/fr del <code>). Bulane wale ki ginti bhi theek."""
     code = valid_code(code)

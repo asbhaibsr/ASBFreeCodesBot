@@ -3,7 +3,7 @@
 - Form: naam + mobile + SIM (Jio / Airtel / Vi / BSNL / MTNL, sirf naam aur rang, kisi company ka logo nahi). Poora form sirf Telegram log channel me; log channel tak na pahunche to entry nahi banti. DB (fr_reg) me mobile NAHI — sirf code, pehla naam, mobile ka hash (ek number = ek entry), ginti; 45 din baad apne aap saaf.
 - Entry poori = share ke 3 round (2 dost, 3 dost, 1 group), har round ke baad 10 second ka intezaar. Page kabhi jhootha "check fail" nahi dikhata.
 - Zyada chance (top list me upar): ASB Links shortlink (+1, ASB Links ki ginti se asli check, din me 5), dost register kare (+2), Khadaan (+3, bot /start fr_<code> se Telegram judta hai, phir asli check), ASB Links site (+1), website (+1).
-- Top list: sirf pehla naam + chance. Mini App ?tab=khadaan se Khadaan khud khulti hai.
+- Top list: sirf pehla naam + chance. Mini App ?tab=khadaan se Khadaan khud khulti hai. "Meri entry hatao" button (user apna data khud hata sakta hai). WhatsApp se wapas aane par page dobara khule to bhi 10 sec ki ghadi wahin se chalti hai.
 - Admin: /fr (ginti + top 10) · /fr winners 1 · /fr max 299 · /fr end 2027-01-31 · /fr result 2027-02-02 · /fr links 5 · /fr on|off · /fr del CODE.
 - Share message sach wala (ASB Rewards ke naam se; sarkari yojana / "3 mahine" / "maine bhi kiya" nahi).
 

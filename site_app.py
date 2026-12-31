@@ -6423,6 +6423,12 @@ def create_app(ctx: dict) -> web.Application:
             return err
         return _fr_ok(await freerecharge.sl_start(b.get("code"), b.get("key")))
 
+    async def api_fr_del(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.self_del(b.get("code"), b.get("key")))
+
     async def api_fr_top(_request):
         if freerecharge.S["col"] is None:
             return jerr("busy", 503)
@@ -6462,6 +6468,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/fr/visit", api_fr_visit)
     app.router.add_post("/api/fr/sl", api_fr_sl)
     app.router.add_get("/api/fr/top", api_fr_top)
+    app.router.add_post("/api/fr/del", api_fr_del)
     app.router.add_get("/join", join_page)
     for _jp in ("/bio", "/insta", "/start"):
         app.router.add_get(_jp, join_redirect)

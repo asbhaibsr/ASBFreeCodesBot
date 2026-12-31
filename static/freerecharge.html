@@ -35,10 +35,10 @@ button,input{font:inherit;color:inherit}
 /* ---------- hero: SIM ring + 3D card */
 .hero{position:relative;text-align:center;padding-top:6px}
 .stage{position:relative;height:250px;perspective:900px;margin:4px auto 0;max-width:360px;touch-action:pan-y}
-.orbit{position:absolute;left:50%;top:48%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-14deg) rotateZ(-4deg)}
+.orbit{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-30deg) rotateZ(-5deg)}
 .ring{transform-style:preserve-3d;animation:spin 16s linear infinite}
 @keyframes spin{to{transform:rotateY(360deg)}}
-.sim{position:absolute;left:-29px;top:-20px;width:58px;height:40px;border-radius:10px 18px 10px 10px;transform-style:preserve-3d;display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.3px;color:#fff;
+.sim{position:absolute;left:-29px;top:-20px;width:58px;height:40px;border-radius:10px 18px 10px 10px;transform-style:preserve-3d;backface-visibility:hidden;display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.3px;color:#fff;
   box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 10px 18px rgba(0,0,0,.35)}
 .sim::after{content:"";position:absolute;left:8px;top:8px;width:13px;height:10px;border-radius:3px;background:linear-gradient(135deg,#ffe8a3,#c9952b);box-shadow:inset 0 0 0 1px rgba(80,50,0,.35)}
 .sim span{position:relative;left:6px}
@@ -172,6 +172,7 @@ h1 .g{background:linear-gradient(180deg,#fff7d6,#ffcf4a 50%,#ff9e1b);-webkit-bac
 @keyframes bob{50%{transform:translateY(-4px)}}
 .lb{list-style:none;margin:0;padding:0;counter-reset:r 3}
 .lb li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;background:rgba(10,3,30,.4);margin-bottom:6px;font-weight:700;counter-increment:r}
+.lb li.empty::before{display:none}
 .lb li::before{content:counter(r);width:24px;text-align:center;color:var(--mut);font-size:.85rem}
 .lb li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb li em{font-style:normal;color:var(--gold);font-size:.88rem}
 .lb li i{font-style:normal;color:var(--mint);font-size:.8rem}
@@ -289,6 +290,8 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
     </div>
   </section>
 
+  <p class="foot hide" id="delw"><button type="button" id="del" style="background:none;border:0;color:rgba(201,189,242,.75);font:600 .8rem inherit;text-decoration:underline;cursor:pointer">Meri entry hatao</button></p>
+
   <section class="sec" id="topsec">
     <h2>🏆 Top list</h2>
     <p class="hint">Sirf naam dikhte hain. Number kabhi nahi.</p>
@@ -337,7 +340,7 @@ if(CFG.result) $("rRes").textContent=fmtD(CFG.result);
 $("rMax").innerHTML=CFG.max_rs?("Recharge: aapki SIM ka 1 mahine wala plan, <b>₹"+(+CFG.max_rs)+"</b> tak."):'Recharge: aapki SIM ka 1 mahine wala plan. <span class="ph">Max value jald batayi jayegi.</span>';
 $("slDay").textContent=CFG.sl_day||5;
 /* ---- SIM ring: 5 SIM gol ghoomti hain */
-(function(){ var sims=$("ring").children, n=sims.length, R=Math.min(150,Math.max(118,innerWidth*.36));
+(function(){ var sims=$("ring").children, n=sims.length, R=Math.min(172,Math.max(140,innerWidth*.44));
   for(var i=0;i<n;i++) sims[i].style.transform="rotateY("+(i*360/n)+"deg) translateZ("+R+"px)"; })();
 /* ---- 3D card: ungli / phone jhukane se */
 (function(){ var st=$("stage"), c=$("card"), idleT=0, tx=0, ty=0;
@@ -404,7 +407,7 @@ $("frm").addEventListener("submit",function(e){ e.preventDefault(); if(!T0) T0=D
 });
 $("ovB").addEventListener("click",function(){ $("ov").classList.remove("on"); $("steps").scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); });
 /* ---- meri entry */
-function showDash(){ if(!ME) return; $("reg").classList.add("hide"); ["dash","steps","more"].forEach(function(i){ $(i).classList.remove("hide"); });
+function showDash(){ if(!ME) return; $("reg").classList.add("hide"); ["dash","steps","more","delw"].forEach(function(i){ $(i).classList.remove("hide"); });
   $("cta").textContent="Meri entry dekho 👇"; $("cta").setAttribute("href","#dash");
   $("av").textContent=(ME.name||"A").charAt(0).toUpperCase(); $("hi").textContent="Namaste, "+(ME.name||"dost")+"!"; $("mycode").textContent=String(ME.code).toUpperCase(); $("mylink").value=myLink(); reveal(); }
 function render(v){ VIEW=v; var sh=v.share||{}, order=["s1","s2","s3"], cur=null, n=0;
@@ -412,6 +415,8 @@ function render(v){ VIEW=v; var sh=v.share||{}, order=["s1","s2","s3"], cur=null
     rd.classList.toggle("cur",k===cur); rd.classList.toggle("lock",!ok&&k!==cur); });
   var rds=document.querySelectorAll(".rd"), last=rds[Math.min(n,rds.length-1)]; $("pfill").style.height=(n?(last.offsetTop+(n>=3?last.offsetHeight-20:12)):0)+"px";
   if(WAIT.k&&sh[WAIT.k]) stopWait();
+  if(!WAIT.k&&cur){ try{ var sw=JSON.parse(localStorage.getItem("asb_fr_w")||"null"); /* phone ne page dobara khola (WhatsApp se wapas) — ghadi wahin se */
+    if(sw&&sw.k===cur&&ME&&sw.c===ME.code&&Date.now()-sw.t<1800000) startWait(cur,sw.t); }catch(e){} }
   $("donebox").classList.toggle("on",!!v.done); $("badge").textContent=v.done?"✅ Entry poori":"Entry adhoori ("+n+"/3)"; $("badge").classList.toggle("ok",!!v.done);
   $("stC").textContent=v.sc||0; $("stR").textContent=v.rank?("#"+v.rank):"—"; $("stV").textContent=v.vis||0; $("regN").textContent=v.regs||0;
   $("xKh").classList.toggle("ok",!!v.kh); $("xUp").classList.toggle("ok",!!v.up); $("xSite").classList.toggle("ok",!!v.site);
@@ -428,8 +433,8 @@ $("cp").addEventListener("click",function(){ var t=shareText(), b=this;
   else { $("mylink").select(); try{ document.execCommand("copy"); ok(); }catch(e){} } });
 /* ---- share ke 3 round: bhejo → 10 second → aage (jhootha check nahi, ye sirf wapas aane ka samay hai) */
 var WAIT={k:null,t:0,iv:0};
-function stopWait(){ clearInterval(WAIT.iv); WAIT.k=null; $("wait").classList.remove("on"); $("next").classList.add("hide"); }
-function startWait(k){ clearInterval(WAIT.iv); WAIT.k=k; WAIT.t=Date.now(); $("wait").classList.add("on"); $("next").classList.add("hide");
+function stopWait(){ clearInterval(WAIT.iv); WAIT.k=null; try{ localStorage.removeItem("asb_fr_w"); }catch(e){} $("wait").classList.remove("on"); $("next").classList.add("hide"); }
+function startWait(k,t0){ clearInterval(WAIT.iv); WAIT.k=k; WAIT.t=t0||Date.now(); try{ localStorage.setItem("asb_fr_w",JSON.stringify({k:k,t:WAIT.t,c:ME&&ME.code})); }catch(e){} $("wait").classList.add("on"); $("next").classList.add("hide");
   var rd=document.querySelector('.rd[data-r="'+k+'"]'); rd.parentNode.insertBefore($("wait"),rd.nextSibling); rd.parentNode.insertBefore($("next"),$("wait").nextSibling);
   $("wt").textContent=k==="s3"?"Group me bhej kar wapas aao…":"Bhej kar wapas aao…"; $("ws").textContent="Share karke isi page par aao";
   function t(){ var left=Math.max(0,10-Math.floor((Date.now()-WAIT.t)/1000)); $("wn").textContent=left; $("ringc").style.strokeDashoffset=(119.4*(1-left/10)).toFixed(1);
@@ -455,6 +460,8 @@ $("slGo").addEventListener("click",function(){ if(!ME) return; var b=this; b.dis
   api("/api/fr/sl",{code:ME.code,key:ME.key}).then(function(r){ b.textContent="Kholo"; b.disabled=false;
     if(r&&r.ok&&/^https:\/\//.test(r.short||"")){ if(w&&!w.closed){ try{ w.opener=null; w.location.href=r.short; }catch(e){ location.href=r.short; } } else location.href=r.short; }
     else { if(w) try{ w.close(); }catch(e){} toast((r&&r.msg)||"Dobara try karein"); } }).catch(function(){ if(w) try{ w.close(); }catch(e){} b.textContent="Kholo"; b.disabled=false; toast("Net check karein"); }); });
+$("del").addEventListener("click",function(){ if(!ME) return; if(!confirm("Aapki entry aur saare chance hat jayenge. Pakka?")) return;
+  api("/api/fr/del",{code:ME.code,key:ME.key}).then(function(r){ if(r&&(r.ok||r.error==="nf")){ try{ localStorage.removeItem(LS); }catch(e){} location.replace("/freerecharge"); } else toast("Dobara try karein"); }).catch(function(){ toast("Net check karein"); }); });
 /* ---- top list */
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function top(){ fetch("/api/fr/top").then(function(r){ return r.json(); }).then(function(r){ if(!r||!r.ok) return; var rows=r.rows||[], pod=$("pod"), lb=$("lb");
