@@ -101,8 +101,8 @@ function make(D){ var G={D:D}, KEY=D.key;
     var mid=el("div","agmid");
     mid.appendChild(btn(s.lv>1?L("Continue · Level ","Continue · Level ")+s.lv:L("PLAY","PLAY"),s.lv>1?"cont":"play",function(){ SND.unlock(); G.play(s.lv); },"playp"));
     if(s.lv>1) mid.appendChild(btn(L("Naya shuru · Level 1","Start over · Level 1"),"play",function(){ G.play(1); }));
-    var r=el("div","agrow"); r.appendChild(btn(L("Levels","Levels"),"home",G.levels,"levels")); r.appendChild(btn(L("Settings","Settings"),"settings",settings,"music")); mid.appendChild(r);
-    var r2=el("div","agrow"); r2.appendChild(btn("🛒 "+L("Dukaan","Shop"),"shop",function(){ shop({}); },"shop")); mid.appendChild(r2);
+    var r=el("div","agrow"); r.appendChild(btn(L("Levels","Levels"),"home",G.levels,"levels")); r.appendChild(btn(L("Settings","Settings"),"settings",settings)); mid.appendChild(r);
+    var r2=el("div","agrow"); r2.appendChild(btn(L("Dukaan","Shop"),"shop",function(){ shop({}); },"shop")); mid.appendChild(r2);
     if(D.land){ var rot=load().set.land, rb=btn(rot?L("📱 Seedha khelo","📱 Play upright"):L("🔄 Ghuma ke khelo (bada screen)","🔄 Play sideways (wide)"),"cont",function(){ var st=load(); st.set.land=!st.set.land; save(st); rotate(st.set.land); G.home(); });
       mid.appendChild(rb); }
     if(D.skins&&D.skins.length>1){ var sr=el("div","agskins"); sr.appendChild(el("small",null,L("Duniya / skin chuno","Pick a world"))); var row=el("div","agsk");
@@ -198,7 +198,7 @@ function make(D){ var G={D:D}, KEY=D.key;
     sh.appendChild(el("h3",null,"⏸ "+L("Ruk gaya","Paused")+" · Level "+G.lv));
     var a=btn(L("Resume","Resume"),"play",cl,"playp"); a.style.width="100%"; sh.appendChild(a);
     var b=btn(L("Restart","Restart"),"restart",function(){ close(); G.play(G.lv); },"restart"); b.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(b);
-    var s=btn("Settings","settings",function(){ close(); settings(); G.paused=false; },"music"); s.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(s);
+    var s=btn("Settings","settings",function(){ close(); settings(); G.paused=false; }); s.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(s);
     var h=btn(L("Home","Home"),"home",function(){ close(); stop(); G.home(); },"close"); h.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(h); }); }
   function share(lv,score){ var u="https://asbrewards.online/tn/games?g="+D.k+"&lv="+lv+"&ch="+(score|0), t=L("Mera score "+score+" — Level "+lv+" me mujhe haraa ke dikhao! 😎 "+D.n,"I scored "+score+" on level "+lv+" — beat me! 😎 "+D.n);
     try{ if(navigator.share){ navigator.share({title:D.n,text:t,url:u}).catch(function(){}); return; } }catch(e){} try{ navigator.clipboard.writeText(t+" "+u); A.toast("🔗 "+L("Link copy ho gaya — dost ko bhejo","Link copied — send it to a friend")); }catch(e){ A.toast(u); } }

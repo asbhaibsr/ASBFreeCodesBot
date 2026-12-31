@@ -89,7 +89,7 @@ function play(L,M){
   var top=el("div","pktop"); G.sc=el("b","pksc","0 / "+C.need); G.lv=el("span","pklv",""); G.tm=el("span","pktm",""); top.appendChild(G.lv); top.appendChild(G.sc); top.appendChild(G.tm); b.appendChild(top);
   var bar=el("div","pkbar"); G.fill=el("i"); bar.appendChild(G.fill); b.appendChild(bar);
   var wrap=el("div","rmcw pkcw"), cv=document.createElement("canvas"); cv.className="pkcv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
-  var bt=el("div","rmbtns b3"); bt.appendChild(B("⏸ "+t("Ruko"),"",function(){ if(!G||G.done) return; G.pause=!G.pause; this.textContent=G.pause?"▶ "+t("Chalu"):"⏸ "+t("Ruko"); }));
+  var bt=el("div","rmbtns b3"); bt.appendChild(B("⏸ "+t("Ruko"),"",function(b0){ if(!G||G.done) return; G.pause=!G.pause; if(b0) b0.textContent=G.pause?"▶ "+t("Chalu"):"⏸ "+t("Ruko"); }));   /* v105: Ruko button crash (this = undefined) theek */
   bt.appendChild(B("↺",'',function(){ play(L,M); })); bt.appendChild(B("🏠 "+t("Menu"),"",function(){ menu(); })); b.appendChild(bt);
   /* v98 round 3: 🐢 Dheema (Power) · ❤️ Dil wapas (Extra) — thaila / 🪙 / ad (Mini App) se */
   if(!M&&A.inv){ var pb=el("div","rmbtns b2");

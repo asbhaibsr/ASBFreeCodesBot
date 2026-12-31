@@ -12295,7 +12295,8 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
   var IC=[[/^(agla|next)/i,"ui5_next"],[/(dobara|phir se|retry|restart|replay)/i,"ui5_retry"],[/(share|bhejo|dost ko|friend)/i,"ui5_share"],[/(hint|sujhav|madad)/i,"ui5_hint"],
     [/(aaj ka|daily)/i,"ui5_streak"],[/(race|time|samay)/i,"ui5_stopwatch"],[/(challenge|chunauti|target)/i,"ui5_target"],[/(thaila|\bbag\b)/i,"ui5_card"],[/(setting)/i,"ui5_settings"],
     [/(mukabla|\bvs\b|ladai|fight)/i,"ui5_vs"],[/(awaaz on|sound on)/i,"ui5_sound"],[/(awaaz band|mute|sound off)/i,"ui5_mute"],[/(khelo|play)/i,"ui5_fist"]];
-  function deco(b){ if(b.__u5) return; b.__u5=1; if(b.querySelector("img,canvas,svg")) return; var tx=(b.textContent||"").replace(/^[^A-Za-z0-9]+/,"").trim(); if(!tx||tx.length>42) return;
+  function deco(b){ if(b.__u5) return; b.__u5=1; if(b.querySelector("img,canvas,svg,.agic")) return; var raw=(b.textContent||"").trim(), tx=raw.replace(/^[^A-Za-z0-9]+/,"").trim(); if(!tx||tx.length>42) return;
+    if(b.firstChild&&b.firstChild.nodeType!==3&&raw!==tx) return;   /* v105: button me pehle se icon / emoji hai — doosra icon nahi (double icon bug) */
     for(var i=0;i<IC.length;i++) if(IC[i][0].test(tx)){ var fc=b.firstChild; if(fc&&fc.nodeType===3) fc.nodeValue=fc.nodeValue.replace(/^[^A-Za-z0-9ऀ-ॿ]+/,"");
       var im=document.createElement("img"); im.src="/brand/"+IC[i][1]+".webp?v=1"; im.className="u5i"; im.alt=""; im.draggable=false; b.insertBefore(im,b.firstChild); return; } }
   var q=0; function scan(){ q=0; try{ document.querySelectorAll(".rmw button").forEach(deco); }catch(e){} }
@@ -15200,7 +15201,18 @@ try{
 (function(){
   function L(h,e){ return S.lang==="en"?e:h; }
   var GP=/^\/tn\//.test(location.pathname);
-  try{ GV="104.0.0"; ASBG.v=GV; }catch(e){}     /* v104: games ki nayi files (dukaan wali) phone tak pahunchein */
+  try{ GV="105.0.0"; ASBG.v=GV; }catch(e){}     /* v105: game kit (agk) ka naya button code phone tak pahunche */
+  /* v105: ☀️ Light theme me game ka parda bhi halka — pehle gehre parde par gehra text chhup jaata tha (Carrom / Chess / Ludo / Ek Line / Maze…) */
+  try{ (function(){
+    var VD="linear-gradient(180deg,rgba(6,8,24,.35),rgba(6,8,24,.55))", VL="linear-gradient(180deg,rgba(255,255,255,.62),rgba(245,241,255,.82))";
+    function veil(node){ var nm=node&&node.dataset&&node.dataset.bg105; if(!nm) return; var lt=!!(node.closest&&node.closest(".rmw.lt")); node.style.backgroundImage=(lt?VL:VD)+",url(/brand/"+nm+".webp?v=1)"; }
+    var _bg=ASBG.art.bg; ASBG.art.bg=function(node,name){ var r=_bg.apply(this,arguments); try{ var m=String(node.style.backgroundImage||"").match(/\/brand\/([a-z0-9_]+)\.webp/); if(m){ node.dataset.bg105=m[1]; veil(node); } }catch(e){} return r; };
+    var _ap=gmApplyTheme; gmApplyTheme=function(){ var r=_ap.apply(this,arguments); try{ [].forEach.call(document.querySelectorAll("[data-bg105]"),veil); }catch(e){} return r; };
+    var M={ldw:"hd_ludo",csw:"hd_chess",crw:"hd_carrom",ccw:"hd_chupke",pkw:"hd_phal"}, css="";
+    for(var c in M) css+=".rmw.lt."+c+">.rmbody{background-image:"+VL+",url(/brand/"+M[c]+".webp?v=1)!important}";
+    css+=".rmw.lt .ldhow{background:rgba(255,255,255,.88)!important;border-color:rgba(28,22,64,.12)!important}.rmw.lt .ldst{color:#8a4b00!important;text-shadow:none!important}";
+    var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
+  })(); }catch(e){}
 
   /* ---------- 0) games page (website / Mini App ke andar / app): inaam wala ad sirf Mini App (AdsGram) aur app (AdMob) me — website par Monetag ki policy ---------- */
   if(GP){

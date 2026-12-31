@@ -221,7 +221,7 @@ function play(L){
   G.gl=el("b","ccg",""); G.gml=el("b","ccgm",""); top.appendChild(G.gl); top.appendChild(G.gml); b.appendChild(top);
   var wrap=el("div","rmcw ccwrap"), cv=document.createElement("canvas"); cv.className="cccv"; wrap.appendChild(cv); b.appendChild(wrap); G.wrap=wrap;
   var bt=el("div","rmbtns "+(C.bomb?"b4":"b3"));
-  bt.appendChild(B("⏸ "+t("Ruko"),"",function(){ if(!G||G.done) return; G.pause=!G.pause; this.textContent=G.pause?"▶ "+t("Chalu"):"⏸ "+t("Ruko"); }));
+  bt.appendChild(B("⏸ "+t("Ruko"),"",function(b0){ if(!G||G.done) return; G.pause=!G.pause; if(b0) b0.textContent=G.pause?"▶ "+t("Chalu"):"⏸ "+t("Ruko"); }));   /* v105: Ruko button crash (this = undefined) theek */
   if(C.bomb){ G.bb=B("💣 "+t("Rakho")+" ×0","",function(){ dropBomb(); }); bt.appendChild(G.bb); }
   bt.appendChild(B("↺",'',function(){ play(L); })); bt.appendChild(B("🏠",'',function(){ menu(); })); b.appendChild(bt);
   G.cv=cv; G.c=cv.getContext("2d"); size(); bind(cv); hud(); loop();
