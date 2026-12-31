@@ -1,3 +1,7 @@
+## v114 — Free Recharge "ad wala link" theek (1 Jan 2027)
+- Bot alert "Free Recharge ka ASB Links link nahi bana: not_found" ki wajah: link ka gupt code DB me baad me save hota tha, ASB Links pehle hi pooch leta tha. Ab pehle save, phir link.
+- /api/fr/chk ki had 120 → 900/min (saari jaanch ASB Links server ke ek hi IP se aati hai).
+
 ## v113 — 🎬 Bot /start par 3D animation + bhasha (1 Jan 2027, Asad ne haan kaha)
 - /start par 4 sec ki 3D sikka animation (bina awaaz, loop), wahi chhota message + buttons. Ek baar upload, phir Telegram file_id se turant. Na chale to purani photo.
 - Admin: /welcomeanim off (purani photo) · /welcomeanim on.

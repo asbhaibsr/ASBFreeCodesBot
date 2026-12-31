@@ -575,12 +575,15 @@ async def sl_start(code, key) -> dict:
     if old.get("short") and time.time() - float(old.get("t0") or 0) < 1800:
         return {"ok": True, "short": old["short"]}      # wahi link dobara (naya banane ki zaroorat nahi)
     sec = secrets.token_urlsafe(18)
+    # v114: pehle sec DB me — ASB Links bina-key link banane se pehle main site se isi ko pakka karta hai (warna "not_found")
+    await S["col"].update_one({"_id": d["_id"]}, {"$set": {"sl": {"sec": sec, "code": "", "short": "", "t0": time.time()}}})
     try:
         r = await S["sl"]["make"](sec)
     except Exception:
         log.exception("fr sl make")
         r = None
     if not r or not r.get("short"):
+        await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$unset": {"sl": ""}})
         return {"ok": False, "error": "link", "msg": "Link abhi nahi bana. 1 minute baad try karein."}
     await S["col"].update_one({"_id": d["_id"]}, {"$set": {"sl": {"sec": sec, "code": str(r.get("code") or ""), "short": r["short"],
                                                                    "t0": time.time()}}})

@@ -6414,7 +6414,7 @@ def create_app(ctx: dict) -> web.Application:
             return err
         return _fr_ok(await freerecharge.pre(b.get("ref"), client_ip(request)))
 
-    _fr_chk_ip = RateLimiter(120)
+    _fr_chk_ip = RateLimiter(900)      # v114: saari jaanch ek hi jagah (ASB Links server) se aati hai — kam had = share link "not_found"
 
     async def api_fr_chk(request):
         """v111: ASB Links poochhta hai — ye entry / link asli hai? (bina key share link banane se pehle)"""
