@@ -52,7 +52,7 @@ var css=
 "#t-earn .eg43.e84l>.mis-row>.nm b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal!important;font-size:.98rem;line-height:1.2;padding-right:2px}"+
 "#t-earn .eg43.e84l>.mis-row>.nm small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal!important;font-size:.74rem;line-height:1.3;opacity:.76;margin-top:3px}"+
 "#t-earn .eg43.e84l>.mis-row>.e84c{position:absolute;top:10px;right:10px;margin:0!important;font-size:.66rem!important;padding:3px 8px!important;max-width:calc(100% - 72px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
-"#t-earn .eg43.e84l>.mis-row>.e84b{margin-top:auto!important;width:100%!important;min-height:38px!important;border-radius:13px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;font-weight:800}"+
+"#t-earn .eg43.e84l>.mis-row>.e84b{margin-top:auto!important;width:100%!important;min-height:44px!important;border-radius:13px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;font-weight:800}"+
 "#t-earn .eg43.e84l>.mis-row:last-child:nth-child(odd){grid-column:1/-1;min-height:0;display:grid!important;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:'ic nm ch' 'ic nm bt';align-items:center!important;column-gap:12px!important;row-gap:8px!important}"+
 "#t-earn .eg43.e84l>.mis-row:last-child:nth-child(odd)>img.ic{grid-area:ic}#t-earn .eg43.e84l>.mis-row:last-child:nth-child(odd)>.nm{grid-area:nm;width:auto!important}"+
 "#t-earn .eg43.e84l>.mis-row:last-child:nth-child(odd)>.e84c{grid-area:ch;position:static!important;justify-self:end;max-width:none}"+
@@ -386,10 +386,10 @@ var css89=
 "html.wl88 #mgate,html.wl88 body{background:linear-gradient(180deg,#f7f3ff,#efe9ff 40%,#fff7ea)!important;color:#221a4a!important}"+
 "html.wl88 #mgate .w4nav{background:rgba(255,255,255,.9)!important;border-bottom:1px solid rgba(80,50,160,.12)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}html.wl88 #mgate .w4nav *{color:#221a4a}"+
 "html.wl88 #mgate .w4nav .tb89 button{background:#fff;border-color:rgba(80,50,160,.18);box-shadow:0 4px 12px rgba(80,50,160,.12)}"+
-"html.wl88 #mgate canvas.m83fluid{opacity:.28}html.wl88 #mgate .w4ghost{opacity:.08}"+
-"html.wl88 #mgate :is(h1,h2,h3,h4,p,li,small,summary,label,span,b,strong,em,dd,dt):not(.btn):not(.btn *):not(.w58b *){color:#241b52!important;-webkit-text-fill-color:currentColor}"+
+"html.wl88 #mgate .w84dev{color:#f4f2ff!important;-webkit-text-fill-color:currentColor}html.wl88 #mgate canvas.m83fluid{opacity:.28}html.wl88 #mgate .w4ghost{opacity:.08}"+
+"html.wl88 #mgate :is(h1,h2,h3,h4,p,li,small,summary,label,span,b,strong,em,dd,dt):not(.btn):not(.btn *):not(.w58b *):not(.w84dev *){color:#241b52!important;-webkit-text-fill-color:currentColor}"+
 "html.wl88 #mgate :is(.w4t,.w84h2,h1,h2) :is(span,b,em){background:none!important;-webkit-text-fill-color:#6a2ee8!important;color:#6a2ee8!important}"+
-"html.wl88 #mgate :is(.w58s>div,.w4r,.w84row,.wgin,.w4gin,details,.w84dev,.pp86,.w4steps li,.w84gc,.wfoot,.w84card,.card){background:#fff!important;border-color:rgba(80,50,160,.14)!important;box-shadow:0 10px 30px -14px rgba(80,50,160,.35)!important}"+
+"html.wl88 #mgate :is(.w58s>div,.w4r,.w84row,.wgin,.w4gin,details,.pp86,.w4steps li,.w84gc,.wfoot,.w84card,.card){background:#fff!important;border-color:rgba(80,50,160,.14)!important;box-shadow:0 10px 30px -14px rgba(80,50,160,.35)!important}"+
 "html.wl88 #mgate .wfoot a,html.wl88 #mgate p small{color:#5a5385!important}html.wl88 #mgate .w58b{background:linear-gradient(180deg,rgba(247,243,255,0),rgba(247,243,255,.96) 35%)!important}"+
 "html.wl88 #mgate .btn.wghost,html.wl88 #mgate .wghost{background:#fff!important;color:#241b52!important;border-color:rgba(80,50,160,.25)!important}html.wl88 #mgate .btn.wghost *{color:#241b52!important}"+
 /* login / game me ghuste hi takda animation */

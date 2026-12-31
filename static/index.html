@@ -948,7 +948,7 @@ var EN2={"Entry":"Entry","Kamai":"Earn","▶️ Entry kaise karein? Video dekho"
 "Entries kya hain?":"What are entries?","Winner random chuna jata hai. Jiske paas zyada 🎟 entries, uska naam aane ke mauke zyada.":"The winner is picked randomly. More 🎟 entries = better odds.",
 "🎟 Entries":"🎟 Entries"};
 for(var _k in EN2){EN[_k]=EN2[_k];}
-var EN3={"BONUS KHOLO":"OPEN BONUS","Points ko Redeem karo":"Redeem your points","UPI / Google Play code · poora rule Wallet me dikhta hai":"UPI / Google Play code · full rule is shown in Wallet","Points drop roz raat 8 baje":"Points drop every night 8 PM","Bonus Wheel":"Bonus Wheel","BONUS WHEEL":"BONUS WHEEL","SPIN KARO":"SPIN NOW","Spin dekho":"View spin","SPIN":"SPIN","Aur spin pao":"Get more spins",
+var EN3={"BONUS KHOLO":"OPEN BONUS","8 PM Points Drop":"8 PM Points Drop","Roz raat 8 baje points drop — jo pehle CLAIM kare, points seedha wallet me.":"A points drop every night at 8 PM — whoever taps CLAIM first gets points straight in the wallet.","Roz raat 8 baje points drop — jo pehle CLAIM kare, points seedha wallet me. Channel par yaad dilaate hain.":"A points drop every night at 8 PM — whoever taps CLAIM first gets points straight in the wallet. We remind you on the channel.","Points ko Redeem karo":"Redeem your points","UPI / Google Play code · poora rule Wallet me dikhta hai":"UPI / Google Play code · full rule is shown in Wallet","Points drop roz raat 8 baje":"Points drop every night 8 PM","Bonus Wheel":"Bonus Wheel","BONUS WHEEL":"BONUS WHEEL","SPIN KARO":"SPIN NOW","Spin dekho":"View spin","SPIN":"SPIN","Aur spin pao":"Get more spins",
 "🛡 Verify karo — 3 free spin milengi":"🛡 Verify to get 3 free spins","Aapke paas":"You have","spin hain — abhi ghumao!":"spins — spin now!","Roz free spin — points pao!":"Daily free spin — collect points!",
 "ne":"won","jeete":"","ko":"got","mile":"","Aapke spin":"Your spins","Badhai ho!":"Congratulations!","Points mil gaye":"Points added","Agli baar":"Next time","Agli baar pakka!":"Next time for sure!",
 "Is baar kuch nahi mila — spin karte raho!":"Nothing this time — keep spinning!","Aapke wallet me add ho gaye":"Added to your wallet","me sirf":"— only","baaki — withdraw ke liye":"left to withdraw","Withdraw karo":"Withdraw now",
@@ -2435,17 +2435,28 @@ function dayGoal34(b,d){
   if(need>0){ var mm=el("p","g34me",(tw>=need?"✅ ":"⏳ ")+t("Aapke aaj ke kaam:")+" "+Math.min(tw,need)+" / "+need+(tw>=need?" — "+t("drop claim kar sakte ho"):" — "+t("claim ke liye zaroori"))); c.appendChild(mm);
     if(tw<need){ var wb=B(t("📝 Kaam pure karo")+" ("+(need-tw)+" "+t("baaki")+")","gold",function(){ workSheet34(need,tw); }); wb.style.margin="4px 0 8px"; c.appendChild(wb); } }
   c.appendChild(el("p","small mut",t("Kaam = Daily Bonus, Ad, Post, Wheel, Entry, Game task"))); c.appendChild(el("p","small mut",t("1 dost bulao = saare kaam pure")));
-  if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": ₹"+g.pot_rs)); sp.appendChild(el("span",null,t("Sunday raat")+" "+(((g.sunday_hour|0)%12)||12)+" "+t("baje"))); c.appendChild(sp); }
+  if(g.pot_rs>0){ var sp=el("div","g34pot"); sp.appendChild(el("b",null,"🎁 "+t("Sunday Bada Drop")+": "+Math.round(g.pot_rs*100).toLocaleString("en-IN")+" pts (₹"+g.pot_rs+")")); sp.appendChild(el("span",null,t("Sunday raat")+" "+(((g.sunday_hour|0)%12)||12)+" "+t("baje"))); c.appendChild(sp); }
   b.appendChild(c);
 }
 (function(){ try{ var st=document.createElement("style"); st.textContent=".goal34 .g34bar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 8px}.goal34 .g34bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#ffd23f)}.goal34 .g34me{font-weight:700}.goal34 .g34pot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(255,200,61,.18),rgba(124,77,255,.18));border:1px solid rgba(255,200,61,.35)}"; document.head.appendChild(st); }catch(e){} })();
+/* v105 (Asad): drop jeeta to agle N din (cfg.drop_gap_days) dusron ka mauka — server bhi yahi rokta hai */
+function dGapDay(iso){ var t_=Date.parse(iso); return isNaN(t_)?"":new Date(t_+19800000).toISOString().slice(0,10); }
+function dGapNice(day){ var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], p=String(day||"").split("-"); return p.length===3?(+p[2])+" "+m[(+p[1]-1)%12]:day; }
+function dropGap105(me){ var n=+(cfg.drop_gap_days||0); if(!n||!me) return null;
+  var last=null; (me.my_claims||[]).forEach(function(x){ if(x&&x.at&&(x.pts||x.code)&&(!last||x.at>last.at)) last=x; }); if(!last) return null;
+  var won=dGapDay(last.at); if(!won) return null; var nx=new Date(Date.parse(won+"T00:00:00Z")+(n+1)*864e5).toISOString().slice(0,10);
+  return dGapDay(new Date().toISOString())<nx?{won:won,next:nx,days:n,drop:last.drop}:null; }
+function dropGapText(g){ return S.lang==="en"?("🙏 You won a drop on "+dGapNice(g.won)+". The next "+g.days+" days are for others — you can claim again from "+dGapNice(g.next)+"."):
+  ("🙏 Aapne "+dGapNice(g.won)+" ko drop jeeta. Agle "+g.days+" din dusron ka mauka — "+dGapNice(g.next)+" se phir claim kar sakte ho."); }
 function renderDrops(d){
-  var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me;
+  var b=$("#t-drops"); b.textContent=""; var cur=d.drops.current, me=d.me, gp=dropGap105(me);
   
   b.appendChild(art("d_ninja")); var h=el("div","h2"); h.appendChild(el("span",null,t("⚡ Free Drops"))); b.appendChild(h);
   var gr=el("div"); gr.style.marginBottom="12px"; var g1=B(t("❓ Drop kaise lein?"),"",showDropGuide); g1.style.marginBottom="8px"; gr.appendChild(g1);
   var dv=vidBtn("drop_video",t("▶️ Drop kaise claim karein? Video dekho")); if(dv) gr.appendChild(dv); b.appendChild(gr);
   try{ dayGoal34(b,d); }catch(e){}
+  if(gp&&!(cur&&(me.my_claims||[]).some(function(x){return x.drop===cur.no;}))){ var gc5=card("notice gap105"); gc5.appendChild(el("h3",null,S.lang==="en"?"🤝 Your turn will come again":"🤝 Aapki baari phir aayegi"));
+    gc5.appendChild(el("p",null,dropGapText(gp))); gc5.appendChild(el("small","mut",S.lang==="en"?"Till then: Daily Bonus, Tasks and Games still give points.":"Tab tak: Daily Bonus, Tasks aur Games se points milte rahenge.")); b.appendChild(gc5); }
 
   if(!cur){
     var c=card(); c.appendChild(el("h3",null,t("Abhi koi drop nahi")));
@@ -2481,6 +2492,7 @@ function renderDrops(d){
     } else if(lucky&&!windowOpen){ act.appendChild(el("p",null,t("⏳ Winners chune ja rahe hain…")));
     } else if(!lucky&&cur.claimed>=cur.total){ act.appendChild(el("p",null,cur.pts_total?t("😔 Saare inaam claim ho chuke — kal raat phir!"):t("😔 Saare codes claim ho chuke hain.")));
     } else if(!me.verified){ act.appendChild(B(t("🛡 Pehle Verify karein"),"gold",verifySheet));
+    } else if(gp){ var gx5=el("button","claim off105",S.lang==="en"?("🔒 Next claim from "+dGapNice(gp.next)):("🔒 "+dGapNice(gp.next)+" se claim")); gx5.disabled=true; act.appendChild(gx5);
     } else { var cb=el("button","claim"+(lucky?" lucky":""),lucky?t("⏱ JOIN TIMED DRAW"):t("🎁 CLAIM NOW")); cb.addEventListener("click",function(){claimDrop(cur.no,cb,lucky);}); act.appendChild(cb);
       if(lucky){var wp2=el("p","mut mt"); wp2.style.textAlign="center"; wp2.appendChild(document.createTextNode(t("Join window band hone me")+" ")); var ws2=el("b"); ws2.setAttribute("data-cdw",cur.window_ends); wp2.appendChild(ws2); act.appendChild(wp2);} }
     c2.appendChild(act); b.appendChild(c2);
@@ -2871,6 +2883,7 @@ function claimDrop(no,btn,lucky){
     if(r.status==="ok"||r.status==="duplicate"){ if(r.code){showCode(r);} else if(r.pts&&r.status==="ok"){ showPts35(r); } notify("success"); if(r.status==="ok")confetti(); else toast(t("✅ Aap pehle hi claim kar chuke ho")); }
     else if(r.status==="queued"){ S.queued[no]=true; notify("success"); toast(t("✅ Entry mil gayi! Result aane wala hai ⏱")); }
     else if(r.status==="need_work"){ notify("warning"); try{ workSheet34(r.need|0,r.have|0); }catch(e){ toast(t(m.need_work)); } }
+    else if(r.status==="gap"&&r.next_day){ notify("warning"); toast(dropGapText({won:r.won_day,next:r.next_day,days:r.days||2})); }
     else if(r.status==="gap"){ notify("warning"); toast(t("🙏 Aapne haal hi me drop jeeta — agle "+(r.gap||3)+" drop dusron ke liye. Drop #"+r.next+" se phir le sakte ho")); }
     else { toast(t(m[r.status]||"Kuch gadbad hui, dobara try karein")); notify("error"); }
     load();
@@ -9284,7 +9297,7 @@ showGate=function(){
   g.appendChild(hero);
   var ft=el("section","wfeat"); ft.appendChild(el("h2",null,t("Kya-kya milta hai")));
   var grid=el("div","wgrid");
-  [["🎁","Daily Bonus + Wheel",t("Roz app kholo, free spin lo, streak banao.")],["⚡","Free Code Drops",t("Fixed time par free redeem codes — jaldi aao, code pao.")],
+  [["🎁","Daily Bonus + Wheel",t("Roz app kholo, free spin lo, streak banao.")],["⚡",t("8 PM Points Drop"),t("Roz raat 8 baje points drop — jo pehle CLAIM kare, points seedha wallet me.")],
    ["📤","Creator Posts",t("Apni photo / video / link daalo — har asli view par points.")],["🎮","ASB Games",t("Apne troll games — bina net ke, bilkul free.")]].forEach(function(x){
     var c_=el("div","wcard"); c_.appendChild(el("i",null,x[0])); c_.appendChild(el("b",null,x[1])); c_.appendChild(el("p",null,x[2])); grid.appendChild(c_); });
   ft.appendChild(grid); g.appendChild(ft);
@@ -10175,7 +10188,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
 
     var ft=el("section","w4f"); ft.appendChild(el("h2","w4h2",t("Kya-kya milta hai")));
     [["/brand/earn_banner.webp","🔥 "+t("Roz ka inaam"),t("Daily Check-in + Bonus Wheel"),t("Roz aao — har din points, 7 din ka chakkar, din badhne par zyada. Bonus Wheel se free spin."),null],
-     ["/brand/drops_banner.webp","⚡ "+t("Har din"),t("Free Code Drops"),t("Fixed time par free redeem codes. Jaldi aao, code pao — channel par yaad dilaate hain."),null],
+     ["/brand/drops_banner.webp","⚡ "+t("Har din"),t("8 PM Points Drop"),t("Roz raat 8 baje points drop — jo pehle CLAIM kare, points seedha wallet me. Channel par yaad dilaate hain."),null],
      ["/brand/video_banner.webp","🔗 "+t("Sabke liye · ASB Links"),t("Link banao, har visit par kamao"),t("Koi bhi link short karo, share karo ya apne bot me API se lagao. Har asli visit ginta hai, naqli click nahi. Dashboard me roz ka hisaab."),["🔗 "+t("Create link"),function(){ try{ window.links53(); }catch(e){} }]],
      ["/brand/top_banner.webp","👑 "+t("Contest"),t("Top list + Giveaway"),t("Refer, streak aur weekly contest ki top list. Giveaway me free entry, winner ka naam sabko dikhta hai."),null],
      ["/brand/withdraw_banner.webp","💸 "+t("Redeem"),t("Points se paise"),t("100 points = ₹1. UPI, bank ya Google Play redeem code — saaf hisaab, koi chhupa charge nahi."),null]].forEach(function(x,i){
@@ -14739,7 +14752,7 @@ try{
       '<div class="w84days">'+days+'</div>'+
       '<div class="w84bal"><small>'+L("Aapke points","Your points")+'</small><div><b class="w84n">7,030</b><span>pts</span></div><small class="w84rs">= \u20b970.30</small></div>'+
       '<div class="w84tl"><div class="t1"><span class="w84wh"></span><small>'+L("Bonus Wheel","Bonus Wheel")+'</small></div>'+
-      '<div class="t2"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="bg"/><circle cx="20" cy="20" r="16" class="fg" pathLength="100"/></svg><b>8 PM</b><small>'+L("Code drop","Code drop")+'</small></div>'+
+      '<div class="t2"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="bg"/><circle cx="20" cy="20" r="16" class="fg" pathLength="100"/></svg><b>8 PM</b><small>'+L("Points drop","Points drop")+'</small></div>'+
       '<div class="t3"><b>\u20b9</b><small>UPI · Play</small></div></div>'+
       '</div><div class="w84nt"><i></i><span></span></div>';
     if(RM) { [].forEach.call(d.querySelectorAll(".w84days i"),function(x,i){ if(i<5) x.classList.add("on"); }); return d; }
@@ -15224,6 +15237,22 @@ boot();
 })();
 
 </script>
-<script>/* v82: har page par animation + Mini App guide (alag file, sirf transform/opacity) */(function(){try{var s=document.createElement("script");s.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);var s2=document.createElement("script");s2.src="/play/v88.v89-0-0.js";s2.async=true;document.head.appendChild(s2);}catch(e){}})();</script>
+<style id="ui105">/* v105 (Asad): har button dabane par saaf feedback, chhote button bade, disabled saaf, drop-gap card */
+@media (prefers-reduced-motion:no-preference){
+:where(button,[role=button],.mis-row,.hs34,.wa-earn,.q15b):not(:disabled):not(.rmw *):not(:is(.btn,.bigbtn,.au-btn,.wbtn,.hbtn,.dr-it,.u82p,.gcb,.gmib,.rmwbtn,.wadbtn,.x2b,.lbtn,.qbtn,.g91btn)){transition:scale .18s cubic-bezier(.2,.8,.2,1),filter .18s ease-out}
+:where(button,[role=button],.hs34,.wa-earn,.q15b):not(:disabled):not(.rmw *):not(:is(.btn,.bigbtn,.au-btn,.wbtn,.hbtn,.dr-it,.u82p,.gcb,.gmib,.rmwbtn,.wadbtn,.x2b,.lbtn,.qbtn,.g91btn)):active{scale:.96;filter:brightness(.92);transition-duration:.08s}
+}
+:where(button):disabled{cursor:not-allowed}
+:where(button,a,[role=button],summary,input,select,textarea):focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+#app .seg>button,#app .seg88>button{min-height:44px}
+#app .btn.sm{min-height:42px}
+.claim.off105{background:linear-gradient(135deg,rgba(148,163,184,.28),rgba(100,116,139,.22))!important;color:#e2e8f0!important;box-shadow:none!important;animation:none!important;font-size:1.05rem;cursor:not-allowed}
+.claim.off105::before,.claim.off105::after{display:none!important}
+.gap105{border:1px solid rgba(52,211,153,.35)!important;background:linear-gradient(160deg,rgba(52,211,153,.14),rgba(124,92,255,.10))!important}
+.gap105 h3{margin:0 0 6px}.gap105 p{margin:0 0 6px;line-height:1.45}.gap105 small{display:block;opacity:.8}
+@media (prefers-reduced-motion:no-preference){.gap105{animation:gap105in .45s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes gap105in{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+</style>
+<script>/* v82: har page par animation + Mini App guide (alag file, sirf transform/opacity) */(function(){try{var s=document.createElement("script");s.src="/play/ui82.v88-0-0.js";s.async=true;document.head.appendChild(s);var s2=document.createElement("script");s2.src="/play/v88.v105-0-0.js";s2.async=true;document.head.appendChild(s2);}catch(e){}})();</script>
 </body>
 </html>

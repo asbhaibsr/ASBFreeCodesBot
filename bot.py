@@ -385,7 +385,8 @@ PAYPROOF_CH = int(os.getenv("PAYPROOF_CHANNEL_ID", "-1005865377021") or 0)
 PAYPROOF_LINK = os.getenv("PAYPROOF_LINK", "https://t.me/+_AFQYKV8UNdjMjFl").strip()
 PROOF_MAIN_ON = os.getenv("PROOF_MAIN", "on").strip().lower() not in ("0", "off", "false", "no")   # v87: main channel par chhota proof + proof channel ka button
 UPI_MAX_ACCTS = int(os.getenv("UPI_MAX_ACCTS", "2") or 2)      # v86: ek UPI max 2 account
-DROP_GAP = int(os.getenv("DROP_GAP", "3") or 3)      # v86: drop jeeta to agle 3 drop dusron ke liye
+DROP_GAP_DAYS = int(os.getenv("DROP_GAP_DAYS", "2") or 0)   # v105 (Asad): drop jeeta to agle 2 din koi drop nahi — dusron ko mauka
+DROP_GAP = 0 if DROP_GAP_DAYS > 0 else int(os.getenv("DROP_GAP", "3") or 0)      # v86: purana niyam (drop ginti se) — sirf jab din wala band ho
 WD_ETA_TEXT = os.getenv("WD_ETA_TEXT", "24-48 ghante")
 REPORT_PER_HOUR = int(os.getenv("REPORT_PER_HOUR", "3"))                             # problem report limit
 AUTOPOST_HOURS = float(os.getenv("AUTOPOST_HOURS", "12"))                            # channel par auto post har itne ghante
@@ -722,6 +723,7 @@ site_ctx = {
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
         "wd_eta": WD_ETA_TEXT,
+        "drop_gap_days": DROP_GAP_DAYS,
         "result_names": 200,
         "spin_slices": [x["label"] for x in SPIN_SLICES],
         "spin_points": [x["p"] for x in SPIN_SLICES],
@@ -10904,8 +10906,9 @@ async def post_goal():
     late = datetime.now(IST).hour >= int(g["hour"])
     text = (_head("🎯", "Aaj ka Goal", f"Sab milkar pura karo → {'kal' if late else 'aaj'} raat {_h12(g['hour'])} baje ka drop khulega")
             + f"{bar}  <b>{g['n']} / {g['target']}</b> kaam\n"
-            f"⚡ Inaam: ₹{g['rs']} Google Play code (drop)\n"
-            + (f"🎁 Sunday pot abhi: <b>₹{g['pot_rs']}</b>\n" if g["pot_rs"] else "")
+            + (f"⚡ Inaam: <b>{ad['slots']} × {pts(ad['pts'])}</b> (points drop)\n" if (ad := await autodrop_cfg())["on"]
+               else f"⚡ Inaam: ₹{g['rs']} Google Play code (drop)\n")
+            + (f"🎁 Sunday pot abhi: <b>{pts(g['pot_rs'] * 100)}</b> (₹{g['pot_rs']})\n" if g["pot_rs"] else "")
             + "\n👉 Daily Bonus · Tasks · Entry · Games — har kaam +1")
     return text, kb([btn("📱 Mini App kholo", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])
 
@@ -10915,7 +10918,7 @@ async def post_sunday():
     if not g["pot_rs"]:
         return None
     text = (_head("🎁", "Sunday Bada Drop", f"Sunday raat {_h12(g['sunday_hour'])} baje ke drop ke baad")
-            + f"💰 Pot abhi: <b>₹{g['pot_rs']}</b> ({g['pot_codes']} codes)\n"
+            + f"💰 Pot abhi: <b>{pts(g['pot_rs'] * 100)}</b> (₹{g['pot_rs']} · {g['pot_codes']} inaam)\n"
             "Jis din goal pura nahi hota, us din ka drop yahan jud jaata hai.\n\n"
             f"👉 Claim ke liye us din kam se kam {g['claim_need']} kaam zaroori")
     return text, kb([btn("📱 Mini App kholo", url=app_drop_url())], [btn("🤖 Bot kholo", url=BOT_LINK)])
@@ -11258,6 +11261,25 @@ async def cancel_drop(no: int) -> str:
 
 
 # ---------------------------------------------------------------- claim / remind (bot + Mini App)
+async def drop_gap_left(uid: int) -> Optional[dict]:
+    """v105: user ne pichhle DROP_GAP_DAYS din me koi drop jeeta (code ya points)? To {won_day, next_day} (IST, YYYY-MM-DD), warna None."""
+    if DROP_GAP_DAYS <= 0:
+        return None
+    today = datetime.now(IST).date()
+    since = datetime.combine(today - timedelta(days=DROP_GAP_DAYS), datetime.min.time(), IST).astimezone(timezone.utc)
+    prev = await drop_claims.find_one({"uid": uid, "at": {"$gte": since},
+                                       "$or": [{"code": {"$nin": [None, ""]}}, {"pts": {"$gt": 0}}]},
+                                      {"at": 1}, sort=[("at", -1)])
+    if not prev or not prev.get("at"):
+        return None
+    at = prev["at"] if prev["at"].tzinfo else prev["at"].replace(tzinfo=timezone.utc)
+    won = at.astimezone(IST).date()
+    nxt = won + timedelta(days=DROP_GAP_DAYS + 1)
+    if today >= nxt:
+        return None
+    return {"won_day": won.isoformat(), "next_day": nxt.isoformat()}
+
+
 async def claim_drop_core(uid: int, no: int) -> dict:
     ls = live_state["drop"]
     mode = "fast"
@@ -11304,6 +11326,10 @@ async def claim_drop_core(uid: int, no: int) -> dict:
         if have < need and not await drop_claims.find_one({"_id": f"{no}:{uid}"}, {"_id": 1}):
             return {"status": "need_work", "need": need, "have": have}
 
+    if DROP_GAP_DAYS > 0 and not await drop_claims.find_one({"_id": f"{no}:{uid}"}, {"_id": 1}):
+        g = await drop_gap_left(uid)
+        if g:                            # v105: jeetne ke baad 2 din ka gap — us din aur agle 2 din dusron ka mauka
+            return {"status": "gap", "days": DROP_GAP_DAYS, "next_day": g["next_day"], "won_day": g["won_day"]}
     if DROP_GAP > 0 and isinstance(no, int) and no > 1 and not await drop_claims.find_one({"_id": f"{no}:{uid}"}, {"_id": 1}):
         prev = await drop_claims.find_one({"uid": uid, "drop": {"$gte": no - DROP_GAP, "$lt": no},
                                            "$or": [{"code": {"$nin": [None, ""]}}, {"pts": {"$gt": 0}}]}, {"drop": 1}, sort=[("drop", -1)])
@@ -11441,6 +11467,9 @@ async def cb_drop(cb: CallbackQuery):
                 await cb.answer("⏳ Drop abhi live nahi hua — thoda ruko!", show_alert=True)
             elif st == "need_work":
                 await cb.answer(f"⏳ Pehle aaj ke {r.get('need', 2)} kaam karo (Daily Bonus, Task, Video, Entry…) — abhi {r.get('have', 0)} hue.", show_alert=True)
+            elif st == "gap" and r.get("next_day"):
+                await cb.answer(f"🙏 Aapne {r.get('won_day')} ko drop jeeta — {r.get('days', 2)} din dusron ka mauka. "
+                                f"{r.get('next_day')} se phir claim kar sakte ho.", show_alert=True)
             elif st == "gap":
                 await cb.answer(f"🙏 Aapne haal hi me drop jeeta hai — agle {r.get('gap', 3)} drop dusron ke liye. "
                                 f"Aap Drop #{r.get('next')} se phir le sakte ho ({r.get('left', 1)} drop baad).", show_alert=True)
