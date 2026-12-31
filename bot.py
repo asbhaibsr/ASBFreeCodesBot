@@ -2339,6 +2339,19 @@ async def monitor_loop() -> None:
         mem = rss_mb()
         if mem > MEM_ALERT_MB:
             spawn(alert_admin("mem", f"🧠 <b>Memory zyada</b>: {mem:.0f} MB (free limit 512 MB). Restart ho sakta hai.", cooldown=1800))
+        try:      # v107: Website / Mini App dheemi ho to Asad ko seedha bata do (Koyeb girne se pehle)
+            rows = list(site_app.PERF)[-300:]
+            if len(rows) >= 60:
+                ms = sorted(r[1] for r in rows)
+                p95 = ms[int(0.95 * (len(ms) - 1))]
+                e5 = sum(1 for r in rows if r[2] >= 500) / len(rows)
+                if p95 > 3000 or e5 > 0.08 or mem > MEM_ALERT_MB + 60:
+                    spawn(alert_admin("sitehealth", f"🚨 <b>Website / Mini App dheemi ho rahi hai</b>\n"
+                                      f"p95 {p95:.0f} ms · 5xx {e5 * 100:.1f}% · RAM {mem:.0f} MB\n"
+                                      f"Server khud bachaav mode me hai (busy par users ko thoda rukne ko bolta hai). "
+                                      f"/perf se poora haal dekho.", cooldown=7200))
+        except Exception:
+            pass
 
 
 async def errwatch_loop() -> None:
@@ -17572,7 +17585,7 @@ async def main() -> None:
     site_ctx["actions"].update(vid_me=video_me_core, vid_submit=video_submit_core, vid_claim=video_claim_core, squad=squad_core,
                                avatar=avatar_core)
     site_ctx["actions"].update(      # v106: ⛏ Khadaan
-        kh_state=khadaan.state, kh_start=khadaan.start, kh_feed=khadaan.feed, kh_ad=khadaan.ad_start, kh_collect=khadaan.collect,
+        kh_state=khadaan.state_cached, kh_start=khadaan.start, kh_feed=khadaan.feed, kh_ad=khadaan.ad_start, kh_collect=khadaan.collect,
         kh_move=khadaan.move, kh_gstart=khadaan.game_start, kh_gend=khadaan.game_end, kh_top=khadaan.top)
     site_ctx["hooks"]["kh_mini"] = khadaan.mini
     site_ctx["chgoal"] = CHGOAL

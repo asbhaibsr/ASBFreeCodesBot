@@ -167,6 +167,7 @@ async def save_cfg(**kw) -> dict:
     for k, v in kw.items():
         if k in CFG:
             CFG[k] = v
+    S["gen"] = S.get("gen", 0) + 1          # rate / on-off badla → purane jawab turant bekaar
     await S["config"].update_one({"_id": "khadaan_cfg"}, {"$set": kw}, upsert=True)
     return dict(CFG)
 
@@ -278,6 +279,7 @@ _FIELDS = ("on", "ws", "en", "depth", "nid", "rk", "acc", "sona", "tot", "lost",
 
 async def _mutate(uid: int, fn) -> dict:
     """Optimistic lock: doc padho → fn(doc, now, speed) badle → v same ho tabhi likho (3 baar koshish)."""
+    _forget(uid)
     for _ in range(4):
         d = await _get(uid)
         now = _now()
@@ -366,7 +368,30 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
     }
 
 
+_MEMO: dict = {}
+
+
+async def state_cached(uid: int) -> dict:
+    """v107: Mini App ka /api/kh/state — 4 sec ke andar dobara aaye (double tap / jaldi khola-band kiya) to wahi jawab, DB par dobara kaam nahi."""
+    now = time.monotonic()
+    hit = _MEMO.get(uid)
+    if hit and now - hit[0] < 4 and hit[2] == S.get("gen", 0):
+        return dict(hit[1], now=_now())
+    r = await state(uid)
+    if len(_MEMO) > 5000:
+        for k in [k for k, v in _MEMO.items() if now - v[0] > 10]:
+            _MEMO.pop(k, None)
+    if isinstance(r, dict) and r.get("status") == "ok":
+        _MEMO[uid] = (now, r, S.get("gen", 0))
+    return r
+
+
+def _forget(uid: int) -> None:
+    _MEMO.pop(uid, None)
+
+
 async def state(uid: int) -> dict:
+    _forget(uid)
     if not CFG["on"]:
         return {"status": "off"}
     u, err = await _user_ok(uid)

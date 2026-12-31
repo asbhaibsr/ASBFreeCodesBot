@@ -26,8 +26,8 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--b
 .timer.paused .bar i{background:#5a4f80}
 h1{font-size:1.35rem;margin:14px 0 4px}
 .lead{color:var(--mut);margin:0 0 12px}
-.tabs{display:flex;gap:8px;margin:12px 0;overflow-x:auto}
-.tabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;font-size:.9rem;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.tabs button{min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:0 6px;font-weight:700;font-size:clamp(.62rem,3.2vw,.9rem);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button[aria-selected=true]{background:var(--vio);border-color:var(--vio)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
 label{display:block;font-weight:700;font-size:.85rem;margin:10px 0 4px;color:var(--mut)}
@@ -85,9 +85,9 @@ textarea{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:
   <p class="lead" id="lead">Find your eDPI and cm/360, and convert your aim sensitivity between games.</p>
 
   <nav class="tabs" role="tablist" aria-label="Tools">
-    <button role="tab" data-tool="sens" aria-selected="true">🎯 Sensitivity / DPI</button>
+    <button role="tab" data-tool="sens" aria-selected="true">🎯 Sensitivity</button>
     <button role="tab" data-tool="text" aria-selected="false">🧾 Text &amp; JSON</button>
-    <button role="tab" data-tool="check" aria-selected="false">✅ Giveaway checklist</button>
+    <button role="tab" data-tool="check" aria-selected="false">✅ Checklist</button>
   </nav>
 
   <!-- 🎯 Sensitivity / DPI -->

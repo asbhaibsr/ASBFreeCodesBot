@@ -7742,7 +7742,7 @@ Object.assign(ASBG,{v:GV,G:null,el:el,t:t,
 ASBG.kh={api:function(p,b){ return api(p,b); }, ad:function(o,cb){ rewardedAd(o,cb); }, share:function(){ try{ doShare(S.data.me); }catch(e){} },
   go:function(x){ try{ go(x); }catch(e){} }, lang:function(){ return S.lang; }, load:function(){ try{ load(); }catch(e){} },
   snd:function(){ try{ return SFX.on(); }catch(e){ return true; } }, screen:function(c){ return cpScreen(c); }, me:function(){ return S.data&&S.data.me; }};
-var KHV="106-1";
+var KHV="107-1";
 function khOpen(){
   var me=S.data&&S.data.me; if(!me||!me.registered){ toast(t("Mini App dobara kholo")); return; }
   if(ASBG.games.khadaan){ ASBG.games.khadaan.open(); return; }
@@ -7766,16 +7766,16 @@ function khClock(s){ s=Math.max(0,Math.floor(s)); var h=Math.floor(s/3600), m=Ma
     "#kh106{position:fixed;right:18px;z-index:959;width:58px;height:58px;border:0;padding:0;border-radius:50%;background:radial-gradient(circle at 50% 38%,#4b2a86,#1a0d33 70%);box-shadow:0 0 0 2px #ffcf4a,0 8px 18px rgba(30,10,60,.6);transition:opacity .25s,transform .25s;-webkit-tap-highlight-color:transparent}"+
     "#kh106.off{opacity:0;pointer-events:none;transform:scale(.6)}"+
     "#kh106 .sp{position:absolute;inset:2px;border-radius:50%;background:url('/brand/kd_icon.webp?v=1') center/cover no-repeat;overflow:hidden}"+
-    "#kh106.spr .sp{background-image:url('/brand/kd_icon_dig.webp?v=1');background-size:400% 100%;background-position:0 0;animation:kh106dig 1.05s steps(1) infinite}"+
-    "#kh106.spr.zz .sp{background-image:url('/brand/kd_icon_zz.webp?v=1');animation:kh106zz 2.4s steps(1) infinite}"+
-    "@keyframes kh106dig{0%{background-position:0 0}36%{background-position:33.333% 0}46%{background-position:66.667% 0}70%{background-position:100% 0}}"+
+    "#kh106.spr .sp{background-image:url('/brand/kd2_icon_dig.webp?v=1');background-size:400% 100%;background-position:0 0;animation:kh106dig 1s steps(1) infinite}"+
+    "#kh106.spr.zz .sp{background-image:url('/brand/kd2_icon_zz.webp?v=1');animation:kh106zz 2.4s steps(1) infinite}"+
+    "@keyframes kh106dig{0%{background-position:0 0}34%{background-position:33.333% 0}46%{background-position:66.667% 0}72%{background-position:100% 0}}"+
     "@keyframes kh106zz{0%{background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}}"+
     "#kh106 .tm{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;padding:2px 7px;border-radius:99px;background:linear-gradient(#ffe066,#ffb000);color:#2a1400;font:900 9.5px/1.35 system-ui,sans-serif}"+
     "#kh106.hun .tm{background:linear-gradient(#ff8a8a,#ef4444);color:#fff}#kh106 .rk{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#22c55e;color:#fff;font:900 11px/20px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.4)}"+
     "#kh106::before{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,207,74,.65);animation:kh106w 2.2s ease-out infinite;pointer-events:none}"+
     "@keyframes kh106w{from{transform:scale(.92);opacity:.9}to{transform:scale(1.25);opacity:0}}"+
     "#kh106:active{transform:scale(.92)}"+
-    ".khhome{position:relative;overflow:hidden;border-radius:22px;margin:12px 0;min-height:150px;display:flex;align-items:center;background:#120a1c url('/brand/kd_banner2.webp?v=1') 70% center/cover no-repeat;border:1px solid rgba(255,207,74,.35);box-shadow:0 10px 28px rgba(40,12,80,.45);cursor:pointer}"+
+    ".khhome{position:relative;overflow:hidden;border-radius:22px;margin:12px 0;min-height:150px;display:flex;align-items:center;background:#120a1c url('/brand/kd2_banner.webp?v=1') 62% center/cover no-repeat;border:1px solid rgba(255,207,74,.35);box-shadow:0 10px 28px rgba(40,12,80,.45);cursor:pointer}"+
     ".khhome::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,5,18,.95) 0,rgba(10,5,18,.72) 46%,rgba(10,5,18,.05) 78%)}"+
     ".khhome::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-45%;background:linear-gradient(100deg,transparent,rgba(255,230,150,.18),transparent);animation:khsh 3.6s ease-in-out infinite}"+
     "@keyframes khsh{60%,100%{left:120%}}"+
@@ -7786,7 +7786,7 @@ function khClock(s){ s=Math.max(0,Math.floor(s)); var h=Math.floor(s/3600), m=Ma
     "@media (prefers-reduced-motion:reduce){#kh106 .sp,#kh106::before,.khhome::after,.khhome .nw{animation:none!important}}";
   document.head.appendChild(st);
   var B_=null, spr=null;
-  (function(){ var i=new Image(); i.onload=function(){ spr=true; if(B_) B_.classList.add("spr"); }; i.src="/brand/kd_icon_dig.webp?v=1"; })();
+  (function(){ var i=new Image(); i.onload=function(){ spr=true; if(B_) B_.classList.add("spr"); }; i.src="/brand/kd2_icon_dig.webp?v=1"; })();
   function mk(){ if(B_) return B_; B_=document.createElement("button"); B_.id="kh106"; B_.type="button"; B_.setAttribute("aria-label","Khadaan");
     B_.innerHTML="<span class='sp'></span><span class='tm'>⛏</span>"; if(spr) B_.classList.add("spr"); B_.addEventListener("click",function(){ try{ haptic(); }catch(e){} khOpen(); }); document.body.appendChild(B_); return B_; }
   function txt(k){ var x=khState(k), en=S.lang==="en";
@@ -9538,7 +9538,8 @@ balanceCard=function(d){
   var br=el("div","wa-btns");
   var rb=el("button","wa-red"+(bal>=min?" hot":""),"🎁 "+t("Redeem karo")); rb.type="button"; rb.addEventListener("click",function(){ haptic(); go("me"); }); br.appendChild(rb);
   var eb=el("button","wa-earn","⚡ "+t("Aur kamao")); eb.type="button"; eb.addEventListener("click",function(){ haptic(); go("earn"); }); br.appendChild(eb); h.appendChild(br);
-  var from=S._wlast!=null?S._wlast:Math.max(0,bal-Math.min(bal,500)); S._wlast=bal;
+  var had107=S._wlast!=null, from=S._wlast!=null?S._wlast:Math.max(0,bal-Math.min(bal,500)); S._wlast=bal;
+  if(had107&&bal>from&&!window.__asbTest) setTimeout(function(){ try{ window.FX107&&FX107.ok&&FX107.coins(num,bal-from); }catch(e){} },120);   /* v107: sikke udkar number me */
   if(from!==bal&&!window.__asbTest){ var t0=performance.now(); (function an(ts){ var k=Math.min(1,(ts-t0)/700), e=1-Math.pow(1-k,3); num.textContent=num13(Math.round(from+(bal-from)*e)); if(k<1) requestAnimationFrame(an); })(t0); }
   else num.textContent=num13(bal);
   return h;
@@ -14846,7 +14847,11 @@ try{
     if(RM) return; var k=0;
     var tm=setInterval(function(){ if(!h1.isConnected){ clearInterval(tm); return; } if(document.hidden) return;
       k=(k+1)%words.length; var old=cur; old.classList.add("out"); var nw=letters(words[k],"w84ln in2",0); rot.appendChild(nw); cur=nw;
+      if(k===0) dot107(nw);
       setTimeout(function(){ if(old.parentNode) old.remove(); },700); },3200);
+    /* v107: shabd ki aakhri bindi (.) sikka banke phone ke points me girti hai */
+    function dot107(w){ setTimeout(function(){ try{ var n=g.querySelector(".w84n"); if(window.FX107&&FX107.ok&&n&&w.isConnected&&!document.hidden) FX107.dot(w,n); }catch(e){} },1000); }
+    if(window.FX107) dot107(cur); else document.addEventListener("fx107",function(){ dot107(cur); },{once:true});
     var kick=g.querySelector(".w4kick"); if(kick&&!kick.__w84){ kick.__w84=1; kick.__m83w=1; var full=kick.textContent; kick.textContent=""; kick.classList.add("w84ty"); var n=0;
       (function ty(){ if(!kick.isConnected) return; n++; kick.textContent=Array.from(full).slice(0,n).join(""); if(n<Array.from(full).length) setTimeout(ty,26); else kick.classList.add("done"); })(); }
   }
@@ -15351,6 +15356,91 @@ try{
   try{ var _go93=go; go=function(){ if(OV) close(); return _go93.apply(this,arguments); }; }catch(e){}
 })();
 /*}tm93*/
+/* ✨ v107: apne khaas animations (static/play/fx107.js) — sirf khaas jagah: din ki pehli baar Home, points aane par,
+   check-in, DROP LIVE, redeem. Mini App jaise purane effects se alag. Tap karo to band, "kam motion" par kuch nahi. */
+(function(){
+  try{ var sc=document.createElement("script"); sc.src="/play/fx107.v107-1.js"; sc.async=true; document.head.appendChild(sc); }catch(e){}
+  /* ---- 🔘 ek button system: har button ek hi line me, ek line ke button barabar, phone chhota ho to text khud chhota ---- */
+  var bst=document.createElement("style"); bst.textContent=
+    ".btn:not(:has(>small,>div,>br,>p)){flex-wrap:nowrap!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+    ".btn>.ic.em{flex:none}"+
+    ".row2:has(>.btn>.ic.em)>.btn,.row3:has(>.btn>.ic.em)>.btn{flex-direction:row!important;gap:6px!important;padding-top:10px!important;padding-bottom:10px!important}"+
+    ".row2>.btn>.ic.em,.row3>.btn>.ic.em{width:1.35em!important;height:1.35em!important}"+
+    ".row2>.btn,.row3>.btn{min-height:46px}"+
+    ":is(.flex,.sbtns,.abtns,.acts,.btnrow,.btns):not(:has(>:not(.btn))):has(>.btn+.btn)>.btn{flex:1 1 0!important;min-width:0;width:auto}"+
+    ".wa-btns{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}"+
+    ".wa-btns>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wa-earn{flex:none!important}"+
+    ".catbar:not(:has(>:nth-child(5))){display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}"+
+    ".catbar:not(:has(>:nth-child(5))){padding-top:8px}"+
+    ".catbar:not(:has(>:nth-child(5)))>button{position:relative;min-width:0;justify-content:center;padding:9px 6px;gap:4px;font-size:.78rem;overflow:visible}"+
+    ".catbar:not(:has(>:nth-child(5)))>button>i{position:absolute;top:-8px;right:-2px;min-width:18px;height:18px;padding:0 5px;font-size:.62rem;background:#ff3d71!important;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}"+
+    ".catbar>button>i{flex:none}"+
+    ".bigbtn,button.lnk{white-space:nowrap;flex-wrap:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}"+
+    /* Home ka sponsor kaam card — baaki Home cards jaisa, ek line ka naam, saaf "Karo" button */
+    "#t-home .ag90hm{display:grid!important;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;margin:12px 0;padding:12px 12px 12px 10px;border-radius:20px;"+
+      "background:linear-gradient(135deg,rgba(124,92,255,.26),rgba(30,20,80,.55) 60%,rgba(255,200,61,.12));border:1px solid rgba(255,214,100,.32);box-shadow:0 10px 24px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)}"+
+    "#t-home .ag90hm img{width:46px;height:46px;padding:7px;border-radius:15px;background:rgba(255,200,61,.14);box-shadow:inset 0 0 0 1px rgba(255,214,100,.25)}"+
+    "#t-home .ag90hm span{min-width:0;display:flex;flex-direction:column;gap:3px}"+
+    "#t-home .ag90hm b{font-size:.95rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+    "#t-home .ag90hm small{margin:0;font-size:.74rem;line-height:1.25;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+    "#t-home .ag90hm i{display:inline-flex;align-items:center;justify-content:center;min-width:66px;height:36px;padding:0 12px;border-radius:12px;font-style:normal;font-weight:800;font-size:.82rem;line-height:1;white-space:nowrap;opacity:1;"+
+      "color:#2a1600;background:linear-gradient(180deg,#ffd75a,#ffa81f);box-shadow:0 3px 0 #a85d00}"+
+    "#t-home .nbar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem!important}"+
+    "#t-home .nbar small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"+
+    "#t-home .nbar .nb-allow{flex:none;min-width:72px;white-space:nowrap}"+
+    "html.lt #t-home .ag90hm,.lt #t-home .ag90hm{background:linear-gradient(135deg,rgba(124,92,255,.12),#fff);border-color:rgba(80,60,150,.2)}";
+  document.head.appendChild(bst);
+  var FSEL=".btn,.bigbtn,button.lnk,.wa-btns>button,.catbar>button,.seg>button,.sheet button,.khb";
+  function fitOne(b){ try{
+      if(b.querySelector(":scope>small,:scope>div,:scope>br,:scope>p")) return;
+      var w=b.clientWidth; if(!w) return; var k=b.textContent+"|"+w; if(b.__f7===k) return;
+      if(b.__f7fs){ b.style.removeProperty("font-size"); b.__f7fs=0; }
+      if(b.scrollWidth>w+1){ var cs=getComputedStyle(b);
+        if(cs.whiteSpace==="nowrap"){ var fs=parseFloat(cs.fontSize), min=Math.max(10.5,fs*0.74), cur=fs, n=0;
+          while(b.scrollWidth>b.clientWidth+1&&cur>min&&n++<16){ cur=Math.max(min,cur-0.5); b.style.setProperty("font-size",cur+"px","important"); } b.__f7fs=1; } }
+      b.__f7=b.textContent+"|"+b.clientWidth; }catch(e){} }
+  function fixSp(){ try{ var h=document.querySelector("#t-home .ag90hm:not([data-f7])"); if(!h) return; h.setAttribute("data-f7","1");
+      var i=h.querySelector("i"); if(i) i.textContent=t("Karo")+" ›";
+      var q=document.querySelector("#t-home .q15"); if(q&&q.parentNode===h.parentNode&&q.nextSibling!==h) q.parentNode.insertBefore(h,q.nextSibling); }catch(e){} }
+  var fq=[], ft=0, ffull=1;
+  function fsched(x){ if(x) { if(fq.length<60) fq.push(x); else ffull=1; } else ffull=1; if(!ft) ft=setTimeout(frun,140); }
+  function frun(){ ft=0; var list=[];
+    if(ffull){ list=document.querySelectorAll(FSEL); ffull=0; }
+    else fq.forEach(function(x){ if(!x||!x.isConnected) return; var c=x.closest&&x.closest(FSEL); if(c) list.push(c); if(x.querySelectorAll) [].push.apply(list,x.querySelectorAll(FSEL)); });
+    fq=[]; [].forEach.call(list,fitOne); fixSp(); }
+  try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var x=ms[i].target; fsched(x.nodeType===1?x:x.parentElement); } }).observe(document.body,{childList:true,subtree:true,characterData:true}); }catch(e){}
+  addEventListener("resize",function(){ fsched(); }); try{ document.fonts&&document.fonts.ready.then(function(){ fsched(); }); }catch(e){}
+  fsched();
+  if(window.__asbTest&&!window.__fxTest) return;
+  function F(){ var f=window.FX107; if(f) f.en=S.lang==="en"; return f&&f.ok?f:null; }
+  function lg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsv(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function day(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+  /* API ke jawab par: check-in panna, ₹ jahaaz */
+  var _api107=api; api=function(path){ var pr=_api107.apply(this,arguments);
+    try{ if(pr&&pr.then) pr.then(function(r){ try{ onApi(String(path),r||{}); }catch(e){} },function(){}); }catch(e){} return pr; };
+  function onApi(p,r){ var f=F(); if(!f||r.status!=="ok") return;
+    if(p==="/api/daily"){ var tl=null; [].some.call(document.querySelectorAll(".ci15d.now,.ci14d.now"),function(x){ var q=x.getBoundingClientRect(); if(q.width&&q.bottom>0&&q.top<innerHeight){ tl=x; return true; } return false; }); if(tl) f.tear(tl,r.pts); }
+    else if(p==="/api/withdraw"||p==="/api/redeem") f.plane();
+  }
+  /* 8 PM drop LIVE: ek drop par ek hi baar */
+  function dropFx(){ try{ var d=S.data, cur=d&&d.drops&&d.drops.current; if(!cur||cur.status!=="live"||S.tab!=="drops") return;
+      if(lg("asb_fxdrop")===String(cur.no)) return; var f=F(); var c=document.querySelector("#t-drops .card.hero")||document.querySelector("#t-drops .card");
+      if(!f||!c||!c.getBoundingClientRect().width) return; lsv("asb_fxdrop",String(cur.no)); setTimeout(function(){ f.drop(c); },260); }catch(e){} }
+  var _rd107=renderDrops; renderDrops=function(){ var r=_rd107.apply(this,arguments); setTimeout(dropFx,60); return r; };
+  var _go107=go; go=function(){ var r=_go107.apply(this,arguments); setTimeout(dropFx,350); setTimeout(rainFx,400); return r; };
+  /* din me ek baar: sikkon ki baarish (Home par, boot screen hatne ke baad) */
+  function rainFx(){ try{
+      if(lg("asb_rain")===day()||rainFx.on) return; if(S.tab&&S.tab!=="home") return;
+      var me=S.data&&S.data.me; if(!me||!me.registered) return;
+      var au=$("#auth"); if(au&&!au.hidden) return;
+      var bt=document.getElementById("boot"); if(bt&&!bt.classList.contains("hide")&&getComputedStyle(bt).display!=="none"&&bt.offsetHeight) { setTimeout(rainFx,700); return; }
+      if(document.querySelector(".khw,.rmw,.gmw")) return;
+      var f=F(); if(!f){ if(!window.FX107) document.addEventListener("fx107",rainFx,{once:true}); return; }
+      rainFx.on=1; lsv("asb_rain",day()); f.rain(function(){ rainFx.on=0; });
+    }catch(e){} }
+  var _rh107=renderHome; renderHome=function(){ var r=_rh107.apply(this,arguments); setTimeout(rainFx,250); return r; };
+})();
 boot();
 })();
 
