@@ -885,17 +885,22 @@ def ref_link(uid: int) -> str:
 
 
 def code_where_text(gw: Optional[dict]) -> str:
-    """'Code yahan milega' block (note + links ke liye)."""
+    """v0 (Asad: code kahin bhi — video, app, Instagram, YouTube, channel…): note ho to note, link ho to neeche button."""
     gw = gw or {}
     links, note = gw_links(gw), gw.get("note")
     if not links and not note:
         return ""
-    lines = ["📍 <b>Code yahan milega:</b>"]
+    lines = ["🔑 <b>Code kahan hai?</b>"]
     if note:
         lines.append(note)
     if links:
-        lines.append("👇 <i>Neeche ke button se jaakar code dhundo</i>")
+        lines.append("👇 Neeche ke link me chhupa hai")
     return "\n".join(lines)
+
+
+def gw_pts_line(gw: Optional[dict]) -> str:
+    p = int((gw or {}).get("pts") or 0)
+    return f"💰 Entry par <b>+{p} points</b> bhi (₹{p / 100:g})" if p > 0 else ""
 
 
 def when_line(gw: Optional[dict]) -> str:
@@ -908,20 +913,15 @@ def code_links_rows(gw: Optional[dict]) -> list:
 
 
 def giveaway_post_text(gw: dict) -> str:
-    """v16.1: chhota channel post — kya, kahan, kaise (3 line), bas."""
-    parts = [f"🎁 <b>{sc('giveaway is live')}</b> 🔥"]
+    """v0 (Asad: "entry message chhota aur badhiya"): kya · code kahan · kya karna — bas."""
+    parts = [f"🎁 <b>{sc('giveaway live')}</b> 🔥", ""]
     where = code_where_text(gw)
-    if where:
-        parts.append(where)
-    wt = when_line(gw)
-    if wt:
-        parts.append(wt)
-    parts += [
-        "",
-        "1️⃣ Find the hidden <b>code</b> in the video / post\n2️⃣ Enter it in the Mini App or bot\n3️⃣ Winner gets the prize in DM 🏆",
-        "",
-        f"<i>Free entry · random winner (1–{MAX_WINNERS}) · while stock lasts · repeated wrong codes = {LOCK_HOURS}h lock. {SPONSOR_NOTE_EN}</i>",
-    ]
+    parts.append(where or "🔑 Secret <b>code</b> dhundo")
+    parts += ["", "✅ Code mile → <b>🔑 Enter code</b> dabao → entry FREE"]
+    for x in (gw_pts_line(gw), when_line(gw)):
+        if x:
+            parts.append(x)
+    parts += ["", "<i>Free · random winner · Google / Meta / Telegram sponsor nahi</i>"]      # ek chhoti line — rules button neeche
     return "\n".join(parts)
 
 
@@ -1285,13 +1285,16 @@ def help_text(en: bool = False) -> str:
 
 
 def entry_confirmed_text(
-    admin_msg: Optional[str], tickets: int = 1, entry_no: Optional[int] = None, winner_at: Optional[datetime] = None
+    admin_msg: Optional[str], tickets: int = 1, entry_no: Optional[int] = None, winner_at: Optional[datetime] = None,
+    pts_got: int = 0,
 ) -> str:
     head = f"🔢 Entry <b>#{entry_no}</b>  ·  " if entry_no else ""
-    lines = ["🎉 <b>Entry pakki!</b> ✅", "", f"{head}🎟 Aapki entries: <b>{tickets}</b>"]
+    lines = ["🎉 <b>Entry pakki!</b> ✅", f"{head}🎟 Entries: <b>{tickets}</b>"]
+    if pts_got:
+        lines.append(f"💰 <b>+{pts_got} points</b> wallet me")
     if winner_at:
         lines.append(f"⏰ Winner: <b>{esc(fmt_when(winner_at))}</b>")
-    lines += ["", "Winner ko code <b>DM</b> me milega, result channel par aayega 📢", "💡 <i>Dost bulao = zyada entries · Rules: /faq</i>"]
+    lines += ["", "🏆 Winner ko DM aayega · 🤝 dost bulao = zyada entries"]
     base = "\n".join(lines)
     if admin_msg:
         base += "\n\n━━━━━━━━━━━━━━\n📩 <b>Admin:</b>\n\n" + admin_msg
@@ -4353,18 +4356,12 @@ async def cb_g_gw(cb: CallbackQuery):
         await safe_edit(cb, text, kb(*rows))
         return
     where = code_where_text(gw)
-    stat = "\n".join(x for x in (wl, f"👥 <b>{total:,}</b> log entry kar chuke" if total else "") if x)
-    text = (
-        f"🔴 <b>{sc('giveaway live hai')}</b> 🎁\n\n"
-        + (stat + "\n\n" if stat else "")
-        + "<b>Entry kaise karein? (1 minute)</b>\n"
-        "<blockquote>"
-        "1️⃣ Neeche ke button se post / video kholo\n"
-        "2️⃣ Usme chhupa <b>code</b> dhundo (poora dekho)\n"
-        "3️⃣ <b>🔑 Code daalo</b> dabao aur code bhejo"
-        "</blockquote>\n"
-        + (where + "\n\n" if where else "")
-        + f"✅ Entry 100% FREE  ·  ⚠️ <i>Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock</i>"
+    stat = "\n".join(x for x in (gw_pts_line(gw), wl, f"👥 <b>{total:,}</b> log entry kar chuke" if total else "") if x)
+    text = (                                   # v0: chhota — code kahan + ek button
+        f"🔴 <b>{sc('giveaway live')}</b> 🎁\n\n"
+        + (where or "🔑 Secret <b>code</b> dhundo") + "\n\n"
+        "✅ Code mile → <b>🔑 Code daalo</b> dabao → entry FREE"
+        + ("\n\n" + stat if stat else "")
     )
     rows = [[btn("🔑 " + sc("code daalo — entry karo"), "enter_code", style="success")], *code_links_rows(gw), *entry_video_row(),
             [btn("📜 " + sc("rules"), url=f"{WEBSITE_URL}/rules"), btn("📢 " + sc("channel"), url=TASK_CHANNEL_LINK)], _back_row()]
@@ -4738,13 +4735,11 @@ async def enter_code_flow(user: User) -> None:
         return
 
     await set_state(uid, "await_code", ttl_min=10)
-    text = f"🔑 <b>Code yahan bhejo</b> 👇\n<i>Cancel: /cancel</i>\n⚠️ <i>Galat code {MAX_WRONG_ATTEMPTS}+ baar = {LOCK_HOURS} ghante lock — dhyan se daalo</i>"
+    text = "🔑 <b>Code yahan bhejo</b> 👇"       # v0: chhota
     where = code_where_text(gw)
     if where:
         text += "\n\n" + where
-    wt = when_line(gw)
-    if wt:
-        text += "\n\n" + wt
+    text += f"\n\n<i>{MAX_WRONG_ATTEMPTS} baar galat = {LOCK_HOURS} ghante ruko · Cancel: /cancel</i>"
     rows = code_links_rows(gw) + entry_video_row()
     await bot.send_message(uid, text, reply_markup=kb(*rows) if rows else None)
 
@@ -4808,9 +4803,17 @@ async def record_entry(uid: int, name: str, username: Optional[str], gw: dict) -
     tickets = 1 + bonus
     total = await entries.count_documents({})
     gw_spins, got_spin = int(gw.get("spins") or 0), False
+    ca = gw.get("created_at")
+    cts = int(ca.timestamp()) if hasattr(ca, "timestamp") else 0
     if gw_spins > 0:  # admin ne entry par spin set ki hai
-        ca = gw.get("created_at")
-        got_spin = await grant_spins(uid, gw_spins, f"gw:{int(ca.timestamp()) if hasattr(ca, 'timestamp') else 0}:{uid}", "giveaway")
+        got_spin = await grant_spins(uid, gw_spins, f"gw:{cts}:{uid}", "giveaway")
+    gw_pts, got_pts = int(gw.get("pts") or 0), 0
+    if gw_pts > 0:    # v0 (Asad): entry par custom points — admin jitna likhe
+        try:
+            r_ = await wallet_apply(uid, gw_pts, "gw_entry", ref=f"gwp:{cts}:{uid}", note="🎟 Giveaway entry bonus", earned_delta=gw_pts)
+            got_pts = gw_pts if r_.get("ok") else 0
+        except Exception:
+            logger.exception("gw entry pts")
     await safe_log(
         "✅ <b>New Entry Confirmed</b>\n\n"
         f"👤 Name: {esc(name)}\n"
@@ -4824,18 +4827,19 @@ async def record_entry(uid: int, name: str, username: Optional[str], gw: dict) -
     await goal_bump(uid)                   # v34: entry = aaj ka 1 kaam
     spawn(maybe_credit_referral(uid))      # dost ki entry gini gayi — refer qualify ho sakta hai
     site_invalidate(uid)
-    return {"tickets": tickets, "total": total, "gw_spins": gw_spins, "got_spin": got_spin}
+    return {"tickets": tickets, "total": total, "gw_spins": gw_spins, "got_spin": got_spin, "got_pts": got_pts}
 
 
 async def send_entry_dm(uid: int, gw: dict, res: dict) -> None:
     """Entry pakki ka DM (bot me ho ya Mini App se — user ko same message milta hai)."""
     try:
         markup = await user_menu(uid)
-        text = entry_confirmed_text(gw.get("admin_message"), res["tickets"], res["total"], gw.get("winner_at"))
+        pg = int(res.get("got_pts") or 0)
+        text = entry_confirmed_text(gw.get("admin_message"), res["tickets"], res["total"], gw.get("winner_at"), pg)
         if len(text) <= 4000:
             await bot.send_message(uid, text, reply_markup=markup)
         else:
-            await bot.send_message(uid, entry_confirmed_text(None, res["tickets"], res["total"], gw.get("winner_at")), reply_markup=markup)
+            await bot.send_message(uid, entry_confirmed_text(None, res["tickets"], res["total"], gw.get("winner_at"), pg), reply_markup=markup)
             await bot.send_message(uid, gw["admin_message"])
         if res["got_spin"]:
             await bot.send_message(
@@ -4895,8 +4899,8 @@ async def wrong_code(m: Message, gw: Optional[dict] = None) -> None:
     left = w["left"]
     warn = f"Mauke bache: <b>{left}</b>" if left > 0 else "⚠️ <b>Ye aakhri chance tha</b> — agla galat code = lock."
     await m.answer(
-        "❌ <b>Galat code!</b>\n\n"
-        "📍 Code <b>video / post</b> me bataye gaye jagah se hi lijiye.\n"
+        "❌ <b>Galat code!</b>\n"
+        "🔑 Code wahi lo jahan bataya hai (link / note).\n"
         f"{warn}",
         reply_markup=retry_kb(gw),
     )
@@ -4931,7 +4935,8 @@ async def entry_web_core(uid: int, typed: str) -> dict:
         if res is None:
             return {"status": "already"}
         spawn(send_entry_dm(uid, gw, res))
-        return {"status": "ok", "tickets": res["tickets"], "total": res["total"], "spins": res["gw_spins"] if res["got_spin"] else 0}
+        return {"status": "ok", "tickets": res["tickets"], "total": res["total"], "spins": res["gw_spins"] if res["got_spin"] else 0,
+                "pts": int(res.get("got_pts") or 0)}
     w = await register_wrong(uid, u.get("name") or "User")
     if w["locked"]:
         return {"status": "locked", "secs": LOCK_HOURS * 3600, "just_locked": True}
@@ -5547,16 +5552,16 @@ async def cb_admin(cb: CallbackQuery):
             await safe_edit(cb, "⚠️ Abhi koi active giveaway nahi hai.", admin_back_kb())
             return
         await set_state(ADMIN_ID, f"admin_edit_{field}")
-        rows = time_quick_rows() if field == "time" else []
+        rows = time_quick_rows() if field == "time" else (gwp_quick("edp") if field == "pts" else [])
         if field != "code":
-            rows.append([btn("🗑 Hata do", f"adm:ed_clear:{field}")])
+            rows.append([btn("🗑 Hata do" if field != "pts" else "0 — points band", f"adm:ed_clear:{field}")])
         rows.append([btn("↩️ Wapas", "adm:edit")])
         await safe_edit(cb, EDIT_PROMPTS[field], kb(*rows))
 
     elif action.startswith("ed_clear:"):
         field = action.split(":", 1)[1]
         gw = await get_giveaway()
-        if field not in ("links", "note", "time", "msg") or not gw or gw.get("closing"):
+        if field not in ("links", "note", "time", "msg", "pts") or not gw or gw.get("closing"):
             await safe_edit(cb, "⚠️ Abhi koi active giveaway nahi hai.", admin_back_kb())
             return
         upd = {
@@ -5564,15 +5569,48 @@ async def cb_admin(cb: CallbackQuery):
             "note": {"note": None},
             "time": {"winner_at": None, "close_entries": False},
             "msg": {"admin_message": None},
+            "pts": {"pts": 0},
         }[field]
         await clear_state(ADMIN_ID)
         await config.update_one({"_id": "giveaway"}, {"$set": upd})
         live_state["v"] += 1
         gw.update(upd)
         note = "🗑 <b>Hata diya gaya.</b>"
-        if field in ("links", "note", "time"):
+        if field in ("links", "note", "time", "pts"):
             note += "\n📣 Channel post: " + await refresh_channel_post(gw)
         text, markup = await edit_card(gw, note)
+        await safe_edit(cb, text, markup)
+
+    elif action.startswith("edp:"):        # v0: live giveaway — entry points (quick button)
+        gw = await get_giveaway()
+        v = parse_gw_pts(action.split(":", 1)[1])
+        if v is None or not gw or gw.get("closing"):
+            await safe_edit(cb, "⚠️ Abhi koi active giveaway nahi hai.", admin_back_kb())
+            return
+        await clear_state(ADMIN_ID)
+        await config.update_one({"_id": "giveaway"}, {"$set": {"pts": v}})
+        live_state["v"] += 1
+        gw["pts"] = v
+        text, markup = await edit_card(gw, f"✅ <b>Entry points: {v}</b>\n📣 Channel post: " + await refresh_channel_post(gw))
+        await safe_edit(cb, text, markup)
+
+    elif action == "gwp_ask" or action.startswith("gwp:"):     # v0: naya giveaway — entry points likho / chuno
+        st = await get_state(ADMIN_ID)
+        if not st or st["name"] not in ("admin_add_confirm", "admin_add_pts"):
+            await safe_edit(cb, "⌛ Session expire ho gaya. Dobara Add Giveaway Code karein.", admin_back_kb())
+            return
+        nd = dict(st["data"])
+        if action == "gwp_ask":
+            await set_state(ADMIN_ID, "admin_add_pts", nd)
+            await safe_edit(cb, GWP_PROMPT, kb(*gwp_quick("gwp"), [btn("0 — points nahi", "adm:gwp:0")], [btn("↩️ Wapas", "adm:gwp:back")]))
+            return
+        v = action.split(":", 1)[1]
+        if v != "back":
+            pv = parse_gw_pts(v)
+            if pv is not None:
+                nd["pts"] = pv
+        await set_state(ADMIN_ID, "admin_add_confirm", nd)
+        text, markup = add_confirm_card(nd)
         await safe_edit(cb, text, markup)
 
     elif action == "ed_tgl":
@@ -5866,6 +5904,20 @@ ADD_MSG_PROMPT = (
     "Step 5/5 — 📩 <b>Admin message</b> bhejein jo sahi code daalne par user ko DM me jayega "
     "(bold/italic/link formatting chalegi).\nNahi dena to <b>Skip</b> dabayein."
 )
+GW_PTS_MAX = 100000
+GWP_PROMPT = ("💰 <b>Entry par kitne points?</b>\n\nSirf number bhejo (jaise <code>50</code>) ya neeche dabao.\n"
+              "<code>0</code> = points nahi. Har entry wale ko <b>ek baar</b> milenge.")
+
+
+def gwp_quick(prefix: str) -> list:
+    return [[btn(str(n), f"adm:{prefix}:{n}") for n in (10, 25, 50)], [btn(str(n), f"adm:{prefix}:{n}") for n in (100, 200, 500)]]
+
+
+def parse_gw_pts(txt: str):
+    t = re.sub(r"[\s,+]|pts|points?|₹", "", str(txt or "").lower())
+    return int(t) if t.isdigit() and int(t) <= GW_PTS_MAX else None
+
+
 EDIT_PROMPTS = {
     "code": "🔑 <b>Naya giveaway code</b> bhejein.\n\n<i>Jo log pehle entry kar chuke hain unki entry safe rahegi.</i>",
     "links": (
@@ -5880,6 +5932,7 @@ EDIT_PROMPTS = {
         "ya neeche button dabayein 👇"
     ),
     "msg": "📩 <b>Naya admin message</b> bhejein jo sahi code daalne par user ko DM me jayega.",
+    "pts": GWP_PROMPT,
 }
 
 
@@ -6065,6 +6118,7 @@ def draft_gw(data: dict) -> dict:
         "close_entries": bool(data.get("close_entries")),
         "admin_message": data.get("admin_message"),
         "spins": int(data.get("spins") or 0),
+        "pts": int(data.get("pts") or 0),
     }
 
 
@@ -6080,6 +6134,7 @@ def giveaway_summary(gw: dict) -> str:
         f"🔒 Winner time par entries band: {'✅ ON' if gw.get('close_entries') else 'OFF'}",
         f"📩 Admin message: {'✅ set' if gw.get('admin_message') else '—'}",
         f"🎡 Spin (entry karne wale sabko): <b>{int(gw.get('spins') or 0)}</b>",
+        f"💰 Points (entry karne wale sabko): <b>{int(gw.get('pts') or 0)}</b>",
     ]
     return "\n".join(lines)
 
@@ -6107,7 +6162,8 @@ def add_confirm_card(data: dict) -> tuple:
         text += "\n\n⚠️ Purana giveaway aur sabhi purani entries delete hongi."
     if gw["links"] or gw["note"]:
         text += "\n\n📣 Channel par post bhi jayegi."
-    rows = [[btn("✅ Publish Giveaway", "adm:add_publish")], [btn(f"🎡 Spin dena: {gw['spins']} (tap = badlo)", "adm:gws_cyc")]]
+    rows = [[btn("✅ Publish Giveaway", "adm:add_publish")], [btn(f"🎡 Spin dena: {gw['spins']} (tap = badlo)", "adm:gws_cyc")],
+            [btn(f"💰 Entry points: {gw['pts']} (tap = likho)", "adm:gwp_ask")]]
     if gw["winner_at"]:
         rows.append([btn("🔒 Entries band at winner time: " + ("ON ✅" if gw["close_entries"] else "OFF"), "adm:add_tgl")])
     rows.append([btn("❌ Cancel", "adm:home")])
@@ -6139,6 +6195,7 @@ async def edit_card(gw: dict, note: str = "") -> tuple:
         [btn("📝 Note", "adm:ed:note"), btn("⏰ Winner Time", "adm:ed:time")],
         [btn("📩 Message", "adm:ed:msg"), btn(ent, "adm:ed_tgl")],
         [btn(f"🎡 Spin (entry par): {int(gw.get('spins') or 0)} — tap = badlo", "adm:gwsp_cyc")],
+        [btn(f"💰 Points (entry par): {int(gw.get('pts') or 0)} — tap = badlo", "adm:ed:pts")],
         [btn("📣 Repost Post", "adm:repost")],
         [btn("⬅️ Admin Panel", "adm:home")],
     )
@@ -6277,6 +6334,7 @@ async def publish_giveaway(data: dict) -> str:
         "winner_at": d["winner_at"],
         "close_entries": d["close_entries"],
         "spins": int(d.get("spins") or 0),
+        "pts": int(d.get("pts") or 0),
         "created_at": now_utc(),
         "rev": secrets.token_hex(6),
         "closing": False,
@@ -6415,6 +6473,16 @@ async def handle_admin_state(m: Message, st: dict) -> None:
         text, markup = add_confirm_card(nd)
         await m.answer(text, reply_markup=markup)
 
+    elif name == "admin_add_pts":           # v0: naya giveaway — entry points likh kar
+        v = parse_gw_pts(m.text or "")
+        if v is None:
+            await m.answer(f"⚠️ Sirf number bhejo (0 se {GW_PTS_MAX} tak), jaise <code>50</code>.")
+            return
+        nd = {**data, "pts": v}
+        await set_state(ADMIN_ID, "admin_add_confirm", nd)
+        text, markup = add_confirm_card(nd)
+        await m.answer(text, reply_markup=markup)
+
     # ---- Edit Giveaway: ek field
     elif name.startswith("admin_edit_"):
         field = name[len("admin_edit_"):]
@@ -6449,6 +6517,12 @@ async def handle_admin_state(m: Message, st: dict) -> None:
             upd, refresh = {"winner_at": wa, **winner_time_flags(wa)}, True
         elif field == "msg":
             upd = {"admin_message": m.html_text}
+        elif field == "pts":
+            v = parse_gw_pts(txt)
+            if v is None:
+                await m.answer(f"⚠️ Sirf number bhejo (0 se {GW_PTS_MAX} tak), jaise <code>50</code>.")
+                return
+            upd, refresh = {"pts": v}, True
         else:
             await clear_state(ADMIN_ID)
             return
@@ -15189,7 +15263,7 @@ async def aa_gw_get(by: dict, b: dict) -> dict:
         "winner_at": wa.astimezone(IST).strftime("%d %b, %I:%M %p") if hasattr(wa, "astimezone") else "",
         "winner_input": wa.astimezone(IST).strftime("%d/%m %H:%M") if hasattr(wa, "astimezone") else "",
         "links": lk, "links_text": "\n".join(f"{l['label'] or 'Link'} - {l['url']}" for l in lk),
-        "spins": int(gw.get("spins") or 0), "posted": bool(gw.get("post_msg_id"))}}
+        "spins": int(gw.get("spins") or 0), "pts": int(gw.get("pts") or 0), "posted": bool(gw.get("post_msg_id"))}}
 
 
 async def aa_gw_edit(by: dict, b: dict) -> dict:
@@ -15219,6 +15293,10 @@ async def aa_gw_edit(by: dict, b: dict) -> dict:
     try:
         upd["spins"] = max(0, min(20, int(b.get("spins") or 0)))
     except ValueError:
+        pass
+    try:
+        upd["pts"] = max(0, min(100000, int(float(str(b.get("pts") or 0)))))
+    except (ValueError, OverflowError):
         pass
     await config.update_one({"_id": "giveaway"}, {"$set": upd})
     live_state["v"] += 1
@@ -15264,8 +15342,12 @@ async def aa_gw_publish(by: dict, b: dict) -> dict:
         spins = max(0, min(20, int(b.get("spins") or 0)))
     except ValueError:
         spins = 0
+    try:
+        gpts = max(0, min(100000, int(float(str(b.get("pts") or 0)))))
+    except (ValueError, OverflowError):
+        gpts = 0
     data = {"code": code, "links": links, "note": note, "winner_at": wa.isoformat() if wa else None,
-            "close_entries": bool(b.get("close_entries")), "spins": spins, "reset": bool(b.get("reset", True))}
+            "close_entries": bool(b.get("close_entries")), "spins": spins, "pts": gpts, "reset": bool(b.get("reset", True))}
     if broadcast_lock.locked():
         return _aa_err("Abhi ek process chal raha hai, thodi der baad try karo")
     text = await publish_giveaway(data)

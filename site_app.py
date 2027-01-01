@@ -55,6 +55,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import aiohttp
 import xml.etree.ElementTree as ET
 
+import linkgrab      # v0: admin ke photo / video link -> apne paas save (posters / event photo hamesha khule)
 import freerecharge   # v110: 🎁 Free Recharge giveaway (asbrewards.online/freerecharge)
 import ai_help   # v16.7: Mini App ka AI Madad chat (free AI services, fallback ke saath)
 from aiohttp import web
@@ -855,6 +856,8 @@ async def build_shared(db: dict, ctx: dict) -> dict:
             "winner_text": _safe("winner_text", lambda: fmt_when((gw or {}).get("winner_at")), ""),
             "note": plain_note((gw or {}).get("note")) if gw and not gw.get("closing") else "",
             "entries": n_entries,
+            "pts": int((gw or {}).get("pts") or 0) if gw and not gw.get("closing") else 0,       # v0: entry par points (admin ki marzi)
+            "spins": int((gw or {}).get("spins") or 0) if gw and not gw.get("closing") else 0,
         }
 
     shared = {
@@ -4858,6 +4861,14 @@ def create_app(ctx: dict) -> web.Application:
                 return jerr("File 20MB se badi hai — chhoti (compress) karke daalo", 413)
         if not buf:
             return jerr("khali file", 400)
+        url, kind, er = await _store_media(bytes(buf), fname, mime, uid)
+        if er:
+            return jerr(er, 502)
+        return web.json_response({"ok": True, "url": url, "kind": kind}, headers={"Cache-Control": "no-store"})
+
+    async def _store_media(buf: bytes, fname: str, mime: str, uid: int):
+        """Photo / video -> Telegram log channel -> (app link /m/<id>, kind, ""). Galti par (None, "", wajah)."""
+        hooks = ctx.get("hooks") or {}
         kind = "video" if mime.startswith("video/") else ("photo" if mime.startswith("image/") and "gif" not in mime else "file")
         if kind != "file" and media_kind(buf) != ("image" if kind == "photo" else "video"):
             kind, mime = "file", "application/octet-stream"     # v80: andar kuch aur nikla — document ki tarah, photo / video nahi
@@ -4875,9 +4886,9 @@ def create_app(ctx: dict) -> web.Application:
                 data = await r.json(content_type=None)
         except Exception:
             logger.exception("tg upload")
-            return jerr("Telegram tak file nahi pahunchi, dobara try karo", 502)
+            return None, "", "Telegram tak file nahi pahunchi, dobara try karo"
         if not (data or {}).get("ok"):
-            return jerr("Telegram ne file nahi li: " + str((data or {}).get("description") or "")[:120], 502)
+            return None, "", "Telegram ne file nahi li: " + str((data or {}).get("description") or "")[:120]
         res = data["result"]
         if kind == "photo":
             fid = res["photo"][-1]["file_id"]
@@ -4885,9 +4896,50 @@ def create_app(ctx: dict) -> web.Application:
             obj = res.get("video") or res.get("animation") or res.get("document") or {}
             fid = obj.get("file_id")
         if not fid:
-            return jerr("file id nahi mili", 502)
+            return None, "", "file id nahi mili"
         url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
-        return web.json_response({"ok": True, "url": url, "kind": kind}, headers={"Cache-Control": "no-store"})
+        return url, kind, ""
+
+    grab_gap: dict = {}
+
+    async def api_admin_grab(request):
+        """v0 (Asad: "banner wali image nahi aa rahi"): admin ka link (Drive / Telegram post / Dropbox / imgbb / ChatGPT…)
+        -> server asli photo / video laata hai -> log channel me save -> hamesha chalne wala /m/ link."""
+        tu = verify_token(app_secret, request.headers.get("X-Token", ""))
+        if not tu and request.headers.get("X-Init-Data"):
+            tu = verify_init_data(request.headers.get("X-Init-Data", "")[:4096], ctx["bot_token"])
+        if not tu:
+            return jerr("unauthorized", 401)
+        uid = int(tu["id"])
+        if not await is_admin(uid):
+            return jerr("sirf admin", 403)
+        hooks = ctx.get("hooks") or {}
+        if not hooks.get("media_save") or not hooks.get("media_chat"):
+            return jerr("server start ho raha hai", 503)
+        try:
+            b = await request.json()
+        except Exception:
+            b = {}
+        link = str((b or {}).get("url") or "").strip()[:2000]
+        if not re.match(r"^https?://", link, re.I):
+            return web.json_response({"ok": False, "error": "Poora link do (https:// se)"}, headers={"Cache-Control": "no-store"})
+        wait = 1.5 - (time.time() - grab_gap.get(uid, 0))      # ek saath kai link: mana nahi, thoda ruk kar baari-baari
+        grab_gap[uid] = time.time() + max(0.0, wait)
+        if wait > 0:
+            await asyncio.sleep(min(wait, 6))
+        try:
+            buf, mime, k, _final = await linkgrab.fetch(await _tg_session(), link, media_kind)
+        except linkgrab.GrabError as e:
+            return web.json_response({"ok": False, "error": str(e)}, headers={"Cache-Control": "no-store"})
+        except Exception:
+            logger.exception("admin grab")
+            return web.json_response({"ok": False, "error": "Link se photo nahi aayi — photo Upload karo"}, headers={"Cache-Control": "no-store"})
+        ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/webm": "webm",
+               "video/quicktime": "mov"}.get(mime, "mp4" if k == "video" else "jpg")
+        url, kind, er = await _store_media(buf, "link." + ext, mime, uid)
+        if er:
+            return web.json_response({"ok": False, "error": er}, headers={"Cache-Control": "no-store"})
+        return web.json_response({"ok": True, "url": url, "kind": kind, "size": len(buf)}, headers={"Cache-Control": "no-store"})
 
     # ------------------------------------------------ 📸 Task proof (screenshot): user bheje -> log channel me Approve / Reject / Reply buttons
     proof_rate: dict = {}
@@ -6242,6 +6294,7 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/m/{mid}/raw", media_raw)
     app.router.add_get("/m/{mid}/info", media_info)
     app.router.add_post("/api/admin/upload", api_admin_upload)
+    app.router.add_post("/api/admin/grab", api_admin_grab)
     app.router.add_post("/api/ad/proof", api_ad_proof_submit)
     app.router.add_post("/api/ad/proofs", api_ad_proofs)
     app.router.add_get("/api/admin/proof_img", api_admin_proof_img)

@@ -21,7 +21,13 @@ function art(ev,part){ return "/brand/ev_"+((ev&&ev.art)||"cu")+"_"+part+(part==
 function item(ev){ return "/brand/ev_"+((ev&&ev.item)||"cu_st")+".webp?v=1"; }
 function itemN(ev){ var a=(ev&&ev.item_n)||["Sitara","Star"]; return B.lang()==="en"?a[1]:a[0]; }
 function gw(ev){ var a=(ev&&ev.gw)||["Tohfa","Gift"]; return B.lang()==="en"?a[1]:a[0]; }
-function rawMedia(u){ return /\/m\/[A-Za-z0-9]+\/?$/.test(u||"")?String(u).replace(/\/$/,"")+"/raw":u; }
+function rawMedia(u){ u=String(u||"");   /* v0: share wale link (Drive / Dropbox / GitHub / YouTube) bhi seedhe photo ki tarah */
+  if(/\/m\/[A-Za-z0-9]+\/?$/.test(u)) return u.replace(/\/$/,"")+"/raw";
+  var m=/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([A-Za-z0-9_-]{10,})/.exec(u); if(m) return "https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1600";
+  if(/^https?:\/\/(www\.)?dropbox\.com\//i.test(u)){ var d=u.replace(/([?&])dl=0(&|$)/,"$1raw=1$2"); return /[?&](raw|dl)=1(&|$)/.test(d)?d:d+(d.indexOf("?")>=0?"&":"?")+"raw=1"; }
+  m=/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i.exec(u); if(m) return "https://raw.githubusercontent.com/"+m[1]+"/"+m[2]+"/"+m[3];
+  m=/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(u); if(m) return "https://i.ytimg.com/vi/"+m[1]+"/hqdefault.jpg";
+  return u; }
 function haptic(k){ try{ B.haptic(k); }catch(e){} }
 /* v0: kai photo / video = slideshow (dheere zoom + fade). host me har slide ek layer */
 function gal(ev){ var g=(ev&&ev.gal)||[]; if(!g.length&&ev&&ev.media) g=[{u:ev.media,k:ev.mtype||"photo"}]; return g; }
@@ -196,7 +202,7 @@ function onData(d){
   if(ev){ var pk=(ev.place||[]).join(","); if(changed||M.pk!==pk){ [].forEach.call(document.querySelectorAll(".ut-home"),rm); } M.pk=pk; }
   ensure();
   if(ev&&d.me&&d.me.registered&&(!M.me||changed||Date.now()-M.meAt>180000||M.me.day!==day())) loadMe(false);
-  setTimeout(intro,900); setTimeout(deep,400);
+  poPreload(); setTimeout(intro,900); setTimeout(deep,400);
 }
 function onTab(x,host){
   if(!host) return;
@@ -516,6 +522,10 @@ function shareOut(text,link){
 }
 
 /* ---------------------------------------------------------------- 📰 posters */
+/* v0 (Asad: "banner wali image nahi aa rahi / kam aa rahi"): poster ki tasveer pehle se mangwao — khulte hi turant dikhe */
+function poSrc(p){ return /^\//.test(p.media)&&!/\/m\//.test(p.media)?p.media:rawMedia(p.media); }
+var PRE={};
+function poPreload(){ try{ var hid=ls("ut_po_hide")||{}, td=day(); poList().filter(function(p){ return !(hid.d===td&&(hid.ids||[]).indexOf(p.id)>=0); }).slice(0,4).forEach(function(p){ if(p.mtype==="video"||PRE[p.id]) return; var im=new Image(); im.decoding="async"; im.src=poSrc(p); PRE[p.id]=im; }); }catch(e){} }
 function poList(){
   var ps=((M.pub&&M.pub.posters)||[]).slice(), ev=M.ev;
   if(ev) ps.unshift({id:"ev_"+ev.id,media:art(ev,"pos"),mtype:"photo",act:"event",title:ev.title,ev:1});
@@ -536,7 +546,8 @@ function posters(swShown,startAt,all){
   function act(p){ haptic("medium"); stat(p,"t"); close(); setTimeout(function(){ doAct(p); },260); }
   list.forEach(function(p,i){ var sl=mk("div","uqsl"), cd=mk("div","uqcd"); sl.appendChild(cd); sl.dataset.i=i;
     var md; if(p.mtype==="video"){ md=document.createElement("video"); md.muted=true; md.loop=true; md.setAttribute("playsinline",""); md.preload="metadata"; md.src=rawMedia(p.media); }
-    else { md=new Image(); md.alt=p.title||""; md.decoding="async"; md.src=/^\//.test(p.media)&&!/\/m\//.test(p.media)?p.media:rawMedia(p.media); }
+    else { md=new Image(); md.alt=p.title||""; md.decoding="async"; md.src=poSrc(p);
+      (function(sl_){ md.addEventListener("error",function(){ rm(sl_); try{ rebuildDots(); }catch(e){} if(!tr.children.length) close(); }); })(sl); }
     cd.appendChild(md);
     var x=mk("button","uqx","✕"); x.type="button"; x.setAttribute("aria-label",L("Ye poster hatao","Remove this poster"));
     x.addEventListener("click",function(e){ e.stopPropagation(); haptic(); rm(sl); rebuildDots(); if(!tr.children.length) close(); });

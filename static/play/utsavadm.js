@@ -50,6 +50,8 @@ var CSS=".ua-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-
 ".ua-po .nm{flex:1;min-width:0}.ua-po .nm b{display:block;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ua-po .nm small{display:block;font-size:.72rem;color:var(--muted)}"+
 ".ua-po .bt{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-left:64px;box-sizing:border-box}.ua-po .bt .btn{width:auto;min-width:36px;padding:6px 8px}"+
 ".ua-pv{aspect-ratio:16/10;max-height:230px}"+
+".ua-gn{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.ua-gn .ua-bad,.ua-gn .ua-wait{font-size:.7rem;line-height:1.3;font-weight:800}.ua-wait{color:#fde68a}"+
+".ua-md .bdg.bad{top:auto;bottom:10px;left:10px;right:10px;background:rgba(190,24,60,.9);line-height:1.4;white-space:normal}.ua-bad{display:block;color:#fda4af!important;font-weight:800;margin-top:3px}"+
 ".ua-steps{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 10px;margin:0 0 6px;background:var(--bg)}.ua-steps::-webkit-scrollbar{display:none}"+
 ".ua-steps button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-weight:800;font-size:.78rem;white-space:nowrap}"+
 ".ua-steps button.on{color:#1a1030;background:linear-gradient(180deg,#ffe680,#ffb300);border-color:#ffb300}.ua-steps button.ok{color:var(--text);border-color:rgba(34,197,94,.5)}"+
@@ -62,7 +64,20 @@ var CSS=".ua-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-
 ".ua-sr:last-child{border-bottom:0}.ua-sr span{color:var(--muted);flex:none}.ua-sr b{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}";
 try{ var st=document.createElement("style"); st.textContent=CSS; document.head.appendChild(st); }catch(e){}
 
-function rawMedia(u){ return /\/m\/[A-Za-z0-9]+\/?$/.test(u||"")?String(u).replace(/\/$/,"")+"/raw":u; }
+function rawMedia(u){ u=String(u||"");   /* v0: share wale link (Drive / Dropbox / GitHub / YouTube) bhi seedhe photo ki tarah */
+  if(/\/m\/[A-Za-z0-9]+\/?$/.test(u)) return u.replace(/\/$/,"")+"/raw";
+  var m=/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([A-Za-z0-9_-]{10,})/.exec(u); if(m) return "https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1600";
+  if(/^https?:\/\/(www\.)?dropbox\.com\//i.test(u)){ var d=u.replace(/([?&])dl=0(&|$)/,"$1raw=1$2"); return /[?&](raw|dl)=1(&|$)/.test(d)?d:d+(d.indexOf("?")>=0?"&":"?")+"raw=1"; }
+  m=/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i.exec(u); if(m) return "https://raw.githubusercontent.com/"+m[1]+"/"+m[2]+"/"+m[3];
+  m=/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(u); if(m) return "https://i.ytimg.com/vi/"+m[1]+"/hqdefault.jpg";
+  return u; }
+/* v0 (Asad: "banner wali image nahi aa rahi, link lagaye hain"): bahar ka link (Drive / Telegram post / ChatGPT / imgbb…) ->
+   server asli photo laakar apne paas save kar leta hai — fir wo hamesha aur jaldi khulti hai */
+function ownLink(u){ try{ var x=new URL(u,location.href); return x.origin===location.origin||/\/m\/[A-Za-z0-9]+(\/raw)?\/?$/.test(x.pathname); }catch(e){ return true; } }
+function grabLink(u,cb){ u=String(u||"").trim(); if(!/^https?:\/\//i.test(u)||ownLink(u)||!B.grab){ cb({ok:true,url:u,same:1}); return; }
+  toast("⏳ Link se photo la raha hu…"); B.grab(u).then(function(r){ cb(r&&r.ok&&r.url?r:{ok:false,error:(r&&r.error)||"Link se photo nahi aayi — Upload karo"}); }); }
+function grabDone(it,r){ delete it.busy; if(r.ok&&!r.same){ it.u=r.url; it.k=r.kind==="video"?"video":"photo"; delete it.bad; toast("✅ Photo apne server par save — ab hamesha jaldi khulegi"); }
+  else if(!r.ok){ it.bad=r.error; toast("⚠️ "+r.error); } }
 function artUrl(a,p){ return "/brand/ev_"+(a||"cu")+"_"+p+".webp?v=1"; }
 
 /* ---------------------------------------------------------------- 🎉 Event tab */
@@ -165,13 +180,16 @@ function form(e,p,bd){
   function kindOf(u,hint){ return /\.(mp4|webm|mov)(\?|$)/i.test(u||"")?"video":(hint||"photo"); }
   function galPaint(){ gl.textContent="";
     st.gal.forEach(function(g,i){ var r=mk("div","ua-gr"), th; if(g.k==="video"){ th=document.createElement("video"); th.muted=true; th.preload="metadata"; th.src=rawMedia(g.u); } else { th=new Image(); th.alt=""; th.src=rawMedia(g.u); }
-      th.className="th"; r.appendChild(th); var li=inp("url","https://… ya bot ka /link",g.u); li.addEventListener("change",function(){ var v=li.value.trim(); if(!v){ st.gal.splice(i,1); } else { g.u=v; g.k=kindOf(v,g.k); } galPaint(); look_(); });
-      r.appendChild(li); var bt=mk("div","bt");
+      th.className="th"; r.appendChild(th); var li=inp("url","https://… ya bot ka /link",g.u); li.addEventListener("change",function(){ var v=li.value.trim(); if(!v){ st.gal.splice(i,1); } else { g.u=v; g.k=kindOf(v,g.k); delete g.bad; g.busy=1; grabLink(v,function(r_){ grabDone(g,r_); galPaint(); look_(); }); } galPaint(); look_(); });
+      var nb=mk("div","ua-gn"); nb.appendChild(li); if(g.busy) nb.appendChild(mk("small","ua-wait","⏳ Photo la raha hu…")); else if(g.bad) nb.appendChild(mk("small","ua-bad","⚠️ "+g.bad));
+      (function(nb_){ th.addEventListener("error",function(){ if(g.busy||nb_.querySelector(".ua-bad")) return; nb_.appendChild(mk("small","ua-bad","⚠️ Ye tasveer nahi khul rahi — ⬆️ Upload karo ya photo ka seedha link do")); }); })(nb);
+      r.appendChild(nb); var bt=mk("div","bt");
       if(i>0) bt.appendChild(U.B("⬆","sm",function(){ var t_=st.gal[i-1]; st.gal[i-1]=g; st.gal[i]=t_; galPaint(); look_(); }));
       bt.appendChild(U.B("✕","sm",function(){ st.gal.splice(i,1); galPaint(); look_(); })); r.appendChild(bt); gl.appendChild(r); });
     if(!st.gal.length) gl.appendChild(mk("p","ua-hint","Abhi koi photo / video nahi — tyohaar ki tasveer dikhegi."));
     var ad=mk("div","ua-acts"); if(st.gal.length<8){ ad.appendChild(U.B("⬆️ Upload","sm gold",function(){ fi.click(); }));
-      ad.appendChild(U.B("➕ Link jodo","sm",function(){ var v=prompt("Photo / video ka link (https:// ya bot ka /link wala):",""); if(!v) return; st.gal.push({u:v.trim(),k:kindOf(v.trim())}); galPaint(); look_(); })); }
+      ad.appendChild(U.B("➕ Link jodo","sm",function(){ var v=prompt("Photo / video ka link — Drive, Telegram post, Instagram… kuch bhi (server photo apne paas save kar lega):",""); if(!v) return; v=v.trim(); var it={u:v,k:kindOf(v),busy:1}; st.gal.push(it); galPaint(); look_();
+        grabLink(v,function(r_){ grabDone(it,r_); galPaint(); look_(); }); })); }
     ad.appendChild(mk("small","ua-hint",st.gal.length+"/8")); gl.appendChild(ad); upTo=ad.firstChild; }
   fi.addEventListener("change",function(){ var fl=fi.files&&fi.files[0]; if(!fl) return; if(fl.size>20*1024*1024){ toast("20MB se chhoti file"); return; }
     var ub=upTo; if(ub){ ub.disabled=true; ub.textContent="⬆️ 0%"; }
@@ -226,7 +244,7 @@ function form(e,p,bd){
     md.appendChild(m); var cv=mk("canvas"); md.appendChild(cv); var tt=mk("div","ttl"); md.appendChild(tt); md.appendChild(mk("span","bdg","👁 Live"+(st.gal.length>1?" · "+st.gal.length+" slide":"")));
     try{ scn&&scn.stop(); }catch(e_){} if(window.UTFX){ UTFX.title(tt,ti.value||q.title||"Event",st.ta,st.c); scn=UTFX.scene(cv,st.fx,st.c,{density:.8}); } }
   ti.addEventListener("input",function(){ var tt=md.querySelector(".ttl"); if(tt&&window.UTFX) UTFX.title(tt,ti.value,st.ta,st.c); });
-  function collect(){ var top=(pT.value.match(/\d+/g)||[]).slice(0,10).map(Number), g=st.gal.filter(function(z){ return z.u; }).slice(0,8);
+  function collect(){ var top=(pT.value.match(/\d+/g)||[]).slice(0,10).map(Number), g=st.gal.filter(function(z){ return z.u; }).slice(0,8).map(function(z){ return {u:z.u,k:z.k}; });
     var o={kind:st.kind,title:ti.value.trim(),sub:su.value.trim(),start:d1.value,end:d2.value,media:g[0]?g[0].u:"",mtype:g[0]?g[0].k:"",gal:g,place:st.place.slice(),
       hh:{on:hOn._c.checked,a:hA.value||"20:00",b:hB.value||"21:00",x:+(hX._v||hh.x||2)},look:{c:st.c.slice(),fx:st.fx,ta:st.ta},
       rules:rl.map(function(r){ return r.value.trim(); }),budget:+bu.value||0,
@@ -243,6 +261,7 @@ function form(e,p,bd){
   bar.appendChild(prevB); bar.appendChild(nextB);
   function save(go,btn){ var o=collect(); if(o.title.length<2){ toast("Event ka naam likho"); show(0); ti.focus(); return; } if(!o.start||!o.end){ toast("Shuru aur khatam ki date chuno"); show(1); return; }
     if(go&&!confirm("🚀 Event "+(ms(o.start)<=Date.now()?"abhi":"time par")+" shuru karna hai?\n"+pretty(o.start)+" → "+pretty(o.end))) return;
+    if(st.gal.some(function(z){ return z.busy; })){ toast("⏳ Photo abhi aa rahi hai — 2 sec ruko, fir dabao"); return; }
     btn.disabled=true; aop("ut_save",{ev:o,go:go}).then(function(r){ btn.disabled=false; res(r,function(){ w._close(); events(bd); }); }); }
   var isLive=e&&(e.phase==="live"||e.phase==="soon"), drB=null;
   if(!isLive){ drB=U.B("💾 Draft","",function(b){ save(false,b); }); bar.appendChild(drB); }
@@ -264,6 +283,7 @@ function posters(c){
       nm.appendChild(mk("small",null,"Tap → "+(ACN[p.act]||p.act)+(p.act==="url"?" ("+String(p.url).replace(/^https:\/\//,"").slice(0,28)+")":"")));
       nm.appendChild(mk("small",null,({all:"👥 Sab",new:"🆕 Naye user",old:"👴 Purane user"})[p.aud||"all"]+(p.start||p.end?" · "+(p.start?pretty(p.start):"abhi")+" → "+(p.end?pretty(p.end):"hamesha"):"")));
       nm.appendChild(mk("small",null,"👁 "+N(p.views)+" dekhe · 👆 "+N(p.taps)+" tap")); r.appendChild(nm);
+      if(im.tagName==="IMG") im.addEventListener("error",function(){ nm.appendChild(mk("small","ua-bad","⚠️ Tasveer nahi khul rahi — ✏️ Badlo dabao aur photo Upload karo")); });
       var bt=mk("div","bt");
       function act(d){ return function(b){ b.disabled=true; aop("ut_po_act",{id:p.id,do:d}).then(function(y){ res(y,reload); }); }; }
       if(i>0) bt.appendChild(U.B("⬆","sm",act("up"))); if(i<ps.length-1) bt.appendChild(U.B("⬇","sm",act("down")));
@@ -276,11 +296,14 @@ function posters(c){
     hd.appendChild(mk("b",null,p?"✏️ Poster badlo":"➕ Naya poster")); w.appendChild(hd); var f=mk("div","ua-frm"); w.appendChild(f);
     var st={media:(p&&p.media)||"",mtype:(p&&p.mtype)||"photo"};
     var md=mk("div","ua-md"); md.style.aspectRatio="4/5"; f.appendChild(md);
-    function show(){ md.textContent=""; if(!st.media){ md.appendChild(mk("span","bdg","Photo / video chuno (4:5 sabse achha)")); return; } var m;
-      if(st.mtype==="video"){ m=document.createElement("video"); m.muted=true; m.autoplay=true; m.loop=true; m.setAttribute("playsinline",""); m.src=rawMedia(st.media); } else { m=new Image(); m.alt=""; m.src=/\/m\//.test(st.media)?rawMedia(st.media):st.media; } md.appendChild(m); }
+    function show(){ md.textContent=""; if(st.busy) md.appendChild(mk("span","bdg","⏳ Photo la raha hu…")); if(!st.media){ md.appendChild(mk("span","bdg","Photo / video chuno (4:5 sabse achha)")); return; } var m;
+      if(st.bad) md.appendChild(mk("span","bdg bad","⚠️ "+st.bad));
+      if(st.mtype==="video"){ m=document.createElement("video"); m.muted=true; m.autoplay=true; m.loop=true; m.setAttribute("playsinline",""); m.src=rawMedia(st.media); } else { m=new Image(); m.alt=""; m.src=/\/m\//.test(st.media)?rawMedia(st.media):st.media; }
+      m.addEventListener("error",function(){ if(st.busy||st.bad) return; md.appendChild(mk("span","bdg bad","⚠️ Ye tasveer nahi khul rahi — ⬆️ Upload karo ya seedha photo ka link do (.jpg / .png / .webp)")); }); md.appendChild(m); }
     show();
     var mi=inp("url","Photo / video link — bot /link wala bhi",st.media); f.appendChild(lab("Link",mi));
-    mi.addEventListener("change",function(){ st.media=mi.value.trim(); st.mtype=/\.(mp4|webm|mov)(\?|$)/i.test(st.media)?"video":"photo"; show(); });
+    mi.addEventListener("change",function(){ var v=mi.value.trim(); st.media=v; st.mtype=/\.(mp4|webm|mov)(\?|$)/i.test(v)?"video":"photo"; st.bad=""; if(v) st.busy=1; show();
+      if(v) grabLink(v,function(r_){ if(mi.value.trim()!==v) return; var it={u:v}; grabDone(it,r_); st.busy=0; if(r_.ok&&!r_.same){ st.media=it.u; st.mtype=it.k; mi.value=it.u; } else if(!r_.ok) st.bad=r_.error; show(); }); });
     var fi=document.createElement("input"); fi.type="file"; fi.accept="image/*,video/*"; fi.style.display="none"; f.appendChild(fi);
     var upb=U.B("⬆️ Upload karo","sm",function(){ fi.click(); }); f.appendChild(upb);
     fi.addEventListener("change",function(){ var fl=fi.files&&fi.files[0]; if(!fl) return; if(fl.size>20*1024*1024){ toast("20MB se chhoti file"); return; } upb.disabled=true;
@@ -293,7 +316,7 @@ function posters(c){
     var g=mk("div"), a1=inp("datetime-local","",(p&&p.start)||""), a2=inp("datetime-local","",(p&&p.end)||""); g.appendChild(lab("Kab se (optional)",a1)); g.appendChild(lab("Kab tak (optional)",a2)); f.appendChild(g);
     var on=tick("Chalu",!p||p.on); f.appendChild(on);
     var bar=mk("div","ua-bar"); w.appendChild(bar);
-    bar.appendChild(U.B("💾 Save","gold",function(b){ if(!st.media){ toast("Pehle photo / video daalo"); return; } b.disabled=true;
+    bar.appendChild(U.B("💾 Save","gold",function(b){ if(!st.media){ toast("Pehle photo / video daalo"); return; } if(st.busy){ toast("⏳ Photo abhi aa rahi hai — 2 sec ruko"); return; } b.disabled=true;
       aop("ut_po_save",{po:{id:p?p.id:"",media:st.media,mtype:st.mtype,title:ti.value.trim(),act:ac._v||"event",url:uu.value.trim(),aud:au._v||"all",start:a1.value,end:a2.value,on:on._c.checked}})
         .then(function(r){ b.disabled=false; res(r,function(){ w._close(); reload(); }); }); }));
   }

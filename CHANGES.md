@@ -1,6 +1,12 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## Version 0 · 1 Jan 2027 (raat) — 🎁 Chhoti entry + 💰 Entry points + 📺 Ads jaldi + 🖼 Photo link pakke
+- **Giveaway entry message chhote (bot + channel post + Mini App):** sirf 3 cheez — 🔑 Code kahan hai? (note ho to note, link ho to link ka button — video, app, Instagram, YouTube, Telegram kuch bhi), code daalo, entry FREE. Lambi fine print, "Entry kaise karein" wala dabba, 3 line ka disclaimer hate; rules ek chhote "📜 Giveaway rules" dabbe me.
+- **💰 Entry par custom points:** admin jitne chahe likhe (0–1,00,000). Bot: Naya giveaway → "💰 Entry points (tap = likho)", live giveaway → "💰 Points (entry par)" (10 / 25 / 50 / 100 / 200 / 500 ya khud likho). Mini App admin ke dono form me bhi (₹ hisaab ke saath). User ko entry par ek baar seedha wallet me; channel post, bot DM aur Mini App me "+N points" dikhta hai.
+- **📺 Ads jaldi:** AdsGram ki file app khulte hi (1.5 sec intezaar nahi), dono ad block pehle se taiyaar. Ad abhi band ho to bekaar "doosra ad dhoondh raha hu" wala intezaar nahi. App khulte hi wala ad ab swagat / poster popup band hone ke baad aata hai (poster ke upar nahi). Ads card ki setting ka naam sach: auto ad Mini App + website dono par lagta hai.
+- **🖼 Poster / event photo hamesha khule:** admin koi bhi link de (Google Drive, Telegram post, Dropbox, GitHub, imgbb jaisa page, ChatGPT ki photo, YouTube) — server photo laakar apne paas save kar leta hai (jaldi khulti hai, kuch ghante baad band nahi hoti). Link me photo na mile to wahin laal likha aata hai kyun. Purane Drive / Dropbox / GitHub / YouTube link bhi ab photo ki tarah khulte hain; tooti photo wala poster slide apne aap hat jaata hai; poster ki photo pehle se load.
+
 ## Version 0 · 1 Jan 2027 (shaam) — 🛠 Aasan Admin + ⛏ Khadaan v2 + 🎉 Event v2
 - **Admin Panel (Mini App):** ab bade tiles ka menu (Giveaway, Drops, Withdraw, Event, Post, Tasks, Proofs, Videos, Khadaan, Users, Link banao, Partners, Settings, Report) — pending wale par laal ginti. Tile ke andar upar chhote button (jaise Giveaway → Abhi ka / Winner / Naya), ek waqt me ek kaam.
 - **Saari "⚠️ ye shabd mat likhna" chetavniyan hatai** (Mini App + bot dono). Ads card se purani policy lines hatai, Telegram entry ab sirf 📢 Post me, Auto post bhi Post me.
