@@ -3787,8 +3787,27 @@ async def fr_keyless(js: dict, pre: Optional[list] = None) -> Optional[dict]:
 
 
 async def fr_share_make(code: str) -> str:
-    """v111: dost ko bhejne ka link = ASB Links (captcha + ad page) → asbrewards.online/freerecharge-<code>."""
-    r = await fr_keyless({"code": code})
+    """v111: dost ko bhejne ka link = ASB Links (captcha + ad page) → asbrewards.online/freerecharge-<code>.
+    v118: pehle key wali API (ASB Links ke har version me hai) → main site ka /sl/frs_… pata (wahan se giveaway page). Na chale to /api/public/fr."""
+    c = await sl2x_cfg()
+    pre = []
+    tok = freerecharge.share_token(code)
+    if c.get("key") and tok:
+        for base in (c["base"], _ASBL_FB):
+            why = ""
+            for dest in sl2x_dests():
+                st, r, note = await _asbl_post(base, "/api/v1/shorten", {"url": f"{dest}/sl/{tok}", "title": "🎁 Free Recharge — ASB Rewards"}, c["key"])
+                if r and r.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{4,32}", str(r.get("short") or "")):
+                    return str(r["short"])
+                why = f"{st or '-'} {(r or {}).get('error') or note}"
+                if (r or {}).get("error") != "bad_url":
+                    break
+            pre.append(("api/v1" if base == c["base"] else "api/v1 seedha") + ": " + why)
+            if not why.startswith("0 ") and "not_found" not in why and "http_" not in why and "redirect" not in why:
+                break      # ASB Links ne saaf jawab diya (jaise galat key) — doosre pate se bhi wahi milega
+    elif not c.get("key"):
+        pre.append("key: nahi (bot me /asblinks)")
+    r = await fr_keyless({"code": code}, pre=pre)
     return (r or {}).get("short") or ""
 
 

@@ -2404,6 +2404,12 @@ def create_app(ctx: dict) -> web.Application:
 
     async def sl2x_done_page(request):
         sec = request.match_info.get("sec", "")
+        try:        # v118: dost wala Free Recharge link (ASB Links ke baad yahan aata hai) → giveaway page
+            _c = freerecharge.share_code(sec)
+        except Exception:
+            _c = ""
+        if _c:
+            raise web.HTTPFound("/freerecharge-" + _c, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
         try:        # v110: /sl/<sec> Free Recharge ki shortlink ka bhi aakhri page hai
             if await freerecharge.owns_sec(sec):
                 return await fr_sl_page(request)

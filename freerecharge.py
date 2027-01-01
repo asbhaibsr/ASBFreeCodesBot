@@ -590,6 +590,18 @@ async def sl_start(code, key) -> dict:
     return {"ok": True, "short": r["short"]}
 
 
+def share_token(code: str) -> str:
+    """v118: dost wala link ASB Links ki purani API se bhi ban sake — ASB Links main site ke sirf /sl/<20-40> pate maanta hai.
+    /sl/frs_<code>_<12 hex> → seedha /freerecharge-<code> (ek code = hamesha wahi token, isliye ASB Links par bhi wahi link)."""
+    c = valid_code(code)
+    return f"frs_{c}_{_h('frs|' + c, 12)}" if c and S.get("secret") else ""
+
+
+def share_code(tok: str) -> str:
+    m = re.fullmatch(r"frs_([a-z0-9]{4,10})_([0-9a-f]{12})", tok or "")
+    return m.group(1) if m and S.get("secret") and hmac.compare_digest(share_token(m.group(1)), tok) else ""
+
+
 async def owns_sec(sec: str) -> bool:
     """/sl/<sec> page Inam x2 ka bhi hai — ye sec Free Recharge ka hai?"""
     if S["col"] is None or not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or ""):

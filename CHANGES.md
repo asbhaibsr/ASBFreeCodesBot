@@ -1,3 +1,7 @@
+## v118 — Free Recharge ka dost wala link: purani ASB Links API se bhi (1 Jan 2027, alert: "up.asbrewards.online: 404 not_found | seedha: 404 not_found")
+- Dono pate (domain + seedha) par "404 not_found" = ASB Links ke server par Free Recharge wala naya raasta (/api/public/fr) abhi chal hi nahi raha (uska naya code wahan live nahi hua).
+- Ab dost wala link pehle key wali API (/api/v1/shorten — ASB Links ke har version me) se banta hai: main site ka /sl/frs_<code>_<check> pata, jo seedha /freerecharge-<code> par le jaata hai. Na bane to purana raasta, phir alert me har raaste ki wajah (key na ho to "key: nahi").
+
 ## v117 — "link nahi bana: not_found" ka pakka ilaaj + phone par purana Khadaan (1 Jan 2027)
 - Bot ab ASB Links ko do raaste se poochhta hai: pehle domain (up.asbrewards.online), na chale to ASB Links ka seedha (Koyeb) pata. Redirect nahi maanta (redirect par POST, GET ban kar "not_found" deta tha). Key wala shorten na chale to Free Recharge wala raasta (key ke saath) — alert sirf tab jab sab raaste fail hon, aur alert me har raaste ki wajah.
 - Phone par purana Khadaan dikhta tha (website par naya): Khadaan file ka version haath se badalna padta tha aur "107-1" par hi ruka tha, to phone 7 din purani copy chalata tha. Ab game / Khadaan files ka version file ki likhai se apne aap banta hai — file badli, phone naya le aata hai.
