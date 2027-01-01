@@ -6240,10 +6240,15 @@ def create_app(ctx: dict) -> web.Application:
     _fr_ip = RateLimiter(90)      # v111: kadam 1 par page har 5 sec poochhta hai (Khadaan hua?) + ek IP par kai log
 
     def _fr_base(request) -> str:
+        """v0 (Asad): dost wala link hamesha asli site (asbrewards.online) ka — Koyeb / mistral.run wala pata nahi.
+        Sirf tab doosra pata jab main site band ho aur bot ne fallback (dom_fb.main) lagaya ho."""
         h = _seo_host(request)
-        if h in _seo_hosts:
-            return "https://asbrewards.online"
-        return "https://" + h if re.fullmatch(r"[A-Za-z0-9.-]+(:\d+)?", h or "") and h not in ("localhost", "127.0.0.1") else str(request.url.origin())
+        if h in ("localhost", "127.0.0.1") or not re.fullmatch(r"[A-Za-z0-9.-]+(:\d+)?", h or ""):
+            return str(request.url.origin())
+        fb = (ctx.get("public") or {}).get("dom_fb") or {}
+        if isinstance(fb, dict) and re.fullmatch(r"https://[A-Za-z0-9.-]+", str(fb.get("main") or "")):
+            return str(fb["main"])
+        return "https://" + (sorted(_seo_hosts, key=len)[0] if _seo_hosts else "asbrewards.online")
 
     async def fr_page(request):
         if not _fr_raw:

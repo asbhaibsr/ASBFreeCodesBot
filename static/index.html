@@ -4436,7 +4436,7 @@ function admSettings(){
     r.appendChild(B("Band karo","",function(btn){ btn.disabled=true; aop("settings",{set:"boost",mult:1}).then(function(q){ aRes(q,admSettings); }); })); bo.appendChild(r); bd.appendChild(bo);
     var lk=card(); lk.appendChild(el("h3",null,"▶️ Samjhane wali videos (app + bot me button)"));
     lk.appendChild(el("p","mut small","Khali chhodo = button nahi dikhega. Media tab se video upload karke link yahan daal sakte ho."));
-    var fs={entry_video:"Entry kaise karein — video link",drop_video:"Drop kaise claim karein — video link",bot_video:"Poora app kaise chalta hai — video link",welcome_image:"/start par photo — link"}, ins={};
+    var fs={entry_video:"Entry kaise karein — video link",drop_video:"Drop kaise claim karein — video link",bot_video:"🎬 App kaise chalaye (tour video) — YouTube link · users ko Home par card, app me hi chalega",welcome_image:"/start par photo — link"}, ins={};
     var shw={};
     Object.keys(fs).forEach(function(k){ var i=inpEl(fs[k],"url",400); i.value=(x.links&&x.links[k])||""; ins[k]=i; lk.appendChild(i); if(k!=="welcome_image"){ var cb=showChk(x.links&&x.links[k+"_show"]); shw[k+"_show"]=cb.querySelector("input"); lk.appendChild(cb); } });
     lk.appendChild(B("💾 Save","vio",function(btn){ btn.disabled=true; var a={set:"links"}; Object.keys(ins).forEach(function(k){ a[k]=ins[k].value.trim(); }); Object.keys(shw).forEach(function(k){ a[k]=shw[k].checked?"1":""; }); aop("settings",a).then(function(q){ btn.disabled=false; aRes(q); }); })); bd.appendChild(lk);
@@ -15188,6 +15188,65 @@ ASBG.ut={src:{fx:"/play/utfx.v1.js",user:"/play/utsav.v1.js",adm:"/play/utsavadm
     ".nm0h{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.nm0b{flex:none;width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);font-size:.85rem;line-height:1;cursor:pointer;vertical-align:middle}"+
     ".nm0b:active{transform:scale(.92)}.sheet.nm0 .nm0ic{font-size:2.2rem}.sheet.nm0 .nm0in{width:100%;margin-top:12px;font-size:1.05rem;font-weight:700;text-align:center}"+
     ".sheet.nm0 .nm0c{display:block;margin-top:4px;opacity:.6;font-size:.72rem}.sheet.nm0 .nm0e{min-height:1.2em;margin:6px 0 0;color:#ff8a8a;font-size:.82rem;font-weight:700}.sheet.nm0 .nm0sk{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted,#aab);font-weight:700}";
+  document.head.appendChild(st);
+})();
+
+/* ===== v0 (Asad, 1 Jan raat): 🌐 website par bhi ads + 🎬 "App kaise chalaye" video =====
+   1) Website (Telegram ke bahar, browser) par app ke andar bhi admin wala website zone (Monetag) — login ke baad, ek hi baar.
+   2) Sponsor offers (Direct Link) ab website ke app pages par bhi — bina inaam, kholne se pehle "ye ad hai".
+   3) "Video dekho → +1 Bonus", 2x jaise INAAM wale ad: website par Monetag ka rule (ad ke badle inaam = account band) —
+      isliye website par tap → saaf sheet: wahi bonus Telegram Mini App me 1 tap me (wahi account, wahi points).
+   4) 🎬 Admin panel ka "Poora app kaise chalta hai — video link" (YouTube) → Home par card, video app ke andar hi chalta hai. */
+(function(){
+  function L(h,e){ return S.lang==="en"?e:h; }
+  var WEB=!inTG&&!window.__ASBAPP&&!window.ASBNative&&!/ASBGamesApp\//.test(navigator.userAgent)&&!/^\/(tn\/|games)/.test(location.pathname);
+  if(WEB){
+    var adDone=false;
+    var webTags=function(){ if(adDone||!(S.data&&S.data.me)) return; adDone=true;
+      fetch("/api/webad").then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.on) return;
+        (j.tags&&j.tags.length?j.tags:[{src:j.src,zone:j.zone}]).forEach(function(tg_){ if(!tg_||!/^https:\/\/[\w.-]+\//.test(tg_.src||"")) return;
+          if([].some.call(document.scripts,function(x){ return x.src===tg_.src; })) return;
+          var sc=document.createElement("script"); sc.src=tg_.src; sc.async=true; sc.setAttribute("data-cfasync","false");
+          if(tg_.zone&&tg_.src.indexOf("/"+tg_.zone)<0) sc.setAttribute("data-zone",String(tg_.zone));
+          (document.body||document.documentElement).appendChild(sc); }); }).catch(function(){ adDone=false; }); };
+    try{ var _rh0=renderHome; renderHome=function(){ var r=_rh0.apply(this,arguments); setTimeout(webTags,7000); return r; }; }catch(e){}
+    try{ var _AD0=AD; AD=function(){ var r=_AD0(); try{ var a=(S.data&&S.data.ads_cfg)||{}; if(!(r.direct&&r.direct.length)&&a.web_link&&/^https:\/\//.test(a.web_link)) r.direct=[a.web_link]; }catch(e){} return r; }; }catch(e){}
+    var tgSheet=function(){ if(document.querySelector(".sheet.tg0")) return;
+      sheet(function(sh,close){ sh.classList.add("tg0"); sh.appendChild(el("div","tg0i","🎁"));
+        sh.appendChild(el("h3",null,L("Ad wala bonus Telegram me milta hai","Ad bonuses are in Telegram")));
+        sh.appendChild(el("p","mut",L("Website par ad dekh kar inaam dena ad company ke rule ke khilaf hai. Telegram Mini App me wahi bonus 1 tap me milta hai — wahi account, wahi points.","Rewarding ad views on a website is against the ad network's rules. In the Telegram Mini App you get the same bonus in 1 tap — same account, same points.")));
+        var b=B("🚀 "+L("Telegram me kholo","Open in Telegram"),"gold",function(){ close(); openLink(miniLink()); }); b.style.cssText+="width:100%;margin-top:12px"; sh.appendChild(b);
+        var x=B(L("Baad me","Later"),"",close); x.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(x); }); };
+    try{ rewardedAd=function(o,cb){ tgSheet(); try{ cb&&cb(false,"notg"); }catch(e){} }; }catch(e){}
+    try{ window.asbNatReward=function(cb){ tgSheet(); try{ cb&&cb(false); }catch(e){} }; }catch(e){}
+  }
+  /* ---- 🎬 App kaise chalaye: YouTube video app ke andar ---- */
+  function ytId(u){ var m=/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(u||"")); return m?m[1]:""; }
+  function tvUrl(){ var Lk=(S.data&&S.data.links)||{}; var u=String(Lk.bot_video||""); return /^https?:\/\//i.test(u)?u:""; }
+  function tvOpen(){ var u=tvUrl(); if(!u) return; var id=ytId(u); try{ localStorage.setItem("asb_tv0",String(Date.now())); }catch(e){}
+    if(!id){ openLink(u); return; }
+    sheet(function(sh,close){ sh.classList.add("tv0");
+      sh.appendChild(el("h3",null,"🎬 "+L("App kaise chalaye","How to use the app")));
+      var bx=el("div","tv0b"), f=document.createElement("iframe"); f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+      f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen"); f.setAttribute("allowfullscreen",""); f.title=L("App kaise chalaye","How to use the app");
+      bx.appendChild(f); sh.appendChild(bx);
+      var y=B("▶️ "+L("YouTube par dekho","Watch on YouTube"),"vio",function(){ openLink(u); }); y.style.cssText+="width:100%;margin-top:10px"; sh.appendChild(y);
+      var c=B(L("Band karo","Close"),"",function(){ try{ f.src="about:blank"; }catch(e){} close(); }); c.style.cssText+="width:100%;margin-top:8px"; sh.appendChild(c); }); }
+  window.asbTourVideo=tvOpen;
+  function tvCard(){ var c=el("button","tv0c"); c.type="button";
+    c.appendChild(el("span","tv0p","▶")); var tx=el("div"); tx.appendChild(el("b",null,"🎬 "+L("App kaise chalaye?","How to use the app?")));
+    tx.appendChild(el("small",null,L("Chhota video — har cheez ek-ek karke","Short video — every feature, step by step"))); c.appendChild(tx);
+    c.addEventListener("click",function(){ haptic(); tvOpen(); }); return c; }
+  try{ var _rh1=renderHome; renderHome=function(){ var r=_rh1.apply(this,arguments);
+      try{ var h=$("#t-home"); if(h&&tvUrl()&&!h.querySelector(".tv0c")){ var c=tvCard(), at=h.children[1]||null; if(at) h.insertBefore(c,at); else h.appendChild(c); } }catch(e){} return r; }; }catch(e){}
+  /* Help wala "Poora bot kaise chalta hai" button bhi YouTube ho to app ke andar */
+  try{ var _vb0=vidBtn; vidBtn=function(kind,label){ if(kind==="bot_video"&&ytId(tvUrl())){ var b=B(label||("▶️ "+L("App kaise chalaye","How to use the app")),"vio",function(){ tvOpen(); }); return b; } return _vb0.apply(this,arguments); }; }catch(e){}
+  var st=document.createElement("style"); st.textContent=
+    ".tv0c{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,200,61,.4);background:linear-gradient(135deg,rgba(255,200,61,.16),rgba(124,92,255,.2));color:inherit;text-align:left;font:inherit}"+
+    ".tv0c b{display:block;font-size:.98rem}.tv0c small{display:block;opacity:.82;font-size:.78rem;margin-top:2px}"+
+    ".tv0p{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#ffe066,#ffb000);color:#2a1400;font-size:1.05rem;font-weight:900;box-shadow:0 0 0 4px rgba(255,200,61,.18)}"+
+    ".tv0c:active{transform:scale(.98)}.sheet.tv0 .tv0b{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-top:10px}"+
+    ".sheet.tv0 .tv0b iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.sheet.tg0 .tg0i{font-size:2.6rem;text-align:center}";
   document.head.appendChild(st);
 })();
 

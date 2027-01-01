@@ -234,6 +234,9 @@ h1 .g .ch{background:inherit;-webkit-background-clip:text;background-clip:text}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:transform .15s}
 .more button i{font-style:normal;font-size:1.35rem}
 .more button:active{transform:scale(.94)}
+.vfy{display:flex;gap:10px;align-items:center;margin:10px 0 8px;padding:12px 14px;border-radius:16px;border:1.5px dashed rgba(255,207,74,.55);background:rgba(255,200,61,.08)}
+.vfy.hide{display:none}.vfy>div{flex:1;min-width:0}.vfy b{display:block;font-size:.95rem}.vfy small{display:block;opacity:.85;font-size:.78rem;margin-top:2px}
+.vfy.ok{border-style:solid;border-color:rgba(62,230,168,.55);background:rgba(62,230,168,.08)}.vfy .btn{flex:none;width:auto;padding:0 14px}
 .donebox{display:none;margin:2px 0 10px;padding:14px;border-radius:18px;text-align:center;background:linear-gradient(135deg,rgba(62,230,168,.2),rgba(255,207,74,.12));border:1px solid rgba(62,230,168,.45)}
 .donebox.on{display:block;animation:pop .6s cubic-bezier(.3,1.7,.5,1)}
 .donebox b{display:block;font-size:1.2rem}.donebox span{color:#d6fff0;font-weight:700;font-size:.9rem}
@@ -395,6 +398,7 @@ canvas#cf{position:fixed;inset:0;z-index:60;pointer-events:none}
       <div class="wait" id="wait"><div class="nm"><svg viewBox="0 0 44 44"><circle class="bgc" cx="22" cy="22" r="19"/><circle class="fgc spin" id="ringc" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="80"/></svg><em id="wn">👀</em></div>
         <div><b id="wt">…</b><small id="ws">…</small></div></div>
       <button class="btn sm hide" id="next" type="button"><span data-t="b_next">🔄 Phir check karo</span></button>
+      <div class="vfy hide" id="vfy"><div><b id="vft" data-t="vf_t">🎯 Ek baar link verify karo</b><small id="vfp" data-t="vf_p">15 sec ka kaam · +1 chance · naam top list me upar</small></div><button class="btn sm" id="vfb" type="button"><span data-t="vf_b">Verify karo</span></button></div>
       <div class="donebox" id="donebox"><b data-t="done_t">🎉 Entry poori ho gayi!</b><span data-t="done_p">Aap giveaway me ho. Neeche optional kaam — naam upar.</span></div>
       <div class="wonbox" id="wonbox"><b data-t="m_t">🎉 Aapko recharge mil gaya!</b><span id="wonp" data-t="m_p">Ek line me batao kaisa laga — upar sabko dikhega</span>
         <div class="wmf" id="wmf"><input id="wmi" maxlength="140" autocomplete="off"><button class="btn sm" id="wmb" type="button"><span data-t="m_go">Bhejo ✅</span></button></div></div>
@@ -519,7 +523,9 @@ var D={
  foot:["ASB Rewards का अपना giveaway — Jio, Airtel, Vi, BSNL, MTNL या किसी सरकारी योजना से इसका कोई रिश्ता नहीं।","ASB Rewards ka apna giveaway — Jio, Airtel, Vi, BSNL, MTNL ya kisi sarkari yojana se iska koi rishta nahi.","ASB Rewards' own giveaway — not related to Jio, Airtel, Vi, BSNL, MTNL or any government scheme."],
  del:["मेरी एंट्री हटाओ","Meri entry hatao","Delete my entry"], del_q:["आपकी एंट्री और सारे चांस हट जाएँगे। पक्का?","Aapki entry aur saare chance hat jayenge. Pakka?","Your entry and all chances will be deleted. Sure?"],
  ov1t:["🎉 रजिस्ट्रेशन हो गया!","🎉 Registration ho gaya!","🎉 You're registered!"], ov1p:["अब 2 दोस्त, फिर 3 दोस्त, फिर 1 ग्रुप को भेजो — हर राउंड में 1 दोस्त लिंक खोले, एंट्री पूरी।","Ab 2 dost, phir 3 dost, phir 1 group ko bhejo — har round me 1 dost link khole, entry poori.","Now send to 2 friends, then 3 friends, then 1 group — one friend opens it each round and you're in."], ov1b:["भेजो 👉","Bhejo 👉","Send 👉"],
- ov2t:["🎉 एंट्री पूरी!","🎉 Entry poori!","🎉 Entry complete!"], ov2p:["आप giveaway में हो। अब optional काम करो — नाम ऊपर, टॉप वाले को रिचार्ज।","Aap giveaway me ho. Ab optional kaam karo — naam upar, top wale ko recharge.","You're in! Do optional tasks to climb — the top gets recharged."], ov2b:["नाम ऊपर ले जाओ 🚀","Naam upar le jao 🚀","Climb the list 🚀"],
+ ov2t:["🎉 एंट्री पूरी!","🎉 Entry poori!","🎉 Entry complete!"], ov2p:["आप giveaway में हो। अब बस एक बार लिंक verify करो (15 सेकंड) — नाम टॉप लिस्ट में ऊपर।","Aap giveaway me ho. Ab bas ek baar link verify karo (15 sec) — naam top list me upar.","You're in! Now verify the link once (15 sec) — it moves you up the top list."], ov2b:["🎯 लिंक verify करो","🎯 Link verify karo","🎯 Verify the link"],
+ vf_t:["🎯 एक बार लिंक verify करो","🎯 Ek baar link verify karo","🎯 Verify the link once"], vf_p:["15 सेकंड का काम · +1 चांस · नाम टॉप लिस्ट में ऊपर","15 sec ka kaam · +1 chance · naam top list me upar","Takes 15 sec · +1 chance · moves you up the list"], vf_b:["Verify करो","Verify karo","Verify"],
+ vf_ok:["✅ लिंक verify हो गया","✅ Link verify ho gaya","✅ Link verified"], vf_more:["और चांस के लिए फिर करो (आज {n}/{m})","Aur chance ke liye phir karo (aaj {n}/{m})","Do it again for more chance (today {n}/{m})"], vf_b2:["फिर करो","Phir karo","Again"],
  t_rd:["✅ राउंड पूरा — अगला राउंड","✅ Round poora — agla round","✅ Round done — next one"], t_order:["पहले ऊपर वाला राउंड पूरा करो","Pehle upar wala round poora karo","Finish the round above first"], t_cp:["लिंक कॉपी हो गया","Link copy ho gaya","Link copied"],
  t_ig:["फोटो Story में डालो, फिर 🔗 Link sticker में लिंक पेस्ट करो","Photo Story me daalo, phir 🔗 Link sticker me link paste karo","Post the photo to Story, then paste the link in a 🔗 Link sticker"],
  t_st:["फोटो Status में डालो — लिंक साथ में लिखो","Photo Status me daalo — link saath me likho","Post the photo to Status — add the link with it"], t_sl:["🎉 लिंक पूरा — +1 चांस मिल गया!","🎉 Link poora — +1 chance mil gaya!","🎉 Link done — +1 chance!"], t_pl:["+1 चांस 🎉","+1 chance 🎉","+1 chance 🎉"],
@@ -600,7 +606,7 @@ function confetti(){ if(RM) return; var cv=$("cf"), x=cv.getContext("2d"), w=cv.
     if(alive&&Date.now()-t0<5000) requestAnimationFrame(f); else x.clearRect(0,0,w,h); })(); }
 
 /* ================= share (sach wala message, 3 bhasha) ================= */
-function myLink(){ return ME?(ME.link||(BASE+"/freerecharge-"+ME.code)):(BASE+"/freerecharge"); }
+function myLink(){ return ME?(BASE+"/freerecharge-"+ME.code):(BASE+"/freerecharge"); }      /* v0: dost ka link seedha site — pehle captcha page nahi */
 /* v116 (Asad: "message bekaar + galat ja raha"): net ke referral niyam — dost ki zabaan me (company wala shor nahi), dost ko kya milega sabse upar,
    ek hi kaam (link). Sach: share sirf register ke baad khulta hai, isliye "maine register kiya" sahi hai. Group round (3) ke liye alag pehli line. */
 function shareText(grp){ var Lk=myLink();      /* v0: mahina / aakhri tareekh nahi — chalta rehta hai */
@@ -687,7 +693,10 @@ $("frm").addEventListener("submit",function(e){ e.preventDefault(); if(!T0) T0=D
   }).catch(function(){ b.disabled=false; b.firstChild.textContent=T("f_go"); bad(null,T("e_net")); });
 });
 function ov(k){ $("ovT").textContent=T(k+"t"); $("ovP").textContent=T(k+"p"); $("ovB").textContent=T(k+"b"); $("ovB").dataset.k=k; $("ov").classList.add("on"); }
-$("ovB").addEventListener("click",function(){ $("ov").classList.remove("on"); var to=this.dataset.k==="ov2"?"more":"s2"; $(to).scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); });
+$("ovB").addEventListener("click",function(){ $("ov").classList.remove("on");
+  if(this.dataset.k==="ov2"&&ME&&!((VIEW||{}).slc>0)){ slGo($("vfb")); return; }      /* v0: entry poori → ek baar link verify (form save ke BAAD, pehle nahi) */
+  var to=this.dataset.k==="ov2"?"more":"s2"; $(to).scrollIntoView({behavior:RM?"auto":"smooth",block:"start"}); });
+$("vfb").addEventListener("click",function(){ slGo(this); });
 
 /* ================= meri entry: dikhana ================= */
 function dashText(){ $("av").textContent=(ME.name||"A").charAt(0).toUpperCase(); $("hi").textContent=T("hi",{N:ME.name||"dost"}); $("mycode").textContent=String(ME.code).toUpperCase(); $("mylink").value=myLink().replace(/^https:\/\//,"");
@@ -696,7 +705,9 @@ function render(v){ VIEW=v; var reg=!!v.reg, sh=v.share||{}, n=0; ["s1","s2","s3
   $("s1").classList.toggle("ok",reg); $("s2").classList.toggle("lock",!reg);
   var cells=$("cell").children, lvl=(reg?1:0)+n; for(var i=0;i<4;i++) cells[i].classList.toggle("on",i<lvl); $("pc").textContent=Math.round(lvl/4*100)+"%";
   if(render.lv!=null&&lvl>render.lv){ var bt=$("bat"); bt.classList.remove("zap"); void bt.offsetWidth; bt.classList.add("zap"); snd(1180,.12); } render.lv=lvl;
-  if(v.short&&ME&&ME.link!==v.short){ ME.link=v.short; save(ME); $("mylink").value=myLink().replace(/^https:\/\//,""); }
+  var vf=$("vfy"), sc_=v.slc||0, smax=CFG.sl_day||5; vf.classList.toggle("hide",!reg); vf.classList.toggle("ok",sc_>0);
+  $("vft").textContent=sc_>0?T("vf_ok"):T("vf_t"); $("vfp").textContent=sc_>0?T("vf_more",{n:v.sl_today||0,m:smax}):T("vf_p");
+  $("vfb").firstChild.textContent=sc_>0?T("vf_b2"):T("vf_b"); $("vfb").disabled=!reg||(v.sl_today||0)>=smax;
   $("more").classList.toggle("hide",!reg); $("del").classList.toggle("hide",!ME);
   var order=["s1","s2","s3"], cur=null;
   [].forEach.call(document.querySelectorAll(".rd"),function(rd){ var k=rd.dataset.r, ok=!!sh[k]; rd.classList.toggle("ok",ok); if(!ok&&!cur) cur=k; rd.classList.toggle("cur",k===cur); rd.classList.toggle("lock",!ok&&k!==cur); });
@@ -710,7 +721,7 @@ function render(v){ VIEW=v; var reg=!!v.reg, sh=v.share||{}, n=0; ["s1","s2","s3
   var ap=v.app||{}, cnt={kh:v.kh?1:0,up:v.up?1:0,site:v.site?1:0,sl:v.slc||0,reg:v.regs||0,vis:v.vis||0}; Object.keys(ap).forEach(function(k){ cnt[k]=ap[k]; });
   [].forEach.call($("xs").children,function(row){ var k=row.dataset.x, c=cnt[k]||0, x=XS.filter(function(y){return y.k===k;})[0]||{};
     row.classList.toggle("ok",!!(x.once&&c)); row.querySelector(".cnt").textContent=(!x.once&&c)?("✓ "+c):"";
-    var g=row.querySelector(".go"); if(g&&k==="sl") g.disabled=!v.done||(v.sl_today>=(CFG.sl_day||5)); });
+    var g=row.querySelector(".go"); if(g&&k==="sl") g.disabled=!v.reg||(v.sl_today>=(CFG.sl_day||5)); });
   reveal(); }
 function roll(el,to){ var from=+(el.dataset.v||0); el.dataset.v=to; if(RM||from===to){ el.textContent=to; return; } var t0=performance.now();
   (function f(t){ var p=Math.min(1,(t-t0)/700), e=1-Math.pow(1-p,3); el.textContent=Math.round(from+(to-from)*e); if(p<1) requestAnimationFrame(f); })(t0); }
@@ -748,7 +759,7 @@ var XS=[
  {k:"kh",ic:"⛏",t:["खदान में खुदाई (Telegram)","Khadaan me khudai (Telegram)","Dig in Khadaan (Telegram)"],p:3,once:1,tg:1},
  {k:"vis",ic:"👥",t:["दोस्त आपके लिंक से आए","Dost aapke link se aaye","Friends via your link"],p:1,auto:1},
  {k:"reg",ic:"📝",t:["दोस्त ने रजिस्टर किया","Dost ne register kiya","Friend registered"],p:2,auto:1},
- {k:"sl",ic:"🎯",t:["ऐड वाला लिंक पूरा करो","Ad wala link poora karo","Finish an ad link"],p:1,sl:1},
+ {k:"sl",ic:"🎯",t:["लिंक verify करो","Link verify karo","Verify a link"],p:1,sl:1},
  {k:"site",ic:"🌐",t:["asbrewards.online देखो","asbrewards.online dekho","Visit asbrewards.online"],p:1,once:1},
  {k:"up",ic:"🔗",t:["ASB Links साइट देखो","ASB Links site dekho","Visit ASB Links site"],p:1,once:1},
  {k:"daily",ic:"🔥",t:["Daily check-in","Daily check-in","Daily check-in"],tg:1},

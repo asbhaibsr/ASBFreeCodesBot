@@ -1,6 +1,14 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## Version 0 · 1 Jan 2027 (raat 4) — 🎁 Free Recharge: dost ka link seedha site + 🌐 website par ads + 🎬 App kaise chalaye video
+- **🎁 Dost ka link ab SEEDHA site kholta hai (Asad: "captcha wala link pehle hi aa raha hai, aise koi karega nahi"):** WhatsApp / Telegram par bheja link ab `asbrewards.online/freerecharge-<code>` — pehle captcha / ad wala page nahi. Dost ke aate hi round ginta hai (pehle jaisa, ek browser ek baar).
+- **🔗 Link hamesha asbrewards.online ka:** Koyeb / mistral.run wala pata ab link me nahi aata. Sirf tab doosra pata jab main site band ho aur bot ne apne aap fallback lagaya ho.
+- **🎯 "Ek baar link verify karo" form save hone ke BAAD:** registration ke baad page par card (15 sec · +1 chance · naam upar). Entry poori hone par bhi ek baar yaad dilata hai. Pehle ye sirf poori entry ke baad khulta tha. Entry ki shart wahi: form + 2 dost + 3 dost + 1 group.
+- **🌐 Website par bhi ads:** browser me app ke andar (login ke baad) admin panel wala website ad zone (Monetag) chalta hai, aur "✨ Sponsor offers" me website ka Direct Link. Telegram Mini App aur ASB Games app me koi badlav nahi.
+- **🎁 Website par "ad dekho → bonus / 2x":** Monetag ke rule me website par ad ke badle inaam dena mana hai (account band ho jata hai) — isliye website par ye button dabane par saaf sheet: "Ad wala bonus Telegram me milta hai" + **🚀 Telegram me kholo** (wahi account, wahi points). Telegram me pehle jaise ad chalta hai.
+- **🎬 App kaise chalaye (tour video):** Admin panel → Settings → "▶️ Samjhane wali videos" → **"🎬 App kaise chalaye (tour video) — YouTube link"** me link daalo. Users ko Home par "🎬 App kaise chalaye?" card dikhega — tap karte hi video app ke andar hi chalta hai (YouTube par dekho ka button bhi). Bot ke /start me bhi "▶️ How the bot works" button aata hai.
+
 ## Version 0 · 1 Jan 2027 (raat 3) — 🧹 Posts poore hatae + 🔗 ASB Links link pakke + 📱 Free Recharge form saaf
 - **📤 Posts / 👀 Post dekho poora hata:** Mini App ka Posts page, "+ Apni post", `?view=` unlock, Home / Creator wali posts patti, drop-claim ke kaam me "Post dekho", Khazana me "post", Kamai guide, search, admin ka Creator Posts — sab band. Server: `/api/post/*`, `/p/<id>`, `/api/view/*` (post wale) hataye. Bot: `/postrate`, `/start p_…`, post views ka inaam hata. **Data mita:** `posts`, `post_views`, `post_reports` + config `posts` + user ka `pv_d` (ek baar, startup par). Baaki kuch nahi chhua.
 - **💎 Aaj ka Khazana ab 2 kaam:** ad + game level (`/khazana ads levels pts spins week`). DB me purana "5 post" pada ho to bhi 0.

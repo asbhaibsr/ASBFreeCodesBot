@@ -19,6 +19,7 @@ Asad ka plan (31 Dec 2026): lucky logon ko 1 mahine ka free mobile recharge. Ek 
 v0 (1 Jan 2027, Asad): "mahine wala hatao, ye chalta rahega" — koi aakhri tareekh nahi. Top list me sirf POORI entry.
 - Share ka har round tabhi poora jab us round ke baad kam se kam 1 dost link khole (wapas aa jaane se nahi). Pehle wale rehne do.
 - Optional: site wale kaam tabhi gine jab 15 sec wahan rahe; ad wala link (captcha) ASB Links par, na bane to hamari site ka captcha page.
+- v0 (1 Jan raat, Asad): dost ka link SEEDHA site khole (pehle captcha nahi — log chhod dete the). "Ek baar link verify" form save hone ke baad.
 - Asad /win CODE (ya bot me naam dabao) = recharge ho gaya → naam upar "🏆 Recharge mil gaya" me, list se hata.
   Winner ek line ka message bhej sakta hai — Asad ko Telegram me, page par sirf aakhri 3 (baaki server se mit jaate).
 """
@@ -373,7 +374,7 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya. Result ka intezaar karein."}
     d0 = await _owner(code, key) if code else None
     if d0 and d0.get("n"):      # pehle hi form bhar chuka (dobara dabaya) — wahi entry
-        return {"ok": True, "code": d0["_id"], "key": key, "name": d0.get("n"), "link": await _share(d0) or (base_url.rstrip("/") + "/freerecharge-" + d0["_id"])}
+        return {"ok": True, "code": d0["_id"], "key": key, "name": d0.get("n"), "link": base_url.rstrip("/") + "/freerecharge-" + d0["_id"]}
     nm, ph = norm_name(name), norm_phone(mobile)
     sk = str(sim or "").strip().lower()
     if not nm:
@@ -447,13 +448,13 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
         await col.update_one({"_id": by}, {"$inc": {"regs": 1}})
         await _rescore(by)
     _top["t"] = 0.0
-    d = await col.find_one({"_id": code}) or {"_id": code}
-    short = await _share(d)
-    return {"ok": True, "code": code, "key": key, "name": first_name(nm), "link": short or link, "direct": link}
+    # v0 (Asad, 1 Jan raat): dost ko bhejne wala link = SEEDHA site (pehle captcha / ad wala page nahi — log wahin chhod dete the).
+    # Captcha + ad wala "ek baar link verify" ab form save hone ke BAAD aata hai (sl_start), wo bhi optional (naam upar).
+    return {"ok": True, "code": code, "key": key, "name": first_name(nm), "link": link, "direct": link}
 
 
 async def _share(d: dict) -> str:
-    """v111: dost ko bhejne wala link — ASB Links par apne aap (captcha + ad page), Asad ko kuch daalna nahi padta."""
+    """v111: dost ko bhejne wala link — ASB Links par apne aap (captcha + ad page). v0: ab use nahi hota (dost ko seedha site)."""
     if d.get("sh"):
         return str(d["sh"])
     hook = (S["sl"] or {}).get("share")
@@ -568,7 +569,7 @@ def _view(d: dict) -> dict:
     return {"share": {k: bool(d.get(k)) for k in SHARE}, "done": entry_done(d), "kh": bool(d.get("kh")), "tg": bool(d.get("tg")),
             "rk": rs.get("k") if rs.get("k") in SHARE and not d.get(rs.get("k")) else "",
             "won": bool(d.get("won")), "wm": bool(d.get("wm")),
-            "reg": bool(d.get("n")), "short": str(d.get("sh") or ""),
+            "reg": bool(d.get("n")), "short": "",
             "up": bool(d.get("up")), "site": bool(d.get("site")), "regs": int(d.get("regs") or 0), "vis": int(d.get("vis") or 0),
             "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0),
             "app": {k: int((d.get("app") or {}).get(k) or 0) for k in list(APP) + ["gw"]}}
@@ -578,9 +579,7 @@ async def me(code, key) -> dict:
     d = await _owner(code, key)
     if not d:
         return {"ok": False, "error": "nf"}
-    d = await _refresh(d)
-    if d.get("n") and not d.get("sh"):
-        await _share(d)
+    d = await _refresh(d)        # v0: ASB Links wala share link ab nahi banta — dost ko seedha site ka link
     rank = None
     try:
         sc = int(d.get("sc") or 0)
@@ -702,8 +701,8 @@ async def sl_start(code, key, base_url: str = "") -> dict:
     c = await cfg()
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya."}
-    if not entry_done(d):
-        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (2 dost, phir 3 dost, phir 1 group ko bhejo)."}
+    if not d.get("n"):      # v0: form save hone ke baad hi (pehle nahi)
+        return {"ok": False, "error": "first", "msg": "Pehle naam aur number bhar ke Register karein."}
     if not await sl_on():
         return {"ok": False, "error": "off", "msg": "Abhi ye link band hai. Thodi der baad aayein."}
     sld = d.get("sld") or {}
