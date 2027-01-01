@@ -4226,7 +4226,7 @@ async def cb_frx(cb: CallbackQuery):
             pass
 
 
-SPLASH_SVG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "asb_splash_v2.svg")
+SPLASH_SVG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "asb_splash_v3.svg")
 
 
 @router.message(Command("splash"))
