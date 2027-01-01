@@ -3741,25 +3741,48 @@ async def fr_sl_on() -> bool:
     return True
 
 
-async def fr_keyless(js: dict) -> Optional[dict]:
-    """v111: ASB Links ka bina-key Free Recharge link (/api/public/fr) — ASB Links main site se pakka karke banata hai."""
-    c = await sl2x_cfg()
-    base = (c.get("base") or "https://up.asbrewards.online").rstrip("/")
+# v117: ASB Links ka seedha (Koyeb) pata — domain (Cloudflare) se jawab na mile to isi par
+_ASBL_FB = "https://" + bytes.fromhex("7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e").decode()
+
+
+async def _asbl_post(base: str, path: str, js: dict, key: str = "") -> tuple:
+    """(status, json|None, note). Redirect nahi maante — POST redirect par GET ban jaata hai aur ASB Links 'not_found' deta tha."""
     hd = {"Accept": "application/json"}
-    if c.get("key"):
-        hd["X-API-Key"] = c["key"]           # v116: /asblinks wali key ho to ASB Links main site se poochhe bina turant banata hai
+    if key:
+        hd["X-API-Key"] = key
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as cs:
-            async with cs.post(base + "/api/public/fr", json=js, headers=hd) as r:
-                d = await r.json(content_type=None)
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as cs:
+            async with cs.post(base + path, json=js, headers=hd, allow_redirects=False) as r:
+                if 300 <= r.status < 400:
+                    m = re.match(r"https?://([^/]+)", r.headers.get("Location") or "")
+                    return r.status, None, "redirect→" + (m.group(1)[:40] if m else "?")
+                try:
+                    return r.status, await r.json(content_type=None), ""
+                except Exception:
+                    return r.status, None, "not_json"
     except Exception as e:
-        logger.warning("ASB Links fr link: %s", e)
-        d = {"error": "net", "why": type(e).__name__}
-    if d and d.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(d.get("short") or "")):
-        return {"short": str(d["short"]), "code": str(d.get("code") or "")}
-    why = str((d or {}).get("error") or "no reply") + (f" · {(d or {}).get('why')}" if (d or {}).get("why") else "")
-    spawn(alert_admin("fr_kl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(why)[:100]}</code>\n"
-                                    f"(Dost ko seedha asbrewards.online wala link jaata hai — giveaway chalta rehta hai.)", cooldown=3600))
+        return 0, None, type(e).__name__
+
+
+async def fr_keyless(js: dict, pre: Optional[list] = None) -> Optional[dict]:
+    """v111: ASB Links ka Free Recharge link (/api/public/fr). v116: key saath. v117: domain + seedha pata, redirect nahi, alert me har raaste ki wajah."""
+    c = await sl2x_cfg()
+    bases = []
+    for b0 in ((c.get("base") or "https://up.asbrewards.online").rstrip("/"), "https://up.asbrewards.online", _ASBL_FB):
+        if b0 not in bases:
+            bases.append(b0)
+    tried = list(pre or [])
+    for base in bases:
+        st, d, note = await _asbl_post(base, "/api/public/fr", js, c.get("key") or "")
+        if d and d.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(d.get("short") or "")):
+            return {"short": str(d["short"]), "code": str(d.get("code") or "")}
+        host = "seedha" if base == _ASBL_FB else base.split("//")[-1][:30]
+        tried.append(f"{host}: {st or '-'} {(d or {}).get('error') or note}" + (f" · {d.get('why')}" if d and d.get("why") else ""))
+        if d and (d.get("why") == "no" or d.get("error") in ("bad", "taken")):
+            break          # ASB Links ne saaf jawab diya (code hi nahi / galat) — doosre pate ka fayda nahi
+    logger.warning("ASB Links fr link: %s", tried)
+    spawn(alert_admin("fr_kl_fail", "⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana\n<code>" + esc(" | ".join(tried))[:320] + "</code>\n"
+                                    "(Dost ko seedha asbrewards.online wala link jaata hai — giveaway chalta rehta hai.)", cooldown=3600))
     return None
 
 
@@ -3773,16 +3796,17 @@ async def fr_sl_make(sec: str) -> Optional[dict]:
     """ASB Links par apne aap shortlink — aakhri page hamari website ka /sl/<sec> (ASB Links sirf /sl/ wala main-site pata maanta hai)."""
     if not (await sl2x_cfg())["on"]:          # v111: key nahi = bina key wala raasta
         return await fr_keyless({"sec": sec})
-    r = None
+    c = await sl2x_cfg()
+    why = "no reply"
     for base in sl2x_dests():
-        r = await asbl_api("POST", "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Free Recharge"})
+        st, r, note = await _asbl_post(c["base"], "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Free Recharge"}, c["key"])
         if r and r.get("ok") and r.get("short"):
             return {"short": str(r["short"]), "code": str(r.get("code") or "")}
+        why = f"{st or '-'} {(r or {}).get('error') or note}"
         if (r or {}).get("error") != "bad_url":
             break
-    why = (r or {}).get("error") or "no reply"
-    spawn(alert_admin("fr_sl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(str(why))[:120]}</code>", cooldown=3600))
-    return None
+    # v117: key wala shorten na chala → Free Recharge wala raasta (key ke saath, domain + seedha pata). Alert wahi ek jagah se.
+    return await fr_keyless({"sec": sec}, pre=["api/v1: " + why])
 
 
 async def fr_sl_views(code: str) -> int:

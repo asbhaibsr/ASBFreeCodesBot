@@ -341,6 +341,31 @@ _OWN_HOSTS = {bytes.fromhex(h).decode() for h in (
     "7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e")}
 _REAL_SITE = "https://" + bytes.fromhex("617362726577617264732e6f6e6c696e65").decode()
 _REAL_SITE_FB = "https://" + bytes.fromhex("776f727279696e672d7468656f646f7369612d6173626861696273722d35643830313565312e617070732e6d69737472616c2e72756e").decode()
+
+# v117: 🎮 / ⛏ game aur Khadaan ki files ka version = file ki apni likhai (hash). Pehle version haath se badalna padta tha —
+# Khadaan badla par KHV "107-1" hi raha, isliye phone par 7 din purana Khadaan khulta tha (website par naya). Ab file badli = naya naam.
+def _auto_play_versions(html: str, play_dir) -> str:
+    memo: dict = {}
+
+    def ver(name: str) -> str:
+        if name not in memo:
+            f = play_dir / (name + ".js")
+            memo[name] = str(int(hashlib.md5(f.read_bytes()).hexdigest()[:8], 16)) if f.is_file() else ""
+        return memo[name]
+    try:
+        kv = ver("khadaan")
+        if kv:
+            html = re.sub(r'var KHV="[0-9-]+";', 'var KHV="' + kv + '";', html, count=1)
+        html = re.sub(r'(["\'/])([a-z0-9_]+)\.v[0-9]+(?:-[0-9]+)*(?=(?:\.js)?["\'])',
+                      lambda m: (m.group(1) + m.group(2) + ".v" + ver(m.group(2))) if ver(m.group(2)) else m.group(0), html)
+        allh = hashlib.md5("".join(sorted(f.name + ver(f.stem) for f in play_dir.glob("*.js") if re.fullmatch(r"[a-z0-9_]+", f.stem))).encode()).hexdigest()
+        tag = str(int(allh[:7], 16))
+        html = re.sub(r'GV="([0-9]+\.[0-9]+\.[0-9]+)"', lambda m: 'GV="' + m.group(1) + "." + tag + '"', html)
+    except Exception:
+        logger.exception("play versions")
+    return html
+
+
 _REAL_UP_FB = "https://" + bytes.fromhex("7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e").decode()
 _REAL_BOT = "https://t.me/" + bytes.fromhex("415342467265654" + "36f646573426f74").decode()
 
@@ -1628,7 +1653,7 @@ def create_app(ctx: dict) -> web.Application:
         app["extra_cache"].pop(uid, None)
     ctx.setdefault("hooks", {})["invalidate"] = _invalidate
 
-    html_raw = (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
+    html_raw = _auto_play_versions((BASE_DIR / "static" / "index.html").read_text(encoding="utf-8"), BASE_DIR / "static" / "play")
     sfx_dir = BASE_DIR / "static" / "sfx"           # v22: ElevenLabs wali awaazein yahan daalo (coin.mp3, win.mp3 ...)
     sfx_files = {f.stem: f"/sfx/{f.name}?v={int(f.stat().st_mtime)}" for f in sorted(sfx_dir.glob("*"))
                  if f.suffix in (".mp3", ".ogg", ".m4a", ".wav") and re.fullmatch(r"[a-z0-9_]+", f.stem)} if sfx_dir.is_dir() else {}

@@ -1,3 +1,7 @@
+## v117 — "link nahi bana: not_found" ka pakka ilaaj + phone par purana Khadaan (1 Jan 2027)
+- Bot ab ASB Links ko do raaste se poochhta hai: pehle domain (up.asbrewards.online), na chale to ASB Links ka seedha (Koyeb) pata. Redirect nahi maanta (redirect par POST, GET ban kar "not_found" deta tha). Key wala shorten na chale to Free Recharge wala raasta (key ke saath) — alert sirf tab jab sab raaste fail hon, aur alert me har raaste ki wajah.
+- Phone par purana Khadaan dikhta tha (website par naya): Khadaan file ka version haath se badalna padta tha aur "107-1" par hi ruka tha, to phone 7 din purani copy chalata tha. Ab game / Khadaan files ka version file ki likhai se apne aap banta hai — file badli, phone naya le aata hai.
+
 ## v116 — 📤 Free Recharge ka WhatsApp message theek (1 Jan 2027, Asad: "message galat ja raha hai, net par dekh ke achha likho")
 - WhatsApp par emoji "�" ban jaate the: wa.me link emoji tod deta hai. Ab api.whatsapp.com/send — emoji sahi jaate hain (Free Recharge page, Mini App ka refer share, ASB Links ka share).
 - Naya message dost ki zabaan me (jaise dost khud bhej raha ho): "Bhai ye dekh 👀 / 1 mahine ka FREE recharge" — kya milega, koi paisa / OTP / PIN nahi, last date, aur neeche link. Group wale round me "Sab log ye dekho". Hindi / English / Hinglish teeno.
