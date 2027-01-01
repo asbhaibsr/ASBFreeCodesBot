@@ -10,6 +10,7 @@
 - **Winner ka message:** Telegram juda ho to winner ko DM — wahin 1 line reply = page par. Page par bhi likh sakta hai. Link / number apne aap hat jaate hain, ek winner = ek message. Page par sirf aakhri 3, baaki server se mit jaate (Asad ko log me mil chuke, wahan 🗑 Page se hatao button).
 - Entry ab 45 ki jagah 365 din rehti hai. Chhota halka check (server par bojh nahi): winners ki patti 60 sec cache.
 - **Posters:** purane poster jinki photo bahar ke link par thi (Drive / ChatGPT / Telegram…) — Admin Panel kholte hi apne aap apne server par save.
+- Free Recharge link share karne par nayi photo (Asad ki ChatGPT wali): `static/brand/fr_og_v2.jpg` — "Mobile ka FREE Recharge · Top par raho". Purani `fr_og.jpg` rakhi hai.
 
 ## Version 0 · 1 Jan 2027 (raat) — 🎁 Chhoti entry + 💰 Entry points + 📺 Ads jaldi + 🖼 Photo link pakke
 - **Giveaway entry message chhote (bot + channel post + Mini App):** sirf 3 cheez — 🔑 Code kahan hai? (note ho to note, link ho to link ka button — video, app, Instagram, YouTube, Telegram kuch bhi), code daalo, entry FREE. Lambi fine print, "Entry kaise karein" wala dabba, 3 line ka disclaimer hate; rules ek chhote "📜 Giveaway rules" dabbe me.
