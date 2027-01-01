@@ -369,8 +369,7 @@ def ads_status_text() -> str:
             "<code>/ads banner off</code> · <code>/ads banner tg</code> · <code>/ads banner all</code>\n"
             "<code>/ads links</code> — phir saare Direct Links bhejo (har line me ek)\n"
             "<code>/ads tag</code> — phir Monetag ka banner code paste karo\n"
-            "<code>/adcheck</code> — ads aa rahe hain ya nahi, din ke hisaab se ginti\n\n"
-            "📋 Surveys: PubScale approve hone par judenge.")
+            "<code>/adcheck</code> — ads aa rahe hain ya nahi, din ke hisaab se ginti")
 
 
 STAFF = {ADMIN_ID} | _id_set(os.getenv("ADMINS", ""))                               # sab admin (withdraw / wallet kaam)
@@ -755,7 +754,6 @@ dev_links = wd_unlocks = None   # v49: phone ki pehchan ka itihaas (kis phone pa
 ref_notes = None          # v44: purane user ne kisi ka refer link / code dabaya — referrer ko naam ke saath bataya
 spin_log = spin_grants = ads = ad_done = inbox_col = tg_logins = media_col = None
 sl2x_col = None   # v82: spin x2 (ASB Links)
-posts = post_views = post_reports = None          # v12: creator posts
 drop_tasks: dict = {}
 
 router = Router()
@@ -1472,7 +1470,7 @@ async def init_db(tries: int = 8) -> None:
     global mongo, users, entries, states, config, winners, sponsors, sponsor_joins
     global drops, drop_codes, drop_claims, rewards, withdrawals, ledger, referrals, ref_notes, dev_links, wd_unlocks
     global spin_log, spin_grants, ads, ad_done, deleted_users, inbox_col, tg_logins, vids, media_col, squads
-    global posts, post_views, post_reports, sl2x_col
+    global sl2x_col
     # v47: free tier ke hisaab se: thoda lamba wait (Atlas M0 ka primary badalna / Koyeb network ka jhatka ~5-10 sec),
     # retryReads/Writes, kam connections (M0 limit 500), idle connection jaldi band nahi (har baar naya TLS = slow)
     if mongo is None:       # v104: dobara try par naya client nahi (purana khud judta rehta hai)
@@ -1512,11 +1510,8 @@ async def init_db(tries: int = 8) -> None:
     vids = db["vids"]
     media_col = db["media"]
     squads = db["squads"]
-    posts, post_views, post_reports = db["posts"], db["post_views"], db["post_reports"]
+    spawn(posts_cleanup(db))             # v0: purane posts ka data ek baar mitao
     await asyncio.gather(
-        posts.create_index([("status", 1), ("at", -1)]),
-        posts.create_index([("status", 1), ("views", -1)]),
-        posts.create_index([("uid", 1), ("status", 1)]),
         users.create_index([("tn_best", -1)], sparse=True),
         users.create_index("pid", sparse=True),            # v90.5: proof me naam → profile (restart ke baad bhi)
         squads.create_index("members"),
@@ -1577,10 +1572,7 @@ async def init_db(tries: int = 8) -> None:
     for k in ("streak", "refer"):
         if cfg and cfg.get(k):
             REWARD_CFG[k] = cfg[k]
-    _te = await config.find_one({"_id": "tg_entry"})
-    TG_ENTRY["on"] = bool((_te or {}).get("on", True))
-    _dl = await config.find_one({"_id": "dlink"})
-    LINKS["download"] = (_dl or {}).get("url") or ""
+    TG_ENTRY["on"] = True        # v0: purana "entry sirf app me" (Android app 9 Dec se hata) — bot me entry hamesha chalu
     _ads = await config.find_one({"_id": "ads"}) or {}
     for _k in ("direct", "inapp", "banner", "banner_src", "banner_zone", "walls", "web", "web_src", "web_zone", "web_src2", "web_zone2", "web_link"):
         if _ads.get(_k) not in (None, ""):
@@ -1601,9 +1593,15 @@ async def init_db(tries: int = 8) -> None:
     NOTICE["text"] = (nt or {}).get("text", "")
     nl = await config.find_one({"_id": "notice_log"})
     NOTICE_LOG[:] = list((nl or {}).get("items") or [])[:30]
+    try:
+        async for d in users.find({"own_name": True}, {"_id": 1}):
+            OWN_NAMES.add(int(d["_id"]))
+    except Exception:
+        logger.exception("own names")
     qc = await config.find_one({"_id": "quest_cfg"})
     if qc:
         QUEST_CFG.update({k: (bool(qc[k]) if k == "on" else int(qc[k])) for k in QUEST_CFG if k in qc})
+        QUEST_CFG["posts"] = 0        # v0: post dekho hata — DB me purana 5 pada ho to bhi
     site_ctx.setdefault("public", {}).update(quest=quest_public())
     tc = await config.find_one({"_id": "tn_cfg"})
     if tc:
@@ -1612,15 +1610,6 @@ async def init_db(tries: int = 8) -> None:
     if cc and isinstance(cc.get("pts"), list) and cc["pts"]:
         CHECKIN_CFG.update(pts=[int(x) for x in cc["pts"]][:14], on=bool(cc.get("on", True)))
     site_ctx.setdefault("public", {}).update(checkin_pts=CHECKIN_CFG["pts"], checkin_on=CHECKIN_CFG["on"])
-    pc = await config.find_one({"_id": "posts"})
-    if pc:
-        POST_CFG.update({k: pc[k] for k in ("on", "rate", "max_vid", "miles") if k in pc})
-    if not (pc or {}).get("v14"):          # v14: Asad ka faisla — 1000 views = 60 pts (ek baar set; baad me /postrate se badlo)
-        POST_CFG["rate"] = 60
-        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-    POST_CFG["on"] = False      # v0: Mini App ke purane "Creator Posts" card band — post ab ASB Links (upload site) par; "Post dekho" wahi se chalta hai
-    site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]),
-                                             post_max_vid=int(POST_CFG["max_vid"]))
     bs = await config.find_one({"_id": "boost"})
     if bs:
         BOOST.update(mult=int(bs.get("mult", 1)), until=bs.get("until"))
@@ -1634,7 +1623,6 @@ async def init_db(tries: int = 8) -> None:
         pub_requests=db["pub_requests"], pub_msgs=db["pub_msgs"], push_subs=db["push_subs"], vids=db["vids"],
         ad_rewards=db["ad_rewards"], media=db["media"], avatars=db["avatars"], feedback=db["feedback"], ad_requests=db["ad_requests"],
         ad_proofs=db["ad_proofs"],      # v10: task proof (screenshot) — pehle ye missing tha, isliye upload 500 deta tha
-        posts=posts,                    # v12: creator posts
         ai_usage=junkdb.Col("ai_usage", db["ai_usage"]),   # v16.7: AI Madad — har user ke roz ke sawal · v85: kachra DB me
         explore_sessions=db["explore_sessions"],   # v39: 🧭 Explore tool task (pehle ye nahi tha — card khaali, button band)
         gtask=db["gtask"],                         # v40: 🎯 Game tasks
@@ -1677,7 +1665,7 @@ async def touch_user(u: User, force: bool = False) -> bool:
         {"_id": u.id},
         {
             "$set": {
-                "name": full_name(u),
+                **({} if u.id in OWN_NAMES else {"name": full_name(u)}),     # v0: user ne apna naam rakha ho to wahi rahe
                 "username": u.username,
                 "last_seen": now_utc(),
                 "nudge_n": 0,
@@ -1716,11 +1704,65 @@ async def touch_user(u: User, force: bool = False) -> bool:
     return is_new
 
 
+# ---- v0 (Asad, 1 Jan: "Google se login kare to naam edit kar sake, profile me bhi, Mini App me bhi"): ✏️ apna naam khud rakho
+OWN_NAMES: set = set()           # jinhone naam khud rakha — Telegram / Google ka naam ab upar nahi likhta (startup par DB se bharta hai)
+NAME_FAKE = re.compile(r"(?i)(admin|owner|official|support|moderator|asb\s*rewards|asb\s*team|asbhaibsr|telegram|google|https?|www\.|\.com|\.in\b|t\.me|@)")
+NAME_DAY_MAX = 3                 # din me itni baar badal sakte hain (galti theek karne ke liye kaafi, baar-baar naam badal kar dhokha nahi)
+
+
+def clean_own_name(raw) -> str:
+    """Sirf akshar (Hindi bhi), number (kam), space . ' - · 2–24 akshar. Galat ho to ''."""
+    import unicodedata
+    s = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f<>\"`]", "", str(raw or ""))).strip()[:24].strip()
+    if len(s) < 2:
+        return ""
+    letters = digits = 0
+    for ch in s:
+        if ch.isalpha():
+            letters += 1
+        elif ch.isdigit():
+            digits += 1
+        elif ch in " .'-" or unicodedata.category(ch).startswith("M"):     # M = Hindi ki maatra (ा ि ु …)
+            continue
+        else:
+            return ""
+    if letters < 2 or digits > 3 or not s[0].isalpha():
+        return ""
+    return s
+
+
+async def name_core(uid: int, name: str) -> dict:
+    nm = clean_own_name(name)
+    if not nm:
+        return {"status": "bad", "error": "Sirf apna naam likho — 2 se 24 akshar (link / @ / symbol nahi)"}
+    if NAME_FAKE.search(nm):
+        return {"status": "bad", "error": "Ye naam nahi chalega — apna asli naam likho"}
+    u = await users.find_one({"_id": uid}, {"name": 1, "name_ch": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return {"status": "no", "error": "Account nahi mila"}
+    now = time.time()
+    ch = [float(t) for t in (u.get("name_ch") or []) if isinstance(t, (int, float)) and now - float(t) < 86400]
+    if nm != (u.get("name") or "") and len(ch) >= NAME_DAY_MAX:
+        return {"status": "wait", "error": "Aaj naam kaafi baar badal chuke — kal phir badalna"}
+    upd = {"$set": {"name": nm, "own_name": True}}
+    if nm != (u.get("name") or ""):
+        upd["$push"] = {"name_ch": {"$each": [now], "$slice": -5}}
+    await users.update_one({"_id": uid}, upd)
+    if uid >= 100_000_000_000:           # website (Google / email) wala account — login par bhi yahi naam aaye
+        try:
+            await users.database["app_accounts"].update_one({"_id": uid}, {"$set": {"name": nm}})
+        except Exception:
+            logger.exception("name acc")
+    OWN_NAMES.add(uid)
+    invalidate_user(uid)
+    return {"status": "ok", "name": nm}
+
+
 async def site_register(uid: int, name: str, username: str = "") -> bool:
     """v11: user seedha Mini App kholta hai (bot /start kiye bina) — account khud ban jaye. True = naya."""
     res = await users.update_one(
         {"_id": uid},
-        {"$set": {"name": (name or "User")[:60], "username": username or None, "last_seen": now_utc(), "nudge_n": 0, "junk": False},
+        {"$set": {**({} if uid in OWN_NAMES else {"name": (name or "User")[:60]}), "username": username or None, "last_seen": now_utc(), "nudge_n": 0, "junk": False},
          "$setOnInsert": {"joined_at": now_utc(), "wrong_count": 0, "locked_until": None, "verified": False, "ref_count": 0,
                           "bonus_tickets": 0, "streak": 0, "balance_p": 0, "earned_p": 0, "withdrawn_p": 0}},
         upsert=True,
@@ -3512,13 +3554,13 @@ def silent_start_view(u) -> tuple:
         text = (f"👋 <b>Hi {name}!</b> Welcome to ASB Rewards 🎉\n\n"
                 "🎁 Daily bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
                 "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
-                + ("💎 Today's Treasure: 3 small tasks = extra reward\n" if QUEST_CFG["on"] else "")
+                + ("💎 Today's Treasure: 2 small tasks = extra reward\n" if QUEST_CFG["on"] else "")
                 + "\n👇 Everything is in the Mini App")
     else:
         text = (f"👋 <b>Salaam {name}!</b> ASB Rewards me swagat 🎉\n\n"      # v88: chhota aur saaf (Asad)
                 "🎁 Roz bonus · ⚡ 8 PM drop · 🏆 Giveaway\n"
                 "💸 Points → UPI / Google Play <i>(100 pts = ₹1)</i>\n"
-                + ("💎 Aaj ka Khazana: 3 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
+                + ("💎 Aaj ka Khazana: 2 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
                 + "\n👇 Sab kuch Mini App me")
     base = WEBSITE_URL.rstrip("/")
     ub = utsav.brief()           # v0: tyohaar event chal raha ho to ek line + button
@@ -3606,33 +3648,6 @@ async def cmd_welcomeanim(m: Message, command: CommandObject):
         await config.update_one({"_id": "welcome_anim"}, {"$set": {"off": WELCOME_ANIM["off"]}}, upsert=True)
     await m.answer("🎬 /start animation: <b>" + ("OFF (photo)" if WELCOME_ANIM["off"] else "ON") + "</b>\n"
                    "<code>/welcomeanim off</code> · <code>/welcomeanim on</code>")
-
-
-@router.message(Command("dlink"))
-async def cmd_dlink(m: Message, command: CommandObject):
-    """App download link set karo: /dlink https://...  (hatane ke liye /dlink off)."""
-    if not is_admin(m.from_user.id):
-        return
-    arg = (command.args or "").strip()
-    if not arg:
-        cur = LINKS.get("download") or ""
-        await m.answer(
-            "📲 <b>App Download Link</b>\n\n"
-            + (f"Abhi: {esc(cur)}" if cur else "Abhi set nahi hai — Mini App me <b>Coming soon</b> dikh raha hai.")
-            + "\n\nSet karo: <code>/dlink https://aapka-link</code>\nHatao: <code>/dlink off</code>"
-        )
-        return
-    if arg.lower() in ("off", "clear", "none", "hata"):
-        url = ""
-    elif re.match(r"^https?://\S{4,290}$", arg):
-        url = arg
-    else:
-        await m.answer("⚠️ Sahi link bhejein, jaise: <code>/dlink https://example.com/app.apk</code>")
-        return
-    LINKS["download"] = url
-    await config.replace_one({"_id": "dlink"}, {"_id": "dlink", "url": url}, upsert=True)
-    live_state["v"] += 1
-    await m.answer("✅ Download link set ho gaya — Mini App aur channel posts me dikhega." if url else "✅ Download link hata diya — Mini App me ab 'Coming soon' dikhega.")
 
 
 async def tg_login_confirm(m: Message, token: str) -> None:
@@ -3725,10 +3740,6 @@ async def cmd_start(m: Message, command: CommandObject):
     if not is_new:
         spawn(ag_bot_later(uid, m.from_user.language_code))     # v90: thodi der baad AdsGram ka ek ad (4 ghante me ek)
 
-    if args.startswith("p_"):           # v12: creator post ka link
-        _ALLOW_CID.set(uid)
-        await post_start(m, args[2:])
-        return
     if BOT_SILENT:      # v11/v12: Mini App-only — photo + chhota message + Mini App button
         _ALLOW_CID.set(uid)
         await start_silent(m)
@@ -3770,89 +3781,140 @@ async def fr_sl_on() -> bool:
 
 # v117: ASB Links ka seedha (Koyeb) pata — domain (Cloudflare) se jawab na mile to isi par
 _ASBL_FB = "https://" + bytes.fromhex("7765616b2d6d61726162656c2d617273616473616966693738342d61656133376466612e636c6f75642e6d69737472616c2e72756e").decode()
+ASBL_PUB = "https://up.asbrewards.online"
+# v0 (Asad, 1 Jan: "API de di, link kyu nahi ban rahi"): ASB Links ka HAR call ek hi jagah se — 3 pate (bot me rakha / domain / seedha Koyeb),
+# redirect nahi maante (POST redirect par GET ban kar 'not_found' deta tha), jo pata chala use 10 min yaad rakhte hain.
+# Pehle /asblinks ki jaanch + ginti (stats) sirf domain par jaati thi aur redirect maanti thi — domain atka to "Key nahi chali", key save hi nahi hoti thi.
+ASBL_OK: dict = {"base": "", "t": 0.0}
+ASBL_LAST: dict = {"t": 0.0, "ok": None, "why": "", "acct": ""}      # aakhri jaanch (admin panel me dikhta hai)
 
 
-async def _asbl_post(base: str, path: str, js: dict, key: str = "") -> tuple:
-    """(status, json|None, note). Redirect nahi maante — POST redirect par GET ban jaata hai aur ASB Links 'not_found' deta tha."""
+def asbl_bases(c: dict) -> list:
+    out = []
+    for b in (ASBL_OK["base"] if time.time() - ASBL_OK["t"] < 600 else "", c.get("base") or ASBL_PUB, ASBL_PUB, _ASBL_FB):
+        b = str(b or "").strip().rstrip("/")
+        if b.startswith("https://") and b not in out:
+            out.append(b)
+    return out
+
+
+async def asbl_req(method: str, base: str, path: str, js: Optional[dict] = None, key: str = "") -> tuple:
+    """(status, dict|None, note). Redirect nahi maante."""
     hd = {"Accept": "application/json"}
     if key:
         hd["X-API-Key"] = key
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as cs:
-            async with cs.post(base + path, json=js, headers=hd, allow_redirects=False) as r:
+            async with cs.request(method, base + path, json=js, headers=hd, allow_redirects=False) as r:
                 if 300 <= r.status < 400:
                     m = re.match(r"https?://([^/]+)", r.headers.get("Location") or "")
                     return r.status, None, "redirect→" + (m.group(1)[:40] if m else "?")
                 try:
-                    return r.status, await r.json(content_type=None), ""
+                    d = await r.json(content_type=None)
                 except Exception:
                     return r.status, None, "not_json"
+                return (r.status, d, "") if isinstance(d, dict) else (r.status, None, "not_json")
     except Exception as e:
         return 0, None, type(e).__name__
 
 
-async def fr_keyless(js: dict, pre: Optional[list] = None) -> Optional[dict]:
-    """v111: ASB Links ka Free Recharge link (/api/public/fr). v116: key saath. v117: domain + seedha pata, redirect nahi, alert me har raaste ki wajah."""
+def asbl_abs(short, base: str) -> str:
+    """ASB Links me PUBLIC_URL khaali ho to jawab '/abc123' aata tha — bot use 'link nahi bana' maan leta (ya adhoora link bhejta). Ab poora pata."""
+    s = str(short or "").strip()
+    if re.fullmatch(r"/[A-Za-z0-9_-]{4,40}", s) and base:
+        s = base.rstrip("/") + s
+    return s if re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{4,40}", s) else ""
+
+
+async def asbl_call(method: str, path: str, js: Optional[dict] = None, key: Optional[str] = None) -> tuple:
+    """(dict|None, why, base). JSON jawab mila = ASB Links ne baat ki (ok ho ya saaf 'nahi'). Na mile (band / redirect / HTML) = agla pata."""
     c = await sl2x_cfg()
-    bases = []
-    for b0 in ((c.get("base") or "https://up.asbrewards.online").rstrip("/"), "https://up.asbrewards.online", _ASBL_FB):
-        if b0 not in bases:
-            bases.append(b0)
+    k = (c.get("key") or "") if key is None else key
+    tried = []
+    for base in asbl_bases(c):
+        st, d, note = await asbl_req(method, base, path, js, k)
+        if d is not None:
+            ASBL_OK.update(base=base, t=time.time())
+            if d.get("short"):
+                d["short"] = asbl_abs(d["short"], base) or str(d["short"])
+            return d, "", base
+        tried.append(("seedha" if base == _ASBL_FB else base.split("//")[-1][:30]) + f": {st or '-'} {note}")
+    return None, " | ".join(tried), ""
+
+
+def asbl_why(d: Optional[dict], net: str = "") -> str:
+    """Asad ke liye seedhi bhasha me wajah."""
+    e = str((d or {}).get("error") or "")
+    if d is None:
+        return "ASB Links site jawab nahi de rahi" + (f" ({net[:120]})" if net else "") + " — ASB Links Koyeb me ek baar Redeploy dabao"
+    return {"invalid_api_key": "key galat ya purani hai — ASB Links → API page se nayi key copy karke bot me /asblinks NAYI_KEY bhejo",
+            "banned": "ASB Links account band hai", "api_disabled": "ASB Links → API page par API band hai — chalu karo",
+            "daily_limit": "aaj ke link poore (ASB Links ki roz ki had)", "storage_full": "ASB Links ka database bhar gaya",
+            "bad_url": "ASB Links purana hai (hamara pata nahi maanta) — ASB Links Koyeb me Redeploy dabao",
+            "not_found": "ASB Links purana hai — Koyeb me Redeploy dabao"}.get(e, e or "pata nahi")
+
+
+async def fr_keyless(js: dict, pre: Optional[list] = None) -> Optional[dict]:
+    """v111: ASB Links ka Free Recharge link (/api/public/fr) — key na ho / key wala na chale tab. v0: asbl_call (3 pate, redirect nahi)."""
     tried = list(pre or [])
-    for base in bases:
-        st, d, note = await _asbl_post(base, "/api/public/fr", js, c.get("key") or "")
-        if d and d.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(d.get("short") or "")):
-            return {"short": str(d["short"]), "code": str(d.get("code") or "")}
-        host = "seedha" if base == _ASBL_FB else base.split("//")[-1][:30]
-        tried.append(f"{host}: {st or '-'} {(d or {}).get('error') or note}" + (f" · {d.get('why')}" if d and d.get("why") else ""))
-        if d and (d.get("why") == "no" or d.get("error") in ("bad", "taken")):
-            break          # ASB Links ne saaf jawab diya (code hi nahi / galat) — doosre pate ka fayda nahi
+    d, net, base = await asbl_call("POST", "/api/public/fr", js)
+    if d and d.get("ok"):
+        s = asbl_abs(d.get("short"), base)
+        if s:
+            return {"short": s, "code": str(d.get("code") or "")}
+    if d and d.get("why"):          # ASB Links v78+ ne jawab diya, main site ne entry nahi maani
+        tried.append(f"public/fr: main site ne entry nahi maani ({str(d.get('why'))[:40]})")
+    else:
+        tried.append("public/fr: " + asbl_why(d, net))
     logger.warning("ASB Links fr link: %s", tried)
-    spawn(alert_admin("fr_kl_fail", "⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana\n<code>" + esc(" | ".join(tried))[:320] + "</code>\n"
-                                    "(Dost ko seedha asbrewards.online wala link jaata hai — giveaway chalta rehta hai.)", cooldown=3600))
+    spawn(alert_admin("fr_kl_fail", "⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana\n" + esc(" | ".join(tried))[:420] +
+                                    "\n(Tab tak dost ko seedha asbrewards.online wala link / hamara captcha page jaata hai — giveaway chalta rehta hai.)", cooldown=3600))
     return None
+
+
+async def asbl_shorten(path_tail: str, title: str, lst: Optional[bool] = None) -> tuple:
+    """Key wala link (Asad ke account me — kamai unki). Aakhri page = hamari site ka /sl/… (ASB Links sirf yahi main-site pata maanta hai).
+    (short|'', code, why)"""
+    c = await sl2x_cfg()
+    if not c.get("key"):
+        return "", "", "key nahi (bot me /asblinks KEY)"
+    why = ""
+    for dest in sl2x_dests():
+        d, net, base = await asbl_call("POST", "/api/v1/shorten", {"url": f"{dest}/sl/{path_tail}", "title": title, **({} if lst is None else {"list": lst})})
+        if d and d.get("ok"):
+            s = asbl_abs(d.get("short"), base)
+            if s:
+                ASBL_LAST.update(t=time.time(), ok=True, why="")
+                return s, str(d.get("code") or ""), ""
+            why = "adhoora jawab"
+            continue
+        why = asbl_why(d, net)
+        if (d or {}).get("error") != "bad_url":
+            break
+    ASBL_LAST.update(t=time.time(), ok=False, why=why)
+    return "", "", why
 
 
 async def fr_share_make(code: str) -> str:
     """v111: dost ko bhejne ka link = ASB Links (captcha + ad page) → asbrewards.online/freerecharge-<code>.
-    v118: pehle key wali API (ASB Links ke har version me hai) → main site ka /sl/frs_… pata (wahan se giveaway page). Na chale to /api/public/fr."""
-    c = await sl2x_cfg()
-    pre = []
+    v118: pehle key wali API → main site ka /sl/frs_… pata. Na chale to /api/public/fr. v0: dono asbl_call se."""
     tok = freerecharge.share_token(code)
-    if c.get("key") and tok:
-        for base in (c["base"], _ASBL_FB):
-            why = ""
-            for dest in sl2x_dests():
-                st, r, note = await _asbl_post(base, "/api/v1/shorten", {"url": f"{dest}/sl/{tok}", "title": "🎁 Free Recharge — ASB Rewards"}, c["key"])
-                if r and r.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{4,32}", str(r.get("short") or "")):
-                    return str(r["short"])
-                why = f"{st or '-'} {(r or {}).get('error') or note}"
-                if (r or {}).get("error") != "bad_url":
-                    break
-            pre.append(("api/v1" if base == c["base"] else "api/v1 seedha") + ": " + why)
-            if not why.startswith("0 ") and "not_found" not in why and "http_" not in why and "redirect" not in why:
-                break      # ASB Links ne saaf jawab diya (jaise galat key) — doosre pate se bhi wahi milega
-    elif not c.get("key"):
-        pre.append("key: nahi (bot me /asblinks)")
+    pre = []
+    if tok:
+        s, _, why = await asbl_shorten(tok, "🎁 Free Recharge — ASB Rewards")
+        if s:
+            return s
+        pre.append("key wala: " + why)
     r = await fr_keyless({"code": code}, pre=pre)
     return (r or {}).get("short") or ""
 
 
 async def fr_sl_make(sec: str) -> Optional[dict]:
-    """ASB Links par apne aap shortlink — aakhri page hamari website ka /sl/<sec> (ASB Links sirf /sl/ wala main-site pata maanta hai)."""
-    if not (await sl2x_cfg())["on"]:          # v111: key nahi = bina key wala raasta
-        return await fr_keyless({"sec": sec})
-    c = await sl2x_cfg()
-    why = "no reply"
-    for base in sl2x_dests():
-        st, r, note = await _asbl_post(c["base"], "/api/v1/shorten", {"url": f"{base}/sl/{sec}", "title": "ASB Free Recharge"}, c["key"])
-        if r and r.get("ok") and r.get("short"):
-            return {"short": str(r["short"]), "code": str(r.get("code") or "")}
-        why = f"{st or '-'} {(r or {}).get('error') or note}"
-        if (r or {}).get("error") != "bad_url":
-            break
-    # v117: key wala shorten na chala → Free Recharge wala raasta (key ke saath, domain + seedha pata). Alert wahi ek jagah se.
-    return await fr_keyless({"sec": sec}, pre=["api/v1: " + why])
+    """ASB Links par apne aap shortlink — aakhri page hamari website ka /sl/<sec>."""
+    s, code, why = await asbl_shorten(sec, "ASB Free Recharge")
+    if s:
+        return {"short": s, "code": code}
+    return await fr_keyless({"sec": sec}, pre=["key wala: " + why])
 
 
 async def fr_sl_views(code: str) -> int:
@@ -3916,7 +3978,7 @@ async def cmd_fr(m: Message, command: CommandObject):
         elif a:
             await m.answer("Aise likho: /fr max 299 · /fr links 5 · /fr on · /fr off · /fr del CODE · recharge kiya: /win CODE")
             return
-        await m.answer(await freerecharge.admin_text(), reply_markup=frx_home_kb())
+        await m.answer(await frx_home_text(), reply_markup=frx_home_kb())
     except ValueError:
         await m.answer("❌ Tareekh galat hai. Aise: 2027-01-31")
     except Exception:
@@ -3927,7 +3989,52 @@ async def cmd_fr(m: Message, command: CommandObject):
 # ---------------------------------------------------------------- 🏆 v0: Free Recharge — recharge kar diya (/win) + admin list (naam dabao)
 def frx_home_kb() -> InlineKeyboardMarkup:
     return kb([btn("🏆 Top list — naam dabao", "frx:top")], [btn("🎉 Recharge mil gaya", "frx:wins"), btn("💬 Page ke message", "frx:msgs")],
+              [btn("🔗 ASB Links jaancho", "frx:asbl"), btn("🔑 ASB Links key", "frx:asblk")],
               [btn("🌐 Page kholo", url=WEBSITE_URL.rstrip("/") + "/freerecharge")])
+
+
+def asbl_line() -> str:
+    """v0: FR admin me ek line — ASB Links se link ban rahe ya nahi (aakhri koshish se, bina net call)."""
+    if ASBL_LAST["ok"] is None:
+        return "🔗 ASB Links: abhi jaancha nahi — <b>🔗 ASB Links jaancho</b> dabao"
+    if ASBL_LAST["ok"]:
+        return "🔗 ASB Links: ✅ link ban rahe" + (f" (account: {esc(ASBL_LAST['acct'])})" if ASBL_LAST.get("acct") else "")
+    return "🔗 ASB Links: ❌ " + esc(ASBL_LAST["why"] or "link nahi ban raha")
+
+
+async def frx_home_text() -> str:
+    return (await freerecharge.admin_text()) + "\n\n" + asbl_line()
+
+
+async def asbl_save_key(chat_id: int, raw: str) -> None:
+    """/asblinks KEY aur 🔑 button dono yahin. v0: jaanch 3 pate par; ASB Links saaf 'galat key' bole tabhi mana — site atki ho to bhi key save."""
+    key = re.sub(r"\s+", "", raw or "")[:120]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,120}", key):
+        await bot.send_message(chat_id, "❌ Ye key nahi lagti. ASB Links → 🔑 API page se poori key copy karke bhejo.")
+        return
+    r = await asbl_check(key)
+    if not r["ok"] and r["why"].startswith("key galat"):
+        await bot.send_message(chat_id, "❌ ASB Links ne kaha: ye key galat / purani hai.\nASB Links → 🔑 API page → key copy karke phir bhejo.")
+        return
+    await config.update_one({"_id": "asblinks"}, {"$set": {"key": key, "on": True, "at": now_utc()}}, upsert=True)
+    await sl2x_cfg(True)
+    ASBL_OK.update(base="", t=0.0)
+    if r["ok"]:
+        chk = await asbl_check()                  # ab asli link bana kar dekho (wahi raasta jo Free Recharge leta hai)
+        txt = (f"✅ ASB Links jud gaya — account: <b>{esc(r['acct'])}</b>\n"
+               + ("🔗 Test link ban gaya — ab Free Recharge, x2 sab isi key se (kamai aapke account me)." if chk["ok"] else f"⚠️ Key sahi hai par link nahi bana: {esc(chk['why'])}"))
+    else:
+        txt = f"💾 Key save kar di.\n⚠️ Abhi jaanch nahi ho payi: {esc(r['why'])}\nSite chalte hi link apne aap isi key se banenge."
+    await bot.send_message(chat_id, txt + "\n🔒 Aapka key wala message maine mita diya.")
+
+
+async def handle_asbl_key(m: Message) -> None:
+    await clear_state(m.from_user.id)
+    try:
+        await m.delete()
+    except Exception:
+        pass
+    await asbl_save_key(m.chat.id, m.text or "")
 
 
 def _fr_when(v) -> str:
@@ -4059,7 +4166,17 @@ async def cb_frx(cb: CallbackQuery):
             return
         await cb.answer()
         if act == "home":
-            await safe_edit(cb, await freerecharge.admin_text(), frx_home_kb())
+            await safe_edit(cb, await frx_home_text(), frx_home_kb())
+        elif act == "asbl":
+            await safe_edit(cb, "🔗 ASB Links jaanch rahe hain… (10 sec)", None)
+            r = await asbl_check()
+            txt = ("✅ <b>ASB Links theek</b> — account: <b>" + esc(r["acct"]) + "</b>\nTest link: " + esc(r["link"]) + "\nFree Recharge / x2 ke link isi key se ban rahe hain." if r["ok"] else
+                   "❌ <b>ASB Links se link nahi ban raha</b>\nWajah: " + esc(r["why"]))
+            await safe_edit(cb, txt, kb([btn("🔑 Nayi key daalo", "frx:asblk"), btn("🔄 Phir jaancho", "frx:asbl")], [btn("‹ Free Recharge", "frx:home")]))
+        elif act == "asblk":
+            await set_state(cb.from_user.id, "asbl_key", {}, ttl_min=10)
+            await safe_edit(cb, "🔑 ASB Links → 🔑 API page se key copy karo aur <b>yahin bhej do</b>.\n(Bot message turant mita dega, key sirf database me rahegi.) · /cancel",
+                            kb([btn("‹ Free Recharge", "frx:home")]))
         elif act in ("top", "wins"):
             won = act == "wins"
             rows = await freerecharge.admin_rows(15 if not won else 20, won=won)
@@ -4107,6 +4224,22 @@ async def cb_frx(cb: CallbackQuery):
             await cb.message.answer("⏳ Database busy — thodi der baad dobara dabao.")
         except Exception:
             pass
+
+
+SPLASH_SVG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand", "asb_splash_v2.svg")
+
+
+@router.message(Command("splash"))
+async def cmd_splash(m: Message):
+    """👑 v0: Mini App loading screen ka icon (BotFather) — SVG file seedha bot se, taaki phone me badle nahi. Forward karo BotFather ko."""
+    if not is_admin(m.from_user.id):
+        return
+    try:
+        await m.answer_document(FSInputFile(SPLASH_SVG_FILE, filename="asb_splash.svg"),
+                                caption="🖼 Ye file <b>BotFather ko forward</b> karo (loading screen icon).\nSeedha forward — download karke mat bhejna, warna phone file badal deta hai.")
+    except Exception:
+        logger.exception("splash")
+        await m.answer("⚠️ File nahi gayi — thodi der baad /splash phir dabao.")
 
 
 @router.message(Command("cancel"))
@@ -4287,6 +4420,7 @@ STAFF_COMMANDS = [
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),
     ("win", "👑 Free Recharge: recharge kar diya — /win CODE (sirf /win = top list)"),
+    ("splash", "👑 Mini App loading icon (SVG) — BotFather ko forward karo"),
     ("khadaan", "👑 Khadaan haal / rate badlo"),
     ("user", "👑 User dekho: /user ID"),
     ("wdunlock", "👑 Ek-phone withdraw rok hatao (free): /wdunlock ID"),
@@ -4300,7 +4434,6 @@ OWNER_COMMANDS = [
     ("updatemsg", "👑 Update message sabko bhejo"),
     ("funnel", "👑 Funnel report"),
     ("link", "👑 Photo/video ka app link banao"),
-    ("dlink", "👑 App download link set karo"),
     ("khazana", "👑 Aaj ka Khazana set karo"),
     ("reelmake", "👑 Aaj ki reel video apne aap banao"),
     ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
@@ -7025,74 +7158,7 @@ async def dash_text() -> str:
     )
 
 
-async def reel_report_text() -> str:
-    """🎬 #ASB10KChallenge: roz ki poori report ek jagah — admin ise copy karke reel banane wale ko bhejta hai."""
-    t0 = today_start_utc()
-    y0 = t0 - timedelta(days=1)
-    app_q = {"app_user": True}
-    tg_q = {"app_user": {"$ne": True}}
-    total = await users.count_documents({})
-    tg_n, app_n = await users.count_documents(tg_q), await users.count_documents(app_q)
-    new_tg = await users.count_documents({**tg_q, "joined_at": {"$gte": t0}})
-    new_app = await users.count_documents({**app_q, "joined_at": {"$gte": t0}})
-    new_y = await users.count_documents({"joined_at": {"$gte": y0, "$lt": t0}})
-    verified = await users.count_documents({"verified": True})
-    active = await users.count_documents({"last_seen": {"$gte": t0}})
-    refs = await referrals.count_documents({"status": "credited"})
-    refs_today = await referrals.count_documents({"credited_at": {"$gte": t0}})
-    top_line = "—"
-    try:
-        rows = [r async for r in await referrals.aggregate([
-            {"$match": {"credited_at": {"$gte": t0}}}, {"$group": {"_id": "$ref", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 3}])]
-        if rows:
-            names = {u["_id"]: u.get("name") async for u in users.find({"_id": {"$in": [r["_id"] for r in rows]}}, {"name": 1})}
-            top_line = ", ".join(f"{disp_name(names.get(r['_id']), 20) or 'User'} ({r['n']})" for r in rows)
-    except Exception:
-        logger.exception("reel report top")
-    claims = []
-    async for c in drop_claims.find({"at": {"$gte": y0}, "rank": {"$ne": None}}).sort("at", 1).limit(15):
-        when = "aaj" if c.get("at") and c["at"] >= t0 else "kal"
-        claims.append(f"{disp_name(c.get('name'), 22) or 'User'} (#{c.get('drop')}, {when})")
-    gw = await get_giveaway()
-    if gw and not gw.get("closing"):
-        gw_line = f"🟢 Live · {await entries.count_documents({})} entries" + (f" · result {fmt_when(gw['winner_at'])}" if gw.get("winner_at") else "")
-    else:
-        gw_line = "🔴 Abhi koi live nahi"
-    n_win = await winners.count_documents({})
-    liab = await sum_field(users, {}, "balance_p")
-    paid_p, paid_n = await paid_stats()
-    n_pw = await withdrawals.count_documents({"status": "pending"})
-    given = await sum_field(ledger, {"at": {"$gte": t0}, "amount_p": {"$gt": 0}, "type": {"$nin": ["refund", "admin_adjust"]}}, "amount_p")
-    vids_today = await vids.count_documents({"at": {"$gte": t0}}) if vids is not None else 0
-    gday_q = {"gday.d": today_ist(), "gday.s": {"$gt": 0}}
-    gm_users = await users.count_documents(gday_q)
-    gm_min = (await sum_field(users, gday_q, "gday.s")) // 60
-    return (
-        f"🎬 #ASB10KChallenge — Report ({datetime.now(IST).strftime('%d %b, %I:%M %p')})\n\n"
-        f"👥 Total users: {total:,} / 10,000  (aaj +{new_tg + new_app}, kal +{new_y})\n"
-        f"   • Telegram bot: {tg_n:,} (aaj +{new_tg})\n"
-        f"   • App: {app_n:,} (aaj +{new_app})\n"
-        f"🛡 Verified: {verified:,}  ·  🟢 Aaj active: {active:,}\n"
-        f"🤝 Pakke refer: {refs:,} (aaj +{refs_today})\n"
-        f"⭐ Aaj ke top inviter: {top_line}\n"
-        f"⚡ Free code claim (kal + aaj): {', '.join(claims) if claims else 'koi nahi'}\n"
-        f"🎁 Giveaway: {gw_line}\n"
-        f"🏆 Ab tak winners: {n_win}\n"
-        f"💼 Users ke wallet me: {rs(liab)} ({liab:,} pts)\n"
-        f"💸 Ab tak redeem / paid: {rs(paid_p)} ({paid_n})  ·  pending: {n_pw}\n"
-        f"🎡 Aaj users ko diye points: {given:,} pts ({rs(given)})\n"
-        f"🎬 Aaj videos aayi: {vids_today}\n"
-        f"🎮 Aaj online games khele: {gm_users} log · {gm_min} min (GameMonetize se milao)\n\n"
-        f"💰 Aaj ki kamai (Monetag / ads): ₹____\n"
-        f"💬 Comments jo dikhane hain: ____\n"
-        f"😊 Mood (khush / naraz / rona / shocked): ____"
-    )
 
-
-@router.message(Command("reel"))
-async def cmd_reel(m: Message):
-    if is_admin(m.from_user.id):
-        await m.answer(f"<pre>{esc(await reel_report_text())}</pre>\n👆 Isko daba kar copy karo, khaali jagah bharo aur bhej do.")
 
 
 # ======================================================================
@@ -7178,7 +7244,7 @@ async def gh_dispatch_reel(data: dict, workflow: str = "") -> tuple:
 
 REEL_FEATURES = [("redeem", "💰 Redeem (points → ₹)"), ("entry", "🎟 Giveaway entry"), ("refer", "👥 Dost bulao"),
                  ("spin", "🎡 Bonus Wheel"), ("daily", "🔥 Daily Bonus"), ("games", "🎮 ASB Games"),
-                 ("creator", "📤 Creator post"), ("drops", "⚡ Free code drop"), ("tasks", "✅ Tasks")]
+                 ("drops", "⚡ Free code drop"), ("tasks", "✅ Tasks")]
 
 
 def reel_feat_kb():
@@ -8565,23 +8631,6 @@ async def cb_adx(cb: CallbackQuery):
         await goal_cfg(fresh=True)
         await safe_edit(cb, await goal_admin_text(note), goal_admin_kb(await goal_state()))
         return
-    if act == "prate":          # v14: creator post views rate — bot se hi badlo
-        if len(parts) > 2:
-            if parts[2] == "tg":
-                POST_CFG["on"] = not POST_CFG["on"]
-            elif parts[2].isdigit():
-                POST_CFG["rate"] = int(parts[2])
-            await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-            site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]))
-        r = int(POST_CFG["rate"])
-        await safe_edit(cb, "📤 <b>Creator Post Views</b>\n\n"
-                        f"Abhi: 1000 views = <b>{r}</b> points (100 pts = ₹1)" + ("" if POST_CFG["on"] else "\n⏸ <b>Posts BAND hain</b>")
-                        + "\n\nNeeche se chuno, ya likho: <code>/postrate 60</code>",
-                        kb([btn(("✅ " if r == v else "") + str(v), f"adx:prate:{v}") for v in (40, 50, 60)],
-                           [btn(("✅ " if r == v else "") + str(v), f"adx:prate:{v}") for v in (80, 100, 150)],
-                           [btn("⏸ Posts band karo" if POST_CFG["on"] else "▶️ Posts chalu karo", "adx:prate:tg")],
-                           [btn("⬅️ Admin Panel", "adm:home")]))
-        return
     if act == "ci":
         lst = " · ".join(f"din {i + 1}: <b>{v}</b>" for i, v in enumerate(CHECKIN_CFG["pts"]))
         await safe_edit(cb, "🔥 <b>Daily Check-in points</b>" + ("" if CHECKIN_CFG["on"] else " · ⏸ <b>BAND</b>") + f"\n\n{lst}\n\n"
@@ -8596,8 +8645,6 @@ async def cb_adx(cb: CallbackQuery):
         return
     if act == "upd":
         await start_update_broadcast(cb.message.chat.id)
-    elif act == "reel":
-        await bot.send_message(cb.from_user.id, f"<pre>{esc(await reel_report_text())}</pre>\n👆 Daba kar copy karo, khaali jagah bharo aur bhej do.")
     elif act == "reelmake":
         await start_reelmake(cb.from_user.id)
     elif act == "video3d":
@@ -8854,7 +8901,7 @@ async def cmd_dbsize(m: Message, command: CommandObject):
     lines = [f"🗄 <b>Database: {mb:.0f} MB</b> / 512 MB (free)", f"📦 {DBARCH_AT_MB} MB se upar purana data apne aap Telegram me jata hai.", ""]
     try:
         raw = mongo[DB_NAME]
-        for c in ("users", "ledger", "spin_log", "post_views", "drop_claims", "referrals", "withdrawals", "inbox"):
+        for c in ("users", "ledger", "spin_log", "drop_claims", "referrals", "withdrawals", "inbox"):
             st = await raw.command({"collStats": c})
             lines.append(f"• {c}: {int(st.get('count', 0))} · {(st.get('size', 0) + st.get('totalIndexSize', 0)) / 1048576:.1f} MB")
         lines.append("")
@@ -8885,6 +8932,9 @@ async def on_message(m: Message):
             return
         if st["name"] == "fr_msg":           # v0: Free Recharge winner ka ek line ka message
             await handle_fr_msg(m, st)
+            return
+        if st["name"] == "asbl_key" and is_admin(uid):     # v0: 🔑 ASB Links key button
+            await handle_asbl_key(m)
             return
         if st["name"] in ("invite_code", "invite_confirm"):
             await handle_invite_code(m)
@@ -9552,7 +9602,7 @@ async def streak_remind_once() -> dict:
             uid,
             f"🔥 <b>Streak bachao!</b>\n\nAapki <b>{streaks[uid]} din</b> ki streak hai — aaj ka Daily Bonus claim nahi hua.\n"
             "Raat 12 baje se pehle claim karein, warna streak toot jayegi!"
-            + ("\n\n💎 Aaj ka Khazana bhi khula hai — 3 chhote kaam, extra inaam. /aaj dabao." if QUEST_CFG["on"] else ""),
+            + ("\n\n💎 Aaj ka Khazana bhi khula hai — 2 chhote kaam, extra inaam. /aaj dabao." if QUEST_CFG["on"] else ""),
             reply_markup=markup,
         ),
     )
@@ -11444,7 +11494,7 @@ async def pre_drop_nudge(no: int, mins: int = 30) -> None:
         need = int(cfg["claim_need"])
         if need <= 0:
             return
-        app_push(f"⏰ Drop {mins} minute me!", f"Claim ke liye aaj ke {need} kaam pure karo — Daily Bonus, Post dekho, Wheel", "/?tab=drops")
+        app_push(f"⏰ Drop {mins} minute me!", f"Claim ke liye aaj ke {need} kaam pure karo — Daily Bonus, Ad, Wheel", "/?tab=drops")
         d = await drops.find_one({"_id": no}, {"reminders": 1}) or {}
         ids = list(d.get("reminders") or [])[:20000]
         if not ids:
@@ -11456,7 +11506,7 @@ async def pre_drop_nudge(no: int, mins: int = 30) -> None:
             mk = kb([btn("📱 Kaam pure karo", url=app_drop_url()) if DROP_APP_ONLY else btn("📱 Kaam pure karo", web_app=WEBSITE_URL)])
             await run_broadcast(lack, lambda uid: bot.send_message(
                 uid, f"⏰ <b>Drop #{no} {mins} minute me!</b>\n\nClaim ke liye aaj ke <b>{need} kaam</b> abhi pure karo:\n"
-                     "🎁 Daily Bonus · 👀 Post dekho · 🎡 Wheel · 🎮 Game task\n👥 Ya 1 dost bulao = saare kaam pure",
+                     "🎁 Daily Bonus · 📺 Ad · 🎡 Wheel · 🎮 Game task\n👥 Ya 1 dost bulao = saare kaam pure",
                 reply_markup=mk), allow_silent=True)
     except Exception:
         logger.exception("pre drop nudge")
@@ -12536,21 +12586,39 @@ def sl2x_dest() -> str:
 
 
 async def asbl_api(method: str, path: str, js: Optional[dict] = None, key: str = "") -> Optional[dict]:
+    """v0: asbl_call se (3 pate, redirect nahi). Kuch na chale to {"ok": False, "error": "net", "why": …}."""
     c = await sl2x_cfg()
     k = key or c["key"]
     if not k:
         return None
-    try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as cs:
-            async with cs.request(method, c["base"] + path, json=js,
-                                  headers={"X-API-Key": k, "Accept": "application/json"}) as r:
-                try:
-                    return await r.json(content_type=None)
-                except Exception:
-                    return {"ok": False, "error": f"http_{r.status}"}
-    except Exception as e:
-        logger.warning("ASB Links API %s: %s", path, e)
-        return None
+    d, net, _ = await asbl_call(method, path, js, key=k)
+    if d is None:
+        logger.warning("ASB Links API %s: %s", path, net)
+        return {"ok": False, "error": "net", "why": net}
+    return d
+
+
+async def asbl_check(key: str = "") -> dict:
+    """🔗 ASB Links ki poori jaanch (admin): key chal rahi? link ban raha? → {"ok", "acct", "why", "link"}."""
+    c = await sl2x_cfg(True)
+    k = key or c.get("key") or ""
+    out = {"ok": False, "acct": "", "why": "", "link": "", "key": bool(k)}
+    if not k:
+        out["why"] = "bot me key nahi — /asblinks KEY bhejo (ya neeche 🔑 button)"
+    else:
+        me = await asbl_api("GET", "/api/v1/me", key=k)
+        if me and me.get("ok"):
+            out["acct"] = str(me.get("name") or "")
+            tok = freerecharge.share_token("asbtest")
+            if tok and not key:
+                s, _, why = await asbl_shorten(tok, "ASB test", lst=False)
+                out.update(ok=bool(s), link=s, why=why)
+            else:
+                out["ok"] = True
+        else:
+            out["why"] = asbl_why(None if (me or {}).get("error") == "net" else me, (me or {}).get("why") or "")
+    ASBL_LAST.update(t=time.time(), ok=out["ok"], why=out["why"], acct=out["acct"])
+    return out
 
 
 async def sl2x_offer(uid: int, n: int, prize: int) -> bool:
@@ -12755,21 +12823,13 @@ async def cmd_asblinks(m: Message, command: CommandObject):
     if not arg:
         c = await sl2x_cfg(True)
         done = await sl2x_col.count_documents({"day": today_ist(), "st": "done"})
-        await bot.send_message(m.chat.id, (f"🔗 ASB Links x2: {'✅ chalu' if c['on'] else '⏸ band'}\n"
-                                           f"Aaj double hue: {done} · roz max {c['cap']} / user · {c['max_p']} pts tak ke inam\n"
-                                           f"Link ka aakhri page: {sl2x_dest() or '⚠️ KOYEB_PUBLIC_DOMAIN nahi mila'}\n\n"
-                                           "Key badalni ho: <code>/asblinks NAYI_KEY</code> · band: <code>/asblinks off</code>"))
+        r = await asbl_check()                   # v0: har baar asli jaanch — key chal rahi? link ban raha?
+        await bot.send_message(m.chat.id, ((f"✅ ASB Links theek — account: <b>{esc(r['acct'])}</b>\n" if r["ok"] else f"❌ ASB Links se link nahi ban raha: {esc(r['why'])}\n")
+                                           + f"🔗 x2: {'✅ chalu' if c['on'] else '⏸ band'} · aaj double hue: {done} · roz max {c['cap']} / user\n\n"
+                                           "Key badalni ho: <code>/asblinks NAYI_KEY</code> · band: <code>/asblinks off</code>"),
+                               reply_markup=kb([btn("🔑 Nayi key daalo", "frx:asblk")]))
         return
-    key = re.sub(r"\s+", "", arg)[:120]
-    me = await asbl_api("GET", "/api/v1/me", key=key)
-    if not me or not me.get("ok"):
-        await bot.send_message(m.chat.id, f"❌ Key nahi chali ({(me or {}).get('error', 'net')}). ASB Links → API page se sahi key copy karo.")
-        return
-    await config.update_one({"_id": "asblinks"}, {"$set": {"key": key, "on": True, "at": now_utc()}}, upsert=True)
-    c = await sl2x_cfg(True)
-    await bot.send_message(m.chat.id, (f"✅ ASB Links jud gaya — account: <b>{html.escape(str(me.get('name') or ''))}</b>\n"
-                                       f"🎡 Ab spin ke baad \"x2 Double inam\" button aayega (roz {c['cap']} baar / user).\n"
-                                       "🔒 Tumhara message maine mita diya, key sirf database me hai."))
+    await asbl_save_key(m.chat.id, arg)         # v0: jaanch 3 pate par + asli test link (pehle domain atka to key save hi nahi hoti thi)
 
 
 # ---------------------------------------------------------------- v90: 📺 AdsGram (Asad: kamai ab AdsGram se)
@@ -14960,7 +15020,7 @@ async def inactive_run() -> dict:
         if await withdrawals.find_one({"uid": uid, "status": "pending"}, {"_id": 1}):
             continue
         try:
-            for col in (ledger, spin_log, inbox_col, post_views):
+            for col in (ledger, spin_log, inbox_col):
                 if col is not None:
                     await col.delete_many({"uid": uid, "at": {"$lt": now - timedelta(days=INACTIVE_DAYS)}} if col is ledger else {"uid": uid})
             await users.update_one({"_id": uid}, {"$set": {"slim": True, "slim_at": now},
@@ -15780,22 +15840,12 @@ async def aa_notice(by: dict, b: dict) -> dict:
     return {"ok": True, "msg": "Notification bhej diya"}
 
 
-async def aa_dlink(by: dict, b: dict) -> dict:
-    url = str(b.get("url") or "").strip()
-    if url and not re.match(r"^https?://\S{4,290}$", url):
-        return _aa_err("Sahi https link likho")
-    LINKS["download"] = url
-    await config.replace_one({"_id": "dlink"}, {"_id": "dlink", "url": url}, upsert=True)
-    live_state["v"] += 1
-    return {"ok": True, "msg": "Download link set" if url else "Download link hataya (Coming soon)"}
-
-
 APP_ADMIN_API = {
     "stats": aa_stats, "gw_get": aa_gw_get, "gw_publish": aa_gw_publish, "gw_random": aa_gw_random,
     "gw_edit": aa_gw_edit, "gw_repost": aa_gw_repost,
     "gw_declare": aa_gw_declare, "drop_list": aa_drop_list, "drop_create": aa_drop_create, "drop_cancel": aa_drop_cancel, "autodrop_set": aa_autodrop_set,
     "wd_list": aa_wd_list, "wd_paid": aa_wd_paid, "wd_reject": aa_wd_reject, "broadcast": aa_broadcast,
-    "notice": aa_notice, "dlink": aa_dlink,
+    "notice": aa_notice,
     "user_find": aa_user_find, "user_act": aa_user_act, "settings": aa_settings, "media_list": aa_media_list, "media_del": aa_media_del, "media_text": aa_media_text,
 }
 
@@ -16346,14 +16396,7 @@ async def aa_vid_act(by: dict, b: dict) -> dict:
     return await vid_action(str(b.get("id") or "")[:32], str(b.get("action") or ""), by["uid"], by["name"], pts=b.get("pts"))
 
 
-async def aa_tg_entry(by: dict, b: dict) -> dict:
-    TG_ENTRY["on"] = bool(b.get("on"))
-    await config.replace_one({"_id": "tg_entry"}, {"_id": "tg_entry", "on": TG_ENTRY["on"]}, upsert=True)
-    live_state["v"] += 1
-    return {"ok": True, "msg": "Telegram entry: " + ("ON" if TG_ENTRY["on"] else "OFF (sirf app)")}
-
-
-APP_ADMIN_API.update(vid_list=aa_vid_list, vid_act=aa_vid_act, tg_entry=aa_tg_entry)
+APP_ADMIN_API.update(vid_list=aa_vid_list, vid_act=aa_vid_act)
 
 
 # ======================================================================
@@ -17047,489 +17090,34 @@ async def aa_updmsg(by: dict, b: dict) -> dict:
     return {"ok": True, "msg": "✅ Preview aapke Telegram (bot) me bheja — wahan audience chuno"}
 
 
-async def aa_reel_report(by: dict, b: dict) -> dict:
-    return {"ok": True, "text": await reel_report_text()}
-
-
-APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg,
-                     reel_report=aa_reel_report)
+APP_ADMIN_API.update(autopost=aa_autopost, funnel=aa_funnel, junk=aa_junk, user_wipe=aa_user_wipe, updmsg=aa_updmsg)
 
 
 # ======================================================================
-#  📤 CREATOR POSTS (v12) — har user apni 1 post daale: title + baat + button (link) + photo ya chhota video (40 sec).
-#  Post ka link Mini App me khulta hai. Har asli view (Mini App me 10+ sec, 1 user = 1 view, apna view nahi) par points.
-#  Post turant live; admin ko Telegram par har nayi post "🗑 Hatao" button ke saath aati hai; 3 report = post apne aap chhup jati hai.
+#  v0 (Asad, 1 Jan 2027: "post jab hai hi nahi to kyu hai, iska data sab delete kardo"): 📤 Creator posts + 👀 post dekho ka inaam
+#  POORA HATA DIYA — Mini App, website, bot, admin sab se. Purana data (posts, post_views, post_reports) ek baar mit jaata hai (posts_cleanup).
+#  💎 Aaj ka Khazana ab 2 kaam: ad + game level.
 # ======================================================================
-POST_VIEW_PTS = int(os.getenv("POST_VIEW_PTS", "10"))     # v28: post dekhne wale ko itne pts (har nayi post)
-# v29: 🎁 Aaj ka Khazana — roz 3 kaam (ad dekho + post dekho + game level) poore karo to ek khazana. Server khud ginta hai.
-# Asad ke liye: ad dekhe jaate hain (kamai), posts ko views milte hain, games khele jaate hain. /khazana se badlo, pts 0 = sirf spin.
-QUEST_CFG = {"on": os.getenv("QUEST_ON", "1") != "0", "ads": int(os.getenv("QUEST_ADS", "3")), "posts": int(os.getenv("QUEST_POSTS", "5")),
+QUEST_CFG = {"on": os.getenv("QUEST_ON", "1") != "0", "ads": int(os.getenv("QUEST_ADS", "3")), "posts": 0,
              "lv": int(os.getenv("QUEST_LV", "5")), "pts": int(os.getenv("QUEST_PTS", "15")), "spins": int(os.getenv("QUEST_SPINS", "1")),
              "wk": int(os.getenv("QUEST_WEEK_SPINS", "2"))}
-POST_VIEW_DAY = int(os.getenv("POST_VIEW_DAY", "15"))     # v28: roz zyada se zyada itni posts par inaam
-POST_CFG = {"on": True, "miles": False, "rate": int(os.getenv("POST_RATE_PTS", "60")),     # 1000 views par itne points (100 pts = ₹1)
-            "max_vid": int(os.getenv("POST_MAX_VIDEO_S", "40"))}
-POST_MIN_VIEW_S = 10
-POST_HIDE_REPORTS = 3
-POST_LIVE = ("live", "hidden")
-POST_BAD = re.compile(r"(?i)(sex|porn|xxx|nude|nangi|chudai|bhosd|randi|1xbet|aviator|satta|matka|casino|teen ?patti|rummy|"
-                      r"betting|bet ?app|lottery|loan ?app|instant ?loan|otp ?bhejo|upi ?pin)")
-POST_URL_OK = re.compile(r"^https?://[^\s<>\"']{4,300}$")
-_post_save_at: dict = {}
-_post_hit_at: dict = {}
-_post_open: dict = {}       # v14.4: (uid, post_id) -> kab khuli (server ki ghadi)
-_post_feed_cache: dict = {}
 
 
-def cpost_link(pid: str) -> str:
-    return f"{WEBSITE_URL.rstrip('/')}/p/{pid}"
-
-
-def _post_clean(v, n: int) -> str:
-    return re.sub(r"[ \t]+", " ", re.sub(r"\n{3,}", "\n\n", str(v or ""))).strip()[:n]
-
-
-def post_pub(d: dict, uid: int = 0, own: bool = False) -> dict:
-    md = d.get("media") or {}
-    out = {"id": d["_id"], "title": d.get("title") or "", "desc": d.get("desc") or "", "btn_t": (d.get("btn") or {}).get("t") or "",
-           "btn_u": (d.get("btn") or {}).get("u") or "", "kind": md.get("kind") or "", "media": f"/m/{md['mid']}/raw" if md.get("mid") else "",
-           "name": d.get("name") or "User", "views": int(d.get("views") or 0),
-           "at": d["at"].isoformat() if hasattr(d.get("at"), "isoformat") else "", "mine": bool(uid and d.get("uid") == uid),
-           "link": cpost_link(d["_id"])}
-    if own:
-        out.update(status=d.get("status") or "live", earned=int(d.get("earned") or 0), clicks=int(d.get("clicks") or 0),
-                   reports=int(d.get("reports") or 0))
-    return out
-
-
-async def post_me_core(uid: int) -> dict:
-    d = await posts.find_one({"uid": uid, "status": {"$in": list(POST_LIVE)}}, sort=[("at", -1)])
-    return {"status": "ok", "post": post_pub(d, uid, True) if d else None, "rate": int(POST_CFG["rate"]),
-            "on": bool(POST_CFG["on"]), "max_vid": int(POST_CFG["max_vid"])}
-
-
-POST_INAPP = os.getenv("POST_INAPP", "0") == "1"     # v15.1: post sirf upload site par banti hai (Mini App me naya post band)
-
-
-async def post_save_core(uid: int, title: str, desc: str, btn_t: str, btn_u: str, mid: str) -> dict:
-    if not POST_CFG["on"] or not POST_INAPP:
-        return {"status": "off"}
-    u = await users.find_one({"_id": uid}, {"name": 1, "banned": 1, "post_ban": 1, "junk": 1})
-    if not u:
-        return {"status": "unregistered"}
-    if u.get("banned") or u.get("post_ban"):
-        return {"status": "banned"}
-    now = time.monotonic()
-    if now - _post_save_at.get(uid, -1e9) < 120:
-        return {"status": "wait"}
-    if await posts.find_one({"uid": uid, "status": {"$in": list(POST_LIVE)}}, {"_id": 1}):
-        return {"status": "exists"}
-    title, desc = _post_clean(title, 60), _post_clean(desc, 300)
-    btn_t, btn_u = _post_clean(btn_t, 24), str(btn_u or "").strip()[:300]
-    if len(title) < 3:
-        return {"status": "bad", "msg": "Title kam se kam 3 akshar"}
-    if btn_u and not POST_URL_OK.match(btn_u):
-        return {"status": "bad", "msg": "Button ka link https:// se shuru hona chahiye"}
-    if btn_u and not btn_t:
-        btn_t = "Kholo"
-    if btn_t and not btn_u:
-        btn_t = ""
-    if POST_BAD.search(" ".join((title, desc, btn_t, btn_u))):
-        return {"status": "bad", "msg": "Ye post rules ke khilaf hai (18+ / betting / loan / OTP wali cheez allowed nahi)"}
-    media = None
-    if mid:
-        md = await media_col.find_one({"_id": str(mid)[:40], "by": uid}, {"kind": 1, "chat": 1, "msg": 1, "file_id": 1})
-        if not md or md.get("kind") not in ("photo", "video"):
-            return {"status": "bad", "msg": "Photo / video dobara upload karo"}
-        media = {"mid": md["_id"], "kind": md["kind"]}
-    _post_save_at[uid] = now
-    pid = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
-    doc = {"_id": pid, "uid": uid, "name": (u.get("name") or "User")[:40], "title": title, "desc": desc,
-           "btn": {"t": btn_t, "u": btn_u} if btn_u else None, "media": media, "status": "live", "at": now_utc(),
-           "views": 0, "acc_m": 0, "earned": 0, "clicks": 0, "reports": 0}
-    await posts.insert_one(doc)
-    _post_feed_cache.clear()
-    spawn(post_review(doc))
-    return {"status": "ok", "post": post_pub(doc, uid, True)}
-
-
-async def post_review(d: dict, head: str = "📤 <b>Nayi creator post</b>") -> None:
-    """Admin ke review chat me post + 🗑 Hatao / 🚫 Ban (approval ka wait nahi — post pehle se live hai)."""
-    chat = PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID
-    b = d.get("btn") or {}
-    cap = (f"{head}\n👤 {esc(d.get('name'))} · <code>{d['uid']}</code>\n\n<b>{esc(d.get('title'))}</b>\n{esc(d.get('desc'))[:600]}"
-           + (f"\n\n🔗 {esc(b.get('t'))} → {esc(b.get('u'))}" if b.get("u") else ""))[:1000]
-    markup = kb([btn("🗑 Hatao", data=f"pst:del:{d['_id']}", style="danger"), btn("🚫 Post ban", data=f"pst:ban:{d['uid']}")],
-                [btn("👀 Dekho", url=cpost_link(d["_id"]))])
-    md = d.get("media") or {}
+async def posts_cleanup(db) -> None:
+    """Ek baar: purane posts ka data mita do (sirf ye 3 collection + config + user ka pv_d). Baaki kuch nahi chhoota."""
     try:
-        if md.get("mid"):
-            src = await media_col.find_one({"_id": md["mid"]}, {"chat": 1, "msg": 1})
-            if src and src.get("chat") and src.get("msg"):
-                await bot.copy_message(chat, src["chat"], src["msg"], caption=cap, reply_markup=markup)
-                return
-        await bot.send_message(chat, cap, reply_markup=markup)
-    except TelegramAPIError as e:
-        logger.warning("post review: %s", e)
-
-
-async def post_del_core(uid: int, pid: str) -> dict:
-    r = await posts.update_one({"_id": str(pid)[:20], "uid": uid, "status": {"$in": list(POST_LIVE)}},
-                               {"$set": {"status": "deleted", "del_at": now_utc()}})
-    _post_feed_cache.clear()
-    return {"status": "ok" if r.modified_count else "gone"}
-
-
-async def post_feed_core(uid: int, sort: str, skip: int) -> dict:
-    sort = "top" if sort == "top" else "new"
-    skip = max(0, min(400, int(skip or 0)))
-    key = (sort, skip)
-    hit = _post_feed_cache.get(key)
-    if not hit or time.monotonic() - hit[0] > 30:
-        order = [("views", -1), ("at", -1)] if sort == "top" else [("at", -1)]
-        rows = [d async for d in posts.find({"status": "live"}, {"acc_m": 0}).sort(order).skip(skip).limit(20)]
-        if len(_post_feed_cache) > 60:
-            _post_feed_cache.clear()
-        hit = (time.monotonic(), rows)
-        _post_feed_cache[key] = hit
-    rows = hit[1]
-    return {"status": "ok", "posts": [post_pub(d, uid) for d in rows], "more": len(rows) == 20}
-
-
-async def post_get_core(uid: int, pid: str) -> dict:
-    d = await posts.find_one({"_id": str(pid)[:20]}, {"acc_m": 0})
-    if not d or (d.get("status") != "live" and not (d.get("uid") == uid and d.get("status") in POST_LIVE)):
-        return {"status": "gone"}
-    seen = d.get("uid") == uid or bool(await post_views.find_one({"_id": f"{d['_id']}:{uid}"}, {"_id": 1}))
-    if not seen:      # v14.4: post kab khuli — server ki ghadi se (client ka "10 sec" bharosa nahi)
-        if len(_post_open) > 50000:
-            _post_open.clear()
-        _post_open[(uid, d["_id"])] = time.monotonic()
-    return {"status": "ok", "post": post_pub(d, uid, d.get("uid") == uid), "seen": seen, "min_s": POST_MIN_VIEW_S, "viewer_pts": POST_VIEW_PTS if POST_VIEW_DAY > 0 else 0}
-
-
-# v13: 🏁 pakka task — apni posts par itne views paar karo, wahin inaam (har milestone ek hi baar)
-POST_MILES = [(100, "spin", 1), (300, "spin", 2), (1000, "pts", 200), (3000, "pts", 500), (10000, "pts", 1500), (25000, "pts", 4000)]
-
-
-async def post_mile_core(uid: int) -> dict:
-    if not POST_CFG.get("miles"):          # v14.3: band (Asad: sirf 1000 views = 60 pts) — /postrate miles on se chalu
-        return {"status": "ok", "views": 0, "miles": [], "new": [], "off": True}
-    u = await users.find_one({"_id": uid}, {"cp_views": 1, "cp_mile": 1, "banned": 1})
-    if not u:
-        return {"status": "unregistered"}
-    views, got, new = int(u.get("cp_views") or 0), set(u.get("cp_mile") or []), []
-    if not u.get("banned"):
-        for n, kind, amt in POST_MILES:
-            if views < n or n in got:
-                continue
-            r = await users.update_one({"_id": uid, "cp_mile": {"$ne": n}}, {"$addToSet": {"cp_mile": n}})
-            if not r.modified_count:
-                continue
-            got.add(n)
-            if kind == "spin":
-                await grant_spins(uid, amt, f"cpm:{uid}:{n}", f"{n} creator views")
-            else:
-                await wallet_apply(uid, amt, "creator_mile", ref=f"cpm:{uid}:{n}", note=f"🏁 {n} views milestone", earned_delta=amt)
-            new.append({"n": n, "kind": kind, "amt": amt})
-            invalidate_user(uid)
-    miles = [{"n": n, "kind": k, "amt": a, "done": n in got} for n, k, a in POST_MILES]
-    return {"status": "ok", "views": views, "miles": miles, "new": new}
-
-
-_explored: dict = {}
-
-
-async def explored(uid: int) -> bool:
-    """v15: view tabhi ginta hai jab dekhne wale ne app me kam se kam 1 bonus liya ho aur apni profile kholi ho."""
-    if _explored.get(uid):
-        return True
-    u = await users.find_one({"_id": uid}, {"spin_n": 1, "seen_prof": 1})
-    ok = bool(u and int(u.get("spin_n") or 0) >= 1 and u.get("seen_prof"))
-    if ok:
-        if len(_explored) > 100000:
-            _explored.clear()
-        _explored[uid] = True
-    return ok
-
-
-async def post_view_core(uid: int, pid: str, sec: int) -> dict:
-    """Asli view: Mini App me post 10+ sec saamne rahi. 1 user = 1 view. Apni post ka view nahi ginta."""
-    if int(sec or 0) < POST_MIN_VIEW_S:
-        return {"status": "short"}
-    now = time.monotonic()
-    opened = _post_open.get((uid, str(pid)[:20]))       # v14.4: server ne khud dekha ki post kab khuli thi
-    if opened is None or now - opened < POST_MIN_VIEW_S - 1:
-        return {"status": "short"}
-    if now - _post_hit_at.get(uid, -1e9) < 6:
-        return {"status": "wait"}
-    if len(_post_hit_at) > 50000:
-        _post_hit_at.clear()
-    _post_hit_at[uid] = now
-    pid = str(pid)[:20]
-    d = await posts.find_one({"_id": pid, "status": "live"}, {"uid": 1})
-    if not d:
-        return {"status": "gone"}
-    if d["uid"] == uid:
-        return {"status": "own"}
-    u = await get_user_cached(uid)
-    if not u or u.get("banned") or not u.get("verified"):      # v14.4: sirf verified (captcha paas) user ka view
-        return {"status": "skip"}
-    if not await explored(uid):                                 # v15: app explore kiya ho (1 bonus + profile) tabhi view
-        return {"status": "explore"}
-    _post_open.pop((uid, pid), None)
-    try:
-        await post_views.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "at": now_utc()})
-    except DuplicateKeyError:
-        return {"status": "dup"}
-    rate = max(0, int(POST_CFG["rate"]))
-    try:
-        await users.update_one({"_id": d["uid"]}, {"$inc": {"cp_views": 1}})      # v13: creator ke kul views (milestone inaam)
+        if await config.find_one({"_id": "posts_gone_v0"}, {"_id": 1}):
+            return
+        names = set(await db.list_collection_names())
+        for c in ("posts", "post_views", "post_reports"):
+            if c in names:
+                await db.drop_collection(c)
+        await config.delete_one({"_id": "posts"})
+        await users.update_many({"pv_d": {"$exists": True}}, {"$unset": {"pv_d": ""}})
+        await config.insert_one({"_id": "posts_gone_v0", "at": now_utc()})
+        logger.info("posts cleanup: done")
     except Exception:
-        pass
-    d2 = await posts.find_one_and_update({"_id": pid}, {"$inc": {"views": 1, "acc_m": rate}},
-                                         projection={"views": 1, "acc_m": 1, "uid": 1}, return_document=ReturnDocument.AFTER)
-    if d2 and int(d2.get("acc_m") or 0) >= 1000:
-        spawn(post_pay(pid))
-    out = {"status": "ok", "views": int((d2 or {}).get("views") or 0), "viewer_pts": 0}
-    # v28: dekhne wale ko bhi inaam — har nayi post (10+ sec) par POST_VIEW_PTS pts, roz max POST_VIEW_DAY posts
-    try:
-        vp, vday = max(0, POST_VIEW_PTS), max(0, POST_VIEW_DAY)
-        if vp and vday:
-            today = datetime.now(IST).date().isoformat()
-            r = await users.update_one({"_id": uid, "pv_d.d": today, "pv_d.n": {"$lt": vday}}, {"$inc": {"pv_d.n": 1}})
-            if not r.modified_count:
-                r = await users.update_one({"_id": uid, "pv_d.d": {"$ne": today}}, {"$set": {"pv_d": {"d": today, "n": 1}}})
-            if r.modified_count:
-                await wallet_apply(uid, vp, "post_view", ref=f"pv:{pid}:{uid}", note="👀 Post dekhi — inaam", earned_delta=vp)
-                invalidate_user(uid)
-                out["viewer_pts"] = vp
-            else:
-                out["viewer_cap"] = 1
-    except Exception as e:
-        logger.warning("post view reward: %s", e)
-    return out
-
-
-# v30: 🎬 upload-site wali posts (reels) dekhne par bhi viewer ko inaam + Khazana ka "post dekho" ginti.
-# Server khud dekhta hai: post kab khuli (/api/view/open), upload site ne view pass kiya (/api/view/check),
-# aur kam se kam VIEW_REWARD_MIN_S sec beete. 1 post = 1 baar, roz max POST_VIEW_DAY.
-VIEW_REWARD_MIN_S = int(os.getenv("VIEW_REWARD_MIN_S", "110"))
-_vu_open: dict = {}
-_vu_ok: dict = {}
-
-
-def _vu_key(uid, vid) -> tuple:
-    return (int(uid), str(vid)[:32])
-
-
-async def view_open_core(uid: int, vid: str) -> dict:
-    if len(_vu_open) > 50000:
-        _vu_open.clear()
-    k = _vu_key(uid, vid)
-    _vu_open.setdefault(k, time.monotonic())
-    today = datetime.now(IST).date().isoformat()
-    u = await get_user_cached(uid) or {}
-    pv = u.get("pv_d") or {}
-    n = int(pv.get("n") or 0) if pv.get("d") == today else 0
-    got = False
-    try:      # v31: is post ka inaam pehle mil chuka? (user ko 2 min ka jhootha intezaar na ho)
-        got = bool(await post_views.find_one({"_id": f"vu:{k[1]}:{uid}"}, {"_id": 1}))
-    except Exception:
-        got = False
-    return {"status": "ok", "pts": max(0, POST_VIEW_PTS), "day": max(0, POST_VIEW_DAY), "done": n, "got": got,
-            "verified": bool(u.get("verified")), "min_s": VIEW_REWARD_MIN_S}
-
-
-async def view_mark_core(uid: int, vid: str) -> dict:
-    if len(_vu_ok) > 50000:
-        _vu_ok.clear()
-    _vu_ok[_vu_key(uid, vid)] = time.monotonic()
-    return {"status": "ok"}
-
-
-async def view_reward_core(uid: int, vid: str) -> dict:
-    k = _vu_key(uid, vid)
-    opened = _vu_open.get(k)
-    if opened is None:
-        return {"status": "noopen"}
-    if time.monotonic() - opened < VIEW_REWARD_MIN_S:
-        return {"status": "short"}
-    if k not in _vu_ok:
-        return {"status": "nocheck"}
-    u = await get_user_cached(uid)
-    if not u or u.get("banned") or not u.get("verified"):
-        return {"status": "skip"}
-    vp, vday = max(0, POST_VIEW_PTS), max(0, POST_VIEW_DAY)
-    if not vp or not vday:
-        return {"status": "off"}
-    today = datetime.now(IST).date().isoformat()
-    pv0 = u.get("pv_d") or {}
-    if pv0.get("d") == today and int(pv0.get("n") or 0) >= vday:
-        return {"status": "cap", "day": vday}
-    try:
-        await post_views.insert_one({"_id": f"vu:{k[1]}:{uid}", "pid": "vu:" + k[1], "uid": uid, "at": now_utc()})
-    except DuplicateKeyError:
-        return {"status": "dup"}
-    _vu_open.pop(k, None)
-    _vu_ok.pop(k, None)
-    r = await users.update_one({"_id": uid, "pv_d.d": today, "pv_d.n": {"$lt": vday}}, {"$inc": {"pv_d.n": 1}})
-    if not r.modified_count:
-        r = await users.update_one({"_id": uid, "pv_d.d": {"$ne": today}}, {"$set": {"pv_d": {"d": today, "n": 1}}})
-    if not r.modified_count:
-        return {"status": "cap", "day": vday}
-    await wallet_apply(uid, vp, "post_view", ref=f"pvu:{k[1]}:{uid}", note="👀 Post dekhi — inaam", earned_delta=vp)
-    invalidate_user(uid)
-    u2 = await users.find_one({"_id": uid}, {"pv_d": 1}) or {}
-    return {"status": "ok", "viewer_pts": vp, "done": int((u2.get("pv_d") or {}).get("n") or 0), "day": vday}
-
-
-async def post_pay(pid: str) -> None:
-    """Jama 'milli-points' me se pure points creator ke wallet me (rate badle tab bhi hisaab sahi)."""
-    d = await posts.find_one({"_id": pid}, {"acc_m": 1, "uid": 1, "views": 1, "earned": 1})
-    k = int((d or {}).get("acc_m") or 0) // 1000
-    if k <= 0:
-        return
-    r = await posts.find_one_and_update({"_id": pid, "acc_m": {"$gte": k * 1000}},
-                                        {"$inc": {"acc_m": -k * 1000, "earned": k}}, projection={"earned": 1, "uid": 1, "views": 1},
-                                        return_document=ReturnDocument.AFTER)
-    if not r:
-        return
-    res = await wallet_apply(r["uid"], k, "creator", ref=f"pv:{pid}:{int(r.get('earned') or 0)}",
-                             note=f"📤 Post ke views ({int(r.get('views') or 0)})", earned_delta=k)
-    if res.get("ok"):
-        invalidate_user(r["uid"])
-        site_invalidate(r["uid"])
-
-
-async def post_report_core(uid: int, pid: str, why: str) -> dict:
-    pid = str(pid)[:20]
-    d = await posts.find_one({"_id": pid, "status": "live"}, {"uid": 1})
-    if not d:
-        return {"status": "gone"}
-    if d["uid"] == uid:
-        return {"status": "own"}
-    try:
-        await post_reports.insert_one({"_id": f"{pid}:{uid}", "pid": pid, "uid": uid, "why": str(why or "")[:40], "at": now_utc()})
-    except DuplicateKeyError:
-        return {"status": "dup"}
-    d2 = await posts.find_one_and_update({"_id": pid}, {"$inc": {"reports": 1}}, return_document=ReturnDocument.AFTER)
-    if d2 and int(d2.get("reports") or 0) >= POST_HIDE_REPORTS and d2.get("status") == "live":
-        await posts.update_one({"_id": pid, "status": "live"}, {"$set": {"status": "hidden"}})
-        _post_feed_cache.clear()
-        d2["status"] = "hidden"
-        markup = kb([btn("✅ Wapas live", data=f"pst:live:{pid}", style="success"), btn("🗑 Hatao", data=f"pst:del:{pid}", style="danger")])
-        try:
-            await bot.send_message(PROOF_REVIEW_CHAT_ID or LOG_CHANNEL_ID,
-                                   f"⚠️ <b>Post {POST_HIDE_REPORTS} report ke baad chhup gayi</b>\n👤 {esc(d2.get('name'))} · "
-                                   f"<code>{d2['uid']}</code>\n<b>{esc(d2.get('title'))}</b>\n👀 {cpost_link(pid)}", reply_markup=markup)
-        except TelegramAPIError:
-            pass
-    return {"status": "ok"}
-
-
-async def post_click_core(uid: int, pid: str) -> dict:
-    now = time.monotonic()
-    if now - _post_hit_at.get(-uid, -1e9) < 3:
-        return {"status": "wait"}
-    _post_hit_at[-uid] = now
-    await posts.update_one({"_id": str(pid)[:20], "status": "live", "uid": {"$ne": uid}}, {"$inc": {"clicks": 1}})
-    return {"status": "ok"}
-
-
-async def post_admin_do(do: str, target: str, by: int) -> str:
-    """Admin: del / live / ban / unban. Telegram button aur Admin Panel dono yahi use karte hain."""
-    if do == "del":
-        d = await posts.find_one_and_update({"_id": target, "status": {"$in": ["live", "hidden"]}},
-                                            {"$set": {"status": "removed", "del_at": now_utc(), "del_by": by}})
-        _post_feed_cache.clear()
-        if d:
-            spawn(inbox_add(d["uid"], f"📤 Aapki post \"{d.get('title') or ''}\" hata di gayi (rules ke khilaf). Nayi post rules ke hisaab se daalo."))
-        return "🗑 Post hata di" if d else "Post pehle hi hat chuki"
-    if do == "live":
-        r = await posts.update_one({"_id": target, "status": "hidden"}, {"$set": {"status": "live", "reports": 0}})
-        _post_feed_cache.clear()
-        return "✅ Post wapas live" if r.modified_count else "Post live nahi ho sakti"
-    if do in ("ban", "unban"):
-        try:
-            uid = int(target)
-        except ValueError:
-            return "ID galat"
-        await users.update_one({"_id": uid}, {"$set": {"post_ban": do == "ban"}})
-        invalidate_user(uid)
-        if do == "ban":
-            await posts.update_many({"uid": uid, "status": {"$in": ["live", "hidden"]}}, {"$set": {"status": "removed", "del_by": by}})
-            _post_feed_cache.clear()
-            return "🚫 User ab post nahi daal sakta (post bhi hat gayi)"
-        return "✅ User ab phir post daal sakta hai"
-    return "?"
-
-
-@router.callback_query(F.data.startswith("pst:"))
-async def cb_post_admin(cb: CallbackQuery):
-    if not is_staff(cb.from_user.id):
-        await cb.answer("Sirf admin", show_alert=True)
-        return
-    parts = (cb.data or "").split(":", 2)
-    if len(parts) != 3 or parts[1] == "done":
-        await cb.answer()
-        return
-    msg = await post_admin_do(parts[1], parts[2], cb.from_user.id)
-    await cb.answer(msg, show_alert=True)
-    try:
-        await cb.message.edit_reply_markup(reply_markup=kb([btn(f"✔️ {msg}"[:60], data="pst:done:0")]))
-    except TelegramAPIError:
-        pass
-
-
-async def post_start(m: Message, pid: str) -> None:
-    """/start p_<id>: post ki jhalak + Mini App me poori post (view wahin ginta hai)."""
-    d = await posts.find_one({"_id": str(pid)[:20], "status": "live"}) if posts is not None else None
-    if not d:
-        await start_silent(m)
-        return
-    text = f"📤 <b>{esc(d.get('title'))}</b>\n👤 {esc(d.get('name'))}\n\n👇 Poori post Mini App me dekho"
-    markup = kb([btn("▶️ Post dekho", web_app=f"{WEBSITE_URL.rstrip('/')}/?post={d['_id']}", style="success")])
-    md = d.get("media") or {}
-    if md.get("kind") == "photo":
-        src = await media_col.find_one({"_id": md["mid"]}, {"file_id": 1})
-        if src and src.get("file_id"):
-            try:
-                await m.answer_photo(src["file_id"], caption=text, reply_markup=markup)
-                return
-            except TelegramAPIError:
-                pass
-    await m.answer(text, reply_markup=markup)
-
-
-async def aa_posts(by: dict, b: dict) -> dict:
-    st = b.get("st") if b.get("st") in ("live", "hidden", "removed") else None
-    q = {"status": st} if st else {"status": {"$in": ["live", "hidden"]}}
-    rows = [post_pub(d, 0, True) | {"uid": d["uid"]} async for d in posts.find(q, {"acc_m": 0}).sort("at", -1).limit(40)]
-    tot = await posts.count_documents({"status": "live"})
-    return {"ok": True, "posts": rows, "live": tot, "rate": int(POST_CFG["rate"]), "on": bool(POST_CFG["on"]),
-            "max_vid": int(POST_CFG["max_vid"])}
-
-
-async def aa_post_do(by: dict, b: dict) -> dict:
-    do = str(b.get("do") or "")
-    if do not in ("del", "live", "ban", "unban"):
-        return _aa_err("Galat kaam")
-    return {"ok": True, "msg": await post_admin_do(do, str(b.get("id") or "")[:20], int(by.get("uid") or 0))}
-
-
-async def aa_posts_cfg(by: dict, b: dict) -> dict:
-    try:
-        rate = int(b.get("rate"))
-        mv = int(b.get("max_vid") or POST_CFG["max_vid"])
-    except (TypeError, ValueError):
-        return _aa_err("Number sahi likho")
-    if not 0 <= rate <= 100000 or not 10 <= mv <= 120:
-        return _aa_err("Rate 0-100000 pts aur video 10-120 sec")
-    POST_CFG.update(rate=rate, on=b.get("on") is not False, max_vid=mv)
-    await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-    site_ctx["public"].update(post_rate=rate, post_on=bool(POST_CFG["on"]), post_max_vid=mv)
-    return {"ok": True, "msg": f"✅ Save — 1000 views = {rate} pts" + ("" if POST_CFG["on"] else " · Posts band")}
+        logger.exception("posts cleanup")
 
 
 # ---- 😂 TRUST NOTHING (alag games app) — best level ka leaderboard (paisa nahi; khelne ka time weekly contest me judta hai)
@@ -17703,11 +17291,11 @@ def quest_public() -> dict:
 
 
 async def quest_progress(uid: int, u: Optional[dict] = None) -> dict:
-    """Aaj ke 3 kaam kitne hue — sab server ke apne counters se (ad_rewards, pv_d, glv_d)."""
+    """Aaj ke 2 kaam (ad + game level) kitne hue — server ke apne counters se (ad_rewards, glv_d). v0: post dekho hata."""
     td = datetime.now(IST).date()
     today = td.isoformat()
     if u is None:
-        u = await users.find_one({"_id": uid}, {"glv_d": 1, "pv_d": 1, "qst": 1, "verified": 1, "banned": 1}) or {}
+        u = await users.find_one({"_id": uid}, {"glv_d": 1, "qst": 1, "verified": 1, "banned": 1}) or {}
     ads_n = 0
     try:
         ar = (site_ctx.get("db") or {}).get("ad_rewards")
@@ -17715,20 +17303,20 @@ async def quest_progress(uid: int, u: Optional[dict] = None) -> dict:
             ads_n = int((await ar.find_one({"_id": f"{uid}:{td.strftime('%Y%m%d')}"}) or {}).get("n") or 0)
     except Exception:
         logger.exception("quest ads")
-    pv, gl, q = u.get("pv_d") or {}, u.get("glv_d") or {}, u.get("qst") or {}
+    gl, q = u.get("glv_d") or {}, u.get("qst") or {}
     yest = (td - timedelta(days=1)).isoformat()
     s = int(q.get("s") or 0) if q.get("d") in (today, yest) else 0
-    return {"ads": ads_n, "posts": int(pv.get("n") or 0) if pv.get("d") == today else 0,
+    return {"ads": ads_n, "posts": 0,
             "lv": int(gl.get("n") or 0) if gl.get("d") == today else 0,
             "claimed": q.get("d") == today, "streak": s, "cfg": quest_public()}
 
 
 async def quest_core(uid: int, claim: bool = False) -> dict:
-    """🎁 Aaj ka Khazana: claim=False = sirf progress. claim=True = teeno kaam poore hon to din me 1 baar inaam."""
+    """🎁 Aaj ka Khazana: claim=False = sirf progress. claim=True = dono kaam poore hon to din me 1 baar inaam."""
     q = QUEST_CFG
     if not q["on"]:
         return {"status": "off"}
-    u = await users.find_one({"_id": uid}, {"glv_d": 1, "pv_d": 1, "qst": 1, "verified": 1, "banned": 1})
+    u = await users.find_one({"_id": uid}, {"glv_d": 1, "qst": 1, "verified": 1, "banned": 1})
     if not u or u.get("banned"):
         return {"status": "no", "error": "Account nahi mila"}
     pr = await quest_progress(uid, u)
@@ -17738,7 +17326,7 @@ async def quest_core(uid: int, claim: bool = False) -> dict:
         return {"status": "no", "error": "Pehle 1-tap Verify karo", **pr}
     if pr["claimed"]:
         return {"status": "done", **pr}
-    if pr["ads"] < q["ads"] or pr["posts"] < q["posts"] or pr["lv"] < q["lv"]:
+    if pr["ads"] < q["ads"] or pr["lv"] < q["lv"]:
         return {"status": "notyet", **pr}
     td = datetime.now(IST).date()
     today, yest = td.isoformat(), (td - timedelta(days=1)).isoformat()
@@ -17762,20 +17350,19 @@ def quest_line(pr: dict) -> str:
     c = pr["cfg"]
     tick = lambda a, b: "✅" if a >= b else "⬜"  # noqa: E731
     return (f"{tick(pr['ads'], c['ads'])} 📺 Ad dekho: <b>{min(pr['ads'], c['ads'])}/{c['ads']}</b>\n"
-            f"{tick(pr['posts'], c['posts'])} 👀 Post dekho: <b>{min(pr['posts'], c['posts'])}/{c['posts']}</b>\n"
             f"{tick(pr['lv'], c['lv'])} 🎮 Game level jeeto: <b>{min(pr['lv'], c['lv'])}/{c['lv']}</b>")
 
 
 @router.message(Command("aaj"))
 async def cmd_aaj(m: Message):
-    """User: aaj ke Khazana ke 3 kaam kitne hue."""
+    """User: aaj ke Khazana ke 2 kaam kitne hue."""
     if not QUEST_CFG["on"]:
         await m.answer("🎁 Aaj ka Khazana abhi band hai.")
         return
     pr = await quest_progress(m.from_user.id)
     c = pr["cfg"]
     gift = (f"+{c['pts']} pts + " if c["pts"] else "") + f"{c['spins']} Bonus"
-    head = "✅ <b>Aaj ka Khazana le liya!</b> Kal phir aana." if pr["claimed"] else f"🎁 <b>Aaj ka Khazana</b> — teeno kaam karo, milega <b>{gift}</b>"
+    head = "✅ <b>Aaj ka Khazana le liya!</b> Kal phir aana." if pr["claimed"] else f"🎁 <b>Aaj ka Khazana</b> — dono kaam karo, milega <b>{gift}</b>"
     txt = (f"{head}\n\n{quest_line(pr)}\n\n🔥 Lagataar: <b>{pr['streak']} din</b> · har 7ve din +{c['wk']} Bonus extra")
     base = WEBSITE_URL.rstrip("/")
     await m.answer(txt, reply_markup=kb([btn("🎁 Khazana kholo", web_app=f"{base}/?go=khazana", style="success")]))
@@ -17790,10 +17377,8 @@ async def cmd_kamai(m: Message):
         cp = CHECKIN_CFG["pts"] if isinstance(CHECKIN_CFG["pts"], list) else [CHECKIN_CFG["pts"]]
         lines.append(f"🎁 Roz Daily Bonus: +{min(cp)} se +{max(cp)} pts (7 din lagataar aao to zyada)")
     lines.append("🎡 Bonus Wheel: har spin par points (roz 1 free, ad aur Khazana se aur)")
-    if POST_VIEW_PTS > 0 and POST_VIEW_DAY > 0:
-        lines.append(f"👀 Post dekho (2 min): +{POST_VIEW_PTS} pts, roz {POST_VIEW_DAY} post tak")
     if q["on"]:
-        lines.append(f"💎 Aaj ka Khazana: {q['ads']} ad + {q['posts']} post + {q['lv']} game level = " + (f"+{q['pts']} pts + " if q["pts"] else "") + f"{q['spins']} Bonus")
+        lines.append(f"💎 Aaj ka Khazana: {q['ads']} ad + {q['lv']} game level = " + (f"+{q['pts']} pts + " if q["pts"] else "") + f"{q['spins']} Bonus")
     lines.append(f"🎮 ASB Games: har {GLV_CFG['step']} level = +{GLV_CFG['bonus']} pts")
     if REF_REWARD_PAISE:
         lines.append(f"👥 Dost bulao: +{REF_REWARD_PAISE} pts har dost")
@@ -17807,7 +17392,7 @@ async def cmd_kamai(m: Message):
 
 @router.message(Command("khazana"))
 async def cmd_khazana(m: Message, command: CommandObject):
-    """Admin: /khazana ads posts levels pts spins week_spins  ·  /khazana on|off. Baaki users ko apna progress (jaise /aaj)."""
+    """Admin: /khazana ads levels pts spins week_spins  ·  /khazana on|off. Baaki users ko apna progress (jaise /aaj)."""
     if not is_admin(m.from_user.id):
         await cmd_aaj(m)
         return
@@ -17815,10 +17400,10 @@ async def cmd_khazana(m: Message, command: CommandObject):
     parts = a.split()
     if a in ("on", "off"):
         QUEST_CFG["on"] = a == "on"
-    elif len(parts) == 6 and all(x.isdigit() and int(x) <= 100000 for x in parts):
-        QUEST_CFG.update(ads=int(parts[0]), posts=int(parts[1]), lv=int(parts[2]), pts=int(parts[3]), spins=int(parts[4]), wk=int(parts[5]))
+    elif len(parts) == 5 and all(x.isdigit() and int(x) <= 100000 for x in parts):
+        QUEST_CFG.update(ads=int(parts[0]), posts=0, lv=int(parts[1]), pts=int(parts[2]), spins=int(parts[3]), wk=int(parts[4]))
     elif a:
-        await m.answer("⚠️ Aise likho: <code>/khazana 3 5 5 15 1 2</code> (ad, post, level, pts, spin, 7ve din extra spin) · ya <code>/khazana off</code>")
+        await m.answer("⚠️ Aise likho: <code>/khazana 3 5 15 1 2</code> (ad, level, pts, spin, 7ve din extra spin) · ya <code>/khazana off</code>")
         return
     if a:
         await config.replace_one({"_id": "quest_cfg"}, {"_id": "quest_cfg", **QUEST_CFG}, upsert=True)
@@ -17827,10 +17412,10 @@ async def cmd_khazana(m: Message, command: CommandObject):
     q = QUEST_CFG
     await m.answer(
         "🎁 <b>Aaj ka Khazana</b> — " + ("✅ chalu" if q["on"] else "⛔ band") + "\n\n"
-        f"📺 Ad: <b>{q['ads']}</b> · 👀 Post: <b>{q['posts']}</b> · 🎮 Level: <b>{q['lv']}</b>\n"
+        f"📺 Ad: <b>{q['ads']}</b> · 🎮 Level: <b>{q['lv']}</b>\n"
         f"Inaam: <b>{q['pts']}</b> pts + <b>{q['spins']}</b> Bonus spin · har 7ve din +<b>{q['wk']}</b> spin\n\n"
-        "Server khud ginta hai (ad, post aur level ke apne counter). Din me 1 baar, sirf verified user.\n"
-        "Badlo: <code>/khazana 3 5 5 15 1 2</code> · Band: <code>/khazana off</code>"
+        "Server khud ginta hai (ad aur level ke apne counter). Din me 1 baar, sirf verified user.\n"
+        "Badlo: <code>/khazana 3 5 15 1 2</code> · Band: <code>/khazana off</code>"
     )
 
 
@@ -17878,32 +17463,6 @@ async def cmd_checkin(m: Message, command: CommandObject):
                    "Badlo: <code>/checkin 5 5 10 10 15 15 30</code>\nBand / chalu: <code>/checkin off</code> · <code>/checkin on</code>")
 
 
-@router.message(Command("postrate"))
-async def cmd_postrate(m: Message, command: CommandObject):
-    """Creator post views ka rate: /postrate 60  (= 1000 views par 60 points)."""
-    if not is_admin(m.from_user.id):
-        return
-    a = (command.args or "").strip()
-    if a.isdigit() and int(a) <= 100000:
-        POST_CFG["rate"] = int(a)
-        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-        site_ctx.setdefault("public", {}).update(post_rate=int(a))
-    elif a.lower() in ("miles on", "miles off"):
-        POST_CFG["miles"] = a.lower().endswith("on")
-        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-    elif a.lower() in ("on", "off"):
-        POST_CFG["on"] = a.lower() == "on"
-        await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
-        site_ctx.setdefault("public", {}).update(post_on=bool(POST_CFG["on"]))
-    await m.answer(
-        "📤 <b>Creator post views</b>\n\n"
-        f"1000 views = <b>{int(POST_CFG['rate'])}</b> points" + ("" if POST_CFG["on"] else " · ⏸ <b>BAND</b>") + "\n\n"
-        + ("🏁 Views milestone inaam (100 views = spin…): <b>" + ("CHALU" if POST_CFG.get("miles") else "BAND") + "</b>\n\n")
-        + "Badlo: <code>/postrate 60</code>\nBand / chalu: <code>/postrate off</code> · <code>/postrate on</code>\n"
-          "Milestone inaam: <code>/postrate miles on</code> · <code>/postrate miles off</code>"
-    )
-
-
 @router.message(Command("hisaab"))
 async def cmd_hisaab(m: Message, command: CommandObject):
     """Kisi user ke points ka hisaab: /hisaab 123456789 — aakhri 15 entry, refer ka haal, post views."""
@@ -17937,10 +17496,6 @@ async def cmd_hisaab(m: Message, command: CommandObject):
         lines.append("\n👥 <b>Is user ke refer:</b> " + ", ".join(f"{k}: {v}" for k, v in st.items()))
     if u.get("ref_by") and not u.get("ref_credited"):
         lines.append(f"👤 Ye khud {u.get('ref_by')} ka dost hai — refer abhi poora nahi (entry: {int(u.get('entry_n') or 0)}, task: {int(u.get('task_n') or 0)})")
-    acc = 0
-    async for d in posts.find({"uid": uid}, {"acc_m": 1, "views": 1, "earned": 1}):
-        acc += int(d.get("acc_m") or 0)
-        lines.append(f"📤 Post: {int(d.get('views') or 0)} views · {int(d.get('earned') or 0)} pts mile")
     await m.answer("\n".join(lines)[:4000])
 
 
@@ -18153,7 +17708,6 @@ async def cmd_tnpoints(m: Message, command: CommandObject):
     )
 
 
-APP_ADMIN_API.update(posts=aa_posts, post_do=aa_post_do, posts_cfg=aa_posts_cfg)
 
 
 # ======================================================================
@@ -18221,7 +17775,6 @@ APP_ADMIN_API.update(kd_get=aa_kd_get, kd_set=aa_kd_set)
 DBARCH_AT_MB = _env_int("DB_ARCHIVE_AT_MB", 400)
 DBARCH_RULES = (            # (collection, date field, kitne din se purana, extra filter)
     ("spin_log", "at", 90, {"p": {"$lt": 4000}}),
-    ("post_views", "at", 90, {}),
     ("drop_claims", "at", 120, {}),
     ("ledger", "at", 180, {"type": {"$ne": "archived"}}),
 )
@@ -18396,19 +17949,17 @@ async def main() -> None:
         "gameping": game_ping_core,
         "gamerclaim": gamer_claim_core,
         "hearts": hearts_core, "why": why_core,
-        # v12: creator posts + TRUST NOTHING score
-        "post_me": post_me_core, "post_save": post_save_core, "post_del": post_del_core, "post_feed": post_feed_core,
-        "post_get": post_get_core, "post_view": post_view_core, "post_report": post_report_core, "post_click": post_click_core,
-        "tn_score": tn_score_core, "tn_claim": tn_claim_core, "post_mile": post_mile_core,
+        "tn_score": tn_score_core, "tn_claim": tn_claim_core,
         "sl2x_start": sl2x_start_core, "sl2x_claim": sl2x_claim_core,
         "agtask": ag_task_core, "agrew": ag_reward_core, "agping": ag_ping_core,   # v90: AdsGram
-        "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "view_open": view_open_core, "view_mark": view_mark_core, "view_reward": view_reward_core, "cards_sync": cards_sync_core,
+        "game_lv": game_lv_core, "game_task": game_task_core, "quest": quest_core, "cards_sync": cards_sync_core,
+        "name_set": name_core,
     }
-    site_ctx["public"].update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]), post_max_vid=int(POST_CFG["max_vid"]),
-                              games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],
+    site_ctx["public"].update(games_app=GAMES_APP_URL, glv_step=GLV_CFG["step"], glv_bonus=GLV_CFG["bonus"],
                               glv_day_cap=GLV_CFG["day_cap"], glv_tiers=[[a, b] for a, b in GLV_TIERS],
                               glv_tasks=[[k, v[0], v[1], v[2], v[3]] for k, v in GLV_TASKS.items()])
     site_ctx["hooks"]["boost"] = boost_info
+    site_ctx["own_names"] = OWN_NAMES
     site_ctx["hooks"]["notify_admin"] = site_notify_admin
     site_ctx["hooks"]["sl2x_arrive"] = sl2x_arrive_core
     site_ctx["admin_api"] = APP_ADMIN_API
@@ -18431,7 +17982,7 @@ async def main() -> None:
     site_ctx["public"].update(
         wd_min_refs=WD_MIN_ACTIVE_REFS, lock_hours=LOCK_HOURS, max_wrong=MAX_WRONG_ATTEMPTS,
         shop_spins=SHOP_SPINS_PER_TICKET, shop_max=SHOP_MAX_PER_DAY, weekly_days=WEEKLY_DAYS, weekly_spins=WEEKLY_SPINS,
-        avatar_pts=AVATAR_PTS, post_view_pts=max(0, POST_VIEW_PTS), post_view_day=max(0, POST_VIEW_DAY),
+        avatar_pts=AVATAR_PTS,
     )
     site_ctx["hooks"]["paid_stats"] = paid_stats
     site_ctx["hooks"]["welcome"] = ensure_welcome

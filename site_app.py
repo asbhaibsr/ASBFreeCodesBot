@@ -1548,7 +1548,7 @@ def create_app(ctx: dict) -> web.Application:
         try:
             if (is_api and request.method == "POST" and request.can_read_body
                     and request.content_type in ("application/json", "text/plain", "application/octet-stream", "")
-                    and (request.content_length or 0) <= 64 * 1024 and not path.startswith(("/api/admin/upload", "/api/post/upload", "/api/avatar", "/api/ad/proof"))):
+                    and (request.content_length or 0) <= 64 * 1024 and not path.startswith(("/api/admin/upload", "/api/avatar", "/api/ad/proof"))):
                 raw = await request.read()            # sirf JSON/text — aiohttp body yaad rakhta hai, handler fir se padh sakta hai
                 if raw[:1] in (b"{", b"["):
                     try:
@@ -1719,57 +1719,7 @@ def create_app(ctx: dict) -> web.Application:
     _pg()
     spin_dir = BASE_DIR / "static" / ("Spin" if (BASE_DIR / "static" / "Spin").is_dir() else "spin")
 
-    # v16.4: Upload site ka share link (asbrewards.online/?view=ID) WhatsApp / Telegram me chamakdaar jhalak ke saath (title + photo)
-    _vt_cache: dict = {}
-
-    _share_gz: dict = {}        # v47: share-link page ka gzip (aakhri 12)
-
-    async def _view_title(vid: str) -> str:
-        now = time.time()
-        c = _vt_cache.get(vid)
-        if c and now - c[1] < 900:
-            return c[0]
-        title = ""
-        api = str(ctx.get("view_api_fb") or os.getenv("VIEW_API_URL", "")).strip().rstrip("/")
-        if re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", api):
-            try:
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=2.5)) as cs:
-                    async with cs.get(f"{api}/api/public/posts/{vid}") as r:
-                        if r.status == 200:
-                            title = str((await r.json()).get("title") or "")[:90]
-            except Exception:
-                title = ""
-        if len(_vt_cache) > 2000:
-            _vt_cache.clear()
-        _vt_cache[vid] = (title, now)
-        return title
-
     async def index(request):
-        vid = request.query.get("view", "")
-        if vid and re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid) and not request.headers.get("If-None-Match"):
-            ttl = await _view_title(vid)
-            q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
-            t_ = q("🔥 " + (ttl or "Ye dekho") + " — ASB Rewards")
-            P0 = _pg()
-            page = P0["page"]
-            pg = page.replace(re.search(r'<meta property="og:title"[^>]*>', page).group(0), f'<meta property="og:title" content="{t_}">') if '<meta property="og:title"' in page else page
-            pg = re.sub(r'<meta property="og:description"[^>]*>', '<meta property="og:description" content="Kholo aur dekho 👀 — 2 minute me unlock">', pg, count=1)
-            pg = re.sub(r'<meta property="og:image"[^>]*>', '<meta property="og:image" content="https://asbrewards.online/brand/up_hero.webp">', pg, count=1)
-            pg = re.sub(r'<meta property="og:url"[^>]*>', f'<meta property="og:url" content="https://asbrewards.online/?view={q(vid)}">', pg, count=1)
-            hv = {"Cache-Control": "public, max-age=300", "Content-Type": "text/html; charset=utf-8", "Vary": "Accept-Encoding"}
-            if "gzip" in request.headers.get("Accept-Encoding", ""):      # v30.1: share link wala page bhi chhota (pehle 1.2 MB bina gzip)
-                hv["Content-Encoding"] = "gzip"
-                # v47: 1.3 MB ka gzip har view par seedha chalta tha = free server (0.1 CPU) par ~0.5 sec bot ruk jata tha;
-                # kai log ek saath link kholein to MongoDB ki "zinda ho?" jaanch bhi time out ho jati thi. Ab alag thread + chhota cache.
-                ck = (vid, ttl, P0["page_etag"])
-                hit = _share_gz.get(ck)
-                if hit is None:
-                    hit = await asyncio.to_thread(gzip.compress, pg.encode("utf-8"), 6)
-                    if len(_share_gz) >= 12:
-                        _share_gz.pop(next(iter(_share_gz)))
-                    _share_gz[ck] = hit
-                return web.Response(body=hit, headers=hv)
-            return web.Response(body=pg.encode("utf-8"), headers=hv)
         P = _pg()
         h = {"Cache-Control": "no-cache", "ETag": P["page_etag"], "Vary": "Accept-Encoding"}
         if request.headers.get("If-None-Match") == P["page_etag"]:
@@ -2192,7 +2142,7 @@ def create_app(ctx: dict) -> web.Application:
         wl = _body.get("with") if isinstance(_body, dict) else None
         if isinstance(wl, list) and wl:
             acts = ctx.get("actions") or {}
-            bundle = {"squad": (uid, "me", "", "", -1), "quest": (uid, False), "post_mile": (uid,), "post_feed": (uid, "new", 0)}
+            bundle = {"squad": (uid, "me", "", "", -1), "quest": (uid, False)}      # v0: posts hata diye (post_mile / post_feed)
             names = [n for n in dict.fromkeys(str(x)[:12] for x in wl[:6]) if n in bundle and acts.get(n)]
 
             async def _one(n):
@@ -2231,7 +2181,7 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("bad request", 400)
         res = await fn(*args)
         _invalidate(uid)
-        if name in ("claim", "addone", "entercode"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai
+        if name in ("claim", "addone", "entercode", "name_set"):   # sirf wahi actions jinse sabko dikhne wala data badalta hai (v0: naam bhi)
             app["shared"]["t"] = 0.0
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
 
@@ -2456,9 +2406,12 @@ def create_app(ctx: dict) -> web.Application:
                  "earned_p": 0, "withdrawn_p": 0}
         if ref_by:
             first.update({"ref_by": ref_by, "ref_via": "signup", "ref_at": now})
+        own = uid in (ctx.get("own_names") or ())        # v0: user ne apna naam rakha — login wala naam upar na likho
+        if own:
+            first["name"] = name
         res = await ctx["db"]["users"].update_one(
             {"_id": uid},
-            {"$set": {"name": name, "last_seen": now, "nudge_n": 0, "junk": False, "app_user": True,
+            {"$set": {**({} if own else {"name": name}), "last_seen": now, "nudge_n": 0, "junk": False, "app_user": True,
                       "verified": True},
              "$setOnInsert": first},
             upsert=True,
@@ -2509,16 +2462,16 @@ def create_app(ctx: dict) -> web.Application:
             return None
         return ref
 
-    def auth_resp(uid: int, name: str, admin: bool, role: str = "user") -> web.Response:
+    def auth_resp(uid: int, name: str, admin: bool, role: str = "user", extra=None) -> web.Response:
         return web.json_response(
             {"ok": True, "token": make_token(app_secret, uid, name, admin, role), "uid": uid, "name": name,
-             "admin": admin, "role": role},
+             "admin": admin, "role": role, **(extra or {})},
             headers={"Cache-Control": "no-store"},
         )
 
-    def auth_ok(uid: int, name: str, email: str, role: str = "user") -> web.Response:
+    def auth_ok(uid: int, name: str, email: str, role: str = "user", extra=None) -> web.Response:
         admin = role == "user" and email in (ctx.get("admin_emails") or set())
-        return auth_resp(uid, name, admin, role)
+        return auth_resp(uid, name, admin, role, extra)
 
     async def read_auth_body(request):
         if not ctx["db"] or ctx["db"].get("app_accounts") is None:
@@ -2865,7 +2818,7 @@ def create_app(ctx: dict) -> web.Application:
         recent.append(now)
         app["signup_day"][ip] = recent
         await after_signup(uid, g["name"], ref_by, device, fp, ip)
-        return auth_ok(uid, g["name"], g["email"], "user")
+        return auth_ok(uid, g["name"], g["email"], "user", {"ask_name": True})      # v0: naya Google account — pehle naam poochho (badal sake)
 
     async def api_google_link(request):
         """Pehle se bana (email wala) account + Google jodo — refer aur withdraw ke liye zaroori."""
@@ -5418,66 +5371,10 @@ def create_app(ctx: dict) -> web.Application:
         return str(ctx.get("view_api_fb") or VIEW_API_URL0)
 
     async def api_view_cfg(request):
+        """ASB Links site ka pata (Mini App ka 🔗 ASB Links page isi se kholta hai). v0: posts wala baaki /api/view/* hata diya."""
         va = view_api()
         ok = bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?", va) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d+)?", va))
         return web.json_response({"api": va if ok else ""}, headers={"Cache-Control": "no-store"})
-
-    # v14.4: 🔐 view "pass" — upload site par view tabhi ginta hai jab dekhne wala yahan login + verified ho.
-    # Upload site ye pass /api/view/check par bhej kar puchhti hai (server se server). Pass sirf ye server bana sakta hai.
-    def _vp_key() -> bytes:
-        return hashlib.sha256(("asb-viewpass|" + str(ctx.get("bot_token") or "")).encode()).digest()
-
-    def _vp_sign(obj: dict) -> str:
-        raw = base64.urlsafe_b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode().rstrip("=")
-        return raw + "." + hmac.new(_vp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]
-
-    def _vp_verify(tok: str):
-        try:
-            raw, sig = str(tok or "").split(".", 1)
-            if not hmac.compare_digest(sig, hmac.new(_vp_key(), raw.encode(), hashlib.sha256).hexdigest()[:40]):
-                return None
-            obj = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-            return obj if isinstance(obj, dict) and float(obj.get("e") or 0) > time.time() else None
-        except Exception:
-            return None
-
-    app["vpass_limiter"] = RateLimiter(30)
-    app["vcheck_limiter"] = RateLimiter(1200)
-
-    async def api_view_pass(request):
-        uid, _u, body, err = await authed(request, app["vpass_limiter"])
-        if err:
-            return err
-        vid = str(body.get("view") or "")
-        if not re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid):
-            return jerr("bad view", 400)
-        u = await ctx["db"]["users"].find_one({"_id": uid}, {"verified": 1, "banned": 1, "spin_n": 1, "seen_prof": 1})
-        if not u or u.get("banned"):
-            return web.json_response({"ok": False, "error": "blocked"})
-        if not u.get("verified"):
-            return web.json_response({"ok": False, "error": "verify"})
-        if _int(u.get("spin_n"), 0) < 1 or not u.get("seen_prof"):     # v15: app explore kiya ho (1 bonus + profile)
-            return web.json_response({"ok": False, "error": "explore"})
-        return web.json_response({"ok": True, "pass": _vp_sign({"u": int(uid), "p": vid, "e": int(time.time()) + 900})},
-                                 headers={"Cache-Control": "no-store"})
-
-    async def api_view_check(request):
-        if not app["vcheck_limiter"].allow(client_ip(request)):
-            return jerr("slow down", 429)
-        try:
-            b = await request.json()
-        except Exception:
-            return jerr("bad request", 400)
-        obj = _vp_verify((b or {}).get("pass") if isinstance(b, dict) else "")
-        if not obj:
-            return web.json_response({"ok": False}, headers={"Cache-Control": "no-store"})
-        try:                                  # v30: viewer inaam ke liye — upload site ne is post ka view pass kiya
-            fn = ctx.get("actions", {}).get("view_mark")
-            if fn:
-                await fn(int(obj.get("u")), str(obj.get("p")))
-        except Exception:
-            pass
-        return web.json_response({"ok": True, "u": str(obj.get("u")), "p": str(obj.get("p"))}, headers={"Cache-Control": "no-store"})
 
     # v53: 🔗 ASB Links pass — Mini App / main website user ka ASB Links account (upload site) isi se khulta hai.
     # Pass 2 min chalta hai, ek hi baar; upload site ise /api/links/check par server se server puchhti hai. Alag chaabi (view pass se mel nahi).
@@ -5490,6 +5387,7 @@ def create_app(ctx: dict) -> web.Application:
 
     lp_used: dict = {}
     app["lpass_limiter"] = RateLimiter(10)
+    app["vcheck_limiter"] = RateLimiter(1200)
 
     async def api_links_pass(request):
         uid, tg_user, _b, err = await authed(request, app["lpass_limiter"])
@@ -5528,16 +5426,6 @@ def create_app(ctx: dict) -> web.Application:
                 lp_used.pop(k, None)
         return web.json_response({"ok": True, "u": str(obj.get("u")), "name": str(obj.get("n") or ""), "uname": str(obj.get("un") or "")},
                                  headers={"Cache-Control": "no-store"})
-
-    def _vu_args(uid, b):
-        vid = str(b.get("view") or "")
-        return (uid, vid) if re.fullmatch(r"[A-Za-z0-9_-]{8,32}", vid) else None
-
-    async def api_view_open(request):        # v30: post khuli (server ki ghadi)
-        return await action(request, "view_open", _vu_args)
-
-    async def api_view_reward(request):      # v30: 2 min baad dekhne wale ko +pts
-        return await action(request, "view_reward", _vu_args)
 
     # ------------------------------------------------ 🎬 Video program (bot.py ke functions)
     # ---- 🖼 profile photo
@@ -5598,6 +5486,9 @@ def create_app(ctx: dict) -> web.Application:
         av_cache.pop(_pid(uid), None)
         return web.json_response({"ok": True, **res}, headers={"Cache-Control": "no-store"})
 
+    async def api_me_name(request):          # v0: ✏️ apna naam (Profile / Google login ke baad)
+        return await action(request, "name_set", lambda uid, b: (uid, str(b.get("name") or "")[:60]))
+
     async def api_squad(request):
         def args(uid, b):
             try:
@@ -5623,177 +5514,6 @@ def create_app(ctx: dict) -> web.Application:
                 return None
         return await action(request, "vid_claim", build)
 
-
-    # ------------------------------------------------ 📤 v12: Creator posts (user ki 1 post, link Mini App me khulta hai, view par points)
-    def _hdr_user(request):
-        """Multipart upload me JSON body nahi hoti — login header se: X-Token (website) ya X-Init-Data (Mini App)."""
-        tu = verify_token(app_secret, request.headers.get("X-Token", "")) if request.headers.get("X-Token") else None
-        if not tu and request.headers.get("X-Init-Data"):
-            tu = verify_init_data(request.headers.get("X-Init-Data", ""), ctx["bot_token"])
-        if not tu or tu.get("role", "user") != "user":
-            return None
-        return int(tu["id"])
-
-    async def api_post_upload(request):
-        """Creator ki photo / chhota video -> Telegram log channel (unlimited jagah) -> media id. Video max ~40 sec, file 20MB."""
-        if not ctx["db"]:
-            return jerr("starting", 503)
-        if not app["ip_limiter"].allow(client_ip(request)):
-            return jerr("too many requests", 429)
-        uid = _hdr_user(request)
-        if not uid:
-            return jerr("unauthorized", 401)
-        if not app["claim_limiter"].allow(f"up{uid}"):
-            return jerr("thoda ruko", 429)
-        hooks = ctx.get("hooks") or {}
-        if not hooks.get("media_save") or not hooks.get("media_chat"):
-            return jerr("server start ho raha hai", 503)
-        u = await ctx["db"]["users"].find_one({"_id": uid}, {"banned": 1, "post_ban": 1})
-        if not u or u.get("banned") or u.get("post_ban"):
-            return jerr("Aap abhi post nahi daal sakte", 403)
-        try:
-            reader = await request.multipart()
-            part = await reader.next()
-            while part is not None and part.name != "file":
-                part = await reader.next()
-        except Exception:
-            return jerr("file nahi mili", 400)
-        if part is None:
-            return jerr("file nahi mili", 400)
-        mime = (part.headers.get("Content-Type") or "").lower()
-        if mime not in ("image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm", "video/3gpp"):
-            return jerr("Sirf photo (JPG/PNG) ya video (MP4) daalo", 415)
-        kind = "video" if mime.startswith("video/") else "photo"
-        cap = (20 if kind == "video" else 8) * 1024 * 1024
-        buf = bytearray()
-        while True:
-            chunk = await part.read_chunk(256 * 1024)
-            if not chunk:
-                break
-            buf += chunk
-            if len(buf) > cap:
-                return jerr(("Video" if kind == "video" else "Photo") + f" {cap // 1048576}MB se badi hai — chhoti karke daalo", 413)
-        if len(buf) < 200:
-            return jerr("khali file", 400)
-        if media_kind(buf) != kind:                 # v80: naam .jpg / .mp4 par andar kuch aur — mana
-            return jerr("Sirf photo (JPG/PNG) ya video (MP4) daalo", 415)
-        import aiohttp as _aiohttp
-        chat = hooks["media_chat"]()
-        method, field = ("sendVideo", "video") if kind == "video" else ("sendPhoto", "photo")
-        form = _aiohttp.FormData()
-        form.add_field("chat_id", str(chat))
-        form.add_field("caption", f"📤 creator upload · {uid}")
-        form.add_field(field, bytes(buf), filename=("v.mp4" if kind == "video" else "p.jpg"), content_type=mime)
-        if kind == "video":
-            form.add_field("supports_streaming", "true")
-        sess = await _tg_session()
-        try:
-            async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/{method}", data=form) as r:
-                data = await r.json(content_type=None)
-        except Exception:
-            logger.exception("post upload")
-            return jerr("Upload nahi hua, dobara try karo", 502)
-        if not (data or {}).get("ok"):
-            return jerr("Ye file nahi chali: " + str((data or {}).get("description") or "")[:100], 502)
-        res = data["result"]
-        if kind == "photo":
-            fid = res["photo"][-1]["file_id"]
-        else:
-            obj = res.get("video") or res.get("animation") or res.get("document") or {}
-            fid = obj.get("file_id")
-            mx = int(ctx["public"].get("post_max_vid") or 40)
-            if int(obj.get("duration") or 0) > mx + 3:
-                try:
-                    async with sess.post(f"https://api.telegram.org/bot{ctx['bot_token']}/deleteMessage",
-                                         json={"chat_id": chat, "message_id": res.get("message_id")}) as _r:
-                        pass
-                except Exception:
-                    pass
-                return jerr(f"Video {mx} second se lamba hai — chhota karke daalo", 413)
-        if not fid:
-            return jerr("file id nahi mili", 502)
-        url = await hooks["media_save"](fid, kind, mime, len(buf), chat, res.get("message_id"), uid)
-        return web.json_response({"ok": True, "mid": url.rstrip("/").split("/")[-1], "kind": kind}, headers={"Cache-Control": "no-store"})
-
-    def _postid(b):   # v104: pehle naam _pid tha — upar wale avatar _pid(uid) ko chhupa deta tha ('int' has no .get)
-        return re.sub(r"[^A-Za-z0-9]", "", str(b.get("id") or ""))[:20]
-
-    async def api_post_me(request):
-        return await action(request, "post_me", lambda uid, b: (uid,))
-
-    async def api_post_mile(request):
-        return await action(request, "post_mile", lambda uid, b: (uid,))
-
-    async def api_post_save(request):
-        return await action(request, "post_save", lambda uid, b: (
-            uid, str(b.get("title") or ""), str(b.get("desc") or ""), str(b.get("btn_t") or ""), str(b.get("btn_u") or ""),
-            re.sub(r"[^A-Za-z0-9_\-]", "", str(b.get("mid") or ""))[:40]))
-
-    async def api_post_del(request):
-        return await action(request, "post_del", lambda uid, b: (uid, _postid(b)))
-
-    async def api_post_feed(request):
-        def build(uid, b):
-            try:
-                return (uid, str(b.get("sort") or "new")[:5], int(b.get("skip") or 0))
-            except (TypeError, ValueError):
-                return None
-        return await action(request, "post_feed", build)
-
-    async def api_post_get(request):
-        return await action(request, "post_get", lambda uid, b: (uid, _postid(b)))
-
-    async def api_post_view(request):
-        def build(uid, b):
-            try:
-                return (uid, _postid(b), int(b.get("s") or 0))
-            except (TypeError, ValueError):
-                return None
-        return await action(request, "post_view", build)
-
-    async def api_post_report(request):
-        return await action(request, "post_report", lambda uid, b: (uid, _postid(b), str(b.get("why") or "")[:40]))
-
-    async def api_post_click(request):
-        return await action(request, "post_click", lambda uid, b: (uid, _postid(b)))
-
-    async def post_page(request):
-        """asbrewards.online/p/<id> — bahar (WhatsApp / YouTube) share hone wala link. Jhalak + 'Telegram me dekho'.
-        Poori post aur view sirf Mini App me (wahi creator ke points banate hain)."""
-        _q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
-        pid = re.sub(r"[^A-Za-z0-9]", "", request.match_info.get("pid", ""))[:20]
-        col = (ctx.get("db") or {}).get("posts")
-        d = await col.find_one({"_id": pid, "status": "live"}, {"title": 1, "name": 1, "media": 1}) if (col is not None and pid) else None
-        pub = ctx.get("public") or {}
-        bot_user = pub.get("bot_username") or ""
-        ml = str(pub.get("miniapp_link") or "")
-        tg_url = (f"{ml}?startapp=p_{pid}" if re.fullmatch(r"https://t\.me/[A-Za-z0-9_]+/[A-Za-z0-9_]+", ml)
-                  else f"https://t.me/{bot_user}?start=p_{pid}")
-        if request.query.get("go") == "1":
-            raise web.HTTPFound(tg_url)
-        title = _q((d or {}).get("title") or "ASB Rewards")
-        name = _q((d or {}).get("name") or "")
-        md = (d or {}).get("media") or {}
-        img = f"/m/{md['mid']}/raw" if md.get("kind") == "photo" else "/brand/splash.webp?v=21"
-        found = bool(d)
-        body = (f'<div class="c"><img class="ph" src="{img}" alt=""><h1>{title}</h1>'
-                + (f'<p class="by">📤 {name}</p>' if name else "")
-                + ('<p class="nt">Poori post Telegram Mini App me dekho 👇</p>' if found else '<p class="nt">Ye post ab nahi hai 🙁</p>')
-                + f'<a class="b" href="{_q(tg_url)}">🚀 Telegram me dekho</a>'
-                + ADSTERRA_WEB
-                + '<p class="ft">ASB Rewards · <a href="/rules">Rules</a></p></div>')
-        og_img = f"https://{request.host}{img}"
-        page = ("<!doctype html><html lang='hi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                f"<title>{title} · ASB Rewards</title><meta property='og:title' content='{title}'>"
-                f"<meta property='og:description' content='📤 {name} ki post — ASB Rewards par dekho'><meta property='og:image' content='{og_img}'>"
-                "<meta name='twitter:card' content='summary_large_image'><style>"
-                "body{margin:0;background:#0b0f1f;color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;justify-content:center;padding:18px}"
-                ".c{max-width:420px;width:100%;text-align:center}.ph{width:100%;max-height:60vh;object-fit:cover;border-radius:18px;background:#1a2040}"
-                "h1{font-size:1.35rem;margin:14px 0 4px}.by{opacity:.7;margin:0}.nt{opacity:.85}"
-                ".b{display:block;margin:16px 0;padding:15px;border-radius:16px;background:linear-gradient(135deg,#ffcf3d,#ff9d00);color:#1a1200;"
-                "font-weight:800;text-decoration:none;font-size:1.05rem}.ft{opacity:.5;font-size:.8rem}.ft a{color:#fff}"
-                "</style></head><body>" + body + "</body></html>")
-        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
 
     ADSTERRA_WEB = ""      # v16.1: Adsterra poori tarah hata diya — sirf Monetag (website zone /api/webad se)
 
@@ -6337,14 +6057,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/verify/q", api_verify_q)
     app.router.add_post("/api/verify/a", api_verify_a)
     app.router.add_get("/api/view/cfg", api_view_cfg)
-    app.router.add_post("/api/view/pass", api_view_pass)
-    app.router.add_post("/api/view/check", api_view_check)
     app.router.add_post("/api/links/pass", api_links_pass)
     app.router.add_post("/api/links/check", api_links_check)
-    app.router.add_post("/api/view/open", api_view_open)
-    app.router.add_post("/api/view/reward", api_view_reward)
     app.router.add_post("/api/vid/me", api_vid_me)
     app.router.add_post("/api/squad", api_squad)
+    app.router.add_post("/api/me/name", api_me_name)
     app.router.add_post("/api/avatar", api_avatar)
     app.router.add_get("/av/{name}", av_img)
     app.router.add_post("/api/vid/submit", api_vid_submit)
@@ -6743,17 +6460,6 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_post("/api/why", api_why)
     app.router.add_post("/api/feedback", api_feedback)
     app.router.add_get("/api/feedback/list", api_feedback_list)
-    app.router.add_post("/api/post/upload", api_post_upload)
-    app.router.add_post("/api/post/me", api_post_me)
-    app.router.add_post("/api/post/mile", api_post_mile)
-    app.router.add_post("/api/post/save", api_post_save)
-    app.router.add_post("/api/post/del", api_post_del)
-    app.router.add_post("/api/post/feed", api_post_feed)
-    app.router.add_post("/api/post/get", api_post_get)
-    app.router.add_post("/api/post/view", api_post_view)
-    app.router.add_post("/api/post/report", api_post_report)
-    app.router.add_post("/api/post/click", api_post_click)
-    app.router.add_get("/p/{pid}", post_page)
     app.router.add_get("/tn", tn_root)
     app.router.add_get("/tn/games", games_index)
     app.router.add_get("/games", games_root)

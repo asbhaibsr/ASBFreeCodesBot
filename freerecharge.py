@@ -70,7 +70,7 @@ S: dict = {"col": None, "config": None, "kh": None, "log": None, "secret": b"", 
 _wins: dict = {"t": 0.0, "d": None}
 _wait_t: dict = {}
 _app_cache: dict = {}
-_top: dict = {"t": 0.0, "rows": [], "n": 0}
+_top: dict = {"t": 0.0, "rows": [], "n": 0, "rec": []}
 _kh_cache: dict = {}
 _ip_hits: dict = {}
 
@@ -266,7 +266,7 @@ def share_done(d: dict) -> bool:
 
 
 def entry_done(d: dict) -> bool:
-    """v112 (Asad, 1 Jan): entry poori = sirf form + share ke 3 round (5 dost + 1 group). Khadaan / baaki sab optional (naam upar)."""
+    """v112 (Asad, 1 Jan): entry poori = sirf form + share ke 3 round (2 dost + 3 dost + 1 group). Khadaan / baaki sab optional (naam upar)."""
     return bool(d.get("n")) and share_done(d)
 
 
@@ -668,8 +668,8 @@ async def visit(ref, ip: str, ua: str = "") -> dict:
 
 
 async def top(n: int = 20) -> dict:
-    if time.time() - _top["t"] < 45 and _top["rows"]:
-        return {"ok": True, "rows": _top["rows"], "total": _top["n"]}
+    if time.time() - _top["t"] < 45 and (_top["rows"] or _top["rec"]):
+        return {"ok": True, "rows": _top["rows"], "total": _top["n"], "recent": _top["rec"]}
     rows = []
     q = {"n": {"$exists": True}, "done": True, "won": {"$ne": True}}      # v0: list me sirf poori entry; recharge mil gaya to upar wali patti me
     cur = S["col"].find(q, {"n": 1, "sc": 1, "done": 1}).sort([("sc", -1), ("t", 1)]).limit(n)
@@ -679,8 +679,19 @@ async def top(n: int = 20) -> dict:
         total = await S["col"].count_documents(q)
     except Exception:
         total = len(rows)
-    _top.update(t=time.time(), rows=rows, n=int(total))
-    return {"ok": True, "rows": rows, "total": int(total)}
+    # v0 (Asad ne "fake users" maange the — nahi; sach wali list): aakhri 6 ASLI registration, sirf pehla naam + kitne min pehle
+    rec, now = [], datetime.now(timezone.utc)
+    try:
+        async for d in S["col"].find({"n": {"$exists": True}}, {"n": 1, "t": 1}).sort("t", -1).limit(6):
+            t0 = d.get("t")
+            if isinstance(t0, datetime):
+                t0 = t0 if t0.tzinfo else t0.replace(tzinfo=timezone.utc)
+                rec.append({"n": first_name(d.get("n") or ""), "m": max(0, int((now - t0).total_seconds() // 60))})
+    except Exception:
+        log.exception("fr recent")
+        rec = []
+    _top.update(t=time.time(), rows=rows, n=int(total), rec=rec)
+    return {"ok": True, "rows": rows, "total": int(total), "recent": rec}
 
 
 # ---------------------------------------------------------------- 🔗 zyada chance: ASB Links shortlink
@@ -692,7 +703,7 @@ async def sl_start(code, key, base_url: str = "") -> dict:
     if not is_open(c):
         return {"ok": False, "error": "closed", "msg": "Giveaway khatam ho gaya."}
     if not entry_done(d):
-        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (5 dost + 1 group ko bhejo)."}
+        return {"ok": False, "error": "first", "msg": "Pehle entry poori karein (2 dost, phir 3 dost, phir 1 group ko bhejo)."}
     if not await sl_on():
         return {"ok": False, "error": "off", "msg": "Abhi ye link band hai. Thodi der baad aayein."}
     sld = d.get("sld") or {}
