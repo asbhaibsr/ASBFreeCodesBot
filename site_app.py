@@ -6576,7 +6576,7 @@ def create_app(ctx: dict) -> web.Application:
         if str(b.get("hp") or "") or not (2.5 <= ms / 1000 <= 86400):    # bot / bahut tez = nahi
             return _fr_ok({"ok": False, "error": "slow", "msg": "Form dhyan se bharein, phir dobara dabayein."})
         return _fr_ok(await freerecharge.register(b.get("name"), b.get("mobile"), b.get("sim"), b.get("ref"), client_ip(request), _fr_base(request),
-                                                  code=b.get("code"), key=b.get("key")))
+                                                  code=b.get("code"), key=b.get("key"), rnum=b.get("rnum")))
 
     async def api_fr_pre(request):
         """v111: kadam 1 (Khadaan) se pehle khaali record — code + chaabi."""
@@ -6619,7 +6619,7 @@ def create_app(ctx: dict) -> web.Application:
         b, err = await _fr_body(request)
         if err:
             return err
-        return _fr_ok(await freerecharge.sl_start(b.get("code"), b.get("key")))
+        return _fr_ok(await freerecharge.sl_start(b.get("code"), b.get("key"), _fr_base(request)))
 
     async def api_fr_del(request):
         b, err = await _fr_body(request)
@@ -6632,6 +6632,51 @@ def create_app(ctx: dict) -> web.Application:
             return jerr("busy", 503)
         return web.json_response(await freerecharge.top(), headers={"Cache-Control": "public, max-age=30"})
 
+    _fr_wait_ip = RateLimiter(600)      # v0: share ke baad har 5 sec "dost aaya?" — ek IP par bahut log (Jio / Airtel)
+
+    async def api_fr_wait(request):
+        """v0: round ka halka check — dost ne link khola to round apne aap poora."""
+        if freerecharge.S["col"] is None:
+            return jerr("busy", 503)
+        if not _fr_wait_ip.allow(client_ip(request)):
+            return jerr("rate", 429)
+        try:
+            b = await request.json()
+        except Exception:
+            b = {}
+        b = b if isinstance(b, dict) else {}
+        return _fr_ok(await freerecharge.wait_chk(b.get("code"), b.get("key")))
+
+    async def api_fr_wins(_request):
+        """v0: upar ki patti — recharge wale naam + aakhri 3 message (60 sec cache)."""
+        if freerecharge.S["col"] is None:
+            return jerr("busy", 503)
+        return web.json_response(await freerecharge.wins(), headers={"Cache-Control": "public, max-age=60"})
+
+    async def api_fr_msg(request):
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        return _fr_ok(await freerecharge.post_msg(str(b.get("text") or "")[:400], code=b.get("code"), key=b.get("key")))
+
+    async def api_fr_cap(request):
+        """v0: hamare 'ad wala link' page ka captcha — a nahi = sawaal, a = jawab."""
+        b, err = await _fr_body(request)
+        if err:
+            return err
+        sec = str(b.get("sec") or "")[:48]
+        if b.get("a") is None:
+            return _fr_ok(await freerecharge.cap_get(sec))
+        return _fr_ok(await freerecharge.cap_try(sec, b.get("a")))
+
+    async def fr_go_page(request):
+        """v0 (Asad: "link wala captcha nahi aa raha"): ASB Links ka link na bane to yahi page — captcha + 10 sec (ad) → +1 chance."""
+        sec = request.match_info.get("sec", "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec):
+            raise web.HTTPFound("/freerecharge")
+        body = freerecharge.go_html(sec)
+        return web.Response(text=body, content_type="text/html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
+
     async def fr_sl_page(request):
         """Shortlink ka aakhri page — chance gin kar wapas Free Recharge page par."""
         sec = request.match_info.get("sec", "")
@@ -6642,6 +6687,8 @@ def create_app(ctx: dict) -> web.Application:
             st = "busy"
         if st == "ok":
             raise web.HTTPFound("/freerecharge?sl=ok")
+        if st == "cap":         # v0: hamara captcha page — pehle captcha
+            raise web.HTTPFound("/freerecharge/go/" + sec, headers={"Cache-Control": "no-store"})
         ic, h1, p1 = {"fast": ("⏳", "Thoda jaldi aa gaye", "Link ke saare page poore karke aayein. Phir neeche button dabayein."),
                       "wait": ("🔄", "Ginti ho rahi hai", "ASB Links ne abhi ye link khulna nahi gina. 10 second baad 'Dobara check karo' dabayein."),
                       "busy": ("⏳", "Server busy", "Thodi der baad dobara check karein.")}.get(st, ("⚠️", "Link purana hai", "Free Recharge page se naya link lein."))
@@ -6660,6 +6707,11 @@ def create_app(ctx: dict) -> web.Application:
     app.router.add_get("/freerecharge", fr_page)
     app.router.add_get("/freerecharge-{code}", fr_page)
     app.router.add_get("/freerecharge/sl/{sec}", fr_sl_page)
+    app.router.add_get("/freerecharge/go/{sec}", fr_go_page)
+    app.router.add_post("/api/fr/wait", api_fr_wait)
+    app.router.add_get("/api/fr/wins", api_fr_wins)
+    app.router.add_post("/api/fr/msg", api_fr_msg)
+    app.router.add_post("/api/fr/cap", api_fr_cap)
     app.router.add_post("/api/fr/reg", api_fr_reg)
     app.router.add_post("/api/fr/pre", api_fr_pre)
     app.router.add_get("/api/fr/chk", api_fr_chk)

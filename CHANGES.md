@@ -1,6 +1,16 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## Version 0 · 1 Jan 2027 (raat 2) — 📱 Free Recharge v2: asli kaam, /win, winners ke message
+- **Mahine wala hataya:** koi aakhri din / ghadi nahi — giveaway chalta rahega. Top list me sirf **poori entry**; jo sabse upar, Asad jab chahe recharge kare.
+- **Kaam asli:** share ka har round tabhi poora jab us round ke baad kam se kam **1 dost link khole** (sirf WhatsApp kholkar wapas aane se nahi). Page khud har 5 sec dekhta hai — dost aaya to round apne aap poora. "Website dekho / ASB Links site dekho" tabhi gine jab 15 sec wahan rahe. Jinhone pehle kar liya / chance badha liye — unka waise hi.
+- **🎯 Ad wala link (captcha):** ASB Links ka link na bane to hamari site ka apna page — captcha (sahi chees dabao) + 10 sec → +1 chance. Seedha aakhri page kholne se nahi milta. Ab ye kaam hamesha aata hai.
+- **Form:** "Recharge isi number par" (pehle se tick). Tick hatao to doosra number + us number ki SIM — sirf Telegram log me jaata hai.
+- **Asad ke liye (bot):** `/win CODE` = recharge ho gaya → naam page par upar **🏆 Recharge mil gaya** me, top list se hat jaata hai. `/win` ya `/fr` → 🏆 Top list → naam dabao = code, chance, **📱 Number dekho** (wahi log message), ✅ Recharge kar diya / ↩️ wapas / 🗑 nakli hatao. Admin menu → Giveaway me bhi.
+- **Winner ka message:** Telegram juda ho to winner ko DM — wahin 1 line reply = page par. Page par bhi likh sakta hai. Link / number apne aap hat jaate hain, ek winner = ek message. Page par sirf aakhri 3, baaki server se mit jaate (Asad ko log me mil chuke, wahan 🗑 Page se hatao button).
+- Entry ab 45 ki jagah 365 din rehti hai. Chhota halka check (server par bojh nahi): winners ki patti 60 sec cache.
+- **Posters:** purane poster jinki photo bahar ke link par thi (Drive / ChatGPT / Telegram…) — Admin Panel kholte hi apne aap apne server par save.
+
 ## Version 0 · 1 Jan 2027 (raat) — 🎁 Chhoti entry + 💰 Entry points + 📺 Ads jaldi + 🖼 Photo link pakke
 - **Giveaway entry message chhote (bot + channel post + Mini App):** sirf 3 cheez — 🔑 Code kahan hai? (note ho to note, link ho to link ka button — video, app, Instagram, YouTube, Telegram kuch bhi), code daalo, entry FREE. Lambi fine print, "Entry kaise karein" wala dabba, 3 line ka disclaimer hate; rules ek chhote "📜 Giveaway rules" dabbe me.
 - **💰 Entry par custom points:** admin jitne chahe likhe (0–1,00,000). Bot: Naya giveaway → "💰 Entry points (tap = likho)", live giveaway → "💰 Points (entry par)" (10 / 25 / 50 / 100 / 200 / 500 ya khud likho). Mini App admin ke dono form me bhi (₹ hisaab ke saath). User ko entry par ek baar seedha wallet me; channel post, bot DM aur Mini App me "+N points" dikhta hai.

@@ -35,7 +35,7 @@ function slideshow(host,ev,cls,fallback){ var g=gal(ev), els=[], i=0;
   if(!g.length) g=[{u:fallback,k:"photo",fb:1}];
   g.forEach(function(it,k){ var m; if(it.k==="video"){ m=document.createElement("video"); m.muted=true; m.loop=true; m.setAttribute("playsinline",""); m.preload=k?"none":"auto"; m.src=rawMedia(it.u); if(!k){ m.autoplay=true; } }
     else { m=new Image(); m.alt=""; m.decoding="async"; if(k) m.loading="lazy"; m.src=it.fb?it.u:rawMedia(it.u); m.onerror=function(){ m.onerror=null; m.src=fallback; }; }
-    m.className=cls+" uqsl"+(k?"":" on"); host.appendChild(m); els.push(m); });
+    m.className=cls+" uqss"+(k?"":" on"); host.appendChild(m); els.push(m); });      /* v0: "uqsl" poster ka naam tha — dono takraye to poster chhup jaata tha */
   if(els.length>1){ var dots=mk("div","uqsd"); els.forEach(function(_,k){ dots.appendChild(mk("i",k?"":"on")); }); host.appendChild(dots);
     var iv=setInterval(function(){ if(!host.isConnected){ clearInterval(iv); return; } if(document.hidden) return; var a=els[i]; i=(i+1)%els.length; var b=els[i];
       a.classList.remove("on"); b.classList.add("on"); try{ if(b.tagName==="VIDEO"){ b.currentTime=0; var pr=b.play(); if(pr&&pr.catch) pr.catch(function(){}); } if(a.tagName==="VIDEO") a.pause(); }catch(e){}
@@ -134,7 +134,7 @@ var CSS=
 ".utp .scr .face img{width:64px;height:64px;object-fit:contain}.utp .scr .face b{font:900 2rem/1 system-ui,sans-serif}.utp .scr .face small{display:block;font-weight:800;font-size:.75rem;opacity:.75}"+
 ".utp .scr canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;transition:opacity .5s}.utp .scr.uqdone canvas{opacity:0;pointer-events:none}"+
 ".utp .row{display:flex;gap:8px;flex-wrap:wrap}.utp .row>*{flex:1 1 140px}"+
-".uqsl{opacity:0;transition:opacity 1.1s ease}.uqsl.on{opacity:1}"+
+".uqss{opacity:0;transition:opacity 1.1s ease}.uqss.on{opacity:1}"+
 ".uqsd{position:absolute;left:0;right:0;top:calc(var(--top,0px) + 62px);display:flex;justify-content:center;gap:5px;z-index:2;pointer-events:none}.ut-home .uqsd{top:auto;bottom:8px;left:16px;justify-content:flex-start}"+
 ".uqsd i{width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.45);transition:all .35s}.uqsd i.on{width:18px;background:#fff}"+
 ".utp .uc.uqhh{display:flex;flex-direction:column;gap:3px;padding:12px 16px;border-color:color-mix(in srgb,var(--ut1) 45%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--ut1) 16%,var(--surface)),var(--surface))}"+

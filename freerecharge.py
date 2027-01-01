@@ -15,6 +15,12 @@ Asad ka plan (31 Dec 2026): lucky logon ko 1 mahine ka free mobile recharge. Ek 
 - Zyada chance (top list me upar): har ASB Links shortlink poori karna (+1, asli check: ASB Links ki ginti),
   dost jo link se register kare (+2), Khadaan me khudai (+3, asli check), ASB Links site (+1), website (+1).
 - Top list: sirf pehla naam + chance. Mobile number kahin public nahi.
+
+v0 (1 Jan 2027, Asad): "mahine wala hatao, ye chalta rahega" — koi aakhri tareekh nahi. Top list me sirf POORI entry.
+- Share ka har round tabhi poora jab us round ke baad kam se kam 1 dost link khole (wapas aa jaane se nahi). Pehle wale rehne do.
+- Optional: site wale kaam tabhi gine jab 15 sec wahan rahe; ad wala link (captcha) ASB Links par, na bane to hamari site ka captcha page.
+- Asad /win CODE (ya bot me naam dabao) = recharge ho gaya → naam upar "🏆 Recharge mil gaya" me, list se hata.
+  Winner ek line ka message bhej sakta hai — Asad ko Telegram me, page par sirf aakhri 3 (baaki server se mit jaate).
 """
 import hashlib
 import hmac
@@ -30,7 +36,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 log = logging.getLogger("freerecharge")
 
 CFG = {
-    "on": True,
+    "on": True,                # v0: bas chalu / band — aakhri tareekh ab nahi (end / result purane, bas rakhe hain)
     "end": "2027-01-31",       # is din raat 11:59 (IST) tak registration
     "result": "2027-02-02",    # winners ka elaan
     "max_rs": 0,               # recharge ki max value (0 = "jald batayenge")
@@ -53,9 +59,16 @@ APP = {   # naam: (ledger types, har baar chance, zyada se zyada kitni baar)
 }
 CLEAN_BEFORE = datetime(2026, 12, 31, 17, 53, tzinfo=timezone.utc)   # 31 Dec 23:23 IST se pehle ki entries = sirf Asad + Claude ke test (tab kul 1 entry thi)
 _ALPHA = "abcdefghjkmnpqrstuvwxyz23456789"
-TTL_DAYS = 45
+TTL_DAYS = 365        # v0 (Asad: "ye chalta rahega"): pehle 45 din — ab saal bhar (top wala beech me gayab na ho)
+MSG_MAX = 3           # page par winners ke sirf aakhri 3 message (baaki mit jaate — Asad ko Telegram me mil chuke)
+SITE_MIN_S = 15       # optional "site dekho" kaam: itne second wahan rehna zaroori
+CAP = [("🍎", "Seb", "Apple"), ("🚗", "Gaadi", "Car"), ("⭐", "Tara", "Star"), ("🐶", "Kutta", "Dog"), ("🎈", "Gubbara", "Balloon"),
+       ("📱", "Phone", "Phone"), ("🌙", "Chaand", "Moon"), ("🍌", "Kela", "Banana"), ("⚽", "Football", "Football"), ("🐟", "Machhli", "Fish")]
 
-S: dict = {"col": None, "config": None, "kh": None, "log": None, "secret": b"", "cfg_t": 0.0, "sl": None, "ledger": None, "entries": None}
+S: dict = {"col": None, "config": None, "kh": None, "log": None, "secret": b"", "cfg_t": 0.0, "sl": None, "ledger": None, "entries": None,
+           "hooks": {}}
+_wins: dict = {"t": 0.0, "d": None}
+_wait_t: dict = {}
 _app_cache: dict = {}
 _top: dict = {"t": 0.0, "rows": [], "n": 0}
 _kh_cache: dict = {}
@@ -69,6 +82,11 @@ def init(col, config, kh_col, log_fn, secret: str, sl_hooks: Optional[dict] = No
              secret=hashlib.sha256(("asb-fr|" + str(secret or "")).encode()).digest(), cfg_t=0.0)
 
 
+def set_hooks(**kw) -> None:
+    """v0: bot ke kaam — msg_log(rec) (winner ka message log me, hatao button), win_dm(d) (winner ko Telegram)."""
+    S["hooks"].update({k: v for k, v in kw.items() if callable(v)})
+
+
 async def ensure_indexes() -> None:
     col = S["col"]
     if col is None:
@@ -77,8 +95,36 @@ async def ensure_indexes() -> None:
     await col.create_index("tg", unique=True, sparse=True)
     await col.create_index("sl.sec", sparse=True)
     await col.create_index([("sc", -1), ("t", 1)])
-    await col.create_index("t", expireAfterSeconds=TTL_DAYS * 86400)     # ek mahine baad sab apne aap saaf
+    await col.create_index([("won", 1), ("won_at", -1)], sparse=True)
+    await _ttl(col)
     await clean_tests()
+
+
+async def _ttl(col) -> None:
+    """Purana 45 din wala TTL → 365 din (index ka sirf samay badlo; na ho sake to index dobara)."""
+    want = TTL_DAYS * 86400
+    try:
+        info = await col.index_information()
+    except Exception:
+        info = {}
+    cur = (info.get("t_1") or {}).get("expireAfterSeconds")
+    if cur == want:
+        return
+    if cur is not None:
+        try:
+            await col.database.command("collMod", col.name, index={"keyPattern": {"t": 1}, "expireAfterSeconds": want})
+            return
+        except Exception:
+            log.warning("fr ttl collMod nahi hua — index dobara banega")
+        try:
+            await col.drop_index("t_1")
+        except Exception:
+            log.exception("fr ttl drop")
+            return
+    try:
+        await col.create_index("t", expireAfterSeconds=want)
+    except Exception:
+        log.exception("fr ttl create")
 
 
 async def clean_tests() -> int:
@@ -130,7 +176,7 @@ def end_ts(c: dict) -> float:
 
 
 def is_open(c: dict, now: Optional[float] = None) -> bool:
-    return bool(c.get("on")) and (now if now is not None else time.time()) <= end_ts(c)
+    return bool(c.get("on"))        # v0 (Asad): koi aakhri tareekh nahi — chalta rahega
 
 
 async def sl_on() -> bool:
@@ -142,8 +188,7 @@ async def sl_on() -> bool:
 
 async def public_cfg() -> dict:
     c = await cfg()
-    return {"open": is_open(c), "end": str(c.get("end")), "end_ts": int(end_ts(c)), "result": str(c.get("result")),
-            "max_rs": int(c.get("max_rs") or 0), "winners": int(c.get("winners") or 3), "sl": await sl_on(),
+    return {"open": is_open(c), "end_ts": 0, "max_rs": int(c.get("max_rs") or 0), "winners": int(c.get("winners") or 3), "sl": await sl_on(),
             "sl_day": int(c.get("sl_day") or 5), "pts": PTS, "app": {k: [v[1], v[2]] for k, v in APP.items()}}
 
 
@@ -273,11 +318,17 @@ async def _rescore(code: str) -> Optional[dict]:
 
 
 async def _log(text: str) -> bool:
+    return bool(await _log_id(text))
+
+
+async def _log_id(text: str):
+    """Log channel me bhejo. Bot message ka number de to wahi (int), warna True / False."""
     try:
-        return bool(await S["log"](text)) if S["log"] else False
+        r = await S["log"](text) if S["log"] else False
     except Exception:
         log.exception("fr log send")
         return False
+    return r if isinstance(r, int) and not isinstance(r, bool) else bool(r)
 
 
 # ---------------------------------------------------------------- v111: pehla kadam (Khadaan) — khaali record
@@ -315,7 +366,7 @@ async def pre(ref, ip: str) -> dict:
 
 
 # ---------------------------------------------------------------- register (kadam 2: form)
-async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, key=None) -> dict:
+async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, key=None, rnum=None) -> dict:
     """v112 (Asad): form sabse pehle — Telegram / Khadaan zaroori nahi. Purana kadam-1 record (code + chaabi) ho to wahi bharta hai."""
     c = await cfg()
     if not is_open(c):
@@ -331,6 +382,13 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
         return {"ok": False, "error": "mobile", "msg": "10 ank ka sahi mobile number likhein."}
     if sk not in SIMS:
         return {"ok": False, "error": "sim", "msg": "Apni SIM company chunein."}
+    rn = ""
+    if rnum not in (None, "", False):          # v0 (Asad): "recharge dusre number par" — sirf log channel me, DB me nahi
+        rn = norm_phone(rnum)
+        if not rn:
+            return {"ok": False, "error": "rnum", "msg": "Recharge wala 10 ank ka sahi number likhein."}
+        if rn == ph:
+            rn = ""
     if not _ip_ok(ip, 25):
         return {"ok": False, "error": "rate", "msg": "Bahut zyada koshish. Thodi der baad try karein."}
     col = S["col"]
@@ -369,10 +427,11 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
     link = base_url.rstrip("/") + "/freerecharge-" + code
     by_txt = f"<code>{_esc(by)}</code> ({_esc(byd.get('n'))})" if byd else "—"
     tg = (d0 or {}).get("tg")
-    sent = await _log(f"🎁 <b>Free Recharge — nayi entry</b>\n"
+    sent = await _log_id(f"🎁 <b>Free Recharge — nayi entry</b>\n"
                       f"👤 Naam: <b>{_esc(nm)}</b>\n"
                       f"📱 Mobile: <code>{ph}</code>\n"
-                      f"📶 SIM: {_esc(SIMS[sk])}\n"
+                      + (f"📲 <b>Recharge is number par:</b> <code>{rn}</code>\n" if rn else "")
+                      + f"📶 SIM{' (recharge wale ki)' if rn else ''}: {_esc(SIMS[sk])}\n"
                       f"🔑 Code: <code>{code}</code>" + (f" · Telegram <code>{int(tg)}</code>" if tg else "") + "\n"
                       f"👥 Kisne bulaya: {by_txt}\n"
                       f"🕒 {_now_ist()}")
@@ -382,6 +441,8 @@ async def register(name, mobile, sim, ref, ip: str, base_url: str, code=None, ke
         else:
             await col.update_one({"_id": code}, {"$set": {"ph": "pre:" + code, "pre": True}, "$unset": {"n": "", "sim": ""}})
         return {"ok": False, "error": "busy", "msg": "Abhi entry save nahi hui. 1 minute baad dobara try karein."}
+    if isinstance(sent, int) and not isinstance(sent, bool) and sent > 0:
+        await col.update_one({"_id": code}, {"$set": {"lm": sent}})       # log message ka number — Asad bot me naam dabaye to wahi message
     if by:
         await col.update_one({"_id": by}, {"$inc": {"regs": 1}})
         await _rescore(by)
@@ -451,9 +512,38 @@ async def _kh_done(tg: int) -> bool:
     return ok
 
 
+def _round_ok(d: dict, k: str, now: float) -> bool:
+    """v0 (Asad: "log wapas aa jaate hain, kaam poora nahi karte"): round tabhi poora jab round shuru hone ke baad
+    kam se kam 1 dost ne link khola (vis badha). Sirf share dabakar wapas aana ab nahi ginta."""
+    rs = d.get("rs") or {}
+    return rs.get("k") == k and int(d.get("vis") or 0) > int(rs.get("v") or 0) and now - float(rs.get("t") or 0) >= SHARE_GAP
+
+
+async def _done_tick(d: dict) -> None:
+    if entry_done(d) and not d.get("done"):
+        r = await S["col"].update_one({"_id": d["_id"], "done": {"$ne": True}}, {"$set": {"done": True, "done_at": datetime.now(timezone.utc)}})
+        d["done"] = True
+        _top["t"] = 0.0
+        if getattr(r, "modified_count", 1):
+            await _log(f"✅ <b>Free Recharge — entry poori</b>\n🔑 Code: <code>{d['_id']}</code> · {_esc(d.get('n'))}")
+
+
+async def _round_tick(d: dict) -> dict:
+    """Chalu round: dost aa gaya to round apne aap poora (page har kuch second poochhta hai)."""
+    k = (d.get("rs") or {}).get("k")
+    now = time.time()
+    if k in SHARE and not d.get(k) and _round_ok(d, k, now):
+        await S["col"].update_one({"_id": d["_id"]}, {"$set": {k: now}, "$unset": {"rs": ""}})
+        d[k] = now
+        d.pop("rs", None)
+        await _done_tick(d)
+    return d
+
+
 async def _refresh(d: dict) -> dict:
     """Khadaan check + chance + 'entry poori' ek baar log channel me."""
     col = S["col"]
+    await _round_tick(d)
     if d.get("tg") and not d.get("kh") and await _kh_done(int(d["tg"])):
         await col.update_one({"_id": d["_id"]}, {"$set": {"kh": True}})
         d["kh"] = True
@@ -463,11 +553,7 @@ async def _refresh(d: dict) -> dict:
         if app is not None and app != (d.get("app") or {}):
             await col.update_one({"_id": d["_id"]}, {"$set": {"app": app}})
             d["app"] = app
-    if entry_done(d) and not d.get("done"):
-        r = await col.update_one({"_id": d["_id"], "done": {"$ne": True}}, {"$set": {"done": True, "done_at": datetime.now(timezone.utc)}})
-        d["done"] = True
-        if getattr(r, "modified_count", 1):
-            await _log(f"✅ <b>Free Recharge — entry poori</b>\n🔑 Code: <code>{d['_id']}</code> · {_esc(d.get('n'))}")
+    await _done_tick(d)
     sc = score(d)
     if sc != int(d.get("sc") or 0):
         await col.update_one({"_id": d["_id"]}, {"$set": {"sc": sc}})
@@ -478,7 +564,10 @@ async def _refresh(d: dict) -> dict:
 
 def _view(d: dict) -> dict:
     sld = d.get("sld") or {}
+    rs = d.get("rs") or {}
     return {"share": {k: bool(d.get(k)) for k in SHARE}, "done": entry_done(d), "kh": bool(d.get("kh")), "tg": bool(d.get("tg")),
+            "rk": rs.get("k") if rs.get("k") in SHARE and not d.get(rs.get("k")) else "",
+            "won": bool(d.get("won")), "wm": bool(d.get("wm")),
             "reg": bool(d.get("n")), "short": str(d.get("sh") or ""),
             "up": bool(d.get("up")), "site": bool(d.get("site")), "regs": int(d.get("regs") or 0), "vis": int(d.get("vis") or 0),
             "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0),
@@ -495,14 +584,16 @@ async def me(code, key) -> dict:
     rank = None
     try:
         sc = int(d.get("sc") or 0)
-        rank = (1 + await S["col"].count_documents({"n": {"$exists": True}, "$or": [{"sc": {"$gt": sc}}, {"sc": sc, "t": {"$lt": d["t"]}}]})) if d.get("n") else None
+        rank = (1 + await S["col"].count_documents({"n": {"$exists": True}, "done": True, "won": {"$ne": True},
+                                                      "$or": [{"sc": {"$gt": sc}}, {"sc": sc, "t": {"$lt": d["t"]}}]})) \
+            if d.get("n") and d.get("done") and not d.get("won") else None
     except Exception:
         pass
     return {"ok": True, "code": d["_id"], "name": d.get("n"), "rank": rank, **_view(d)}
 
 
 async def mark(code, key, step: str) -> dict:
-    if step not in SHARE + ("up", "site"):
+    if step not in SHARE + ("up", "site") + tuple("go:" + k for k in SHARE + ("up", "site")):
         return {"ok": False, "error": "step"}
     d = await _owner(code, key)
     if not d:
@@ -510,21 +601,56 @@ async def mark(code, key, step: str) -> dict:
     if not d.get("n"):
         return {"ok": False, "error": "step1", "msg": "Pehle form bharein (kadam 2)."}
     now = time.time()
+    if step.startswith("go:"):                  # v0: kaam shuru hua (share / site khuli) — yahin se ginti
+        k = step[3:]
+        if k in SHARE:
+            i = SHARE.index(k)
+            if d.get(k):
+                return {"ok": True, **_view(d)}
+            if i and not d.get(SHARE[i - 1]):
+                return {"ok": False, "error": "order", "msg": "Pehle upar wala round poora karein."}
+            if (d.get("rs") or {}).get("k") != k:           # dobara bheja to pehli ginti hi (pehle aaye dost bhi ginein)
+                rs = {"k": k, "t": now, "v": int(d.get("vis") or 0)}
+                await S["col"].update_one({"_id": d["_id"]}, {"$set": {"rs": rs}})
+                d["rs"] = rs
+        elif not d.get(k):
+            await S["col"].update_one({"_id": d["_id"]}, {"$set": {"xs." + k: now}})
+        return {"ok": True, **_view(d)}
     if step in SHARE:
         i = SHARE.index(step)
         if d.get(step):
             return {"ok": True, **_view(d)}
         if i and not d.get(SHARE[i - 1]):
             return {"ok": False, "error": "order", "msg": "Pehle upar wala round poora karein."}
-        if i and now - float(d.get(SHARE[i - 1]) or 0) < SHARE_GAP:
-            return {"ok": False, "error": "wait", "msg": "Pehle share karke wapas aayein."}
-        await S["col"].update_one({"_id": d["_id"]}, {"$set": {step: now}})
-        d[step] = now
+        await _round_tick(d)
+        if not d.get(step):
+            return {"ok": False, "error": "nofriend", "msg": "Abhi koi dost link par nahi aaya. Link bhejo — jaise hi koi khole, round poora.", **_view(d)}
     elif not d.get(step):
+        t0 = float((d.get("xs") or {}).get(step) or 0)
+        if not t0 or now - t0 < SITE_MIN_S:
+            return {"ok": False, "error": "early", "msg": f"Kam se kam {SITE_MIN_S} second wahan ruko, phir aao.", **_view(d)}
         await S["col"].update_one({"_id": d["_id"]}, {"$set": {step: True}})
         d[step] = True
     d = await _refresh(d)
     return {"ok": True, **_view(d)}
+
+
+async def wait_chk(code, key) -> dict:
+    """v0: share ke baad page har kuch second poochhta hai — halka (sirf round ka haal, koi ginti / rank nahi)."""
+    c = valid_code(code)
+    now = time.time()
+    if not c or now - _wait_t.get(c, 0) < 3:
+        return {"ok": False, "error": "soon"}
+    if len(_wait_t) > 20000:
+        _wait_t.clear()
+    _wait_t[c] = now
+    d = await _owner(code, key)
+    if not d:
+        return {"ok": False, "error": "nf"}
+    await _round_tick(d)
+    rs = d.get("rs") or {}
+    return {"ok": True, "share": {k: bool(d.get(k)) for k in SHARE}, "done": entry_done(d), "vis": int(d.get("vis") or 0),
+            "rk": rs.get("k") if rs.get("k") in SHARE and not d.get(rs.get("k")) else "", "rv": max(0, int(d.get("vis") or 0) - int(rs.get("v") or 0))}
 
 
 async def visit(ref, ip: str, ua: str = "") -> dict:
@@ -545,11 +671,12 @@ async def top(n: int = 20) -> dict:
     if time.time() - _top["t"] < 45 and _top["rows"]:
         return {"ok": True, "rows": _top["rows"], "total": _top["n"]}
     rows = []
-    cur = S["col"].find({"n": {"$exists": True}}, {"n": 1, "sc": 1, "done": 1}).sort([("sc", -1), ("t", 1)]).limit(n)
+    q = {"n": {"$exists": True}, "done": True, "won": {"$ne": True}}      # v0: list me sirf poori entry; recharge mil gaya to upar wali patti me
+    cur = S["col"].find(q, {"n": 1, "sc": 1, "done": 1}).sort([("sc", -1), ("t", 1)]).limit(n)
     async for d in cur:
-        rows.append({"n": d.get("n") or "User", "c": int(d.get("sc") or 0), "ok": bool(d.get("done"))})
+        rows.append({"n": d.get("n") or "User", "c": int(d.get("sc") or 0), "ok": True})
     try:
-        total = await S["col"].count_documents({"n": {"$exists": True}})
+        total = await S["col"].count_documents(q)
     except Exception:
         total = len(rows)
     _top.update(t=time.time(), rows=rows, n=int(total))
@@ -557,7 +684,7 @@ async def top(n: int = 20) -> dict:
 
 
 # ---------------------------------------------------------------- 🔗 zyada chance: ASB Links shortlink
-async def sl_start(code, key) -> dict:
+async def sl_start(code, key, base_url: str = "") -> dict:
     d = await _owner(code, key)
     if not d:
         return {"ok": False, "error": "nf"}
@@ -582,12 +709,112 @@ async def sl_start(code, key) -> dict:
     except Exception:
         log.exception("fr sl make")
         r = None
+    own = False
+    if (not r or not r.get("short")) and re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?", str(base_url or "").rstrip("/")):
+        r, own = {"short": str(base_url).rstrip("/") + "/freerecharge/go/" + sec, "code": ""}, True     # v0: ASB Links na bane to hamara captcha page — kaam hamesha mile
     if not r or not r.get("short"):
         await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$unset": {"sl": ""}})
         return {"ok": False, "error": "link", "msg": "Link abhi nahi bana. 1 minute baad try karein."}
     await S["col"].update_one({"_id": d["_id"]}, {"$set": {"sl": {"sec": sec, "code": str(r.get("code") or ""), "short": r["short"],
-                                                                   "t0": time.time()}}})
+                                                                   "t0": time.time(), **({"own": True} if own else {})}}})
     return {"ok": True, "short": r["short"]}
+
+
+CAP_WAIT = 10        # captcha ke baad itne second (ad dikhta hai), tabhi "Aage"
+CAP_TRIES = 5
+
+
+def _cap_q(n: int = 0) -> dict:
+    rnd = secrets.SystemRandom()
+    o = rnd.sample(range(len(CAP)), 6)
+    return {"o": o, "a": rnd.randrange(6), "n": n}
+
+
+def _cap_pub(q: dict) -> dict:
+    t = CAP[q["o"][q["a"]]]
+    return {"opts": [CAP[i][0] for i in q["o"]], "ask": [t[1], t[2]]}
+
+
+def go_html(sec: str) -> str:
+    """v0 (Asad: "link wala captcha nahi aa raha"): ASB Links ka link na bane to hamari site ka page — captcha + 10 sec (ad) → +1 chance."""
+    se = htmllib.escape(sec, quote=True)
+    body = ('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="robots" content="noindex"><title>ASB Free Recharge · 1 kadam</title><style>'
+            'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0,#3b1d8f,#0d0a24 70%);color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center}'
+            '.c{padding:26px 20px;max-width:360px;width:100%;box-sizing:border-box}.i{font-size:54px;line-height:1}h1{margin:8px 0 2px;font-size:1.3rem}p{color:#cfc8f5;margin:0 0 16px}'
+            '.q{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.q button{font-size:34px;padding:12px 0;border-radius:18px;border:1px solid rgba(255,255,255,.18);'
+            'background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:transform .15s}.q button:active{transform:scale(.92)}'
+            '.ask{display:inline-block;padding:8px 16px;border-radius:99px;background:rgba(255,200,61,.16);border:1px solid rgba(255,200,61,.5);color:#ffe39a;font-weight:800}'
+            '.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}'
+            '.ring{width:88px;height:88px;margin:10px auto;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:900;'
+            'background:conic-gradient(#ffc83d var(--p,0%),rgba(255,255,255,.12) 0)}.ring b{width:70px;height:70px;border-radius:50%;background:#1a1142;display:grid;place-items:center}'
+            'a.go{display:block;margin:14px auto 0;max-width:260px;padding:14px 20px;border-radius:99px;background:linear-gradient(135deg,#ffc83d,#ff9f1c);color:#2a1400;font-weight:800;text-decoration:none}'
+            'a.s{display:block;margin:12px auto 0;color:#cfc8f5;font-size:.9rem}.hide{display:none!important}.er{color:#fda4af;font-weight:700;min-height:1.4em}'
+            '</style></head><body><div class="c"><div class="i">🎯</div><h1 id="h">1 chhota kaam — +1 chance</h1>'
+            '<div id="s1"><p>Neeche wo dabao jo likha hai 👇</p><span class="ask" id="ask">…</span><div class="q" id="q"></div><div class="er" id="er"></div></div>'
+            '<div id="s2" class="hide"><p>✅ Sahi! Bas thoda ruko…</p><div class="ring" id="rg"><b id="n">10</b></div>'
+            f'<a class="go hide" id="go" href="/freerecharge/sl/{se}">✅ Aage badho — +1 chance</a></div>'
+            '<a class="s" href="/freerecharge">‹ Free Recharge page</a></div><script>(function(){"use strict";'
+            f'var SEC="{se}",L=/^en/i.test(navigator.language||"")?1:0,$=function(i){{return document.getElementById(i);}};'
+            'function api(b){b.sec=SEC;return fetch("/api/fr/cap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json();});}'
+            'function wait(s){$("s1").classList.add("hide");$("s2").classList.remove("hide");var t0=Date.now(),T=Math.max(0,s|0);'
+            '(function f(){var l=Math.max(0,T-Math.floor((Date.now()-t0)/1000));$("n").textContent=l;$("rg").style.setProperty("--p",(T?(100-l/T*100):100)+"%");'
+            'if(l>0){setTimeout(f,250);return;}$("rg").classList.add("hide");$("go").classList.remove("hide");})();}'
+            'function show(r){if(!r||!r.ok&&!r.opts){$("er").textContent=(r&&r.msg)||"Link purana hai — page se naya lo";$("q").innerHTML="";return;}'
+            'if(r.done){wait(r.left);return;}$("ask").textContent="👆 "+(r.ask?r.ask[L]:"")+" wala dabao";var q=$("q");q.innerHTML="";'
+            'r.opts.forEach(function(e,i){var b=document.createElement("button");b.type="button";b.textContent=e;b.addEventListener("click",function(){pick(i);});q.appendChild(b);});}'
+            'function pick(i){api({a:i}).then(function(r){if(r&&r.ok){wait(r.left);return;}var q=$("q");q.classList.remove("shake");void q.offsetWidth;q.classList.add("shake");'
+            '$("er").textContent=(r&&r.msg)||"Galat";if(r&&r.opts)show(r);else $("q").innerHTML="";}).catch(function(){$("er").textContent="Net check karo";});}'
+            'api({}).then(show).catch(function(){$("er").textContent="Net check karo";});'
+            'fetch("/api/webad").then(function(r){return r.json();}).then(function(j){if(!j||!j.on)return;(j.tags&&j.tags.length?j.tags:[{src:j.src,zone:j.zone}]).forEach(function(t){'
+            r'if(!t||!/^https:\/\/[\w.-]+\//.test(t.src||""))return;var sc=document.createElement("script");sc.src=t.src;sc.async=true;sc.setAttribute("data-cfasync","false");'
+            'if(t.zone&&t.src.indexOf("/"+t.zone)<0)sc.dataset.zone=String(t.zone);document.body.appendChild(sc);});}).catch(function(){});'
+            '})();</script></body></html>')
+    return body
+
+
+async def cap_get(sec: str) -> dict:
+    """Hamara 'ad wala link' page: captcha ka sawaal (ek link = ek sawaal, tab tak wahi)."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or "") or S["col"] is None:
+        return {"ok": False, "error": "bad"}
+    d = await S["col"].find_one({"sl.sec": sec}, {"sl": 1})
+    sl = (d or {}).get("sl") or {}
+    if not d or not sl.get("own"):
+        return {"ok": False, "error": "bad"}
+    if sl.get("cap"):
+        return {"ok": True, "done": True, "left": max(0, int(CAP_WAIT - (time.time() - float(sl.get("ct") or 0))))}
+    q = sl.get("cq")
+    if not q:
+        q = _cap_q()
+        await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$set": {"sl.cq": q}})
+    return {"ok": True, "done": False, **_cap_pub(q)}
+
+
+async def cap_try(sec: str, pick) -> dict:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", sec or "") or S["col"] is None:
+        return {"ok": False, "error": "bad"}
+    d = await S["col"].find_one({"sl.sec": sec}, {"sl": 1})
+    sl = (d or {}).get("sl") or {}
+    if not d or not sl.get("own"):
+        return {"ok": False, "error": "bad", "msg": "Link purana hai — Free Recharge page se naya lo."}
+    if sl.get("cap"):
+        return {"ok": True, "left": max(0, int(CAP_WAIT - (time.time() - float(sl.get("ct") or 0))))}
+    q = sl.get("cq") or {}
+    try:
+        pick = int(pick)
+    except (TypeError, ValueError):
+        pick = -1
+    if q and pick == q.get("a"):
+        now = time.time()
+        await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$set": {"sl.cap": True, "sl.ct": now}, "$unset": {"sl.cq": ""}})
+        return {"ok": True, "left": CAP_WAIT}
+    n = int(q.get("n") or 0) + 1
+    if n >= CAP_TRIES:
+        await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$unset": {"sl": ""}})
+        return {"ok": False, "error": "many", "msg": "Bahut baar galat. Free Recharge page se naya link lo."}
+    q = _cap_q(n)
+    await S["col"].update_one({"_id": d["_id"], "sl.sec": sec}, {"$set": {"sl.cq": q}})
+    return {"ok": False, "error": "wrong", "msg": "Galat — dhyan se dekho", **_cap_pub(q)}
 
 
 def share_token(code: str) -> str:
@@ -619,13 +846,20 @@ async def sl_arrive(sec: str) -> dict:
         return {"status": "bad"}
     c = await cfg()
     sl = d.get("sl") or {}
+    if sl.get("own") and not sl.get("cap"):     # v0: hamara captcha page — pehle captcha (seedha aakhri page = wapas captcha par)
+        return {"status": "cap"}
     if time.time() - float(sl.get("t0") or 0) < int(c.get("sl_min_s") or 15):
         return {"status": "fast"}
-    v = 0
-    try:
-        v = int(await S["sl"]["views"](str(sl.get("code") or ""))) if sl.get("code") else 0
-    except Exception:
-        log.exception("fr sl views")
+    if sl.get("own"):                       # captcha ke baad 10 sec (ad dikhta hai)
+        if time.time() - float(sl.get("ct") or 0) < CAP_WAIT:
+            return {"status": "fast"}
+        v = -1
+    else:
+        v = 0
+        try:
+            v = int(await S["sl"]["views"](str(sl.get("code") or ""))) if sl.get("code") else 0
+        except Exception:
+            log.exception("fr sl views")
     if 0 <= v < 1:   # ASB Links ne abhi tak ye khulna nahi gina (seedha aakhri page khola = bypass). v111: -1 = bina key wala link (gupt pata + samay hi jaanch)
         return {"status": "wait"}
     day = _day()
@@ -635,6 +869,128 @@ async def sl_arrive(sec: str) -> dict:
         return {"status": "bad"}
     await _rescore(d["_id"])
     return {"status": "ok"}
+
+
+# ---------------------------------------------------------------- 🏆 v0: recharge mil gaya (Asad /win) + winner ka message
+def _ts(v) -> float:
+    if isinstance(v, datetime):
+        return (v if v.tzinfo else v.replace(tzinfo=timezone.utc)).timestamp()
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+async def win(code) -> dict:
+    """Asad ne recharge kar diya: naam top list se hata, upar '🏆 Recharge mil gaya' me. Telegram juda ho to winner ko DM."""
+    code = valid_code(code)
+    d = await S["col"].find_one({"_id": code}) if code and S["col"] is not None else None
+    if not d or not d.get("n"):
+        return {"ok": False, "error": "nf"}
+    if d.get("won"):
+        return {"ok": True, "already": True, "d": d}
+    now = datetime.now(timezone.utc)
+    await S["col"].update_one({"_id": code}, {"$set": {"won": True, "won_at": now}})
+    d.update(won=True, won_at=now)
+    _top["t"] = 0.0
+    _wins["t"] = 0.0
+    hk = S["hooks"].get("win_dm")
+    if hk and d.get("tg"):
+        try:
+            await hk(d)
+        except Exception:
+            log.exception("fr win dm")
+    return {"ok": True, "d": d}
+
+
+async def unwin(code) -> bool:
+    """Galti se /win — wapas top list me."""
+    code = valid_code(code)
+    if not code or S["col"] is None:
+        return False
+    r = await S["col"].update_one({"_id": code, "won": True}, {"$unset": {"won": "", "won_at": ""}})
+    _top["t"] = 0.0
+    _wins["t"] = 0.0
+    return bool(getattr(r, "modified_count", 0))
+
+
+async def _msgs() -> list:
+    doc = await S["config"].find_one({"_id": "fr_msgs"}) or {} if S["config"] is not None else {}
+    return list(doc.get("list") or [])[-MSG_MAX:][::-1]          # naya sabse pehle
+
+
+async def wins() -> dict:
+    """Page ke upar: recharge wale naam + aakhri 3 message. 60 sec cache (server par bojh nahi)."""
+    if _wins["d"] is not None and time.time() - _wins["t"] < 60:
+        return _wins["d"]
+    rows = []
+    async for d in S["col"].find({"won": True}, {"n": 1, "won_at": 1}).sort("won_at", -1).limit(12):
+        rows.append({"n": d.get("n") or "User", "at": int(_ts(d.get("won_at")) * 1000)})
+    total = await S["col"].count_documents({"won": True}) if rows else 0
+    out = {"ok": True, "rows": rows, "total": int(total), "msgs": [{"n": m.get("n"), "m": m.get("m"), "at": m.get("at")} for m in await _msgs()]}
+    _wins.update(t=time.time(), d=out)
+    return out
+
+
+_LINKY = re.compile(r"(https?://\S*|www\.\S*|t\.me/\S*|@[A-Za-z0-9_]{3,}|\b[\w-]+\.(?:com|in|net|org|me|link|xyz|online|site|app|io|co)\b\S*)", re.I)
+
+
+def clean_msg(t) -> str:
+    t = re.sub(r"[<>]", "", str(t or ""))
+    t = _LINKY.sub("", t)
+    t = re.sub(r"\d[\d\s-]{6,}\d", "", t)             # phone / lamba number nahi
+    return re.sub(r"\s+", " ", t).strip()[:140]
+
+
+async def post_msg(text, code=None, key=None, tg=None) -> dict:
+    """Winner ka ek line ka message (page se code+chaabi, ya Telegram reply se). Ek winner = ek message."""
+    if S["col"] is None or S["config"] is None:
+        return {"ok": False, "error": "busy"}
+    d = await _owner(code, key) if code else (await S["col"].find_one({"tg": int(tg)}) if tg else None)
+    if not d:
+        return {"ok": False, "error": "nf"}
+    if not d.get("won"):
+        return {"ok": False, "error": "notwon", "msg": "Message recharge milne ke baad likh sakte ho."}
+    if d.get("wm"):
+        return {"ok": False, "error": "done", "msg": "Aapka message pehle hi lag chuka hai."}
+    m = clean_msg(text)
+    if len(m) < 3:
+        return {"ok": False, "error": "short", "msg": "Thoda likho (link / number nahi)."}
+    rec = {"id": secrets.token_hex(4), "n": d.get("n") or "User", "m": m, "at": int(time.time() * 1000), "code": d["_id"]}
+    await S["config"].update_one({"_id": "fr_msgs"}, {"$push": {"list": {"$each": [rec], "$slice": -MSG_MAX}}}, upsert=True)
+    await S["col"].update_one({"_id": d["_id"]}, {"$set": {"wm": True}})
+    _wins["t"] = 0.0
+    hk = S["hooks"].get("msg_log")
+    try:
+        if hk:
+            await hk(rec)
+        else:
+            await _log(f"💬 <b>Free Recharge — winner ka message</b>\n👤 {_esc(rec['n'])} · <code>{rec['code']}</code>\n“{_esc(m)}”")
+    except Exception:
+        log.exception("fr msg log")
+    return {"ok": True}
+
+
+async def del_msg(mid) -> bool:
+    if S["config"] is None:
+        return False
+    r = await S["config"].update_one({"_id": "fr_msgs"}, {"$pull": {"list": {"id": str(mid)[:16]}}})
+    _wins["t"] = 0.0
+    return bool(getattr(r, "modified_count", 0))
+
+
+async def admin_rows(n: int = 15, won: bool = False) -> list:
+    """Bot ke liye: top list (poori entry) ya recharge wale — naam dabao = detail."""
+    q = {"won": True} if won else {"n": {"$exists": True}, "done": True, "won": {"$ne": True}}
+    rows = []
+    async for d in S["col"].find(q, {"n": 1, "sc": 1, "tg": 1, "won_at": 1}).sort([("won_at", -1)] if won else [("sc", -1), ("t", 1)]).limit(n):
+        rows.append({"code": d["_id"], "n": d.get("n") or "User", "sc": int(d.get("sc") or 0), "tg": d.get("tg")})
+    return rows
+
+
+async def admin_one(code) -> Optional[dict]:
+    code = valid_code(code)
+    return await S["col"].find_one({"_id": code}) if code and S["col"] is not None else None
 
 
 # ---------------------------------------------------------------- bot se: /start fr_<code>
@@ -697,17 +1053,20 @@ async def admin_text() -> str:
     total = await col.count_documents({"n": {"$exists": True}})
     done = await col.count_documents({"done": True})
     pre_n = await col.count_documents({"pre": True})
-    lines = [f"🎁 <b>Free Recharge</b> · {'🟢 chalu' if is_open(c) else '🔴 band'}",
-             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · adhoore (form nahi): {pre_n} · winners (top list ke): {c['winners']}",
-             f"Aakhri din: {c['end']} · Result: {c['result']} · Max: {('₹' + str(c['max_rs'])) if c.get('max_rs') else 'abhi nahi bataya'}",
+    won_n = await col.count_documents({"won": True})
+    lines = [f"🎁 <b>Free Recharge</b> · {'🟢 chalu (koi aakhri din nahi)' if is_open(c) else '🔴 band'}",
+             f"Entry: <b>{total}</b> · poori: <b>{done}</b> · adhoore (form nahi): {pre_n} · 🏆 recharge mil gaya: <b>{won_n}</b>",
+             f"Max: {('₹' + str(c['max_rs'])) if c.get('max_rs') else 'abhi nahi bataya'}",
              f"Shortlink: {'🟢' if await sl_on() else '🔴'} · din me {c['sl_day']} · share link: ASB Links par apne aap",
              "", "🏆 <b>Top 10</b> (code · naam · chance · poori?)"]
     i = 0
-    async for d in col.find({"n": {"$exists": True}}, {"n": 1, "sc": 1, "done": 1, "tg": 1, "regs": 1, "slc": 1, "vis": 1}).sort([("sc", -1), ("t", 1)]).limit(10):
+    async for d in col.find({"n": {"$exists": True}, "done": True, "won": {"$ne": True}},
+                            {"n": 1, "sc": 1, "done": 1, "tg": 1, "regs": 1, "slc": 1, "vis": 1}).sort([("sc", -1), ("t", 1)]).limit(10):
         i += 1
         lines.append(f"{i}. <code>{d['_id']}</code> · {_esc(d.get('n'))} · {int(d.get('sc') or 0)} "
                      f"(dost {int(d.get('regs') or 0)}, aaye {int(d.get('vis') or 0)}, link {int(d.get('slc') or 0)}) · {'✅' if d.get('done') else '—'}"
                      f"{(' · tg ' + str(d['tg'])) if d.get('tg') else ''}")
-    lines += ["", "Badlo: /fr winners 1 · /fr max 299 · /fr end 2027-01-31 · /fr result 2027-02-02 · /fr links 5 · /fr off · /fr on · /fr del CODE",
-              "Mobile number log channel me code ke saath hai (yahan nahi)."]
+    lines += ["", "🏆 Recharge kar diya: <code>/win CODE</code> (ya neeche 🏆 Top list → naam dabao)",
+              "Badlo: /fr max 299 · /fr links 5 · /fr off · /fr on · /fr del CODE",
+              "Mobile number log channel me code ke saath hai (naam dabao = wahi message)."]
     return "\n".join(lines)

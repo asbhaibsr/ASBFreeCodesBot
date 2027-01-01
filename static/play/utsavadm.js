@@ -73,6 +73,7 @@ function rawMedia(u){ u=String(u||"");   /* v0: share wale link (Drive / Dropbox
   return u; }
 /* v0 (Asad: "banner wali image nahi aa rahi, link lagaye hain"): bahar ka link (Drive / Telegram post / ChatGPT / imgbb…) ->
    server asli photo laakar apne paas save kar leta hai — fir wo hamesha aur jaldi khulti hai */
+var FIXED={};     /* ek baar khule page me har poster ek hi baar */
 function ownLink(u){ try{ var x=new URL(u,location.href); return x.origin===location.origin||/\/m\/[A-Za-z0-9]+(\/raw)?\/?$/.test(x.pathname); }catch(e){ return true; } }
 function grabLink(u,cb){ u=String(u||"").trim(); if(!/^https?:\/\//i.test(u)||ownLink(u)||!B.grab){ cb({ok:true,url:u,same:1}); return; }
   toast("⏳ Link se photo la raha hu…"); B.grab(u).then(function(r){ cb(r&&r.ok&&r.url?r:{ok:false,error:(r&&r.error)||"Link se photo nahi aayi — Upload karo"}); }); }
@@ -290,7 +291,14 @@ function posters(c){
       bt.appendChild(U.B(p.on?"⏸ Band":"▶ Chalu","sm",act(p.on?"off":"on"))); bt.appendChild(U.B("✏️ Badlo","sm",function(){ edit(p); }));
       bt.appendChild(U.B("🗑","sm",function(b){ if(!confirm("Poster hatana hai?")) return; act("del")(b); })); r.appendChild(bt); host.appendChild(r); });
     var ar=mk("div","ua-acts"); ar.appendChild(U.B("➕ Naya poster","sm gold",function(){ edit(null); })); ar.appendChild(U.B("👁 Dekho","sm",function(){ ASBG.utm&&ASBG.utm.posters(); })); host.appendChild(ar); }
-  function reload(){ aop("ut_list").then(function(x){ if(x&&x.ok){ A.d=x; draw(x); } }); }
+  /* v0: purane poster jinki photo bahar ke link par hai (Drive / ChatGPT / Telegram…) — apne aap apne server par save, Asad ko kuch nahi karna */
+  function fixOld(ps){ var todo=(ps||[]).filter(function(p){ return p.mtype!=="video"&&/^https?:\/\//i.test(p.media||"")&&!ownLink(p.media)&&!FIXED[p.id]; });
+    if(!todo.length||!B.grab) return;
+    (function next(k){ if(k>=todo.length) return; var p=todo[k]; FIXED[p.id]=1;
+      B.grab(p.media).then(function(r){ if(!(r&&r.ok&&r.url)){ next(k+1); return; }
+        aop("ut_po_save",{po:{id:p.id,media:r.url,mtype:r.kind==="video"?"video":"photo",title:p.title||"",act:p.act,url:p.url||"",aud:p.aud||"all",start:p.start||"",end:p.end||"",on:!!p.on}})
+          .then(function(y){ if(y&&y.ok){ toast("✅ Poster “"+(p.title||"photo")+"” ki photo ab apne server par — jaldi khulegi"); reload(); } else next(k+1); }); }); })(0); }
+  function reload(){ aop("ut_list").then(function(x){ if(x&&x.ok){ A.d=x; draw(x); fixOld(x.posters); } }); }
   function edit(p){
     var w=B.screen("uapo"); var hd=mk("div","cphead"); var bk=mk("button","cpbk","‹"); bk.type="button"; bk.addEventListener("click",function(){ w._close(); }); hd.appendChild(bk);
     hd.appendChild(mk("b",null,p?"✏️ Poster badlo":"➕ Naya poster")); w.appendChild(hd); var f=mk("div","ua-frm"); w.appendChild(f);
@@ -320,7 +328,7 @@ function posters(c){
       aop("ut_po_save",{po:{id:p?p.id:"",media:st.media,mtype:st.mtype,title:ti.value.trim(),act:ac._v||"event",url:uu.value.trim(),aud:au._v||"all",start:a1.value,end:a2.value,on:on._c.checked}})
         .then(function(r){ b.disabled=false; res(r,function(){ w._close(); reload(); }); }); }));
   }
-  if(A.d) draw(A.d); else reload();
+  if(A.d){ draw(A.d); fixOld(A.d.posters); } else reload();
 }
 
 ASBG.utadm={events:events,posters:posters};

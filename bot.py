@@ -1081,7 +1081,8 @@ ADMIN_GROUPS = {
     "today": ("📅 Aaj ka kaam", [[("📅 Aaj ka Dashboard", "adm:dash"), ("📊 Stats", "adm:stats")],
                                 [("💸 Withdrawals", "wa:list"), ("📥 Reward Requests", "adm:rw")]]),
     "gw": ("🎁 Giveaway", [[("➕ Naya Giveaway Code", "adm:add"), ("✏️ Edit Giveaway", "adm:edit")],
-                          [("🏆 Winner Chuno", "adm:winner"), ("📣 Repost", "adm:repost")]]),
+                          [("🏆 Winner Chuno", "adm:winner"), ("📣 Repost", "adm:repost")],
+                          [("📱 Free Recharge (top list · /win)", "frx:home")]]),
     "drop": ("⚡ Drop + Goal", [[("⚡ Drop (points / code)", "adm:drop")], [("🎯 Goal + Sunday Drop", "adx:goal")]]),
     "msg": ("📢 Message bhejo", [[("📢 Broadcast", "adm:bc"), ("🔔 Notification", "adm:notice")],
                                 [("📣 Update Message", "adx:upd")]]),
@@ -1945,9 +1946,12 @@ async def safe_log(text: str) -> None:
         logger.warning("Log channel me message nahi gaya (bot ko channel me admin banayein).")
 
 
-async def fr_log(text: str) -> bool:
-    """v110: Free Recharge ka form log channel me. True = pahunch gaya (tabhi entry pakki hoti hai)."""
-    return (await deliver(LOG_CHANNEL_ID, lambda cid: bot.send_message(cid, text))) == OK
+async def fr_log(text: str):
+    """v110: Free Recharge ka form log channel me. v0: pahuncha to message ka number (int), warna False."""
+    st, msg = await deliver_result(LOG_CHANNEL_ID, lambda cid: bot.send_message(cid, text))
+    if st != OK:
+        return False
+    return int(getattr(msg, "message_id", 0) or 0) or True
 
 
 async def notify_admin(text: str, markup: Optional[InlineKeyboardMarkup] = None) -> None:
@@ -3870,7 +3874,7 @@ async def fr_start(m: Message, code: str) -> None:
         txt = ("🎁 <b>Free Recharge se jud gaye!</b>\n\n"           # v112 (Asad): Khadaan optional — naam upar
                "⛏ <b>Khadaan</b> me khudai = +3 chance\n"
                "🎯 Mini App ke kaam = aur chance\n"
-               "🏆 Top 3 ko recharge")
+               "🏆 Top par raho = recharge")
         mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url, style="success")], [btn("🎁 Recharge page par wapas", url=page)])
     elif res == "other":
         txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."
@@ -3910,14 +3914,199 @@ async def cmd_fr(m: Message, command: CommandObject):
             datetime.strptime(a[1], "%Y-%m-%d")
             await freerecharge.save_cfg(**{a[0].lower(): a[1]})
         elif a:
-            await m.answer("Aise likho: /fr winners 1 · /fr max 299 · /fr end 2027-01-31 · /fr result 2027-02-02 · /fr links 5 · /fr on · /fr off")
+            await m.answer("Aise likho: /fr max 299 · /fr links 5 · /fr on · /fr off · /fr del CODE · recharge kiya: /win CODE")
             return
-        await m.answer(await freerecharge.admin_text())
+        await m.answer(await freerecharge.admin_text(), reply_markup=frx_home_kb())
     except ValueError:
         await m.answer("❌ Tareekh galat hai. Aise: 2027-01-31")
     except Exception:
         logger.exception("cmd_fr")
         await m.answer("⏳ Database busy — thodi der baad /fr")
+
+
+# ---------------------------------------------------------------- 🏆 v0: Free Recharge — recharge kar diya (/win) + admin list (naam dabao)
+def frx_home_kb() -> InlineKeyboardMarkup:
+    return kb([btn("🏆 Top list — naam dabao", "frx:top")], [btn("🎉 Recharge mil gaya", "frx:wins"), btn("💬 Page ke message", "frx:msgs")],
+              [btn("🌐 Page kholo", url=WEBSITE_URL.rstrip("/") + "/freerecharge")])
+
+
+def _fr_when(v) -> str:
+    try:
+        return fmt_ist(v) if v else "—"
+    except Exception:
+        return "—"
+
+
+async def frx_card(code: str) -> tuple:
+    d = await freerecharge.admin_one(code)
+    if not d or not d.get("n"):
+        return "❓ Ye code nahi mila (ya form nahi bhara).", kb([btn("‹ Top list", "frx:top")])
+    c = d["_id"]
+    app = d.get("app") or {}
+    lines = [f"👤 <b>{esc(d.get('n'))}</b> · code <code>{c}</code>",
+             f"🎯 Chance: <b>{int(d.get('sc') or 0)}</b> · {'✅ entry poori' if freerecharge.entry_done(d) else '⏳ entry adhoori'}"
+             + (" · 🏆 <b>recharge mil gaya</b>" if d.get("won") else ""),
+             f"👥 Dost aaye {int(d.get('vis') or 0)} · register {int(d.get('regs') or 0)} · 🎯 link {int(d.get('slc') or 0)}"
+             + (f" · ⛏ Khadaan ✓" if d.get("kh") else ""),
+             "📱 SIM: " + esc(freerecharge.SIMS.get(d.get("sim") or "", "—")) + (f" · Telegram <code>{int(d['tg'])}</code>" if d.get("tg") else ""),
+             f"🕒 {_fr_when(d.get('t'))}" + (f" · 🏆 {_fr_when(d.get('won_at'))}" if d.get("won") else "")]
+    if any(app.values()):
+        lines.append("📲 App: " + " · ".join(f"{k} {v}" for k, v in app.items() if v))
+    lines.append("\n📱 Number: neeche <b>Number dekho</b> (log channel wala message)" if d.get("lm") else
+                 f"\n📱 Number log channel me hai — wahan <code>{c}</code> search karo")
+    rows = []
+    if d.get("lm"):
+        rows.append([btn("📱 Number dekho", f"frx:num:{c}")])
+    rows.append([btn("↩️ Wapas top list me", f"frx:unwin:{c}")] if d.get("won") else [btn("✅ Recharge kar diya", f"frx:win:{c}")])
+    rows += [[btn("🗑 Nakli — hatao", f"frx:delq:{c}")], [btn("‹ Top list", "frx:top"), btn("🏠 Free Recharge", "frx:home")]]
+    return "\n".join(lines), kb(*rows)
+
+
+async def frx_do_win(code: str) -> str:
+    r = await freerecharge.win(code)
+    if not r.get("ok"):
+        return f"❓ Code <code>{esc(code)}</code> nahi mila (ya form nahi bhara)."
+    d = r["d"]
+    if r.get("already"):
+        return f"ℹ️ {esc(d.get('n'))} (<code>{d['_id']}</code>) ko pehle hi recharge mil chuka hai."
+    return (f"✅ <b>{esc(d.get('n'))}</b> (<code>{d['_id']}</code>) — recharge ho gaya!\n"
+            "🏆 Page par naam upar <b>Recharge mil gaya</b> me, top list se hata."
+            + ("\n📩 Use Telegram par bata diya — wo reply karke message bhej sakta hai." if d.get("tg") else ""))
+
+
+async def fr_win_dm(d: dict) -> None:
+    """Winner ko Telegram: recharge ho gaya + ek line ka message (page par upar dikhega)."""
+    uid = int(d["tg"])
+    await set_state(uid, "fr_msg", {"code": d["_id"]}, ttl_min=2 * 24 * 60)
+    page = WEBSITE_URL.rstrip("/") + "/freerecharge"
+    await deliver(uid, lambda cid: bot.send_message(
+        cid, "🎉 <b>Aapka FREE recharge ho gaya!</b> ✅\n\nKaisa laga? <b>Yahin 1 line likh kar bhejo</b> — page par sabko dikhega 🙏",
+        reply_markup=kb([btn("🏆 Page dekho", url=page)])))
+
+
+async def fr_msg_log(rec: dict) -> None:
+    text = (f"💬 <b>Free Recharge — winner ka message</b>\n👤 {esc(rec.get('n'))} · <code>{esc(rec.get('code'))}</code>\n"
+            f"“{esc(rec.get('m'))}”\n\n<i>Page par sirf aakhri 3 dikhte hain — purane apne aap mit jaate hain.</i>")
+    await deliver(LOG_CHANNEL_ID, lambda cid: bot.send_message(cid, text, reply_markup=kb([btn("🗑 Page se hatao", f"frx:md:{rec.get('id')}")])))
+
+
+async def handle_fr_msg(m: Message, st: dict) -> None:
+    txt = (m.text or "").strip()
+    if not txt:
+        await m.answer("✍️ Text me likho — jaise: <i>Thank you ASB, recharge aa gaya 🙏</i>")
+        return
+    r = await freerecharge.post_msg(txt, tg=m.from_user.id)
+    if r.get("ok") or r.get("error") in ("done", "notwon", "nf"):
+        await clear_state(m.from_user.id)
+    if r.get("ok"):
+        await m.answer("✅ Message page par lag gaya. Dhanyawaad! 🙏", reply_markup=kb([btn("🏆 Page dekho", url=WEBSITE_URL.rstrip("/") + "/freerecharge")]))
+    else:
+        await m.answer("⚠️ " + esc(r.get("msg") or "Abhi nahi ho paya — thodi der baad likho."))
+
+
+@router.message(Command("win"))
+async def cmd_win(m: Message, command: CommandObject):
+    """v0 (Asad): /win CODE = us user ka Free Recharge ho gaya. Sirf /win = top list (naam dabao)."""
+    if not is_admin(m.from_user.id):
+        return
+    code = (command.args or "").strip().split()
+    try:
+        if not code:
+            rows = await freerecharge.admin_rows(15)
+            await m.answer("🏆 <b>Top list</b> — naam dabao, code + number dikhega:" if rows else "Abhi koi poori entry nahi.",
+                           reply_markup=frx_list_kb(rows))
+            return
+        await m.answer(await frx_do_win(code[0]), reply_markup=kb([btn("🏆 Top list", "frx:top")]))
+    except Exception:
+        logger.exception("cmd_win")
+        await m.answer("⏳ Database busy — thodi der baad /win CODE")
+
+
+def frx_list_kb(rows: list, won: bool = False) -> InlineKeyboardMarkup:
+    out = []
+    for i, r in enumerate(rows, 1):
+        out.append([btn(f"{'🏆' if won else str(i) + '.'} {r['n']} · {r['sc']} chance" + (" · TG" if r.get("tg") else ""), f"frx:u:{r['code']}")])
+    out.append([btn("‹ Free Recharge", "frx:home")])
+    return kb(*out)
+
+
+@router.callback_query(F.data.startswith("frx:"))
+async def cb_frx(cb: CallbackQuery):
+    if not is_admin(cb.from_user.id):
+        await cb.answer("⛔ Sirf admin ke liye", show_alert=True)
+        return
+    p = cb.data.split(":")
+    act, arg = p[1], (p[2] if len(p) > 2 else "")
+    try:
+        if act == "md":           # log channel wale message par "Page se hatao"
+            ok = await freerecharge.del_msg(arg)
+            await cb.answer("🗑 Page se hata diya" if ok else "Pehle hi hat chuka", show_alert=False)
+            try:
+                await cb.message.edit_reply_markup(reply_markup=None)
+            except Exception:
+                pass
+            return
+        if act == "num":          # registration wala log message (number ke saath) yahin
+            await cb.answer()
+            d = await freerecharge.admin_one(arg)
+            if not d or not d.get("lm"):
+                await cb.message.answer(f"📱 Log channel me <code>{esc(arg)}</code> search karo.")
+                return
+            try:
+                await bot.forward_message(cb.from_user.id, LOG_CHANNEL_ID, int(d["lm"]))
+            except Exception:
+                await cb.message.answer(f"⚠️ Message nahi aaya — log channel me <code>{esc(arg)}</code> search karo.")
+            return
+        await cb.answer()
+        if act == "home":
+            await safe_edit(cb, await freerecharge.admin_text(), frx_home_kb())
+        elif act in ("top", "wins"):
+            won = act == "wins"
+            rows = await freerecharge.admin_rows(15 if not won else 20, won=won)
+            head = ("🎉 <b>Recharge mil gaya</b> — naam dabao (galti ho to wapas)" if won else
+                    "🏆 <b>Top list</b> (sirf poori entry) — naam dabao, code + number dikhega:")
+            await safe_edit(cb, head if rows else ("Abhi kisi ko recharge nahi diya." if won else "Abhi koi poori entry nahi."), frx_list_kb(rows, won))
+        elif act == "u":
+            t, mk = await frx_card(arg)
+            await safe_edit(cb, t, mk)
+        elif act == "win":
+            note = await frx_do_win(arg)
+            t, mk = await frx_card(arg)
+            await safe_edit(cb, note + "\n\n" + t, mk)
+        elif act == "unwin":
+            ok = await freerecharge.unwin(arg)
+            t, mk = await frx_card(arg)
+            await safe_edit(cb, ("↩️ Wapas top list me." if ok else "ℹ️ Pehle se top list me hai.") + "\n\n" + t, mk)
+        elif act == "delq":
+            await safe_edit(cb, f"🗑 <code>{esc(arg)}</code> ki entry hamesha ke liye hatani hai? (nakli / galat entry)",
+                            kb([btn("🗑 Haan, hatao", f"frx:del:{arg}"), btn("‹ Nahi", f"frx:u:{arg}")]))
+        elif act == "del":
+            ok = await freerecharge.admin_del(arg)
+            rows = await freerecharge.admin_rows(15)
+            await safe_edit(cb, ("🗑 Hata di." if ok else "❓ Nahi mili.") + "\n\n🏆 <b>Top list</b> — naam dabao:", frx_list_kb(rows))
+        elif act == "msgs":
+            ms = (await freerecharge.wins()).get("msgs") or []
+            raw = await freerecharge._msgs()
+            lines = ["💬 <b>Page ke message</b> (sirf aakhri 3 — purane apne aap mit jaate hain)"]
+            rows = []
+            for i, mm in enumerate(raw, 1):
+                lines.append(f"{i}. <b>{esc(mm.get('n'))}</b>: “{esc(mm.get('m'))}”")
+                rows.append([btn(f"🗑 {i}. {mm.get('n')} ka hatao", f"frx:mdl:{mm.get('id')}")])
+            if not ms:
+                lines.append("Abhi koi message nahi.")
+            rows.append([btn("‹ Free Recharge", "frx:home")])
+            await safe_edit(cb, "\n".join(lines), kb(*rows))
+        elif act == "mdl":
+            await freerecharge.del_msg(arg)
+            raw = await freerecharge._msgs()
+            rows = [[btn(f"🗑 {i}. {mm.get('n')} ka hatao", f"frx:mdl:{mm.get('id')}")] for i, mm in enumerate(raw, 1)] + [[btn("‹ Free Recharge", "frx:home")]]
+            await safe_edit(cb, "🗑 Hata diya.\n\n" + ("\n".join(f"{i}. <b>{esc(mm.get('n'))}</b>: “{esc(mm.get('m'))}”" for i, mm in enumerate(raw, 1)) or "Ab koi message nahi."), kb(*rows))
+    except Exception:
+        logger.exception("cb_frx")
+        try:
+            await cb.message.answer("⏳ Database busy — thodi der baad dobara dabao.")
+        except Exception:
+            pass
 
 
 @router.message(Command("cancel"))
@@ -4097,6 +4286,7 @@ STAFF_COMMANDS = [
 ]
 OWNER_COMMANDS = [
     ("admin", "👑 Admin panel"),
+    ("win", "👑 Free Recharge: recharge kar diya — /win CODE (sirf /win = top list)"),
     ("khadaan", "👑 Khadaan haal / rate badlo"),
     ("user", "👑 User dekho: /user ID"),
     ("wdunlock", "👑 Ek-phone withdraw rok hatao (free): /wdunlock ID"),
@@ -8692,6 +8882,9 @@ async def on_message(m: Message):
             return
         if st["name"] == "await_code":
             await handle_code(m)
+            return
+        if st["name"] == "fr_msg":           # v0: Free Recharge winner ka ek line ka message
+            await handle_fr_msg(m, st)
             return
         if st["name"] in ("invite_code", "invite_confirm"):
             await handle_invite_code(m)
@@ -18291,6 +18484,7 @@ async def main() -> None:
     try:      # v110: 🎁 Free Recharge giveaway — form sirf log channel me, DB me chhota record (45 din baad apne aap saaf)
         freerecharge.init(_RDB(mongo[DB_NAME])["fr_reg"], config, _RDB(mongo[DB_NAME])["khadaan"], fr_log, BOT_TOKEN,
                           {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views, "share": fr_share_make}, ledger=ledger, entries=entries)
+        freerecharge.set_hooks(win_dm=fr_win_dm, msg_log=fr_msg_log)      # v0: /win par winner ko DM, message par hatao button
         spawn(freerecharge.ensure_indexes())
     except Exception:
         logger.exception("freerecharge init")
