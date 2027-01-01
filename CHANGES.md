@@ -1,3 +1,17 @@
+# Version 0 (1 Jan 2027 se)
+> Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
+
+## Version 0 · 1 Jan 2027 — 🎉 Tyohaar Event + 📰 Posters
+- **Admin Panel → 🎉 Event:** aane wale tyohaar date ke saath (Republic Day, Ramzan, Eid, Holi, Bakrid, Independence Day, Diwali, New Year, Custom). Tap → form bhara milta hai: title, date, tasveer / video (upload ya bot ka /link), 3 rang, 10 effect, 6 title animation, live preview → 🚀 Start ya 💾 Draft.
+- **Inaam ke alag hisse:** roz tohfa (scratch card + din ka calendar), ek baar ka swagat tohfa, 5 chhupi cheezein (roz nayi jagah), dost bulao bonus, Top list inaam, redeem codes (pehle aao / Top list), ek link button, budget ki had, "ad dekho = 2x".
+- **User ko:** din me ek baar swagat screen (tyohaar ki tasveer + effect + gift box), poori app me sajawat (jhandiyan / lantern / rang / diye), header me event icon, Home par event card, event ka apna page, 1 din pehle "Kal se", bot /start me line, channel post, aakhri din yaad.
+- **Event ka link:** asbrewards.online/event/<id> — share par photo + countdown; khatam ke baad "Event khatam — agla jaldi".
+- **End date par apne aap:** event kamai wallet me, Top list ko inaam, top-list codes, bache codes Asad ko Telegram par, report, baaki saara event data delete.
+- **📰 Posters (📢 Broadcast tab):** Mini App khulte hi Free Fire jaise swipe posters, tap = koi bhi link ya app ka hissa, sab / naye / purane user, date, views / taps, "aaj mat dikhao", 🔔 me bhi.
+- Asad ki 13 tasveerein (gift box, sitara, gubbara, lantern, patang + 4 tyohaar ke 9:16 aur 4:5) — `static/brand/ev_*`.
+- Admin Panel se upload ab Telegram Mini App me bhi chalta hai.
+- **License:** sirf dekhne / seekhne ke liye; idea lo, code nahi. Dono repo ka description, tags aur `v0` release.
+
 ## v120 — 🎨 Rang Zameen + Neon Toofan ki nayi art (1 Jan 2027, Asad ki 8 tasveerein)
 - Dono games ka logo, background, banner aur icon ab Asad ki ChatGPT wali tasveerein (pehle code se bane saade dabbe / text). Games home ke card, game ka home / loading screen aur ASB Games app ka icon — sab jagah.
 - Purani tasveerein delete nahi hui — nayi `_v2` naam se (pz_*_v2, nb_*_v2).

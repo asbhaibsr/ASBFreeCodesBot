@@ -92,6 +92,7 @@ from pymongo.errors import ConfigurationError, DuplicateKeyError, OperationFailu
 from aiogram.dispatcher.event.bases import SkipHandler   # v86: catch-all ke baad wale commands bhi chalein
 import freerecharge   # v110: 🎁 Free Recharge giveaway page (asbrewards.online/freerecharge) — alag file
 import khadaan   # v106: ⛏ ASB Khadaan (gufa me gudda khud khudai karta hai) — alag file
+import utsav     # v0: 🎉 tyohaar event + 📰 launch posters — alag file
 import junkdb   # v85: 🗑 kachra DB (Asad ka diya purana band bot ka free MongoDB) — URI sirf Asad deta hai
 
 import site_app
@@ -3313,6 +3314,7 @@ async def maybe_credit_referral(uid: int) -> str:
         return "need_join"
     await credit_referral(uid)
     invalidate_user(uid)
+    spawn(utsav.on_ref(int(fresh["ref_by"]), uid))      # v0: event chal raha ho to referrer ki event kamai me bonus
     return "credited"
 
 
@@ -3499,8 +3501,13 @@ def silent_start_view(u) -> tuple:
                 + ("💎 Aaj ka Khazana: 3 chhote kaam = extra inaam\n" if QUEST_CFG["on"] else "")
                 + "\n👇 Sab kuch Mini App me")
     base = WEBSITE_URL.rstrip("/")
+    ub = utsav.brief()           # v0: tyohaar event chal raha ho to ek line + button
+    if ub:
+        text += (f"\n\n{ub['emoji']} <b>{esc(ub['title'])}</b> is live — daily gift 🎁" if en
+                 else f"\n\n{ub['emoji']} <b>{esc(ub['title'])}</b> chal raha hai — roz tohfa 🎁")
     # v29: "Games khelo" aur "ASB Games app" dono ek hi jagah (app download) le jaate the — ab ek button, aur Khazana ka seedha button
     markup = kb([btn("🚀 Open Mini App" if en else "🚀 Mini App kholo", web_app=WEBSITE_URL, style="success")],
+                *([[btn(f"{ub['emoji']} " + ("Open event" if en else "Event kholo"), web_app=f"{base}/?go=utsav")]] if ub else []),
                 [btn("💎 Today's Treasure" if en else "💎 Aaj ka Khazana", web_app=f"{base}/?go=khazana"), btn("🏆 Giveaway", web_app=f"{base}/?go=giveaway")],
                 [btn("✅ Payment proof", url=PAYPROOF_LINK or f"{base}/proofs"), btn("🌐 Website", url=f"{base}/")],
                 [btn("🔤 Hinglish me dekho" if en else "🔤 Switch to English", f"lg:{'hi' if en else 'en'}")])
@@ -17800,6 +17807,44 @@ APP_ADMIN_API.update(posts=aa_posts, post_do=aa_post_do, posts_cfg=aa_posts_cfg)
 
 
 # ======================================================================
+#  🎉 v0: UTSAV (tyohaar event) + 📰 launch posters — saara hisaab utsav.py me
+# ======================================================================
+def _ut_bump() -> None:
+    live_state["v"] += 1
+
+
+def _ut_app_base() -> str:
+    return (MINIAPP_LINK or f"https://t.me/{BOT_USERNAME}/Asbrewards").split("?")[0]
+
+
+async def ut_chan_post(body: str, img: str, eid: str) -> None:
+    """Event shuru / kal se / aakhri din — main channel par photo + Mini App button."""
+    mk = kb([btn("🎉 Event kholo", url=f"{_ut_app_base()}?startapp=ev")])
+    src = img if img.startswith("http") else WEBSITE_URL.rstrip("/") + img
+    try:
+        await bot.send_photo(TASK_CHANNEL_ID, src, caption=body[:1000], reply_markup=mk)
+        return
+    except TelegramAPIError as e:
+        logger.warning("utsav channel photo (%s) — text bhej raha hu", e)
+    try:
+        await bot.send_message(TASK_CHANNEL_ID, body[:3500], reply_markup=mk)
+    except TelegramAPIError:
+        logger.warning("utsav channel post failed")
+
+
+async def ut_media_kind(url: str) -> str:
+    """Bot /link wala /m/<id> — photo, video ya text page?"""
+    m = re.search(r"/m/([A-Za-z0-9]{4,16})/?$", str(url or ""))
+    if not m or media_col is None:
+        return ""
+    d = await media_col.find_one({"_id": m.group(1)}, {"kind": 1})
+    return str((d or {}).get("kind") or "")
+
+
+APP_ADMIN_API.update(ut_list=utsav.a_list, ut_save=utsav.a_save, ut_act=utsav.a_act, ut_po_save=utsav.a_po_save, ut_po_act=utsav.a_po_act)
+
+
+# ======================================================================
 #  MAIN
 # ======================================================================
 # ---- v50.1: 📦 MongoDB (free 512 MB) bharne se pehle PURANA log data Telegram log channel me .jsonl.gz file bana kar.
@@ -18009,6 +18054,9 @@ async def main() -> None:
         kh_state=khadaan.state_cached, kh_start=khadaan.start, kh_feed=khadaan.feed, kh_ad=khadaan.ad_start, kh_collect=khadaan.collect, kh_mode=khadaan.mode, kh_hand=khadaan.hand,
         kh_move=khadaan.move, kh_gstart=khadaan.game_start, kh_gend=khadaan.game_end, kh_top=khadaan.top)
     site_ctx["hooks"]["kh_mini"] = khadaan.mini
+    site_ctx["actions"].update(      # v0: 🎉 Utsav
+        ut_me=utsav.u_me, ut_claim=utsav.u_claim, ut_adstart=utsav.u_adstart, ut_hunt=utsav.u_hunt, ut_code=utsav.u_code, ut_top=utsav.u_top)
+    site_ctx["hooks"].update(utsav_pub=utsav.pub_for, utsav_page=utsav.page_info_db, utsav_pstat=utsav.pstat)
     site_ctx["chgoal"] = CHGOAL
     site_ctx["hooks"]["recent_paid"] = recent_paid
     site_ctx["hooks"]["seen"] = site_seen
@@ -18076,6 +18124,13 @@ async def main() -> None:
         spawn(khadaan.remind_loop())
     except Exception:
         logger.exception("khadaan init")
+    try:      # v0: 🎉 Utsav (tyohaar event) + 📰 posters
+        await utsav.init(_RDB(mongo[DB_NAME]), users, config, wallet_apply, inbox_add, notify_admin, _ut_bump, app_push, ut_chan_post,
+                         site=WEBSITE_URL, secret=hashlib.sha256(("utsav|" + BOT_TOKEN).encode()).digest(), app_uid_base=APP_UID_BASE,
+                         media_kind=ut_media_kind)
+        spawn(utsav.loop())
+    except Exception:
+        logger.exception("utsav init")
     spawn(junkdb.init(config, MONGO_URI, JUNK_TTL, JUNK_IDX))      # v85: 🗑 kachra DB peeche se (na mile to sab main DB par)
     if not LIC_OK:
         if (me.username or "").lower() == bytes.fromhex("61736266726565636f646573626f74").decode() or site_app.own_deploy():

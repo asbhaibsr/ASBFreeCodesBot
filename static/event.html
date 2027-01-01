@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- Copyright by - @asbhaibsr · All rights reserved. Bina likhit permission copy / use / bechna mana hai. https://t.me/asbhaibsr -->
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{TITLE}} — ASB Rewards</title>
+<meta name="description" content="{{DESC}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ASB Rewards">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:image" content="{{OG}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="{{URL}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0f1f">
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" as="image" href="{{BG}}">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#07060f;color:#f4f4ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{--c1:#ffd23f;--c3:#8b5cf6;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+.bg img{width:100%;height:100%;object-fit:cover;object-position:center 26%;animation:kb 18s ease-in-out infinite alternate;transform-origin:50% 35%}
+@keyframes kb{to{transform:scale(1.12) translateY(-1.5%)}}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 26%,rgba(6,5,14,.2) 44%,rgba(6,5,14,.9) 70%,#06050e 100%)}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+main{position:relative;z-index:2;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px 18px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center}
+.top{position:fixed;top:14px;left:14px;right:14px;z-index:3;display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;font-weight:900;font-size:.95rem;background:rgba(0,0,0,.42);padding:6px 12px 6px 6px;border-radius:99px;backdrop-filter:blur(6px)}
+.logo img{width:28px;height:28px;border-radius:50%}
+.sh{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);color:#fff;font-size:19px;font-weight:900;backdrop-filter:blur(6px);cursor:pointer}
+.chip{display:inline-block;padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.15);backdrop-filter:blur(6px);font-weight:800;font-size:.8rem}
+.h1{margin:12px 0 6px;font-size:clamp(2rem,9vw,3rem);line-height:1.05;font-weight:900}
+.sub{margin:0 auto;max-width:380px;font-size:1rem;line-height:1.45;color:rgba(255,255,255,.9);text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.cdl{margin:16px 0 6px;font-size:.78rem;font-weight:800;color:rgba(255,255,255,.75)}
+.cd{display:flex;gap:8px;justify-content:center}.cd div{min-width:62px;padding:10px 6px;border-radius:14px;background:rgba(12,10,28,.66);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+.cd b{display:block;font:900 1.35rem/1 ui-monospace,Menlo,monospace}.cd small{display:block;margin-top:5px;font-size:.64rem;font-weight:700;color:rgba(255,255,255,.7)}
+.rw{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:16px auto 4px;max-width:420px}
+.rw span{padding:8px 11px;border-radius:12px;background:rgba(12,10,28,.66);border:1px solid rgba(255,255,255,.14);font-size:.8rem;font-weight:800;backdrop-filter:blur(6px)}
+.btns{width:min(100%,380px);display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;font-weight:900;font-size:1.02rem;text-decoration:none;border:0;cursor:pointer}
+.b1{color:#1d1200;background:linear-gradient(180deg,#fff3b0,var(--c1) 62%,color-mix(in srgb,var(--c1) 72%,#b45309));box-shadow:0 10px 26px color-mix(in srgb,var(--c1) 40%,transparent),inset 0 -3px 0 rgba(0,0,0,.18)}
+.b2{color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);min-height:48px;font-size:.92rem}
+.rules{margin:16px auto 0;max-width:380px;text-align:left;font-size:.8rem;color:rgba(255,255,255,.72);line-height:1.5}
+.rules p{margin:0 0 4px}
+.fine{margin-top:14px;font-size:.7rem;color:rgba(255,255,255,.5)}
+.end .h1{font-size:clamp(1.8rem,8vw,2.6rem)}
+@media (prefers-reduced-motion:reduce){.bg img{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg"><img src="{{BG}}" alt="" id="bgi"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="top"><a class="logo" href="/"><img src="/icon-192.png" alt="">ASB Rewards</a><button class="sh" id="sh" aria-label="Share">⤴</button></div>
+<main id="m"></main>
+<script id="evd" type="application/json">{{DATA}}</script>
+<script src="/play/utfx.v1.js"></script>
+<script>
+(function(){
+var D={}; try{ D=JSON.parse(document.getElementById("evd").textContent); }catch(e){}
+var en=false; try{ en=(localStorage.getItem("asb_lang")||((navigator.language||"").indexOf("hi")===0?"hi":"en"))!=="hi"; }catch(e){}
+function L(h,e){ return en?e:h; }
+function mk(t,c,x){ var n=document.createElement(t); if(c) n.className=c; if(x!=null) n.textContent=x; return n; }
+var m=document.getElementById("m"), cols=(D.look&&D.look.c)||["#ffd23f","#ffffff","#8b5cf6"], rw=D.rw||{};
+document.body.style.setProperty("--c1",cols[0]||"#ffd23f");
+var ended=D.phase==="ended", soon=D.phase==="soon";
+if(ended) m.classList.add("end");
+m.appendChild(mk("span","chip",(D.emoji||"🎉")+" "+(ended?L("Event khatam","Event ended"):(soon?L("Jaldi shuru","Starting soon"):L("Abhi chal raha hai","Live now")))));
+var h=mk("div","h1"); h.setAttribute("role","heading"); h.setAttribute("aria-level","1"); m.appendChild(h);
+m.appendChild(mk("p","sub",ended?L("Ye event khatam ho gaya — agla jaldi aa raha hai! 🎉 Channel join karo taaki miss na ho.","This event has ended — the next one is coming soon! 🎉 Join the channel so you don't miss it.")
+  :(D.sub||L("Roz free tohfa, chhupi cheezein aur Top list inaam","Free daily gifts, hidden items and top-list prizes"))));
+if(!ended){
+  m.appendChild(mk("div","cdl",soon?L("Shuru hone me","Starts in"):L("Khatam hone me","Ends in")));
+  var cd=mk("div","cd"); m.appendChild(cd);
+  var target=soon?D.start:D.end;
+  function paint(){ var s=Math.max(0,Math.floor((target-Date.now())/1000)); cd.textContent="";
+    [[Math.floor(s/86400),L("Din","Days")],[Math.floor(s%86400/3600),L("Ghante","Hours")],[Math.floor(s%3600/60),L("Minute","Min")],[s%60,L("Second","Sec")]].forEach(function(a){
+      var b=mk("div"); b.appendChild(mk("b",null,(a[0]<10?"0":"")+a[0])); b.appendChild(mk("small",null,a[1])); cd.appendChild(b); });
+    if(s===0) setTimeout(function(){ location.reload(); },2500); }
+  paint(); setInterval(paint,1000);
+  var r=mk("div","rw"), chip=function(t){ r.appendChild(mk("span",null,t)); }, n=(D.item_n||["Sitara","Star"])[en?1:0];
+  if(rw.daily) chip("🎁 "+L("Roz tohfa","Daily gift")+" +"+rw.daily);
+  if(rw.once) chip("🎉 "+L("Swagat","Welcome")+" +"+rw.once);
+  if(rw.hunt) chip("🔍 5 "+n+" +"+rw.hunt);
+  if(rw.top&&rw.top.length) chip("🏆 Top "+rw.top.length+" "+L("inaam","prizes"));
+  if(rw.ref) chip("👥 "+L("Dost","Friend")+" +"+rw.ref);
+  if(rw.codes&&rw.codes.on) chip("🎟 "+(rw.codes.label||L("Redeem code","Redeem code")));
+  if(r.children.length) m.appendChild(r);
+}
+var bt=mk("div","btns"); m.appendChild(bt);
+var a1=mk("a","b b1",ended?("📢 "+L("Channel join karo","Join the channel")):("🚀 "+L("Telegram me kholo","Open in Telegram"))); a1.href=ended&&D.channel?D.channel:D.tg; bt.appendChild(a1);
+var a2=mk("a","b b2","🌐 "+L("Website par kholo","Open on the website")); a2.href=ended?"/":D.web; bt.appendChild(a2);
+if(!ended&&D.rules&&D.rules.length){ var rl=mk("div","rules"); D.rules.forEach(function(x){ if(x) rl.appendChild(mk("p",null,"• "+x)); }); m.appendChild(rl); }
+m.appendChild(mk("div","fine","© ASB Rewards · 18+ · "+L("Points sirf loyalty inaam hain","Points are a loyalty reward only")));
+document.getElementById("sh").addEventListener("click",function(){ var u=location.href, t=(D.emoji||"🎉")+" "+D.title+" — "+L("roz free tohfa 🎁","free gifts daily 🎁");
+  if(navigator.share){ navigator.share({title:D.title,text:t,url:u}).catch(function(){}); } else location.href="https://api.whatsapp.com/send?text="+encodeURIComponent(t+"\n"+u); });
+function go(){ if(!window.UTFX){ h.textContent=D.title; return; } UTFX.title(h,D.title,(D.look&&D.look.ta)||"chamak",cols); if(!ended) UTFX.scene(document.getElementById("fx"),(D.look&&D.look.fx)||"confetti",cols,{density:.9}); }
+if(window.UTFX) go(); else window.addEventListener("load",go);
+})();
+</script>
+</body>
+</html>

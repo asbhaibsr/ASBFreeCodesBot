@@ -1821,7 +1821,7 @@ def create_app(ctx: dict) -> web.Application:
 
     async def brand_asset(request):
         name = request.match_info.get("name", "")
-        if not re.fullmatch(r"[a-z0-9_]+\.(webp|png)", name) or not (brand_dir / name).is_file():
+        if not re.fullmatch(r"[a-z0-9_]+\.(webp|png|jpg)", name) or not (brand_dir / name).is_file():
             return web.Response(status=404)
         return web.FileResponse(brand_dir / name, headers={"Cache-Control": "public, max-age=604800"})
 
@@ -2115,6 +2115,12 @@ def create_app(ctx: dict) -> web.Application:
         )
         if comeback and isinstance(me, dict):
             me["comeback_spins"] = comeback      # 'wapas aao' bonus abhi mila (app ek hi baar dikhata hai)
+        _utp = hooks_.get("utsav_pub")          # v0: 🎉 tyohaar event + 📰 posters (sabke liye ek cache — DB nahi)
+        if _utp:
+            try:
+                payload["utsav"] = _utp(me if isinstance(me, dict) else {})
+            except Exception:
+                logger.exception("utsav pub")
 
         async def _hook(key, name):
             h = hooks_.get(name)
@@ -4821,6 +4827,8 @@ def create_app(ctx: dict) -> web.Application:
     async def api_admin_upload(request):
         """Admin Panel se photo/video upload -> Telegram log channel -> app link (/m/<id>). 20MB tak."""
         tu = verify_token(app_secret, request.headers.get("X-Token", ""))
+        if not tu and request.headers.get("X-Init-Data"):     # v0: Telegram Mini App wala admin bhi (event / poster ki photo)
+            tu = verify_init_data(request.headers.get("X-Init-Data", "")[:4096], ctx["bot_token"])
         if not tu:
             return jerr("unauthorized", 401)
         uid = int(tu["id"])
@@ -5123,6 +5131,83 @@ def create_app(ctx: dict) -> web.Application:
         if name in ("kh_move", "kh_gstart"):
             _invalidate(uid)
         return web.json_response({"ok": True, **(res or {})}, headers={"Cache-Control": "no-store"})
+
+    # ------------------------------------------------ 🎉 v0: Utsav (tyohaar event) + 📰 posters — saara hisaab bot ke utsav.py me
+    app["ut_limiter"] = RateLimiter(90)
+
+    async def ut_action(request):
+        act = request.match_info.get("act", "")
+        if act not in ("me", "claim", "adstart", "hunt", "code", "top", "pstat"):
+            return jerr("not found", 404)
+        uid, _u, body, err = await authed(request, app["ut_limiter"])
+        if err:
+            return err
+        b = body if isinstance(body, dict) else {}
+        if act == "pstat":
+            fn = (ctx.get("hooks") or {}).get("utsav_pstat")
+            n = bool(fn and fn(str(b.get("id") or "")[:16], str(b.get("k") or "")[:2], str(uid)))
+            return web.json_response({"ok": True, "n": n}, headers={"Cache-Control": "no-store"})
+        fn = ctx.get("actions", {}).get("ut_" + act)
+        if not fn:
+            return jerr("starting", 503)
+        try:
+            if act == "me":
+                res = await fn(uid, bool(b.get("full")))
+            elif act == "claim":
+                res = await fn(uid, str(b.get("kind") or "")[:8], bool(b.get("x2")), str(b.get("nonce") or "")[:20])
+            elif act == "hunt":
+                i = b.get("i")
+                res = await fn(uid, i if isinstance(i, int) and not isinstance(i, bool) else -1, str(b.get("tok") or "")[:20])
+            else:
+                res = await fn(uid)
+        except Exception:
+            logger.exception("utsav %s", act)
+            return web.json_response({"ok": True, "status": "error"}, headers={"Cache-Control": "no-store"})
+        return web.json_response({"ok": True, **(res or {})}, headers={"Cache-Control": "no-store"})
+
+    app.router.add_post("/api/utsav/{act}", ut_action)
+
+    _ev_tpl: dict = {"m": 0.0, "t": ""}
+
+    async def event_page(request):
+        """asbrewards.online/event/<id> — share wala halka page (OG photo + countdown + inaam), phir Mini App / website."""
+        eid = str(request.match_info.get("eid", "")).lower()
+        fn = (ctx.get("hooks") or {}).get("utsav_page")
+        info = None
+        if fn and re.fullmatch(r"[a-z0-9-]{3,24}", eid):
+            try:
+                info = await fn(eid)
+            except Exception:
+                logger.exception("event page")
+        if not info:
+            raise web.HTTPFound("/")
+        f = static_dir / "event.html"
+        try:
+            mt = f.stat().st_mtime
+            if mt != _ev_tpl["m"]:
+                _ev_tpl.update(m=mt, t=_auto_play_versions(f.read_text(encoding="utf-8"), play_dir))
+        except OSError:
+            raise web.HTTPFound("/?go=utsav")
+        pub = ctx.get("public") or {}
+        ml = str(pub.get("miniapp_link") or "")
+        base = ml.split("?")[0] if re.match(r"https://t\.me/[^/]+/[^/?]+", ml) else f"https://t.me/{pub.get('bot_username') or 'ASBFreeCodesBot'}/Asbrewards"
+        host = request.headers.get("X-Forwarded-Host") or request.host or "asbrewards.online"
+        site = ("https://" + host.split(",")[0].strip()) if re.fullmatch(r"[A-Za-z0-9.-]{3,80}(:\d+)?", host.split(",")[0].strip()) else "https://asbrewards.online"
+        q = lambda v: htmllib.escape(str(v or ""), quote=True)  # noqa: E731
+        ended = info.get("phase") == "ended"
+        title = str(info.get("title") or "ASB Event")
+        desc = ("Event khatam — agla jaldi aa raha hai 🎉" if ended else (str(info.get("sub") or "") or "Roz free tohfa — abhi kholo 🎁"))
+        data = {"id": eid, "title": title, "sub": info.get("sub") or "", "phase": info.get("phase"), "start": info.get("start"), "end": info.get("end"),
+                "art": info.get("art") or "cu", "emoji": info.get("emoji") or "🎉", "look": info.get("look") or {}, "rw": info.get("rw") or {},
+                "rules": info.get("rules") or [], "item": info.get("item") or "", "item_n": info.get("item_n") or [],
+                "tg": f"{base}?startapp=ev", "web": "/?go=utsav", "channel": pub.get("channel_link") or ""}
+        html_ = (_ev_tpl["t"].replace("{{TITLE}}", q(title)).replace("{{DESC}}", q(desc))
+                 .replace("{{OG}}", q(f"{site}/brand/ev_{data['art']}_og.jpg")).replace("{{URL}}", q(f"{site}/event/{eid}"))
+                 .replace("{{BG}}", q(f"/brand/ev_{data['art']}_bg.webp?v=1"))
+                 .replace("{{DATA}}", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+        return web.Response(text=html_, content_type="text/html", headers={"Cache-Control": "public, max-age=120"})
+
+    app.router.add_get("/event/{eid}", event_page)
 
     def _kh_ids(b):
         v = b.get("ids")

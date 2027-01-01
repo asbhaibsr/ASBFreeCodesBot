@@ -4,7 +4,9 @@
 
 **Telegram Bot + Mini App + Website + ASB Games**
 
-Roz free points, giveaway, redeem code drops, refer + commission, aur 14 games — sab ek jagah.
+Roz free points, giveaway, redeem code drops, refer + commission, tyohaar events aur games — sab ek jagah.
+
+*Telegram rewards bot + Mini App: daily bonus, giveaways, Google Play redeem codes, referral, festival events, mining and HTML5 games.*
 
 [![Bot](https://img.shields.io/badge/Telegram-@ASBFreeCodesBot-26A5E4?logo=telegram&logoColor=white)](https://t.me/ASBFreeCodesBot)
 [![Owner](https://img.shields.io/badge/Owner-@asbhaibsr-7c5cff?logo=telegram&logoColor=white)](https://t.me/asbhaibsr)
@@ -12,18 +14,23 @@ Roz free points, giveaway, redeem code drops, refer + commission, aur 14 games �
 ![aiogram](https://img.shields.io/badge/aiogram-3-2CA5E0)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
 ![License](https://img.shields.io/badge/License-All%20rights%20reserved-red)
+![Version](https://img.shields.io/badge/Version-0-ffc83d)
 
 </div>
 
 > [!IMPORTANT]
-> **© Copyright by - @asbhaibsr · All rights reserved.** Ye code copy, deploy ya bechna mana hai ([LICENSE](LICENSE)).
-> Repo / code chahiye to Telegram par baat karein: **[t.me/asbhaibsr](https://t.me/asbhaibsr)**
+> **© Copyright by - @asbhaibsr · All rights reserved.** Code dekh kar seekh sakte ho aur **idea** le sakte ho — par code, design,
+> tasveerein copy / deploy / bechna mana hai ([LICENSE](LICENSE)). Apna code, apna design, apna naam.
+
+> [!TIP]
+> **🛒 Ye bot / Mini App apne liye chahiye?** Likhit license + setup ke liye Telegram par baat karein: **[t.me/asbhaibsr](https://t.me/asbhaibsr)**
 
 | ✨ Kya hai | |
 |---|---|
 | 🎡 Bonus Wheel, Daily Check-in, Aaj ka Khazana | 💸 UPI / Bank / Google Play withdraw |
 | 🎁 Giveaway + free redeem code drops | 👥 Refer + har dost ki kamai par commission |
 | 🎮 ASB Games (14 games) + TRUST NOTHING | 📺 Monetag ads, admin panel, fraud check |
+| 🎉 Tyohaar events (Eid, Holi, Diwali, Republic Day…) + 📰 posters | ⛏ Khadaan (mining) + 🎁 Free Recharge giveaway |
 
 **Stack:** Python 3.12 · aiogram 3 · MongoDB Atlas · aiohttp (website + Mini App ek hi server par, `$PORT`)
 

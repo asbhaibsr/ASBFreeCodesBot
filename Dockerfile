@@ -9,7 +9,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY bot.py site_app.py ai_help.py junkdb.py khadaan.py freerecharge.py ./
+COPY bot.py site_app.py ai_help.py junkdb.py khadaan.py freerecharge.py utsav.py ./
 COPY static ./static
 
 # Koyeb health check + website ke liye (site_app.py $PORT par serve karta hai)
