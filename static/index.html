@@ -2784,7 +2784,7 @@ function referCard(me){
   var cd=el("div","code"); cd.style.marginTop="12px"; cd.appendChild(el("code",null,me.invite_code||"")); cd.appendChild(B("📋","sm",function(){copy(me.invite_code,t("✅ Code copy ho gaya"));})); c.appendChild(cd);
   var big=el("button","bigbtn","📤 "+t("Dost ko bhejo")); big.style.marginTop="12px"; big.addEventListener("click",function(){ haptic(); doShare(me); }); c.appendChild(big);
   var r2=el("div","row2 mt");
-  r2.appendChild(B("💬 WhatsApp","",function(){ openLink("https://wa.me/?text="+encodeURIComponent(shareText(me))); }));
+  r2.appendChild(B("💬 WhatsApp","",function(){ openLink("https://api.whatsapp.com/send?text="+encodeURIComponent(shareText(me))); }));
   r2.appendChild(B("🖼 "+t("Status image"),"",function(btn){ shareImage(me,btn); })); c.appendChild(r2);
   var r3=el("div","row2 mt"); r3.appendChild(B("✈️ Telegram","",function(){ openLink("https://t.me/share/url?url="+encodeURIComponent(refLink(me))+"&text="+encodeURIComponent(shareText(me))); }));
   r3.appendChild(B("📋 "+t("Link copy"),"",function(){copy(refLink(me),t("✅ Referral link copy ho gaya"));})); c.appendChild(r3);
@@ -3168,7 +3168,7 @@ function doShare(me){
     var txt=shareText(me);   /* app: link + code */
     var mark=function(){ var st=misDone(me); if(!st.share){ api("/api/mis/share").then(function(){ load(); }).catch(function(){}); } };
     if(navigator.share){ navigator.share({title:"ASB Rewards",text:txt}).then(mark).catch(function(){}); }
-    else { openLink("https://wa.me/?text="+encodeURIComponent(txt)); mark(); }
+    else { openLink("https://api.whatsapp.com/send?text="+encodeURIComponent(txt)); mark(); }
     return;
   }
   openLink("https://t.me/share/url?url="+encodeURIComponent(refLink(me))+"&text="+encodeURIComponent(shareText(me)));
@@ -10102,7 +10102,7 @@ if(window.__asbTest) window.__asb=Object.assign(window.__asb||{},{gmHub:gmHub,gm
     var cb=el("button","rf14cp",t("Copy")); cb.type="button"; cb.addEventListener("click",function(){ haptic(); copy(me.invite_code,t("✅ Code copy ho gaya")); }); cd.appendChild(cb); sc.appendChild(cd);
     sc.appendChild(B("📤 "+t("Dost ko bhejo"),"vio rf14go",function(){ doShare(me); }));
     var ic=el("div","rf14x");
-    [["💬","WhatsApp",function(){ openLink("https://wa.me/?text="+encodeURIComponent(shareText(me))); }],
+    [["💬","WhatsApp",function(){ openLink("https://api.whatsapp.com/send?text="+encodeURIComponent(shareText(me))); }],
      ["✈️","Telegram",function(){ openLink("https://t.me/share/url?url="+encodeURIComponent(refLink(me))+"&text="+encodeURIComponent(shareText(me))); }],
      ["🖼",t("Status"),function(bt){ shareImage(me,bt); }],
      ["🔗",t("Link copy"),function(){ copy(refLink(me),t("✅ Referral link copy ho gaya")); }]].forEach(function(x){

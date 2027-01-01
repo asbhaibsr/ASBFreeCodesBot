@@ -526,10 +526,12 @@ function confetti(){ if(RM) return; var cv=$("cf"), x=cv.getContext("2d"), w=cv.
 
 /* ================= share (sach wala message, 3 bhasha) ================= */
 function myLink(){ return ME?(ME.link||(BASE+"/freerecharge-"+ME.code)):(BASE+"/freerecharge"); }
-function shareText(){ var E=fmtD(CFG.end||"2027-01-31"), Lk=myLink();
-  if(L==="hi") return "🎁 *फ्री रिचार्ज का मौका!* 🔥\n\n📱 1 महीने का FREE मोबाइल रिचार्ज!\nASB Rewards दे रहा है *टॉप "+W+"* को 🏆\n\n✅ Jio · Airtel · Vi · BSNL\n✅ रजिस्ट्रेशन फ्री — कोई पैसा, OTP या PIN नहीं\n⏳ आखिरी तारीख: "+E+"\n\n👇 अभी रजिस्टर करो:\n"+Lk+"\n\nदोस्तों को भी भेजो! 🔥\n— Team ASB Rewards";
-  if(L==="en") return "🎁 *FREE RECHARGE GIVEAWAY!* 🔥\n\n📱 1 month FREE mobile recharge\nASB Rewards is giving it to the *Top "+W+"* 🏆\n\n✅ Jio · Airtel · Vi · BSNL\n✅ Free entry — no payment, OTP or PIN\n⏳ Last date: "+E+"\n\n👇 Register now:\n"+Lk+"\n\nShare with your friends too! 🔥\n— Team ASB Rewards";
-  return "🎁 *BHAI LOG! FREE RECHARGE KA MAUKA!* 🔥\n\n📱 1 mahine ka FREE mobile recharge!\nASB Rewards de raha hai *Top "+W+"* ko 🏆\n\n✅ Jio · Airtel · Vi · BSNL\n✅ Registration free — koi paisa, OTP ya PIN nahi\n⏳ Last date: "+E+"\n\n👇 Abhi registration karo:\n"+Lk+"\n\nDoston ke saath bhi share karo! 🔥\n— Team ASB Rewards"; }
+/* v116 (Asad: "message bekaar + galat ja raha"): net ke referral niyam — dost ki zabaan me (company wala shor nahi), dost ko kya milega sabse upar,
+   ek hi kaam (link). Sach: share sirf register ke baad khulta hai, isliye "maine register kiya" sahi hai. Group round (3) ke liye alag pehli line. */
+function shareText(grp){ var E=fmtD(CFG.end||"2027-01-31"), Lk=myLink();
+  if(L==="hi") return (grp?"सब लोग ये देखो 👀":"भाई ये देख 👀")+"\n*1 महीने का FREE रिचार्ज* 📱\nJio, Airtel, Vi, BSNL — सब पर\n\nASB Rewards का giveaway है। मैंने अभी रजिस्टर किया ✅\nसिर्फ नाम + नंबर — कोई पैसा, OTP या PIN नहीं\n🏆 टॉप "+W+" को मिलेगा · ⏳ आखिरी तारीख "+E+"\n\n👇 "+(grp?"आप भी कर लो:":"तू भी कर ले:")+"\n"+Lk;
+  if(L==="en") return (grp?"Hi everyone, check this out 👀":"Hey, check this out 👀")+"\n*1 month FREE mobile recharge* 📱\nJio, Airtel, Vi, BSNL\n\nIt's an ASB Rewards giveaway. I just registered ✅\nOnly name + number — no payment, OTP or PIN\n🏆 Top "+W+" win · ⏳ Last date "+E+"\n\n👇 "+(grp?"Try it too:":"You try too:")+"\n"+Lk;
+  return (grp?"Sab log ye dekho 👀":"Bhai ye dekh 👀")+"\n*1 mahine ka FREE recharge* 📱\nJio, Airtel, Vi, BSNL — sab par\n\nASB Rewards ka giveaway hai. Maine abhi register kiya ✅\nSirf naam + number — koi paisa, OTP ya PIN nahi\n🏆 Top "+W+" ko milega · ⏳ Last date "+E+"\n\n👇 "+(grp?"Aap bhi kar lo:":"Tu bhi kar le:")+"\n"+Lk; }
 function copyTxt(t,ok){ function done(){ if(ok) ok(); }
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,function(){ fall(); }); else fall();
   function fall(){ var a=document.createElement("textarea"); a.value=t; a.style.position="fixed"; a.style.opacity="0"; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); done(); }catch(e){} a.remove(); } }
@@ -555,15 +557,17 @@ function shareFile(msg){ storyImg(function(b){ if(!b) return toast(T("t_try")); 
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],text:shareText()}).catch(function(){}); toast(msg); return; }
   var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="asb-free-recharge.jpg"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000);
   copyTxt(shareText()); toast(msg); }); }
-function openShare(kind){ var t=shareText(), lk=myLink(); snd(700,.08);
-  if(kind==="wa") return openUrl("https://wa.me/?text="+encodeURIComponent(t));
+/* v116: wa.me → api.whatsapp.com/send — wa.me ke redirect me emoji "�" ban jaate the (Asad ki screenshot) */
+function waUrl(t){ return "https://api.whatsapp.com/send?text="+encodeURIComponent(t); }
+function openShare(kind,grp){ var t=shareText(grp), lk=myLink(); snd(700,.08);
+  if(kind==="wa") return openUrl(waUrl(t));
   if(kind==="tg") return openUrl("https://t.me/share/url?url="+encodeURIComponent(lk)+"&text="+encodeURIComponent(t.replace(lk,"").replace(/\n{3,}/g,"\n\n")));
   if(kind==="fb") return openUrl("https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(lk));
   if(kind==="copy") return copyTxt(t,function(){ toast(T("t_cp")); });
   if(kind==="story") return shareFile(T("t_st"));
   if(kind==="ig"){ copyTxt(lk); return shareFile(T("t_ig")); }
   if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; }
-  openUrl("https://wa.me/?text="+encodeURIComponent(t)); }
+  openUrl(waUrl(t)); }
 [].forEach.call(document.querySelectorAll(".more [data-sh]"),function(b){ b.addEventListener("click",function(){ if(!ME||!(VIEW&&VIEW.reg)) return; openShare(b.dataset.sh); }); });
 $("cp").addEventListener("click",function(){ var b=this; copyTxt(shareText(),function(){ b.firstChild.textContent=T("b_copied"); setTimeout(function(){ b.firstChild.textContent=T("b_copy"); },1600); }); });
 
@@ -629,7 +633,7 @@ function startWait(k,t0,away){ clearInterval(WAIT.iv); WAIT.k=k; WAIT.t=t0||Date
   t(); WAIT.iv=setInterval(t,250); }
 [].forEach.call(document.querySelectorAll(".rd [data-sh]"),function(b){ b.addEventListener("click",function(){ var rd=b.closest(".rd"), k=rd.dataset.r;
   if(!rd.classList.contains("cur")) return toast(T("t_order"));
-  openShare(b.dataset.sh); if(WAIT.k!==k) startWait(k); }); });
+  openShare(b.dataset.sh,k==="s3"); if(WAIT.k!==k) startWait(k); }); });
 function doMark(){ var k=WAIT.k, b=$("next"); if(!k||!ME||doMark.busy) return; doMark.busy=1; b.disabled=true;
   api("/api/fr/mark",{code:ME.code,key:ME.key,step:k}).then(function(r){ doMark.busy=0; b.disabled=false;
     if(r&&r.ok){ stopWait(); snd(990,.15); render(Object.assign({},VIEW||{},r,{rank:(VIEW||{}).rank}));

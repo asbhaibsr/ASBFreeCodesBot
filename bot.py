@@ -3743,17 +3743,23 @@ async def fr_sl_on() -> bool:
 
 async def fr_keyless(js: dict) -> Optional[dict]:
     """v111: ASB Links ka bina-key Free Recharge link (/api/public/fr) — ASB Links main site se pakka karke banata hai."""
-    base = (SL2X.get("base") or "https://up.asbrewards.online").rstrip("/")
+    c = await sl2x_cfg()
+    base = (c.get("base") or "https://up.asbrewards.online").rstrip("/")
+    hd = {"Accept": "application/json"}
+    if c.get("key"):
+        hd["X-API-Key"] = c["key"]           # v116: /asblinks wali key ho to ASB Links main site se poochhe bina turant banata hai
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as cs:
-            async with cs.post(base + "/api/public/fr", json=js, headers={"Accept": "application/json"}) as r:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as cs:
+            async with cs.post(base + "/api/public/fr", json=js, headers=hd) as r:
                 d = await r.json(content_type=None)
     except Exception as e:
         logger.warning("ASB Links fr link: %s", e)
-        return None
+        d = {"error": "net", "why": type(e).__name__}
     if d and d.get("ok") and re.fullmatch(r"https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{6,32}", str(d.get("short") or "")):
         return {"short": str(d["short"]), "code": str(d.get("code") or "")}
-    spawn(alert_admin("fr_kl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(str((d or {}).get('error') or 'no reply'))[:80]}</code>", cooldown=3600))
+    why = str((d or {}).get("error") or "no reply") + (f" · {(d or {}).get('why')}" if (d or {}).get("why") else "")
+    spawn(alert_admin("fr_kl_fail", f"⚠️ <b>Free Recharge</b> ka ASB Links link nahi bana: <code>{esc(why)[:100]}</code>\n"
+                                    f"(Dost ko seedha asbrewards.online wala link jaata hai — giveaway chalta rehta hai.)", cooldown=3600))
     return None
 
 

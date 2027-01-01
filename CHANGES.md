@@ -1,3 +1,8 @@
+## v116 — 📤 Free Recharge ka WhatsApp message theek (1 Jan 2027, Asad: "message galat ja raha hai, net par dekh ke achha likho")
+- WhatsApp par emoji "�" ban jaate the: wa.me link emoji tod deta hai. Ab api.whatsapp.com/send — emoji sahi jaate hain (Free Recharge page, Mini App ka refer share, ASB Links ka share).
+- Naya message dost ki zabaan me (jaise dost khud bhej raha ho): "Bhai ye dekh 👀 / 1 mahine ka FREE recharge" — kya milega, koi paisa / OTP / PIN nahi, last date, aur neeche link. Group wale round me "Sab log ye dekho". Hindi / English / Hinglish teeno.
+- Bot alert "ASB Links link nahi bana: not_found": bot ab /asblinks wali key saath bhejta hai (ho to), ASB Links key dekh kar turant link banata hai. Alert me ab asli wajah bhi dikhti hai (jaise http_403 / net), aur likha hai ki dost ko tab bhi seedha link jaata hai.
+
 ## v115 — 🎮 Games: pehla round (1 Jan 2027, Asad: "saare 40+ games theek karo, ek-ek karke")
 - Saare 45 game card khol kar jaancha (phone size): koi galti / gayab tasveer / awaaz nahi — har game ka screenshot.
 - 🖼 Kit wale 26 games: khel shuru hone se pehle saari tasveerein aa jati hain (dheema net par chhota loading bar); tasveer na aaye to 1 baar dobara. Pehle dheeme net par khiladi / cheezein gayab dikhti thi.
