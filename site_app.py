@@ -800,7 +800,7 @@ async def build_shared(db: dict, ctx: dict) -> dict:
         config.find_one({"_id": "giveaway"}),
         cached_count(users, "users_total", {"junk": {"$ne": True}}, 120),
         cached_count(winners, "winners_total", {}, 60),
-        entries.count_documents({}),
+        cached_count(entries, "entries_total", {}, 20),
         lst(entries.find({}).sort("entered_at", -1).limit(100)),
         lst(winners.find({}).sort("declared_at", -1).limit(20)),
         lst(users.find({f"wkc.{wk}": {"$gt": 0}, "banned": {"$ne": True}}).sort(
@@ -1950,7 +1950,7 @@ def create_app(ctx: dict) -> web.Application:
         live_v = (ctx.get("live") or {}).get("v", 0)
         age = time.time() - cache["t"]
         has_drop = bool((cache["data"] or {}).get("drops", {}).get("current"))
-        ttl = 2.0 if has_drop else 8.0
+        ttl = 2.0 if has_drop else 20.0       # v0: Mongo halka — khaali samay 8 → 20 sec (kuch badle to live_v turant taaza karta hai)
         fresh = cache["data"] is not None and age <= ttl and not (cache["v"] != live_v and age > 0.8)
         if fresh:
             return cache["data"]
@@ -5232,11 +5232,11 @@ def create_app(ctx: dict) -> web.Application:
     async def api_kh_feed(request):
         def build(uid, b):
             k = str(b.get("kind") or "")
-            return (uid, k, str(b.get("nonce") or "")[:40]) if k in ("free", "task", "friend", "ad") else None
+            return (uid, k, str(b.get("nonce") or "")[:40]) if k in ("free", "task", "friend", "ad", "tk") else None
         return await kh_action(request, "kh_feed", build)
 
     async def api_kh_ad(request):
-        return await kh_action(request, "kh_ad", lambda uid, b: (uid,))
+        return await kh_action(request, "kh_ad", lambda uid, b: (uid, "tk" if b.get("why") == "tk" else "food"))
 
     async def api_kh_collect(request):
         return await kh_action(request, "kh_collect", lambda uid, b: (uid, _kh_ids(b)) if _kh_ids(b) else None)

@@ -1,6 +1,19 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## Version 0 · 1 Jan 2027 (shaam) — 🛠 Aasan Admin + ⛏ Khadaan v2 + 🎉 Event v2
+- **Admin Panel (Mini App):** ab bade tiles ka menu (Giveaway, Drops, Withdraw, Event, Post, Tasks, Proofs, Videos, Khadaan, Users, Link banao, Partners, Settings, Report) — pending wale par laal ginti. Tile ke andar upar chhote button (jaise Giveaway → Abhi ka / Winner / Naya), ek waqt me ek kaam.
+- **Saari "⚠️ ye shabd mat likhna" chetavniyan hatai** (Mini App + bot dono). Ads card se purani policy lines hatai, Telegram entry ab sirf 📢 Post me, Auto post bhi Post me.
+- **Task banana aasan:** upar sirf naam, kya karna hai, 1 button, category, points — baaki "⚙️ Aur options" me. Drop me saaf chunav: 💰 Points drop / 🎟 Codes drop.
+- **Bot /admin:** 10 group (Aaj ka kaam, Giveaway, Drop, Message, Users, Points, Sponsor, Video tools, Safai, Saare commands) → andar kaam ke button.
+- **⛏ Khadaan v2:** ✋ haath mode me ⚡ Taakat (ek saath 40 patthar, 90 sec me +1) + din ki had 1,000 Sona (pehle 1,500) + 2 sec me 1 patthar — jaldi paise nahi ban sakte. 📺 ad se taakat full (din me 3). Pehli baar 5 slide ki kahani (Chhotu), neeche hamesha "aage kya karein" (1 Start · 2 Khana · 3 Patthar · 4 Wallet), patthar wali slab, chamakta button, 🎒 thaila. Admin → ⛏ Khadaan se saari had badlo.
+- **💸 Withdraw ka naya rule:** is hafte Khadaan me 1,000 Sona jodo, tab withdraw (pehla ₹10 bhi). Admin se had / band.
+- **🎉 Event v2:** kai photo / video (slideshow), card kahan dikhe (Home upar / beech / neeche, Kamao, Drops, Top, Profile), form 5 aasan step me (naam + animation live), ✅ roz ke 3 kaam (tohfa · dhundo · 📺 ad bonus), 🎫 stamp card (saare kaam = 1 stamp, poora card = bada inaam), ⏰ Happy Hour (roz ek time tohfe 2x / 3x).
+- **Ads:** dabate hi "📺 Ad aa raha hai…", ad na mile to 2 baar aur apne aap dhundta hai.
+- **Halka server:** sabka saanjha data 8 ki jagah 20 sec me dobara (kuch badle to turant), entries ki ginti cache, admin report 60 sec cache.
+- **Sundar:** Squad chest card naya (ring, ✓, khaali jagah, patti), Home par 🔴 TAAZA chalti patti. Alert me aane wala "ConnectionResetError: Connection lost" ab shor nahi.
+- **ASB Links admin:** 6 group (Paisa, Log, Links, Site, Haal, System) → andar kaam.
+
 ## Version 0 · 1 Jan 2027 — 🎉 Tyohaar Event + 📰 Posters
 - **Admin Panel → 🎉 Event:** aane wale tyohaar date ke saath (Republic Day, Ramzan, Eid, Holi, Bakrid, Independence Day, Diwali, New Year, Custom). Tap → form bhara milta hai: title, date, tasveer / video (upload ya bot ka /link), 3 rang, 10 effect, 6 title animation, live preview → 🚀 Start ya 💾 Draft.
 - **Inaam ke alag hisse:** roz tohfa (scratch card + din ka calendar), ek baar ka swagat tohfa, 5 chhupi cheezein (roz nayi jagah), dost bulao bonus, Top list inaam, redeem codes (pehle aao / Top list), ek link button, budget ki had, "ad dekho = 2x".

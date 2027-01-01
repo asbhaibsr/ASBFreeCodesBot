@@ -16,6 +16,7 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import math
 import re
 import secrets
 import time
@@ -90,7 +91,11 @@ TA = ("chamak", "uchhal", "ghoom", "lahar", "neon", "type")
 RFX = ("coins", "gift", "chest")
 ACTS = ("event", "khadaan", "giveaway", "freerecharge", "games", "tasks", "refer", "wallet", "daily", "url")
 SPOTS = ("home", "earn", "top", "me", "notif", "refer")       # Mini App ke hisse jahan cheezein chhupti hain
-DEF_RW = {"pts": {"once": 0, "daily": 20, "hunt": 30, "ref": 50, "top": [500, 300, 200, 100, 100], "fx": "coins", "x2": True},
+# v0 (Asad: "kahan lagana hai wo bhi chun sake"): event card kahan dikhe
+PLACES = ("home_top", "home_mid", "home_end", "earn", "drops", "top", "me")
+GAL_MAX = 8
+DEF_RW = {"pts": {"once": 0, "daily": 20, "hunt": 30, "ref": 50, "top": [500, 300, 200, 100, 100], "fx": "coins", "x2": True,
+                  "adb": 10, "stamp": 0, "stamp_n": 5},
           "codes": {"on": False, "label": "", "mode": "first", "n": 0},
           "link": {"on": False, "label": "", "url": ""}}
 DEF_EXT = {"teaser": True, "start_line": True, "chan": True, "lastday": True}
@@ -186,6 +191,59 @@ def _mtype(u: str, hint: str = "") -> str:
     return "photo" if u else ""
 
 
+def _hh(e: dict) -> dict:
+    h = e.get("hh") if isinstance(e.get("hh"), dict) else {}
+    return {"on": bool(h.get("on")), "a": str(h.get("a") or "20:00"), "b": str(h.get("b") or "21:00"), "x": 3 if int(h.get("x") or 2) >= 3 else 2}
+
+
+def _hm(s: str) -> int:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(s or "").strip())
+    return (int(m.group(1)) % 24) * 60 + min(59, int(m.group(2))) if m else -1
+
+
+def hh_mult(e: dict, now: Optional[float] = None) -> int:
+    """⏰ Happy Hour: roz IST a–b ke beech tohfa / dhundo / ad bonus x2 ya x3."""
+    h = _hh(e)
+    if not h["on"]:
+        return 1
+    a, b = _hm(h["a"]), _hm(h["b"])
+    if a < 0 or b < 0 or a == b:
+        return 1
+    t = datetime.fromtimestamp(_now() if now is None else now, IST)
+    m = t.hour * 60 + t.minute
+    inside = a <= m < b if a < b else (m >= a or m < b)
+    return h["x"] if inside else 1
+
+
+def _tasks(e: dict, d: dict, day: str) -> dict:
+    """✅ Aaj ke kaam (jo chalu hain): 🎁 tohfa · 🔍 5 cheezein · 📺 ad bonus. Sab poore = aaj ka stamp."""
+    pt = (e.get("rw") or DEF_RW).get("pts") or {}
+    h = d.get("hunt") or {}
+    out = {}
+    if int(pt.get("daily") or 0) > 0:
+        out["gift"] = day in (d.get("days") or [])
+    if int(pt.get("hunt") or 0) > 0:
+        out["hunt"] = h.get("ok") == day
+    if int(pt.get("adb") or 0) > 0 or pt.get("x2"):
+        out["ad"] = day in (d.get("ab") or []) or day in (d.get("x2") or [])
+    return out
+
+
+def stamp_need(e: dict) -> int:
+    pt = (e.get("rw") or DEF_RW).get("pts") or {}
+    days = max(1, int(math.ceil((_ts(e.get("end")) - _ts(e.get("start"))) / 86400)))
+    return max(1, min(int(pt.get("stamp_n") or 5), days))
+
+
+async def _stamp_try(e: dict, d: dict, day: str) -> dict:
+    """Aaj ke saare kaam poore → aaj ka 🎫 stamp (ek din = ek stamp)."""
+    tk = _tasks(e, d, day)
+    if tk and all(tk.values()) and day not in (d.get("sd") or []) and int(((e.get("rw") or {}).get("pts") or {}).get("stamp") or 0) > 0:
+        await S["u"].update_one({"_id": d["_id"], "sd": {"$ne": day}}, {"$push": {"sd": day}})
+        d = await S["u"].find_one({"_id": d["_id"]}) or d
+    return d
+
+
 def _ev_live(e: dict, now: float) -> bool:
     return e.get("status") == "live" and _ts(e.get("start")) <= now < _ts(e.get("end"))
 
@@ -260,17 +318,26 @@ def _pub_ev(e: dict, now: float) -> dict:
         "id": e["_id"], "kind": e.get("kind"), "title": e.get("title") or p["title"], "sub": e.get("sub") or "",
         "start": int(_ts(e.get("start")) * 1000), "end": int(_ts(e.get("end")) * 1000),
         "media": e.get("media") or "", "mtype": e.get("mtype") or "", "art": e.get("art") or p["art"],
+        "gal": _gal(e), "place": [x for x in (e.get("place") or ["home_top"]) if x in PLACES] or ["home_top"], "hh": _hh(e),
         "item": p["item"], "item_n": p["item_n"], "gw": p["gw"], "greet": p["greet"], "emoji": p["emoji"],
         "look": e.get("look") or {"c": p["c"], "fx": p["fx"], "ta": p["ta"]},
         "rules": [r for r in (e.get("rules") or []) if r][:3],
         "rw": {"once": int(pts.get("once") or 0), "daily": int(pts.get("daily") or 0), "hunt": int(pts.get("hunt") or 0),
                "ref": int(pts.get("ref") or 0), "top": [int(x) for x in (pts.get("top") or [])][:CFG["top_n"]],
-               "fx": pts.get("fx") or "coins", "x2": bool(pts.get("x2")),
+               "fx": pts.get("fx") or "coins", "x2": bool(pts.get("x2")), "adb": int(pts.get("adb") or 0),
+               "stamp": int(pts.get("stamp") or 0), "stamp_n": stamp_need(e),
                "codes": {"on": bool(cd.get("on")), "label": cd.get("label") or "", "mode": cd.get("mode") or "first", "left": left},
                "link": {"on": bool(lk.get("on") and lk.get("url")), "label": lk.get("label") or "", "url": lk.get("url") or ""},
                "over": bool(bud and int(e.get("spent") or 0) >= bud)},
         "link": ev_link(e["_id"]),
     }
+
+
+def _gal(e: dict) -> list:
+    g = [x for x in (e.get("gal") or []) if isinstance(x, dict) and x.get("u")][:GAL_MAX]
+    if not g and e.get("media"):
+        g = [{"u": e["media"], "k": e.get("mtype") or "photo"}]
+    return [{"u": x["u"], "k": "video" if x.get("k") == "video" else "photo"} for x in g]
 
 
 def _pub_po(p: dict) -> dict:
@@ -380,7 +447,9 @@ def _me_view(e: dict, d: dict, uid: int, now: float) -> dict:
             "x2": day in (d.get("x2") or []), "days": list(d.get("days") or [])[-60:], "day": day,
             "hunt": {"spots": spots_for(e["_id"], uid, day), "tok": [_tok(e["_id"], uid, day, i) for i in range(5)],
                      "found": found, "done": h.get("ok") == day, "n": int(d.get("hn") or 0), "on": int(rw.get("hunt") or 0) > 0},
-            "code": d.get("code") or "", "refs": int(d.get("refs") or 0)}
+            "code": d.get("code") or "", "refs": int(d.get("refs") or 0),
+            "ab": day in (d.get("ab") or []), "tasks": _tasks(e, d, day), "sd": list(d.get("sd") or [])[-60:], "stamp": bool(d.get("stamp")),
+            "hh": hh_mult(e, now)}
 
 
 async def u_me(uid: int, full: bool = False) -> dict:
@@ -399,7 +468,8 @@ async def u_me(uid: int, full: bool = False) -> dict:
 
 async def u_adstart(uid: int) -> dict:
     e = current()
-    if not e or not ((e.get("rw") or {}).get("pts") or {}).get("x2"):
+    pt = ((e or {}).get("rw") or {}).get("pts") or {}
+    if not e or not (pt.get("x2") or int(pt.get("adb") or 0) > 0):
         return {"status": "off"}
     n = secrets.token_hex(6)
     if len(_ads) > 20000:
@@ -409,7 +479,10 @@ async def u_adstart(uid: int) -> dict:
 
 
 async def u_claim(uid: int, kind: str, x2: bool = False, nonce: str = "") -> dict:
-    """🎁 Aaj ka tohfa (roz) ya ek baar wala. Points event kamai me — event khatam hone par wallet me."""
+    """🎁 Aaj ka tohfa (roz) ya ek baar wala. Points event kamai me — event khatam hone par wallet me.
+    v0: "adb" = 📺 ad dekh kar roz ka bonus · "stamp" = 🎫 stamp card poora (ek baar). ⏰ Happy Hour me tohfa / ad bonus x2-x3."""
+    if kind in ("adb", "stamp"):
+        return await _claim2(uid, kind, nonce)
     if kind not in ("daily", "once"):
         return {"status": "bad"}
     e = current()
@@ -428,7 +501,8 @@ async def u_claim(uid: int, kind: str, x2: bool = False, nonce: str = "") -> dic
         if a and a[0] == str(nonce or "") and now - a[1] >= CFG["ad_min_s"]:
             got2 = True
             _ads.pop(uid, None)
-    give = amt * (2 if got2 else 1)
+    hx = hh_mult(e, now) if kind == "daily" else 1
+    give = amt * (2 if got2 else 1) * hx
     d = await _doc(e["_id"], uid, (u or {}).get("name"))
     if (kind == "daily" and day in (d.get("days") or [])) or (kind == "once" and d.get("once")):
         return {"status": "done", "me": _me_view(e, d, uid, now)}
@@ -448,7 +522,60 @@ async def u_claim(uid: int, kind: str, x2: bool = False, nonce: str = "") -> dic
         return {"status": "done", "me": _me_view(e, d, uid, now)}
     _pub_dirty(e)
     d = await S["u"].find_one({"_id": d["_id"]}) or d
-    return {"status": "ok", "amt": give, "x2": got2, "fx": ((e.get("rw") or {}).get("pts") or {}).get("fx") or "coins", "me": _me_view(e, d, uid, now)}
+    if kind == "daily":
+        d = await _stamp_try(e, d, day)
+    return {"status": "ok", "amt": give, "x2": got2, "hh": hx, "fx": ((e.get("rw") or {}).get("pts") or {}).get("fx") or "coins", "me": _me_view(e, d, uid, now)}
+
+
+async def _claim2(uid: int, kind: str, nonce: str) -> dict:
+    e = current()
+    if not e:
+        return {"status": "no_event"}
+    u, err = await _user_ok(uid)
+    if err:
+        return {"status": err}
+    pt = (e.get("rw") or {}).get("pts") or {}
+    now, day = _now(), day_key()
+    d = await _doc(e["_id"], uid, (u or {}).get("name"))
+    if kind == "adb":
+        base = int(pt.get("adb") or 0)
+        if base <= 0:
+            return {"status": "off"}
+        if day in (d.get("ab") or []):
+            return {"status": "done", "me": _me_view(e, d, uid, now)}
+        a = _ads.get(uid)
+        if not (a and a[0] == str(nonce or "") and now - a[1] >= CFG["ad_min_s"]):
+            return {"status": "early" if a and a[0] == str(nonce or "") else "expired"}
+        _ads.pop(uid, None)
+        hx = hh_mult(e, now)
+        give = base * hx
+        if not await _spend(e, give, "claims"):
+            return {"status": "budget_over"}
+        r = await S["u"].update_one({"_id": d["_id"], "ab": {"$ne": day}},
+                                    {"$push": {"ab": day}, "$inc": {"pts": give}, "$set": {"t": now, "nm": _nm((u or {}).get("name"))}})
+    else:
+        base, need = int(pt.get("stamp") or 0), stamp_need(e)
+        if base <= 0:
+            return {"status": "off"}
+        if d.get("stamp"):
+            return {"status": "done", "me": _me_view(e, d, uid, now)}
+        if len(set(d.get("sd") or [])) < need:
+            return {"status": "need", "have": len(set(d.get("sd") or [])), "need": need}
+        hx, give = 1, base
+        if not await _spend(e, give, "claims"):
+            return {"status": "budget_over"}
+        r = await S["u"].update_one({"_id": d["_id"], "stamp": {"$ne": True}},
+                                    {"$set": {"stamp": True, "t": now, "nm": _nm((u or {}).get("name"))}, "$inc": {"pts": give}})
+    if not getattr(r, "matched_count", 0):
+        await _unspend(e, give, "claims")
+        d = await S["u"].find_one({"_id": d["_id"]}) or d
+        return {"status": "done", "me": _me_view(e, d, uid, now)}
+    _pub_dirty(e)
+    d = await S["u"].find_one({"_id": d["_id"]}) or d
+    if kind == "adb":
+        d = await _stamp_try(e, d, day)
+    return {"status": "ok", "amt": give, "hh": hx, "kind": kind, "fx": "chest" if kind == "stamp" else (pt.get("fx") or "coins"),
+            "me": _me_view(e, d, uid, now)}
 
 
 async def u_hunt(uid: int, i: int, tok: str) -> dict:
@@ -477,7 +604,7 @@ async def u_hunt(uid: int, i: int, tok: str) -> dict:
     d = await S["u"].find_one({"_id": k}) or d
     h = d.get("hunt") or {}
     out = {"status": "ok", "found": list(h.get("f") or []), "amt": 0}
-    amt = int(((e.get("rw") or {}).get("pts") or {}).get("hunt") or 0)
+    amt = int(((e.get("rw") or {}).get("pts") or {}).get("hunt") or 0) * hh_mult(e, now)
     if len(set(h.get("f") or [])) >= 5 and h.get("ok") != day and amt > 0:
         if await _spend(e, amt, "hunts"):
             r = await S["u"].update_one({"_id": k, "hunt.ok": {"$ne": day}},
@@ -490,6 +617,8 @@ async def u_hunt(uid: int, i: int, tok: str) -> dict:
         else:
             out["over"] = True
     d = await S["u"].find_one({"_id": k}) or d
+    if out.get("done"):
+        d = await _stamp_try(e, d, day)
     out["me"] = _me_view(e, d, uid, now)
     return out
 
@@ -640,6 +769,7 @@ def _ev_row(e: dict, now: float) -> dict:
     ph = "draft" if e.get("status") == "draft" else ("ended" if e.get("status") in ("ended", "ending") else
                                                       ("live" if _ev_live(e, now) else ("soon" if _ts(e.get("start")) > now else "ended")))
     out = {k: e.get(k) for k in ("_id", "kind", "title", "sub", "media", "mtype", "art", "look", "rules", "rw", "budget", "ext", "status")}
+    out.update(gal=_gal(e), place=e.get("place") or ["home_top"], hh=_hh(e))
     out.update(start=fmt_ist(_ts(e.get("start"))), end=fmt_ist(_ts(e.get("end"))), phase=ph, st=st, spent=int(e.get("spent") or 0),
                link=ev_link(e["_id"]), report=e.get("report") or "")
     return out
@@ -659,7 +789,7 @@ async def a_list(by: dict, b: dict) -> dict:
                          "views": int(p.get("views") or 0), "taps": int(p.get("taps") or 0),
                          "start": fmt_ist(_ts(p.get("start"))) if p.get("start") else "", "end": fmt_ist(_ts(p.get("end"))) if p.get("end") else ""}
                         for p in pos],
-            "fx": FX, "ta": TA, "rfx": RFX, "acts": ACTS, "site": site_url(), "now": fmt_ist(now)}
+            "fx": FX, "ta": TA, "rfx": RFX, "acts": ACTS, "places": PLACES, "site": site_url(), "now": fmt_ist(now)}
 
 
 def _int(v, lo=0, hi=10 ** 7) -> int:
@@ -710,6 +840,33 @@ async def a_save(by: dict, b: dict) -> dict:
                     return _err("Ye link photo / video ka nahi, text page ka hai")
             except Exception:
                 log.exception("media kind")
+    # v0: kai photo / video (slideshow) — pehla wala hi "media"
+    gal = []
+    for g in (x.get("gal") if isinstance(x.get("gal"), list) else [])[:GAL_MAX]:
+        u0 = g.get("u") if isinstance(g, dict) else g
+        u1 = _clean_url(u0)
+        if u0 and not u1:
+            return _err("Ek photo / video ka link sahi nahi (https:// ya bot ke /link wala)")
+        if not u1:
+            continue
+        k1 = _mtype(u1, str(g.get("k") or "") if isinstance(g, dict) else "")
+        if "/m/" in u1 and S.get("media_kind"):
+            try:
+                k2 = await S["media_kind"](u1)
+                if k2 in ("photo", "video"):
+                    k1 = k2
+                elif k2 == "text":
+                    return _err("Ek link photo / video ka nahi, text page ka hai")
+            except Exception:
+                log.exception("media kind")
+        gal.append({"u": u1, "k": k1})
+    if gal:
+        media, mtype = gal[0]["u"], gal[0]["k"]
+    place = [q for q in (x.get("place") if isinstance(x.get("place"), list) else []) if q in PLACES] or ["home_top"]
+    hi = x.get("hh") if isinstance(x.get("hh"), dict) else {}
+    hh = {"on": bool(hi.get("on")), "a": str(hi.get("a") or "20:00")[:5], "b": str(hi.get("b") or "21:00")[:5], "x": 3 if _int(hi.get("x"), 2, 3) >= 3 else 2}
+    if hh["on"] and (_hm(hh["a"]) < 0 or _hm(hh["b"]) < 0 or hh["a"] == hh["b"]):
+        return _err("Happy Hour ka time sahi likho (jaise 20:00 se 21:00)")
     lk = x.get("look") if isinstance(x.get("look"), dict) else {}
     cols = [c for c in (lk.get("c") or []) if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)][:3]
     look = {"c": cols if len(cols) == 3 else p["c"], "fx": lk.get("fx") if lk.get("fx") in FX else p["fx"],
@@ -721,7 +878,8 @@ async def a_save(by: dict, b: dict) -> dict:
     while top and not top[-1]:
         top.pop()
     pts = {"once": _int(pi.get("once"), 0, 5000), "daily": _int(pi.get("daily"), 0, 5000), "hunt": _int(pi.get("hunt"), 0, 5000),
-           "ref": _int(pi.get("ref"), 0, 5000), "top": top, "fx": pi.get("fx") if pi.get("fx") in RFX else "coins", "x2": bool(pi.get("x2"))}
+           "ref": _int(pi.get("ref"), 0, 5000), "top": top, "fx": pi.get("fx") if pi.get("fx") in RFX else "coins", "x2": bool(pi.get("x2")),
+           "adb": _int(pi.get("adb"), 0, 5000), "stamp": _int(pi.get("stamp"), 0, 100000), "stamp_n": _int(pi.get("stamp_n") or 5, 1, 45)}
     ci = rw_in.get("codes") if isinstance(rw_in.get("codes"), dict) else {}
     codes_list = None
     if ci.get("on") and "list" in ci:
@@ -741,7 +899,7 @@ async def a_save(by: dict, b: dict) -> dict:
     rw = {"pts": pts, "codes": {"on": bool(ci.get("on")), "label": re.sub(r"[<>]", "", str(ci.get("label") or "")).strip()[:40],
                                 "mode": "top" if ci.get("mode") == "top" else "first", "n": 0},
           "link": {"on": bool(li.get("on") and lurl), "label": re.sub(r"[<>]", "", str(li.get("label") or "")).strip()[:30] or "Kholo", "url": lurl}}
-    if not (pts["once"] or pts["daily"] or pts["hunt"] or pts["ref"] or top or rw["codes"]["on"] or rw["link"]["on"]):
+    if not (pts["once"] or pts["daily"] or pts["hunt"] or pts["ref"] or pts["adb"] or pts["stamp"] or top or rw["codes"]["on"] or rw["link"]["on"]):
         return _err("Kam se kam ek inaam chuno (points / code / link)")
     if rw["codes"]["on"] and codes_list is not None and not codes_list and not x.get("_id"):
         return _err("Redeem codes paste karo (har line me ek)")
@@ -768,6 +926,7 @@ async def a_save(by: dict, b: dict) -> dict:
     if live and not go and en <= now:
         return _err("Khatam ki date nikal chuki hai — aage ki date chuno")
     doc = {"kind": kind, "title": title, "sub": sub, "start": _dt(st), "end": _dt(en), "media": media, "mtype": mtype, "art": p["art"],
+           "gal": gal, "place": place, "hh": hh,
            "look": look, "rules": rules, "rw": rw, "budget": budget, "ext": ext, "status": "live" if live else "draft", "by": int(by.get("uid") or 0)}
     if old:
         doc["rw"]["codes"]["n"] = int(((old.get("rw") or {}).get("codes") or {}).get("n") or 0)

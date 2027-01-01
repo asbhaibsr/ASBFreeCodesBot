@@ -221,6 +221,7 @@ function handFlush(keep){ clearTimeout(HT); HT=null; if(HBUSY||!ST) return; if(!
     HBUSY=false; HOFF=Math.max(0,HOFF-sent.n); var hs=r.hstatus; apply(r); ST.sona+=HB.v; sonaPop(); hudHand();
     if(hs==="bot") toast("🤖 "+L("Machine jaisi tapping mili — aaj Haath bonus band. Auto chalta rahega.","Machine-like tapping found — Hand bonus is off today. Auto keeps working."));
     else if(hs==="hungry") tip("😣 "+L("Gudda bhookha hai — pehle khana do","He's hungry — feed him first"));
+    else if(hs==="tired") tired();
     if(r.cap||hs==="bot") capDone(true);
   }).catch(back);
 }
@@ -241,7 +242,10 @@ function hudHand(){ if(!W||!ST||!W._md) return; var m=W._md, h=handPref();
   var o=m._b; o.sw.classList.toggle("on",h); o.hb.textContent="";
   if(h){ var used=(ST.hand_used||0)+HB.v, cap=ST.hand_day||1500, pc=Math.min(100,used/cap*100);
     o.hb.appendChild(el("span",null,"✋ "+fmt(used)+" / "+fmt(cap)+" "+L("aaj","today")));
-    var br=el("div","kpb pb-hand"), fi=el("i"); fi.style.width=pc.toFixed(1)+"%"; br.appendChild(fi); o.hb.appendChild(br); }
+    var br=el("div","kpb pb-hand"), fi=el("i"); fi.style.width=pc.toFixed(1)+"%"; br.appendChild(fi); o.hb.appendChild(br);
+    if(ST.tk_on){ var row=el("div","khtk"); row.appendChild(el("span","tl","")); var tb=el("div","tb"); tb.appendChild(el("i")); row.appendChild(tb);
+      var rb=el("button","khtkb","📺 "+L("Full","Refill")); rb.type="button"; rb.addEventListener("click",function(e){ e.stopPropagation(); tkAd(); }); row.appendChild(rb);
+      o.hb.appendChild(row); W._tk=row; tkTick(); } else W._tk=null; }
   else o.hb.appendChild(el("span","mut",ST.on?L("Gudda khud khod raha hai","He digs by himself"):L("Khudai band hai","Digging is off")));
 }
 function srvNow(){ return ST? ST.now+(Date.now()-T0)/1000 : Date.now()/1000; }
@@ -275,7 +279,7 @@ function apply(st){
 function open(){
   if(W&&W.isConnected) return;
   ac(); hap("medium");
-  if(!document.getElementById("khcss")){ var s=document.createElement("style"); s.id="khcss"; s.textContent=CSS+CSS2; document.head.appendChild(s); }
+  if(!document.getElementById("khcss")){ var s=document.createElement("style"); s.id="khcss"; s.textContent=CSS+CSS2+CSS3; document.head.appendChild(s); }
   var w=K.screen?K.screen("khw in"):(function(){ var x=el("div","khw in"); document.body.appendChild(x); x._close=function(){ x.remove(); }; return x; })();
   if(!w.classList.contains("khw")) w.className+=" khw in";
   W=w; w._onClose=function(){ stop(); };
@@ -305,6 +309,7 @@ function open(){
       ambStart();
       var firstTime=ls("kh_tour")!=="1";
       var next=function(){ if(!W) return; if(firstTime) tour(); else if(!ST.on&&!(ST.rocks||[]).length) tip(L("👇 'Khudai shuru karo' dabao","👇 Tap 'Start digging'")); else if((ST.rocks||[]).length) tip(L("👆 Patthar par tap karo = Sona","👆 Tap the rocks = Gold")); };
+      var next0=next; next=function(){ if(ls("kh_sl")!=="1") slides(function(){ ls("kh_sl","1"); next0(); }); else next0(); };
       if(ls("kh_intro")!==today()&&!rv()){ ls("kh_intro",today()); intro(I,next); } else next();
     });
   });
@@ -330,7 +335,7 @@ function hud(){
   hudTick(); dock(); hudHand();
 }
 function hudTick(){
-  if(!W||!ST) return;
+  if(!W||!ST) return; tkTick();
   var s=ST, en=enLeft(), e=W._en; e.textContent="";
   var r=el("div","r"), pct=Math.min(100,en/s.en_cap*100);
   if(s.working) r.appendChild(el("span",null,"⛏ "+L("Khudai chal rahi hai","Digging")+" · 🍽 "+hm(en)));
@@ -341,12 +346,13 @@ function hudTick(){
   e.className="khen"+(en<=0&&s.on?" zero":"")+(en>0&&en<3600?" low":"");
   var rk=W._rk; rk.textContent=""; var rs=s.rocks||[], now=srvNow(), alive=rs.filter(function(x){ return x[1]+s.life_s>now; });
   if(alive.length){ var old=Math.min.apply(null,alive.map(function(x){ return x[1]; }))+s.life_s-now;
-    rk.appendChild(el("span",null,"🪨 "+alive.length+" "+L("patthar","rocks")+" · ⏳ "+hm(old)+" "+L("me gayab","left")));
+    rk.appendChild(el("span",null,"🎒 "+L("Thaila","Bag")+": "+alive.length+" "+L("patthar","rocks")+" · ⏳ "+hm(old)+" "+L("me purane gayab","until the oldest vanish")));
     var h=el("span","hint","👆 "+L("tap karo","tap them")); h.addEventListener("click",function(){ if(SC) SC.panTo(SC.rockX()); }); rk.appendChild(h);
   } else rk.appendChild(el("span",null,"🪨 "+(s.working?L("Patthar nikal rahe hain…","Rocks are coming…"):L("Abhi koi patthar nahi","No rocks yet"))));
 }
 function dock(){
   var d=W._dock; d.textContent=""; var s=ST, en=enLeft();
+  var co=coach(); if(co) d.appendChild(co);
   var m;
   if(s.on&&en<=0){ m=el("button","khmain feed","🍽 "+L("Khana khilao","Feed him")); m.addEventListener("click",function(){ hap("medium"); foodSheet(); }); }
   else if(s.on){ m=el("button","khmain stop","⏸ "+L("Aaram karne bhejo","Send to rest")); m.addEventListener("click",function(){ toggle(false); }); }
@@ -429,6 +435,8 @@ function walletSheet(){
       }).catch(function(){ x.disabled=false; toast("📶 "+L("Net check karo","Check your internet")); });
     });
     sh.appendChild(b);
+    if(s.wd&&s.wd.on){ var wr=el("div","khrule"+(s.wd.have>=s.wd.need?" ok":"")); wr.style.marginTop="10px"; wr.appendChild(el("i",null,s.wd.have>=s.wd.need?"✓":"💸"));
+      wr.appendChild(el("span",null,L("Withdraw ke liye is hafte Khadaan me Sona","Gold needed this week to withdraw"))); wr.appendChild(el("small",null,fmt(Math.min(s.wd.have,s.wd.need))+"/"+fmt(s.wd.need))); sh.appendChild(wr); }
     sh.appendChild(el("p","mut",L("Wallet ke baad redeem ke normal rules lagte hain. Points sirf loyalty inaam hain.","Normal redeem rules apply after the wallet. Points are a loyalty reward only.")));
   });
 }
@@ -474,11 +482,13 @@ function helpSheet(){
      L("🍽 Khana = kaam ka time: roz 8 ghante free, ad 2, task 4, dost 8.","🍽 Food = digging time: 8 h free daily, ad 2, task 4, friend 8."),
      L("⚡ Is mahine ke har active dost se +10% tez.","⚡ +10% speed per active friend this month."),
      L("🌋 Gehrai badhe to naya zone: Mitti → Patthar → Koyla → Chandi → Sona → Heera → Lava.","🌋 Go deeper for new zones: Soil → Stone → Coal → Silver → Gold → Diamond → Lava."),
-     L("💥 Patthar Todo: 30 sec ka game — 1 giveaway chance lagta hai.","💥 Rock Smash: 30-sec game — costs 1 giveaway chance.")
+     L("💥 Patthar Todo: 30 sec ka game — 1 giveaway chance lagta hai.","💥 Rock Smash: 30-sec game — costs 1 giveaway chance."),
+     L("✋ Haath mode: ⚡ taakat se patthar todo — khatam ho to thoda aaram (ad dekh kar turant full).","✋ Hand mode: smash rocks with ⚡ energy — rest when it runs out (or refill with an ad).")
     ].forEach(function(x){ sh.appendChild(el("p",null,x)); });
     sh.appendChild(el("p","mut",L("Points sirf loyalty inaam hain · 18+ · Telegram / Google iske sponsor nahi.","Points are a loyalty reward only · 18+ · Not sponsored by Telegram / Google.")));
     var bt=el("div"); bt.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px";
     var g1=btn("🧭 "+L("Guide dobara","Replay guide"),"o",function(){ close(); setTimeout(tour,250); }); var g2=btn(L("Samajh gaya","Got it"),"",close);
+    var g3=btn("📖 "+L("Kahani dobara dekho","Watch the story again"),"o wide",function(){ close(); setTimeout(function(){ slides(function(){}); },250); }); sh.appendChild(g3);
     bt.appendChild(g1); bt.appendChild(g2); sh.appendChild(bt);
   });
 }
@@ -579,7 +589,7 @@ function makeStage(cv,I){
       var okk=Math.abs(x-kx)>200||Math.abs(y-ky)>90; for(var i=0;i<HR.length&&okk;i++) if(Math.hypot(HR[i].x-x,(HR[i].y-y)*1.6)<270) okk=false;
       if(okk){ var mx=Math.max(1,ST&&ST.hand_hpr||5); HR.push({x:x,y:y,sc:rS(y),hp:mx,max:mx,shk:0,br:-1,id:++hid,pop:0,fl:Math.random()<0.5}); return; } } }
   function standOf(r){ var off=190*r.sc, left=r.x-off>250; return {x:left?r.x-off:r.x+off, y:r.y+6, flip:!left}; }
-  function hitRock(r){ r.hp--; r.shk=1; var z=ZK[zi], col=ZCOL[z]||"255,210,120", cy_=r.y-100*r.sc;
+  function hitRock(r){ if(r.hp<=1&&tkLeft()<1){ r.shk=1; htgt=null; hq=0; tired(); return; } r.hp--; r.shk=1; var z=ZK[zi], col=ZCOL[z]||"255,210,120", cy_=r.y-100*r.sc;
     chips(r.x+(Math.random()-0.5)*40*r.sc,cy_,rv()?3:8,z==="sona"); sparks(r.x,cy_,rv()?3:12,col); fxAt(0,r.x,r.y-20,110*r.sc+40,0.5);
     shake=Math.min(10,shake+3); SFX.pick(true); hap("light");
     if(r.hp<=0){ r.br=0; var b=cv.getBoundingClientRect(), res=handBreak(b.left+wx2s(r.x),b.top+wy2s(cy_));
@@ -631,7 +641,7 @@ function makeStage(cv,I){
   cv.addEventListener("pointerdown",pdown); cv.addEventListener("pointermove",pmove); cv.addEventListener("pointerup",pup); cv.addEventListener("pointercancel",function(){ down=null; });
   function tap(cx,cy){ var b=cv.getBoundingClientRect(), x=(cx-b.left-SW/2)/s+camX, y=(cy-b.top-topY)/s+VT, best=null, bd=1e9;
     if(handOn()){ var bh=null, hb_=1e9; HR.forEach(function(r){ if(r.br>=0) return; var rw=205*r.sc, dx_=Math.abs(x-r.x); if(dx_<rw*0.62&&y>r.y-rw*1.08&&y<r.y+24){ var dd=dx_+Math.abs(y-(r.y-rw*0.5)); if(dd<hb_){ hb_=dd; bh=r; } } });
-      if(bh){ if(htgt!==bh){ htgt=bh; hq=1; } else hq=Math.min(3,hq+1); bh.shk=Math.max(bh.shk,0.25); handTap(); follow=true; return; } }
+      if(bh){ if(tkLeft()<1){ bh.shk=1; tired(); return; } if(htgt!==bh){ htgt=bh; hq=1; } else hq=Math.min(3,hq+1); bh.shk=Math.max(bh.shk,0.25); handTap(); follow=true; return; } }
     for(var k in rocks){ var r=rocks[k]; if(r.fly!=null) continue; var rr=31*r.sc, dd=Math.hypot(x-r.x,(y-(r.y-rr*0.7))*1.1); if(dd<rr*1.4+14/s&&dd<bd){ bd=dd; best=r; } }
     if(!best){ if(handOn()){ handMiss(); fxAt(0,x,Math.max(735,y),46,0.4); } return; } var id=best.id, gold=best.gold; delete rocks[id];
     chips(best.x,best.y-26*best.sc,10,gold); fxAt(gold?1:0,best.x,best.y-26*best.sc,gold?150:110,gold?0.6:0.5); if(gold) sparks(best.x,best.y-30,12,"255,220,90");
@@ -983,6 +993,135 @@ function play(g){
   }
 }
 
+
+/* ------------------------------------------------------------ v0 (1 Jan 2027, Asad): premium look, ⚡ taakat, "aage kya karein" coach, kahani (slideshow) */
+var CSS3=".khdock::before{content:'';position:absolute;left:0;right:0;top:18px;bottom:0;z-index:-1;border-radius:22px 22px 0 0;border-top:1.5px solid rgba(255,204,90,.55);"+
+  "background:radial-gradient(120% 70% at 18% 0,rgba(255,196,90,.12),transparent 62%),repeating-linear-gradient(118deg,rgba(255,255,255,.028) 0 2px,transparent 2px 8px),repeating-linear-gradient(32deg,rgba(0,0,0,.16) 0 3px,transparent 3px 11px),linear-gradient(180deg,#2b1d13,#120a06);box-shadow:0 -10px 28px rgba(0,0,0,.55)}"+
+".khmain{position:relative;overflow:hidden;border:1px solid rgba(255,240,180,.75);letter-spacing:.2px;text-shadow:0 1px 0 rgba(255,255,255,.4)}"+
+".khmain.stop,.khmain.feed{text-shadow:0 1px 2px rgba(0,0,0,.4);border-color:rgba(255,255,255,.35)}"+
+".khmain::after{content:'';position:absolute;top:-10%;bottom:-10%;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:khshine 3.4s ease-in-out infinite;pointer-events:none}"+
+"@keyframes khshine{0%,58%{left:-60%}100%{left:135%}}"+
+".khrb{background:radial-gradient(90% 70% at 50% 0,rgba(255,220,140,.16),transparent 70%),linear-gradient(180deg,#3b2a1d,#1b110b);border:1px solid rgba(255,204,90,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -3px 0 rgba(0,0,0,.38),0 5px 12px rgba(0,0,0,.45)}"+
+".khrb img{width:26px;height:26px;filter:drop-shadow(0 0 6px rgba(255,200,80,.35)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}.khrb span{color:#ffe9b8;text-shadow:0 1px 2px #000}"+
+".khch{background:linear-gradient(180deg,rgba(44,26,12,.84),rgba(16,8,5,.84));border-color:rgba(255,214,90,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}"+
+".khtop h2{background:linear-gradient(180deg,#fff6cf,#ffc53d 58%,#d98a12);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.7))}"+
+".khen{background:linear-gradient(180deg,rgba(40,24,12,.8),rgba(14,7,5,.8));border-color:rgba(255,214,90,.24)}"+
+".khsh h3{background:linear-gradient(180deg,#fff2c4,#ffc53d);-webkit-background-clip:text;background-clip:text;color:transparent}"+
+".khco{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:14px;background:linear-gradient(90deg,rgba(255,200,61,.22),rgba(124,92,255,.18));border:1px solid rgba(255,214,110,.42);font-size:.76rem;font-weight:800;color:#fff3cf;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.35)}"+
+".khco.nw{animation:khcoin .5s cubic-bezier(.2,1.3,.4,1) both}@keyframes khcoin{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}"+
+".khco .st{display:flex;gap:3px;flex:none}.khco .st i{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.62rem;background:rgba(255,255,255,.1);color:rgba(255,255,255,.6)}"+
+".khco .st i.ok{background:#16b981;color:#fff}.khco .st i.on{background:#ffc53d;color:#2a1400;box-shadow:0 0 10px rgba(255,197,61,.75)}"+
+".khco span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.khco b{flex:none;font-size:1rem;opacity:.8}"+
+".khtk{display:flex;align-items:center;gap:6px;margin-top:2px}.khtk .tl{flex:none;min-width:62px;font-variant-numeric:tabular-nums;color:#e0e7ff}"+
+".khtk .tb{flex:1;height:7px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}.khtk .tb i{display:block;height:100%;width:100%;border-radius:7px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f0abfc);box-shadow:0 0 8px rgba(167,139,250,.7);transition:width .35s}"+
+".khtk.zero .tb i{background:#ef4444;box-shadow:none}.khtk.zero .tl{color:#fca5a5}"+
+".khtkb{flex:none;height:24px;padding:0 9px;border-radius:99px;border:0;font:800 .64rem/1 inherit;color:#2a1400;background:linear-gradient(180deg,#ffe07a,#ffb21a);box-shadow:0 2px 0 #a85d00}.khtk.zero .khtkb{animation:khpulse 1.1s ease-in-out infinite}"+
+".khmain.pop{animation:khpop .45s cubic-bezier(.3,1.6,.5,1)}"+
+"@keyframes khpulse{50%{transform:scale(1.08);box-shadow:0 0 14px rgba(255,200,60,.9)}}"+
+".khsl{position:absolute;inset:0;z-index:11;background:#07040c;overflow:hidden;display:flex;flex-direction:column;opacity:0;transition:opacity .45s}.khsl.on{opacity:1}"+
+".khsl .ksbg{position:absolute;inset:-7%;background-size:cover;background-position:center;filter:blur(3px) brightness(.5) saturate(1.25);opacity:0;transform:scale(1.1);transition:opacity .8s,transform 8s linear}.khsl .ksbg.on{opacity:1;transform:scale(1)}"+
+".khsl .ksvg{position:absolute;inset:0;background:radial-gradient(85% 55% at 50% 36%,rgba(255,190,80,.10),transparent 60%),radial-gradient(110% 70% at 50% 40%,transparent 40%,rgba(4,2,8,.9) 80%),linear-gradient(transparent 52%,rgba(4,2,8,.96))}"+
+".khsl .ksstg{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 52px) 0 0}"+
+".khsl .kscd{display:flex;flex-direction:column;align-items:center;width:100%}.khsl canvas{width:min(84vw,360px);height:min(60vw,258px);flex:none}"+
+".khsl .kstx{width:100%;box-sizing:border-box;padding:0 24px;text-align:center}.khsl .ksnum{display:inline-block;margin-bottom:9px;padding:4px 11px;border-radius:99px;font-size:.7rem;font-weight:900;background:rgba(255,197,61,.16);border:1px solid rgba(255,197,61,.42);color:#ffd77a}"+
+".khsl h2{margin:0 0 8px;font-size:1.55rem;line-height:1.15;font-weight:900;background:linear-gradient(180deg,#fff6cf,#ffc53d 58%,#e08e0b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5))}"+
+".khsl p{margin:0 auto;max-width:330px;font-size:.93rem;line-height:1.48;font-weight:700;color:#f3ecff}"+
+".khsl .kscd{animation:khslin .6s cubic-bezier(.2,.9,.25,1) both}.khsl .kscd.out{animation:khslout .28s ease both}"+
+"@keyframes khslin{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}@keyframes khslout{to{opacity:0;transform:translateY(-14px) scale(.98)}}"+
+".khsl .ksft{position:relative;padding:14px 18px calc(env(safe-area-inset-bottom) + 18px)}.khsl .ksdots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}"+
+".khsl .ksdots i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.24);transition:all .35s}.khsl .ksdots i.on{width:26px;background:#ffc53d;box-shadow:0 0 10px rgba(255,197,61,.8)}"+
+".khsl .ksbt{display:grid;grid-template-columns:1fr 1.7fr;gap:10px}.khsl .ksbt .khb{height:50px;font-size:.95rem;border-radius:15px}"+
+".khsl .kssk{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:2;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#fff;font:800 .74rem/1 inherit}"+
+"@media (prefers-reduced-motion:reduce){.khmain::after,.khco.nw,.khtk.zero .khtkb,.khsl .kscd,.khsl .ksbg{animation:none!important;transition:none!important}}";
+
+/* ⚡ taakat (haath mode): server ka tk + samay, minus abhi tode (HB.n) aur raste me (HOFF) */
+function tkLeft(){ if(!ST||!ST.tk_on) return 1e9; var mx=+ST.tk_max||0, rg=Math.max(5,+ST.tk_regen_s||90);
+  var base=Math.min(mx,(+ST.tk||0)+Math.max(0,srvNow()-(+ST.now||srvNow()))/rg); return Math.max(0,base-HB.n-HOFF); }
+function tkTick(){ var r=W&&W._tk; if(!r||!r.isConnected||!ST||!ST.tk_on) return; var mx=+ST.tk_max||1, v=Math.min(mx,tkLeft()), z=v<1;
+  r.classList.toggle("zero",z); var rg=Math.max(5,+ST.tk_regen_s||90), nx=z?Math.ceil((1-v)*rg):0;
+  r.querySelector(".tl").textContent="⚡ "+Math.floor(v)+"/"+mx+(z?" · "+nx+"s":"");
+  r.querySelector(".tb i").style.width=Math.max(0,Math.min(100,v/mx*100)).toFixed(1)+"%";
+  var b=r.querySelector(".khtkb"); if(b) b.hidden=!((ST.tk_ads_left||0)>0&&v<mx-0.5); }
+var TIRED=0;
+function tired(){ var n=Date.now(); if(n-TIRED<3500) return; TIRED=n; hap("heavy"); try{ SFX.ui("pop"); }catch(e){}
+  var rg=Math.max(5,+ST.tk_regen_s||90);
+  tip("😮‍💨 "+L("Taakat khatam! "+rg+" sec me +1 — ya 📺 Full dabao","Out of energy! +1 every "+rg+" sec — or tap 📺 Refill")); tkTick(); }
+function tkAd(){ if(busy) return; busy=true;
+  api("/api/kh/ad",{why:"tk"}).then(function(r){ busy=false;
+    if(!r||r.status!=="ok"||!r.nonce){ var s=r&&r.status; toast(s==="limit"?L("Aaj ke taakat wale ad pure — kal phir","No more energy ads today"):s==="tk_full"?L("Taakat pehle se full hai","Energy is already full")
+      :s==="wait"?("⏳ "+(r.wait||10)+L(" sec ruko"," sec")):L("Abhi ad nahi — thodi der baad","No ad now — try soon")); return; }
+    K.ad({title:"⚡ "+L("Taakat full karo","Refill energy"),body:L("Ek sponsored ad chalega. Poora dekhne par ⚡ taakat full ho jayegi. Marzi aapki — Cancel bhi kar sakte ho.","A sponsored ad will play. Watch it fully to refill ⚡ energy. It's your choice."),btn:L("Chalao ▶","Play ▶")},function(ok){
+      if(!ok) return; handFlush(true);
+      api("/api/kh/feed",{kind:"tk",nonce:r.nonce}).then(function(x){ if(x&&x.status==="ok"){ apply(x); SFX.ui("success"); try{ A.notify("success"); }catch(e){} toast("⚡ "+L("Taakat full! Ab todo","Energy full! Smash away")); }
+        else toast(x&&x.status==="early"?L("Ad poora dekho","Watch the full ad"):x&&x.status==="limit"?L("Aaj ke taakat wale ad pure","No more energy ads today"):L("Phir try karo","Try again")); }).catch(function(){ toast("📶 "+L("Net check karo","Check your internet")); });
+    });
+  }).catch(function(){ busy=false; toast("📶 "+L("Net check karo","Check your internet")); });
+}
+/* 🧭 "aage kya karein" — hamesha ek saaf kaam (1 Start · 2 Khana · 3 Patthar · 4 Wallet) */
+function coach(){ var s=ST; if(!s) return null; var en=enLeft(), nrk=(s.rocks||[]).length, st=1, tx="";
+  if(!s.on){ st=1; tx=L("Neeche ▶ 'Khudai shuru karo' dabao","Tap ▶ 'Start digging' below"); }
+  else if(en<=0){ st=2; tx=L("Chhotu bhookha hai — 🍽 khana khilao","Chhotu is hungry — 🍽 feed him"); }
+  else if(nrk){ st=3; tx=L("Gufa me patthar par tap karo = 🪙 Sona","Tap the rocks in the cave = 🪙 Gold"); }
+  else if(s.move&&s.move.ok){ st=4; tx=L("Sona taiyaar — 🪙 Wallet me badlo","Gold is ready — 🪙 move it to your wallet"); }
+  else if((s.sona||0)>0){ st=4; var mm=(s.move&&s.move.min)||5000; tx=s.sona<mm?("🪙 "+fmt(s.sona)+" / "+fmt(mm)+L(" Sona — phir Wallet"," Gold — then Wallet")):L("🪙 Wallet ke kaam poore karo","🪙 Finish the wallet steps"); }
+  else { st=3; tx=L("⛏ Chhotu khod raha hai — patthar aa rahe hain…","⛏ Chhotu is digging — rocks are on the way…"); }
+  var c=el("div","khco"+(W._coTx!==tx?" nw":"")); W._coTx=tx; var d=el("div","st");
+  for(var i=1;i<=4;i++) d.appendChild(el("i",i<st?"ok":(i===st?"on":""),i<st?"✓":String(i)));
+  c.appendChild(d); c.appendChild(el("span",null,tx)); if(st!==1) c.appendChild(el("b",null,"›"));
+  c.addEventListener("click",function(){ hap(); if(st===2) foodSheet(); else if(st===4) walletSheet(); else if(st===3&&SC&&nrk) SC.panTo(SC.rockX()); else if(st===1&&W._main){ W._main.classList.remove("pop"); void W._main.offsetWidth; W._main.classList.add("pop"); } });
+  return c; }
+/* 📖 kahani: 5 slide — bade chitra, fade, dheere zoom, swipe. Pehli baar apne aap, ? se dobara */
+function slides(done){
+  if(!W||W.querySelector(".khsl")){ if(done) done(); return; }
+  var s=ST||{}, rs=s.rock_sona||10, gs=s.gold_sona||30, rate=s.rate||50, mm=(s.move&&s.move.min)||5000;
+  var D=[{bg:"kd2_banner",h:L("Ye hai Chhotu ⛏","Meet Chhotu ⛏"),p:L("Chhotu aapke liye gufa me Sona khodta hai. Aap bas use kaam par bhejo — baaki wo karega.","Chhotu digs gold for you in the mine. Just send him to work — he does the rest."),a:"wave"},
+    {bg:"kd2_z0",h:L("▶ Khudai shuru karo","▶ Start digging"),p:L("Start dabao — Chhotu khud khodta rahega, app band ho tab bhi. Khudai se patthar nikalte hain.","Tap Start — Chhotu keeps digging, even with the app closed. Digging brings up rocks."),a:"dig"},
+    {bg:"kd2_z2",h:L("👆 Patthar tap = Sona","👆 Tap a rock = Gold"),p:L("Har patthar = "+rs+" Sona, sone wala = "+gs+". 8 ghante me patthar gayab — time par aakar tap karo.","Each rock = "+rs+" Gold, a golden one = "+gs+". Rocks vanish in 8 hours — come back and tap them."),a:"rocks"},
+    {bg:"kd2_z3",h:L("🍌 Khana = kaam ka time","🍌 Food = digging time"),p:L("Roz 8 ghante ka khana free. 📺 Ad = +2 ghante, ✅ task = +4, 👥 dost = +8 ghante.","8 hours of food free every day. 📺 Ad = +2 h, ✅ task = +4 h, 👥 friend = +8 h."),a:"eat"},
+    {bg:"kd2_z4",h:L("🪙 Sona → Wallet → ₹","🪙 Gold → Wallet → ₹"),p:L(fmt(mm)+" Sona = "+fmt(Math.floor(mm/rate))+" points. 100 points = ₹1 — Wallet se UPI ya Google Play code.",fmt(mm)+" Gold = "+fmt(Math.floor(mm/rate))+" points. 100 points = ₹1 — redeem to UPI or a Google Play code."),a:"chest"}];
+  var box=el("div","khsl"), bgs=[el("div","ksbg"),el("div","ksbg")]; bgs.forEach(function(b){ box.appendChild(b); }); box.appendChild(el("div","ksvg"));
+  var sk=el("button","kssk",L("Skip ›","Skip ›")); sk.type="button"; box.appendChild(sk);
+  var stg=el("div","ksstg"), cd=el("div","kscd"), cv=document.createElement("canvas"), tx=el("div","kstx"); box.appendChild(stg);
+  var ft=el("div","ksft"), dots=el("div","ksdots"), bt=el("div","ksbt"); D.forEach(function(){ dots.appendChild(el("i")); }); ft.appendChild(dots); ft.appendChild(bt); box.appendChild(ft);
+  var back=btn("‹ "+L("Pichhla","Back"),"o",function(){ go(i-1); }), nxt=btn("",null,function(){ if(i>=D.length-1) end(); else go(i+1); }); bt.appendChild(back); bt.appendChild(nxt);
+  W.appendChild(box); requestAnimationFrame(function(){ box.classList.add("on"); });
+  var ext={}; ["kd_coin","kd_milk","kd_lunch","kd_biryani","kd2_chest3"].forEach(function(n){ var im=new Image(); im.decoding="async"; im.src=img(n); ext[n]=im; });
+  var DPR=Math.min(2,window.devicePixelRatio||1), ctx=cv.getContext("2d"), CW=0, CH=0, i=-1, t0=0, raf=0, fin=false, bi=0;
+  function size(){ var b=cv.getBoundingClientRect(); CW=b.width||300; CH=b.height||220; cv.width=Math.round(CW*DPR); cv.height=Math.round(CH*DPR); ctx.setTransform(DPR,0,0,DPR,0,0); }
+  function ok(im){ return im&&im.complete&&im.naturalWidth; }
+  function fr(sheet,f,cx,by,h,flip,al){ if(!ok(sheet)) return; var k=h/f[2], w=f[1]*k; ctx.save(); ctx.globalAlpha=al==null?1:al; ctx.translate(cx,by); if(flip) ctx.scale(-1,1); ctx.drawImage(sheet,f[0],0,f[1],f[2],-w/2,-h,w,h); ctx.restore(); }
+  function glow(x,y,r,a){ var g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,"rgba(255,214,110,"+a+")"); g.addColorStop(1,"rgba(255,214,110,0)"); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+  function coin(x,y,r){ var c=ext.kd_coin; if(ok(c)) ctx.drawImage(c,x-r,y-r,r*2,r*2); }
+  function draw(now){ if(fin) return; raf=requestAnimationFrame(draw); var tm=Math.max(0,(now-t0)/1000), a=D[i].a, cx=CW/2, fl=CH*0.95, H=CH*0.86, m=rv()?0:1;
+    ctx.clearRect(0,0,CW,CH); glow(cx,CH*0.55,CH*0.55,0.22+0.06*Math.sin(tm*2)*m);
+    ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(cx,fl-2,CW*0.2,CH*0.035,0,0,7); ctx.fill();
+    if(a==="wave"&&IMG){ var wf=Math.floor(tm*1.4)%2===0?0:3; fr(IMG.guide,MF.guide.f[wf],cx,fl-Math.abs(Math.sin(tm*2.2))*6*m,H);
+      for(var q=0;q<6;q++){ var an=tm*0.8+q*1.05; coin(cx+Math.cos(an)*CW*0.34,CH*0.42+Math.sin(an*1.3)*CH*0.22,CH*0.045); } }
+    else if(a==="dig"&&IMG){ var df=MF.dig.f[Math.floor(tm*5)%4]; fr(IMG.dig,df,cx-CW*0.1,fl,H*0.92);
+      if(ok(IMG.rock)){ var bump=(Math.floor(tm*5)%4===2)?4:0; ctx.drawImage(IMG.rock,cx+CW*0.12,fl-CH*0.3-bump,CH*0.32,CH*0.3); }
+      if(Math.floor(tm*5)%4===2&&m){ for(var k=0;k<7;k++){ var aa=-Math.PI*(0.15+0.7*Math.random()), v=CH*0.2*Math.random(); ctx.fillStyle="rgba(255,214,110,.9)"; ctx.fillRect(cx+CW*0.2+Math.cos(aa)*v,fl-CH*0.2+Math.sin(aa)*v,2.5,2.5); } } }
+    else if(a==="rocks"&&IMG){ [[-0.28,IMG.rock,rs,0],[0,IMG.rockg,gs,0.5],[0.28,IMG.rock,rs,1]].forEach(function(r,k){ var ph=(tm*0.9+r[3])%2, up=ph<1?0:Math.min(1,(ph-1)*2.2), x=cx+CW*r[0], y=fl-CH*0.06, sz=CH*(k===1?0.38:0.3);
+        if(ok(r[1])){ ctx.save(); ctx.globalAlpha=1-up*0.85; ctx.drawImage(r[1],x-sz/2,y-sz,sz,sz*0.93); ctx.restore(); }
+        if(up>0){ coin(x,y-sz*0.6-up*CH*0.4,CH*0.05); ctx.globalAlpha=1-Math.max(0,up-0.6)*2.5; ctx.font="900 "+Math.round(CH*0.1)+"px system-ui"; ctx.textAlign="center"; ctx.fillStyle=k===1?"#ffe07a":"#fff"; ctx.fillText("+"+r[2],x,y-sz*0.75-up*CH*0.42); ctx.globalAlpha=1; } }); }
+    else if(a==="eat"&&IMG){ fr(IMG.eat,MF.eat.f[Math.floor(tm*2.2)%2],cx,fl,H*0.62);
+      ["kd_milk","kd_banana","kd_lunch","kd_biryani"].forEach(function(n,k){ var im=n==="kd_banana"?IMG.ban:ext[n], an=Math.PI*(1.1+k*0.27)+Math.sin(tm*1.5+k)*0.05, R=CW*0.36, x=cx+Math.cos(an)*R, y=CH*0.62+Math.sin(an)*CH*0.5+Math.sin(tm*2+k)*4*m, sz=CH*0.2;
+        if(ok(im)) ctx.drawImage(im,x-sz/2,y-sz/2,sz,sz); }); }
+    else if(a==="chest"){ var ch=ext.kd2_chest3, st_=tm<0.7?0:(tm<1.2?1:2), cw=CH*0.62;
+      if(ok(ch)){ var fw=ch.naturalWidth/3; if(st_===2) glow(cx,fl-cw*0.45,cw*0.9,0.45+0.1*Math.sin(tm*4)*m); ctx.drawImage(ch,fw*st_,0,fw,ch.naturalHeight,cx-cw*0.56,fl-cw*0.98,cw*1.12,cw*1.12*ch.naturalHeight/fw); }
+      if(st_===2){ for(var c2=0;c2<9;c2++){ var ph2=((tm-1.2)*0.8+c2/9)%1, xx=cx+(c2-4)*CW*0.05*ph2*2.2, yy=fl-cw*0.7-Math.sin(ph2*Math.PI)*CH*0.55; ctx.globalAlpha=1-ph2*0.6; coin(xx,yy,CH*0.04); ctx.globalAlpha=1; }
+        ctx.font="900 "+Math.round(CH*0.13)+"px system-ui"; ctx.textAlign="center"; ctx.fillStyle="#7dffb3"; ctx.fillText("₹",cx+CW*0.33,CH*0.3+Math.sin(tm*3)*4*m); } } }
+  function go(n){ if(n<0||n>=D.length||n===i) return; hap(); var first=i<0; i=n;
+    var b=bgs[bi]; bi=1-bi; b.style.backgroundImage="url('"+img(D[i].bg)+"')"; requestAnimationFrame(function(){ b.classList.add("on"); }); bgs[bi].classList.remove("on");
+    [].forEach.call(dots.children,function(d,k){ d.classList.toggle("on",k===i); }); back.style.visibility=i?"visible":"hidden";
+    nxt.textContent=i>=D.length-1?"⛏ "+L("Chalo shuru karein","Let's start"):L("Aage","Next")+" ›";
+    function paint(){ cd.className="kscd"; cd.textContent=""; tx.textContent=""; cd.appendChild(cv); tx.appendChild(el("span","ksnum",(i+1)+" / "+D.length)); tx.appendChild(el("h2",null,D[i].h)); tx.appendChild(el("p",null,D[i].p)); cd.appendChild(tx);
+      if(!cd.parentNode) stg.appendChild(cd); void cd.offsetWidth; cd.classList.add("kscd"); size(); t0=performance.now(); try{ SFX.ui("whoosh"); }catch(e){} }
+    if(first) paint(); else { cd.classList.add("out"); setTimeout(paint,260); } }
+  function end(){ if(fin) return; fin=true; cancelAnimationFrame(raf); box.classList.remove("on"); setTimeout(function(){ box.remove(); if(done) done(); },420); }
+  sk.addEventListener("click",function(){ hap(); end(); });
+  var sx=null; box.addEventListener("pointerdown",function(e){ sx=e.clientX; }); box.addEventListener("pointerup",function(e){ if(sx==null) return; var dx=e.clientX-sx; sx=null; if(Math.abs(dx)>50){ if(dx<0){ if(i<D.length-1) go(i+1); } else go(i-1); } });
+  go(0); raf=requestAnimationFrame(draw);
+}
 /* ------------------------------------------------------------ bahar ke liye */
-A.games.khadaan={open:open, sched:sched, tour:tour, _sc:function(){ return SC; }, _refresh:function(){ return refresh(true); }};
+A.games.khadaan={open:open, sched:sched, tour:tour, slides:slides, _sc:function(){ return SC; }, _refresh:function(){ return refresh(true); }};
 })();

@@ -140,9 +140,7 @@ RISKY_WORDS = ("jeeto", "jeetne", "jeet lo", "jeeta", "lucky", "jackpot", "casin
                "guaranteed", "double paisa", "paisa double", "cash prize", "100% jeet")
 _RISKY_RE = re.compile(r"(?<![a-z])(" + "|".join(                   # 'luckydraw' bhi pakdo, par 'better' / 'sattar' nahi
     re.escape(w) + (r"(?![a-z])" if w in ("bet", "satta") else "") for w in sorted(RISKY_WORDS, key=len, reverse=True)) + ")")
-RISKY_HINT = ("⚠️ <b>Ye shabd mat likhna:</b> jeeto, lucky, jackpot, bet, satta, casino, lottery, "
-              "'paise kamao', guaranteed, 'free money'.\n"
-              "✅ <b>Inki jagah:</b> pao, claim karo, entry, points, Timed Draw, Bonus Wheel, 'stock rehne tak'.")
+RISKY_HINT = ""      # v0 (Asad): "savdhani wale sab mat lagao" — admin ko shabdon ki chetavni band (sirf Telegram, malik wahi)
 
 
 def risky_words(text) -> list:
@@ -427,7 +425,7 @@ ERRWATCH = {"q": [], "seen": {}, "on": os.getenv("ERR_ALERTS", "1").strip().lowe
 _EW_NOISE = re.compile(r"FloodWait|flood control|Retry after|TelegramRetryAfter|message is not modified|query is too old|bot was blocked|"
                        r"user is deactivated|chat not found|alert \(quiet\)|alert_admin fail|ServerDisconnected|Connection reset by peer|"
                        r"Cannot connect to host api\.telegram\.org|Request timeout error|Unclosed client session|Failed to fetch updates|Sleep for|"
-                       r"ConnectionError: Connection lost|Cannot write to closing transport|ClientConnectionResetError|"
+                       r"Connection(Reset)?Error: Connection lost|Cannot write to closing transport|ClientConnectionResetError|"
                        r"MongoClient background task encountered an error.*(NetworkTimeout|timed out|AutoReconnect)", re.I)   # v101: Atlas ka heartbeat ek baar ruka (pymongo khud dobara judta hai) — asli DB band ho to doosri galtiyan aati hain   # v90.7: user ne beech me app band kiya — galti nahi
 _EW_DBDOWN = re.compile(r"ServerSelectionTimeoutError|AutoReconnect|NetworkTimeout|ConnectionFailure|"
                         r"No replica set members|mongodb\.net:\d+: (timed out|\[Errno)", re.I)
@@ -1078,35 +1076,50 @@ def back_kb() -> InlineKeyboardMarkup:
     return kb([btn("⬅️ Menu", "menu")])
 
 
+# v0 (1 Jan 2027, Asad: "commands / settings button ke andar button ho, aasan"): upar 10 group, andar asli button (callback wahi purane)
+ADMIN_GROUPS = {
+    "today": ("📅 Aaj ka kaam", [[("📅 Aaj ka Dashboard", "adm:dash"), ("📊 Stats", "adm:stats")],
+                                [("💸 Withdrawals", "wa:list"), ("📥 Reward Requests", "adm:rw")]]),
+    "gw": ("🎁 Giveaway", [[("➕ Naya Giveaway Code", "adm:add"), ("✏️ Edit Giveaway", "adm:edit")],
+                          [("🏆 Winner Chuno", "adm:winner"), ("📣 Repost", "adm:repost")]]),
+    "drop": ("⚡ Drop + Goal", [[("⚡ Drop (points / code)", "adm:drop")], [("🎯 Goal + Sunday Drop", "adx:goal")]]),
+    "msg": ("📢 Message bhejo", [[("📢 Broadcast", "adm:bc"), ("🔔 Notification", "adm:notice")],
+                                [("📣 Update Message", "adx:upd")]]),
+    "users": ("👤 Users", [[("🔎 User Dekho", "adx:usr"), ("📈 Funnel", "adx:funnel")]]),
+    "pts": ("⚙️ Points settings", [[("🎡 Spin Settings", "adm:spin"), ("🎯 Reward Cards", "adm:rwcfg")],
+                                  [("🔥 Check-in Points", "adx:ci"), ("⚡ Bonus Hour", "adx:boost")],
+                                  [("😂 Game Challenge", "adx:tnp")]]),
+    "sp": ("🤝 Sponsor", [[("🤝 Sponsors", "adm:sponsors"), ("📢 Sponsor Ads", "adm:ads")]]),
+    "vid": ("🎬 Video tools", [[("🎥 Feature Reel", "adx:reelmake"), ("🎬 3D Reel", "adx:video3d")],
+                              [("🧠 Fact Video", "adx:factvideo"), ("📱 Screen Reel", "adx:screenreel")]]),
+    "clean": ("🧹 Safai", [[("🧹 Clear Junk", "adm:junk")], [("🗑 User Data Delete", "adx:del")]]),
+}
+
+
 def admin_kb() -> InlineKeyboardMarkup:
-    """v105: kaam ke hisaab se group — roz wale upar, settings beech me, video tools neeche. Callback wahi purane."""
-    return kb(
-        [btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=stats", style="primary")],
-        # 1) roz ka kaam
-        [btn("📅 Aaj ka Dashboard", "adm:dash"), btn("📊 Stats", "adm:stats")],
-        [btn("💸 Withdrawals", "wa:list", style="success"), btn("📥 Reward Requests", "adm:rw")],
-        # 2) giveaway
-        [btn("➕ Giveaway Code", "adm:add"), btn("✏️ Edit Giveaway", "adm:edit")],
-        [btn("🏆 Winner Chuno", "adm:winner"), btn("📣 Repost", "adm:repost")],
-        # 3) drop + goal
-        [btn("⚡ Drop (points / code)", "adm:drop"), btn("🎯 Goal + Sunday Drop", "adx:goal")],
-        # 4) users
-        [btn("🔎 User Dekho", "adx:usr"), btn("📈 Funnel", "adx:funnel")],
-        # 5) message bhejo
-        [btn("📢 Broadcast", "adm:bc"), btn("📣 Update Message", "adx:upd")],
-        [btn("🔔 Notification", "adm:notice")],
-        # 6) points settings
-        [btn("🎡 Spin Settings", "adm:spin"), btn("🎯 Reward Cards", "adm:rwcfg")],
-        [btn("🔥 Check-in Points", "adx:ci"), btn("⚡ Bonus Hour", "adx:boost")],
-        [btn("📤 Post Views Rate", "adx:prate"), btn("😂 Game Challenge", "adx:tnp")],
-        # 7) sponsor
-        [btn("🤝 Sponsors", "adm:sponsors"), btn("📢 Sponsor Ads", "adm:ads")],
-        # 8) video tools
-        [btn("🎥 Feature Reel", "adx:reelmake", style="success"), btn("🎬 3D Reel", "adx:video3d", style="success")],
-        [btn("🧠 Fact Video", "adx:factvideo", style="success"), btn("📱 Screen Reel", "adx:screenreel", style="success")],
-        # 9) safai (dhyan se)
-        [btn("🧹 Clear Junk", "adm:junk"), btn("🗑 User Data Delete", "adx:del", style="danger")],
-    )
+    """v0: pehle group chuno → andar kaam ke button. Poora panel Mini App me (tiles wala)."""
+    g = [(k, v[0]) for k, v in ADMIN_GROUPS.items()]
+    rows = [[btn("📱 Poora Admin Panel (Mini App)", web_app=f"{WEBSITE_URL.rstrip('/')}/?adm=home", style="primary")]]
+    for i in range(0, len(g), 2):
+        rows.append([btn(t, f"adm:g_{k}") for k, t in g[i:i + 2]])
+    rows.append([btn("📋 Saare commands", "adm:g_cmds")])
+    return kb(*rows)
+
+
+def admin_group_kb(key: str) -> Optional[InlineKeyboardMarkup]:
+    grp = ADMIN_GROUPS.get(key)
+    if not grp:
+        return None
+    rows = [[btn(t, cbd, style="danger" if cbd == "adx:del" else None) for t, cbd in r] for r in grp[1]]
+    rows.append([btn("⬅️ Admin Panel", "adm:home")])
+    return kb(*rows)
+
+
+def admin_cmds_text() -> str:
+    lines = ["📋 <b>Saare admin commands</b> — tap karke bhejo:\n"]
+    for c, d in STAFF_COMMANDS + OWNER_COMMANDS:
+        lines.append(f"/{c} — {esc(d.replace('👑 ', ''))}")
+    return "\n".join(lines)[:4000]
 
 
 def admin_back_kb() -> InlineKeyboardMarkup:
@@ -1117,11 +1130,10 @@ def admin_cancel_kb() -> InlineKeyboardMarkup:
     return kb([btn("❌ Cancel", "adm:home")])
 
 
-ADMIN_HOME_TEXT = (                  # v105: buttons kis kram me hain — ek nazar me
+ADMIN_HOME_TEXT = (                  # v0: pehle group, phir andar ka kaam
     "👑 <b>Admin Panel</b>\n\n"
-    "📅 Roz ka kaam → 🎟 Giveaway → ⚡ Drop → 👤 Users → 📢 Message\n"
-    "⚙️ Points settings → 🤝 Sponsor → 🎬 Video tools → 🧹 Safai\n\n"
-    "<i>Sab kuch ek jagah: upar wala <b>Poora Admin Panel</b>.</i>"
+    "Neeche group chuno — andar us kaam ke button hain.\n"
+    "<i>Sab kuch tiles me: upar wala <b>Poora Admin Panel</b>.</i>"
 )
 
 
@@ -1602,6 +1614,7 @@ async def init_db(tries: int = 8) -> None:
     if not (pc or {}).get("v14"):          # v14: Asad ka faisla — 1000 views = 60 pts (ek baar set; baad me /postrate se badlo)
         POST_CFG["rate"] = 60
         await config.replace_one({"_id": "posts"}, {"_id": "posts", **POST_CFG, "v14": True}, upsert=True)
+    POST_CFG["on"] = False      # v0: Mini App ke purane "Creator Posts" card band — post ab ASB Links (upload site) par; "Post dekho" wahi se chalta hai
     site_ctx.setdefault("public", {}).update(post_rate=int(POST_CFG["rate"]), post_on=bool(POST_CFG["on"]),
                                              post_max_vid=int(POST_CFG["max_vid"]))
     bs = await config.find_one({"_id": "boost"})
@@ -4100,7 +4113,6 @@ OWNER_COMMANDS = [
     ("video3d", "👑 3D reel — app ka koi bhi feature / apna prompt"),
     ("factvideo", "👑 Fact video — topic / YouTube link se 3D facts"),
     ("screenreel", "👑 Screen reel — har line ek app ki screen me"),
-    ("oldbcast", "👑 Purane bot ke users ko naye bot ka invite (ek baar)"),
     ("asblinks", "👑 ASB Links API key — spin x2 double"),
     ("junkdb", "👑 Kachra DB — purane bot ka DB jodo / haal"),
     ("proof", "👑 Payment proof bhejo — haal ke paid withdraw"),
@@ -5156,6 +5168,12 @@ async def cb_admin(cb: CallbackQuery):
     if action == "home":
         await clear_state(ADMIN_ID)
         await safe_edit(cb, ADMIN_HOME_TEXT, admin_kb())
+
+    # ---------------------------------------------------------- v0: group ke andar ke button
+    elif action == "g_cmds":
+        await safe_edit(cb, admin_cmds_text(), admin_back_kb())
+    elif action.startswith("g_") and action[2:] in ADMIN_GROUPS:
+        await safe_edit(cb, f"👑 <b>{esc(ADMIN_GROUPS[action[2:]][0])}</b>\n\nKya karna hai? 👇", admin_group_kb(action[2:]))
 
     # ---------------------------------------------------------- stats
     elif action == "stats":
@@ -6290,7 +6308,7 @@ RISKY_STATES = {"admin_add_links", "admin_add_note", "admin_add_msg", "admin_bc_
 
 async def risky_block(m: Message, name: str, data: dict) -> bool:
     """Admin ke public text me risky shabd ho to pehli baar rok kar batao; same text dobara bheje to jaane do."""
-    if name not in RISKY_STATES:
+    if name not in RISKY_STATES or not RISKY_HINT:     # v0: chetavni band
         return False
     if name == "admin_ad_new" and AD_FIELDS[int(data.get("i", 0))] not in ("title", "desc", "btns"):
         return False
@@ -10065,6 +10083,9 @@ async def starter_withdraw(uid: int, method: str, detail: str, holder: str) -> d
     lock = None if free else await phone_wd_lock(uid)      # v49
     if lock:
         return lock
+    kd = None if free else await wd_kd_block(uid)          # v0: ⛏ Khadaan rule
+    if kd:
+        return kd
     _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: pehla ₹10 bhi khazane se
     if blk:
         return blk
@@ -10484,7 +10505,8 @@ async def cb_wd_start(cb: CallbackQuery):
         return
     gate = await wd_gate(uid)   # sirf ₹50+ par, withdraw dabate hi pata chalta hai
     if gate:
-        await safe_edit(cb, need_refs_text(gate), kb([btn("👥 " + sc("dost bulao"), "refer")], _back_row()))
+        await safe_edit(cb, need_refs_text(gate), kd_open_kb() if gate.get("status") == "need_khadaan"
+                        else kb([btn("👥 " + sc("dost bulao"), "refer")], _back_row()))
         return
     await safe_edit(
         cb,
@@ -10588,6 +10610,8 @@ async def cb_wd_confirm(cb: CallbackQuery):
         await safe_edit(cb, f"🚫 Account restricted hai. Support: {esc(SUPPORT_USERNAME)}", back)
     elif s == "need_refs":
         await safe_edit(cb, need_refs_text(res), kb([btn("👥 " + sc("dost bulao"), "refer")], _back_row()))
+    elif s == "need_khadaan":
+        await safe_edit(cb, need_refs_text(res), kd_open_kb())
     else:
         await safe_edit(cb, "⚠️ Abhi thodi dikkat hai. Aapka paisa safe hai — thodi der baad dobara try karo 🙏", back)
 
@@ -13698,9 +13722,24 @@ async def cmd_payout(m: Message, command: CommandObject):
         "• <code>/payout rs 100</code> — apni jeb se ₹100 khazane me\n• <code>/payout off</code> / <code>/payout on</code>"))
 
 
+async def wd_kd_block(uid: int) -> Optional[dict]:
+    """v0 (Asad): withdraw ke liye is hafte Khadaan me Sona jodna zaroori (Admin → ⛏ Khadaan se had / band)."""
+    try:
+        k = await khadaan.wd_check(uid)
+    except Exception:
+        logger.exception("wd khadaan check")
+        return None
+    if k and not k["ok"]:
+        return {"status": "need_khadaan", "have": k["have"], "need": k["need"]}
+    return None
+
+
 async def wd_gate(uid: int) -> Optional[dict]:
     if (await users.find_one({"_id": uid}, {"wd_free": 1}) or {}).get("wd_free"):     # v90.4: admin ne "bina rok" kiya
         return None
+    kd = await wd_kd_block(uid)
+    if kd:
+        return kd
     if not await google_ok(uid):
         return {"status": "need_google"}
     if WD_ALT_ON:
@@ -13732,6 +13771,9 @@ async def wdcheck_core(uid: int) -> dict:
                 lock = None if u.get("wd_free") else await phone_wd_lock(uid)      # v49: tabhi dikhe jab withdraw sach me ho sakta tha
                 if lock:
                     return lock
+                kd = None if u.get("wd_free") else await wd_kd_block(uid)       # v0: ⛏ Khadaan rule
+                if kd:
+                    return kd
                 _lim, blk = await wd_limit(uid, u, STARTER_WD_P)      # v90: khazana / hafte ki had
                 if blk:
                     return blk
@@ -13755,7 +13797,15 @@ async def wdcheck_core(uid: int) -> dict:
             "free_left": g.get("free_left", 0), "every": WD_REF_EVERY}
 
 
+def kd_open_kb() -> InlineKeyboardMarkup:
+    return kb([btn("⛏ Khadaan kholo", web_app=f"{WEBSITE_URL.rstrip('/')}/?tab=khadaan")], _back_row())
+
+
 def need_refs_text(g: dict) -> str:
+    if g.get("status") == "need_khadaan":      # v0: ⛏ withdraw se pehle Khadaan
+        return ("⛏ <b>Withdraw se pehle ek chhota kaam</b>\n\n"
+                f"Is hafte Khadaan me <b>{int(g.get('need') or 0):,} Sona</b> jodo — abhi <b>{int(g.get('have') or 0):,}</b>.\n"
+                "Mini App → ⛏ Khadaan → ▶ Khudai shuru karo → patthar par tap = Sona 🪙")
     if g.get("status") == "sunday":
         return ("📅 <b>Withdraw sirf Ravivaar (Sunday) ko khulta hai</b>\n\n"
                 f"Aapki shartein poori hain ✅ — agla Ravivaar: <b>{g.get('next_day', '')}</b>.\n"
@@ -15076,7 +15126,20 @@ def _aa_err(msg: str) -> dict:
     return {"ok": False, "error": msg}
 
 
+_AA_STATS: dict = {"t": 0.0, "d": None}
+
+
 async def aa_stats(by: dict, b: dict) -> dict:
+    """v0: Admin menu ke upar ki ginti + tiles ke badge. 60 sec cache (menu baar-baar khulta hai — Mongo par bojh kam)."""
+    hit = _AA_STATS.get("d")
+    if hit and time.time() - _AA_STATS["t"] < 60 and not b.get("fresh"):
+        return hit
+    d = await _aa_stats_build()
+    _AA_STATS.update(t=time.time(), d=d)
+    return d
+
+
+async def _aa_stats_build() -> dict:
     n_users = await users.count_documents({"junk": {"$ne": True}})
     n_app = await users.count_documents({"app_user": True})
     n_entries = await entries.count_documents({})
@@ -15094,7 +15157,19 @@ async def aa_stats(by: dict, b: dict) -> dict:
     except Exception:
         logger.exception("stats given")
     d = await active_drop()
-    return {"ok": True, "users": n_users, "app_users": n_app, "entries": n_entries, "wd_pending": n_wd,
+    badges = {}
+    for k, fn in (("proofs_pending", lambda: _ap().count_documents({"status": "pending"})),
+                  ("vid_pending", lambda: vids.count_documents({"status": "pending"})),
+                  ("pub_new", lambda: mongo[DB_NAME]["pub_requests"].count_documents({"status": "new"}))):
+        try:
+            badges[k] = await fn()
+        except Exception:
+            badges[k] = 0
+    try:
+        badges["ut_live"] = bool(utsav.current())
+    except Exception:
+        badges["ut_live"] = False
+    return {"ok": True, "users": n_users, "app_users": n_app, "entries": n_entries, "wd_pending": n_wd, **badges,
             "push_subs": n_push, "push_last": pl, "given_today": given, "drop": ({"no": d["_id"], "status": d["status"], "label": d.get("label")} if d else None)}
 
 
@@ -17842,6 +17917,24 @@ async def ut_media_kind(url: str) -> str:
 
 
 APP_ADMIN_API.update(ut_list=utsav.a_list, ut_save=utsav.a_save, ut_act=utsav.a_act, ut_po_save=utsav.a_po_save, ut_po_act=utsav.a_po_act)
+
+
+async def aa_kd_get(by: dict, b: dict) -> dict:
+    """v0: Admin → ⛏ Khadaan — setting + haal."""
+    try:
+        st = await khadaan.admin_stats()
+        st.pop("cfg", None)
+    except Exception:
+        logger.exception("kd stats")
+        st = {}
+    return {"ok": True, "cfg": khadaan.admin_cfg(), "st": st}
+
+
+async def aa_kd_set(by: dict, b: dict) -> dict:
+    return await khadaan.admin_set(b if isinstance(b, dict) else {})
+
+
+APP_ADMIN_API.update(kd_get=aa_kd_get, kd_set=aa_kd_set)
 
 
 # ======================================================================

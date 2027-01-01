@@ -46,13 +46,24 @@ CFG = {
     "remind_max": 2,
     # v108: ✋ Haath mode — user khud patthar todta hai (auto band rehta hai, energy bachi rehti hai)
     "hand_sona": 10, "hand_gold": 30,  # ek toota patthar = itna Sona (har ~20 me 1 sone wala)
-    "hand_day": 1500,      # din me haath se zyada se zyada itna Sona (clicker bhi isse aage nahi)
-    "hand_rps": 1.0,       # 1 second me zyada se zyada itne patthar
+    "hand_day": 1000,      # din me haath se zyada se zyada itna Sona (clicker bhi isse aage nahi) — v0: 1500 → 1000
+    "hand_rps": 0.5,       # 1 second me zyada se zyada itne patthar — v0: 2 sec me 1 (pehle 1 sec me 1)
     "hand_tps": 8,         # 1 second me zyada se zyada itne tap (insaan ki had)
     "hand_en_s": 30,       # ek patthar = itne second ka khana
     "hand_hold_s": 180,    # aakhri tap ke itne second baad apne aap Auto wapas
     "hand_hpr": [5, 4, 3, 3],   # patthar todne ke liye vaar (Lakdi / Loha / Sona / Heera kudal)
+    # v0 (1 Jan 2027, Asad: "haath se jaldi paise na kama sake, thora rukes dalo"): ⚡ Taakat bar
+    "tk_max": 40,          # ek saath zyada se zyada itne patthar (0 = taakat band)
+    "tk_regen_s": 90,      # 1 taakat itne second me wapas (40 = 1 ghanta)
+    "tk_ad_max": 3,        # din me itni baar ad dekh kar taakat full
+    # v0: 💸 withdraw ka naya rule — is hafte Khadaan me itna Sona jodna zaroori (0 = band)
+    "wd_rule": True,
+    "wd_need": 1000,
 }
+# admin Mini App se kaun-si setting badal sakta hai: key → (kam se kam, zyada se zyada) / bool
+EDIT = {"on": bool, "wd_rule": bool, "rate": (1, 100000), "rocks_8h": (10, 2000), "move_min": (0, 10 ** 7), "move_db_days": (0, 7),
+        "move_ads": (0, 50), "ad_max": (0, 20), "hand_day": (0, 100000), "hand_rps": (0.1, 3.0), "tk_max": (0, 500),
+        "tk_regen_s": (5, 3600), "tk_ad_max": (0, 10), "wd_need": (0, 10 ** 6)}
 PICKS = [(0, "lakdi", "Lakdi", 0), (2000, "loha", "Loha", 10), (10000, "sona", "Sona", 20), (40000, "heera", "Heera", 35)]
 ZONES = [(0, "mitti", "Mitti"), (1000, "patthar", "Patthar"), (3000, "koyla", "Koyla"), (7000, "chandi", "Chandi"),
          (15000, "sona", "Sona"), (30000, "heera", "Heera"), (60000, "lava", "Lava Gufa")]
@@ -164,7 +175,7 @@ async def init(db, users, referrals, entries, config, wallet_apply, invalidate=N
 async def load_cfg() -> None:
     try:
         d = await S["config"].find_one({"_id": "khadaan_cfg"}) or {}
-        for k in ("on", "rate", "rocks_8h", "move_min", "move_ads", "move_db_days", "ad_max"):
+        for k in EDIT:
             if k in d:
                 CFG[k] = d[k]
     except Exception:
@@ -238,7 +249,7 @@ def _roll(d: dict, now: float) -> None:
     """Din / hafta / mahina badle to gintiyan nayi."""
     dk, wk, mk = day_key(now), week_key(now), month_key(now)
     if d.get("day") != dk:
-        d.update(day=dk, free=False, ads=0, tasks=0, games=0)
+        d.update(day=dk, free=False, ads=0, tasks=0, games=0, tka=0)
     if d.get("wk") != wk:
         d.update(wk=wk, wsona=0, wads=0)
     if d.get("mon") != mk:
@@ -285,7 +296,23 @@ def _settle(d: dict, now: float, speed: float) -> None:
 
 _FIELDS = ("on", "ws", "en", "depth", "nid", "rk", "acc", "sona", "tot", "lost", "day", "free", "ads", "tasks", "task_seen",
            "mon", "fr_used", "wk", "wsona", "wads", "streak", "sday", "best", "mvday", "moved", "mv_n", "last_clk", "old",
-           "eend", "rem", "games", "hand", "hu", "ht", "hc", "hday", "hdsona", "hbot")
+           "eend", "rem", "games", "hand", "hu", "ht", "hc", "hday", "hdsona", "hbot", "tk", "tkt", "tka")
+
+
+def tk_on() -> bool:
+    return int(CFG.get("tk_max") or 0) > 0
+
+
+def tk_now(d: dict, now: float) -> float:
+    """⚡ Abhi kitni taakat (har tk_regen_s second me 1 wapas, tk_max tak)."""
+    mx = float(CFG.get("tk_max") or 0)
+    if mx <= 0:
+        return 0.0
+    tk = d.get("tk")
+    if tk is None:
+        return mx
+    rg = max(5.0, float(CFG.get("tk_regen_s") or 90))
+    return max(0.0, min(mx, float(tk) + max(0.0, now - float(d.get("tkt") or now)) / rg))
 
 
 async def _mutate(uid: int, fn) -> dict:
@@ -383,6 +410,10 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
         "hand_used": int(d.get("hdsona") or 0) if d.get("hday") == dk else 0, "hand_hpr": _hpr(depth),
         "hand_sona": CFG["hand_sona"], "hand_gold_v": CFG["hand_gold"], "hand_tps": CFG["hand_tps"],
         "hand_gold": [i for i in range(60) if _hand_gold(d["_id"], hc + i)], "hand_bot": d.get("hbot") == dk,
+        "tk_on": tk_on(), "tk": round(tk_now(d, now), 2), "tk_max": int(CFG.get("tk_max") or 0), "tk_regen_s": int(CFG.get("tk_regen_s") or 90),
+        "tk_ads_left": max(0, int(CFG.get("tk_ad_max") or 0) - (int(d.get("tka") or 0) if d.get("day") == dk else 0)),
+        "wd": {"on": bool(CFG.get("wd_rule")) and int(CFG.get("wd_need") or 0) > 0, "need": int(CFG.get("wd_need") or 0),
+               "have": int(d.get("wsona") or 0) if d.get("wk") == week_key(now) else 0},
     }
 
 
@@ -530,6 +561,12 @@ async def hand(uid: int, n: int, hits: int, ms: int, miss: int, sd: float) -> di
         hits_ok = min(hits, int(dt * CFG["hand_tps"] + 12))
         hpr = _hpr(float(d.get("depth") or 0))
         n_ok = max(0, min(n, hits_ok // max(1, hpr), int(dt * CFG["hand_rps"] + 2)))
+        tk = tk_now(d, now)
+        if tk_on():
+            if n_ok > 0 and int(tk) <= 0:
+                d["ht"] = now
+                return {"status": "tired", "got": 0, "n": 0}
+            n_ok = min(n_ok, int(tk))
         left = max(0, CFG["hand_day"] - int(d.get("hdsona") or 0))
         idx, got, gold, k = int(d.get("hc") or 0), 0, 0, 0
         for _ in range(n_ok):
@@ -550,6 +587,8 @@ async def hand(uid: int, n: int, hits: int, ms: int, miss: int, sd: float) -> di
             d["wsona"] = int(d.get("wsona") or 0) + got
             d["depth"] = float(d.get("depth") or 0) + 2.0 * speed * k
             d["en"] = max(0.0, float(d.get("en") or 0) - CFG["hand_en_s"] * k)
+            if tk_on():
+                d["tk"], d["tkt"] = max(0.0, tk - k), now
             _streak_touch(d, now)
         return {"status": "ok", "got": got, "n": k, "gold": gold, "cap": left - got <= 0}
     r = await _mutate(uid, fn)
@@ -562,11 +601,11 @@ async def hand(uid: int, n: int, hits: int, ms: int, miss: int, sd: float) -> di
 
 
 async def feed(uid: int, kind: str, nonce: str = "") -> dict:
-    """kind: free / task / friend / ad (ad = nonce chahiye)."""
+    """kind: free / task / friend / ad (ad = nonce chahiye) / tk (v0: ad se ⚡ taakat full)."""
     u, err = await _user_ok(uid)
     if err:
         return {"status": err}
-    if kind == "ad":
+    if kind in ("ad", "tk"):
         ok = await _ad_take(uid, nonce)
         if ok != "ok":
             return {"status": ok}
@@ -576,6 +615,15 @@ async def feed(uid: int, kind: str, nonce: str = "") -> dict:
 
     async def fn(d, now, speed):
         en = float(d.get("en") or 0)
+        if kind == "tk":
+            if not tk_on():
+                return {"status": "bad"}
+            if int(d.get("tka") or 0) >= int(CFG.get("tk_ad_max") or 0):
+                return {"status": "limit"}
+            d["tka"] = int(d.get("tka") or 0) + 1
+            d["wads"] = int(d.get("wads") or 0) + 1
+            d["tk"], d["tkt"] = float(CFG["tk_max"]), now
+            return {"status": "ok", "add_h": 0, "kind": "tk"}
         if en >= cap - 60:
             return {"status": "full"}
         if kind == "free":
@@ -614,15 +662,22 @@ async def feed(uid: int, kind: str, nonce: str = "") -> dict:
 
 
 # ---------------------------------------------------------------- ad (khana ke liye) — nonce + kam se kam dekhne ka time
-async def ad_start(uid: int) -> dict:
+async def ad_start(uid: int, why: str = "food") -> dict:
     u, err = await _user_ok(uid)
     if err:
         return {"status": err}
     d = await _get(uid)
     _roll(d, _now())
-    if int(d.get("ads") or 0) >= CFG["ad_max"]:
+    if why == "tk":
+        if not tk_on():
+            return {"status": "bad"}
+        if int(d.get("tka") or 0) >= int(CFG.get("tk_ad_max") or 0):
+            return {"status": "limit", "max": int(CFG.get("tk_ad_max") or 0)}
+        if tk_now(d, _now()) >= float(CFG["tk_max"]) - 0.5:
+            return {"status": "tk_full"}
+    elif int(d.get("ads") or 0) >= CFG["ad_max"]:
         return {"status": "limit", "max": CFG["ad_max"]}
-    if float(d.get("en") or 0) >= CFG["energy_cap_h"] * 3600 - 60:
+    elif float(d.get("en") or 0) >= CFG["energy_cap_h"] * 3600 - 60:
         return {"status": "full"}
     last = await S["ads"].find_one({"uid": uid, "done": True}, {"t": 1}, sort=[("t", -1)])
     if last and _now() - float(last.get("t") or 0) < CFG["ad_gap_s"]:
@@ -910,6 +965,44 @@ async def admin_stats() -> dict:
     wkn = await col.count_documents({"wk": wk, "wsona": {"$gt": 0}})
     return {"users": n, "working": on, "week_active": wkn, "sona_now": int(a.get("sona") or 0), "sona_total": int(a.get("tot") or 0),
             "pts_moved": int(a.get("moved") or 0), "cfg": dict(CFG)}
+
+
+def admin_cfg() -> dict:
+    return {k: CFG.get(k) for k in EDIT}
+
+
+async def admin_set(b: dict) -> dict:
+    """v0: Mini App Admin → ⛏ Khadaan se setting badlo (sirf EDIT wali keys, had ke andar)."""
+    kw = {}
+    for k, rule in EDIT.items():
+        if k not in b:
+            continue
+        v = b.get(k)
+        if rule is bool:
+            kw[k] = bool(v) if not isinstance(v, str) else v.lower() in ("1", "true", "on", "yes")
+            continue
+        lo, hi = rule
+        try:
+            x = float(str(v).strip())
+        except (TypeError, ValueError):
+            return {"ok": False, "error": f"{k}: number likho"}
+        x = max(lo, min(hi, x))
+        kw[k] = round(x, 2) if isinstance(lo, float) else int(x)
+    if not kw:
+        return {"ok": False, "error": "Kuch badla nahi"}
+    await save_cfg(**kw)
+    _MEMO.clear()
+    return {"ok": True, "msg": "✅ Khadaan setting save", "cfg": admin_cfg()}
+
+
+async def wd_check(uid: int) -> Optional[dict]:
+    """v0: withdraw se pehle — is hafte Khadaan me wd_need Sona jode ya nahi. Rule band = None."""
+    need = int(CFG.get("wd_need") or 0)
+    if not CFG.get("on") or not CFG.get("wd_rule") or need <= 0 or "col" not in S:
+        return None
+    d = await S["col"].find_one({"_id": uid}, {"wsona": 1, "wk": 1}) or {}
+    have = int(d.get("wsona") or 0) if d.get("wk") == week_key() else 0
+    return {"ok": have >= need, "have": min(have, need), "need": need}
 
 
 async def expire_user(uid: int) -> None:

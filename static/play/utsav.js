@@ -23,6 +23,22 @@ function itemN(ev){ var a=(ev&&ev.item_n)||["Sitara","Star"]; return B.lang()===
 function gw(ev){ var a=(ev&&ev.gw)||["Tohfa","Gift"]; return B.lang()==="en"?a[1]:a[0]; }
 function rawMedia(u){ return /\/m\/[A-Za-z0-9]+\/?$/.test(u||"")?String(u).replace(/\/$/,"")+"/raw":u; }
 function haptic(k){ try{ B.haptic(k); }catch(e){} }
+/* v0: kai photo / video = slideshow (dheere zoom + fade). host me har slide ek layer */
+function gal(ev){ var g=(ev&&ev.gal)||[]; if(!g.length&&ev&&ev.media) g=[{u:ev.media,k:ev.mtype||"photo"}]; return g; }
+function slideshow(host,ev,cls,fallback){ var g=gal(ev), els=[], i=0;
+  if(!g.length) g=[{u:fallback,k:"photo",fb:1}];
+  g.forEach(function(it,k){ var m; if(it.k==="video"){ m=document.createElement("video"); m.muted=true; m.loop=true; m.setAttribute("playsinline",""); m.preload=k?"none":"auto"; m.src=rawMedia(it.u); if(!k){ m.autoplay=true; } }
+    else { m=new Image(); m.alt=""; m.decoding="async"; if(k) m.loading="lazy"; m.src=it.fb?it.u:rawMedia(it.u); m.onerror=function(){ m.onerror=null; m.src=fallback; }; }
+    m.className=cls+" uqsl"+(k?"":" on"); host.appendChild(m); els.push(m); });
+  if(els.length>1){ var dots=mk("div","uqsd"); els.forEach(function(_,k){ dots.appendChild(mk("i",k?"":"on")); }); host.appendChild(dots);
+    var iv=setInterval(function(){ if(!host.isConnected){ clearInterval(iv); return; } if(document.hidden) return; var a=els[i]; i=(i+1)%els.length; var b=els[i];
+      a.classList.remove("on"); b.classList.add("on"); try{ if(b.tagName==="VIDEO"){ b.currentTime=0; var pr=b.play(); if(pr&&pr.catch) pr.catch(function(){}); } if(a.tagName==="VIDEO") a.pause(); }catch(e){}
+      [].forEach.call(dots.children,function(d,k){ d.classList.toggle("on",k===i); }); },4800); }
+  return els[0]; }
+function hhNow(ev){ var h=ev&&ev.hh; if(!h||!h.on) return 0; function mm(x){ var m=/^(\d{1,2}):(\d{2})$/.exec(x||""); return m?(+m[1]%24)*60+Math.min(59,+m[2]):-1; }
+  var a=mm(h.a), b=mm(h.b); if(a<0||b<0||a===b) return 0; var d=new Date(now()+19800000), m=d.getUTCHours()*60+d.getUTCMinutes();
+  return (a<b?(m>=a&&m<b):(m>=a||m<b))?(h.x||2):0; }
+function hhLeft(ev){ var h=ev.hh, m=/^(\d{1,2}):(\d{2})$/.exec(h.b||""); if(!m) return 0; var d=new Date(now()+19800000), e=new Date(d); e.setUTCHours(+m[1]%24,+m[2],0,0); if(e<=d) e=new Date(e.getTime()+86400000); return e.getTime()-d.getTime(); }
 function toast(m){ try{ B.toast(m); }catch(e){} }
 function uapi(a,b){ return B.api("/api/utsav/"+a,b||{}); }
 function fx(cb){ if(window.UTFX){ cb(); return; } var q=fx.q||(fx.q=[]); q.push(cb); if(fx.p) return; fx.p=1;
@@ -112,6 +128,22 @@ var CSS=
 ".utp .scr .face img{width:64px;height:64px;object-fit:contain}.utp .scr .face b{font:900 2rem/1 system-ui,sans-serif}.utp .scr .face small{display:block;font-weight:800;font-size:.75rem;opacity:.75}"+
 ".utp .scr canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;transition:opacity .5s}.utp .scr.uqdone canvas{opacity:0;pointer-events:none}"+
 ".utp .row{display:flex;gap:8px;flex-wrap:wrap}.utp .row>*{flex:1 1 140px}"+
+".uqsl{opacity:0;transition:opacity 1.1s ease}.uqsl.on{opacity:1}"+
+".uqsd{position:absolute;left:0;right:0;top:calc(var(--top,0px) + 62px);display:flex;justify-content:center;gap:5px;z-index:2;pointer-events:none}.ut-home .uqsd{top:auto;bottom:8px;left:16px;justify-content:flex-start}"+
+".uqsd i{width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.45);transition:all .35s}.uqsd i.on{width:18px;background:#fff}"+
+".utp .uc.uqhh{display:flex;flex-direction:column;gap:3px;padding:12px 16px;border-color:color-mix(in srgb,var(--ut1) 45%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--ut1) 16%,var(--surface)),var(--surface))}"+
+".utp .uc.uqhh b{font-size:.98rem}.utp .uc.uqhh span{font-size:.8rem;color:var(--muted)}.utp .uc.uqhh i{font-style:normal;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}"+
+".utp .uc.uqhh.on{border-color:var(--ut1);box-shadow:0 0 0 3px color-mix(in srgb,var(--ut1) 22%,transparent),0 10px 30px color-mix(in srgb,var(--ut1) 25%,transparent);animation:utHH 2.2s ease-in-out infinite}"+
+"@keyframes utHH{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--ut1) 35%,transparent),0 10px 36px color-mix(in srgb,var(--ut1) 45%,transparent)}}"+
+".utp .uqpb{height:8px;border-radius:8px;background:var(--surface2);overflow:hidden;margin:2px 0 10px}.utp .uqpb i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ut1),color-mix(in srgb,var(--ut1) 50%,#fff));transition:width .6s}"+
+".utp .uqtr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}.utp .uqtr .ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);font-weight:900}"+
+".utp .uqtr .tt{flex:1;min-width:0;font-size:.86rem;font-weight:700}.utp .uqtr.ok .ic{background:#16b981;color:#fff}.utp .uqtr.ok .tt{color:var(--muted);text-decoration:line-through}"+
+".utp .uqtr .ub{flex:none;min-height:36px;padding:0 14px}"+
+".utp .uqsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin:4px 0 10px}"+
+".utp .uqsg div{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:2px dashed color-mix(in srgb,var(--ut1) 45%,transparent);color:var(--muted);font-weight:900;font-size:.8rem}"+
+".utp .uqsg div.on{border:2px solid var(--ut1);background:radial-gradient(circle,color-mix(in srgb,var(--ut1) 30%,transparent),transparent 70%);animation:utStamp .5s cubic-bezier(.2,1.6,.4,1) both}"+
+".utp .uqsg img{width:70%;height:70%;object-fit:contain;transform:rotate(-12deg)}"+
+"@keyframes utStamp{from{transform:scale(1.6) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}"+
 ".utp .ub{min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-weight:800;font-size:.9rem;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px}"+
 ".utp .ub.gold{border:0;color:#1d1200;background:linear-gradient(180deg,#fff1a8,var(--ut1));box-shadow:0 6px 16px color-mix(in srgb,var(--ut1) 30%,transparent)}"+
 ".utp .ub:disabled{opacity:.55}"+
@@ -151,24 +183,24 @@ function loadMe(full){
     return r; }).catch(function(){ if(!full) M.meP=null; return null; });
   if(!full) M.meP=p; return p;
 }
-function paintAll(){ try{ hdr(); var h=document.getElementById("t-home"); if(h&&h.querySelector(".ut-home")) homeCard(h); huntAll(); }catch(e){} }
-function ensure(){ ["home","notif","earn","top","me","refer"].forEach(function(x){ var h=document.getElementById("t-"+x); if(h&&h.children.length) onTab(x,h); }); }
+function paintAll(){ try{ hdr(); [].forEach.call(document.querySelectorAll(".ut-home"),function(o){ var host=o.parentNode, pl=o.dataset.pl; if(host) homeCard(host,pl); }); huntAll(); }catch(e){} }
+function ensure(){ ["home","notif","earn","top","me","refer","drops"].forEach(function(x){ var h=document.getElementById("t-"+x); if(h&&h.children.length) onTab(x,h); }); }
 function watch(){ if(watch.on) return; watch.on=1; var q=0;
   try{ var mo=new MutationObserver(function(){ if(!q) q=requestAnimationFrame(function(){ q=0; ensure(); }); });
-    ["home","notif","earn","top","me","refer"].forEach(function(x){ var h=document.getElementById("t-"+x); if(h) mo.observe(h,{childList:true}); }); }catch(e){} }
+    ["home","notif","earn","top","me","refer","drops"].forEach(function(x){ var h=document.getElementById("t-"+x); if(h) mo.observe(h,{childList:true}); }); }catch(e){} }
 function onData(d){
   var u=(d&&d.utsav)||{}, ev=u.ev||null, changed=(ev&&ev.id)!==(M.ev&&M.ev.id), had=!!(M.ev||(M.pub&&M.pub.next));
   M.pub=u; M.ev=ev; if(changed){ M.me=null; M.top=null; }
   theme(ev); watch();
-  if(!ev&&!u.next&&had){ var oh=document.querySelector(".ut-home"); if(oh) rm(oh); [].forEach.call(document.querySelectorAll(".ut-hi"),rm); }
-  if(changed&&ev){ var oh2=document.querySelector(".ut-home"); if(oh2) rm(oh2); }
+  if(!ev&&!u.next&&had){ [].forEach.call(document.querySelectorAll(".ut-home,.ut-hi"),rm); }
+  if(ev){ var pk=(ev.place||[]).join(","); if(changed||M.pk!==pk){ [].forEach.call(document.querySelectorAll(".ut-home"),rm); } M.pk=pk; }
   ensure();
   if(ev&&d.me&&d.me.registered&&(!M.me||changed||Date.now()-M.meAt>180000||M.me.day!==day())) loadMe(false);
   setTimeout(intro,900); setTimeout(deep,400);
 }
 function onTab(x,host){
   if(!host) return;
-  if(x==="home"&&!host.querySelector(".ut-home")) homeCard(host);
+  placesFor(x).forEach(function(p){ if(!host.querySelector('.ut-home[data-pl="'+p+'"]')) homeCard(host,p); });
   if(x==="notif"&&!host.querySelector(".ut-bell")) bellStrip(host);
   hunt(x,host);
 }
@@ -209,12 +241,15 @@ function deco(ev){
 }
 
 /* ---------------------------------------------------------------- Home card (chal raha event ya "kal se") */
-function homeCard(host){
-  var old=host.querySelector(".ut-home"); if(old) rm(old);
+/* v0: admin chunta hai event card kahan dikhe — Home upar / beech / neeche, Kamao, Drops, Top, Profile */
+function places(){ var ev=M.ev; if(!ev) return (M.pub&&M.pub.next)?["home_top"]:[]; return (ev.place&&ev.place.length)?ev.place:["home_top"]; }
+function placesFor(tab){ return places().filter(function(p){ return p===tab||p.indexOf(tab+"_")===0; }); }
+function homeCard(host,where){
+  where=where||"home_top"; var old=host.querySelector('.ut-home[data-pl="'+where+'"]'); if(old) rm(old);
   var ev=M.ev, nx=M.pub&&M.pub.next; if(!ev&&!nx) return;
-  var c=mk("div","ut-home"+(ev?"":" tz")); c.setAttribute("role","button"); c.tabIndex=0;
-  var bg=new Image(); bg.className="bgi"; bg.alt=""; bg.decoding="async";
-  bg.src=ev&&ev.media&&ev.mtype==="photo"?rawMedia(ev.media):art(ev||nx,"ban"); bg.onerror=function(){ bg.src=art(ev||nx,"ban"); }; c.appendChild(bg);
+  var c=mk("div","ut-home"+(ev?"":" tz")); c.dataset.pl=where; c.setAttribute("role","button"); c.tabIndex=0;
+  var photos={gal:gal(ev).filter(function(x){ return x.k!=="video"; })};
+  slideshow(c,ev&&photos.gal.length?photos:null,"bgi",art(ev||nx,"ban"));
   var cv=mk("canvas"); c.appendChild(cv);
   var tx=mk("div","uqtx"); c.appendChild(tx);
   if(ev){
@@ -233,7 +268,8 @@ function homeCard(host){
     c.addEventListener("click",function(){ haptic(); toast(L("⏰ Event jaldi shuru hoga — taiyaar raho!","⏰ The event starts soon — get ready!")); });
   }
   c.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); c.click(); } });
-  host.insertBefore(c,host.firstChild); tickCd();
+  if(where==="home_mid") host.insertBefore(c,host.children[3]||null); else if(where==="home_end") host.appendChild(c); else host.insertBefore(c,host.firstChild);
+  tickCd();
 }
 function tickCd(){ var els=document.querySelectorAll("[data-utcd]"); for(var i=0;i<els.length;i++){ var e=els[i], ms=+e.dataset.utcd; e.textContent=(e.dataset.pre||"")+left(ms)+(e.dataset.post||""); } }
 setInterval(function(){ if(document.hidden) return; tickCd(); var ev=M.ev; if(ev&&now()>=ev.end&&!M.endSeen){ M.endSeen=1; setTimeout(function(){ B.reload(); },1500); } },1000);
@@ -314,12 +350,13 @@ function claim(kind,x2,nonce){
   return uapi("claim",{kind:kind,x2:!!x2,nonce:nonce||""}).then(function(r){
     if(!r){ toast(L("📶 Net check karo","📶 Check your internet")); return r; }
     if(r.status==="ok"){ M.me=r.me||M.me; try{ B.notify("success"); B.sfx("gift"); }catch(e){}
-      fx(function(){ UTFX.reward(r.fx||ev.rw.fx,{amt:r.amt,label:(r.x2?"2x! ":"")+L("Event kamai me jud gaya 💰","Added to your event earnings 💰"),cols:ev.look&&ev.look.c}); });
+      fx(function(){ UTFX.reward(r.fx||ev.rw.fx,{amt:r.amt,label:(r.hh>1?"⏰ "+r.hh+"x! ":"")+(r.x2?"2x! ":"")+(r.kind==="stamp"?"🎫 "+L("Stamp card poora! ","Stamp card complete! "):"")+L("Event kamai me jud gaya 💰","Added to your event earnings 💰"),cols:ev.look&&ev.look.c}); });
       paintAll(); repaint(); }
     else if(r.status==="done"){ M.me=r.me||M.me; toast(L("✅ Aaj ka tohfa le liya — kal phir aao","✅ Already taken today — come back tomorrow")); paintAll(); repaint(); }
     else toast(({unverified:L("🛡 Pehle verify karo (Home par)","🛡 Verify first (on Home)"),banned:L("🚫 Account restricted","🚫 Account restricted"),
       budget_over:L("Is event ke points khatam ho gaye 🙏","This event's points are used up 🙏"),no_event:L("Event khatam ho gaya","The event has ended"),
-      off:L("Ye tohfa band hai","This gift is off")})[r.status]||L("Kuch gadbad hui, dobara try karo","Something went wrong, try again"));
+      off:L("Ye tohfa band hai","This gift is off"),early:L("📺 Ad poora dekho","📺 Watch the full ad"),expired:L("Ad ka time nikal gaya — phir try karo","The ad expired — try again"),
+      need:L("🎫 Pehle saare stamp jodo","🎫 Collect all the stamps first")})[r.status]||L("Kuch gadbad hui, dobara try karo","Something went wrong, try again"));
     return r; }).catch(function(){ toast(L("📶 Net check karo","📶 Check your internet")); return null; });
 }
 
@@ -335,9 +372,7 @@ function openEvent(evArg,meArg){
   var pg=mk("div","utp"); w.appendChild(pg); var c=(ev.look&&ev.look.c)||[];
   pg.style.setProperty("--ut1",c[0]||"#ffd23f");
   var hero=mk("div","hero"); pg.appendChild(hero);
-  var bg; if(ev.media&&ev.mtype==="video"){ bg=document.createElement("video"); bg.muted=true; bg.autoplay=true; bg.loop=true; bg.setAttribute("playsinline",""); bg.src=rawMedia(ev.media); }
-  else { bg=new Image(); bg.alt=""; bg.src=ev.media&&ev.mtype==="photo"?rawMedia(ev.media):art(ev,"bg"); bg.onerror=function(){ bg.src=art(ev,"bg"); }; }
-  bg.className="uqbg"; hero.appendChild(bg);
+  slideshow(hero,ev,"uqbg",art(ev,"bg"));
   var cv=mk("canvas"); hero.appendChild(cv);
   var bar=mk("div","uqbar"); var bk=mk("button",null,"‹"); bk.type="button"; bk.setAttribute("aria-label",L("Wapas","Back")); bk.addEventListener("click",function(){ haptic(); w._close(); });
   var sh=mk("button",null,"⤴"); sh.type="button"; sh.setAttribute("aria-label",L("Share karo","Share")); sh.addEventListener("click",function(){ haptic(); shareEv(ev); }); bar.appendChild(bk); bar.appendChild(sh); hero.appendChild(bar);
@@ -368,13 +403,36 @@ function build(bd,ev,me,prev){
   function btn(txt,cls,fn){ var b=mk("button","ub "+(cls||""),txt); b.type="button"; b.addEventListener("click",function(){ haptic(); fn(b); }); return b; }
   function pv(){ toast(L("👁 Preview — yahan claim nahi hota","👁 Preview — no claiming here")); }
   if(rw.over) { var ov=card(); ov.appendChild(mk("h3",null,"🙏 "+L("Is event ke points khatam","This event's points are used up"))); ov.appendChild(mk("p","uqmt",L("Top list aur code abhi bhi chalu hain.","Top list and codes are still on."))); }
+  /* v0: ⏰ Happy Hour */
+  if(ev.hh&&ev.hh.on){ var hx=hhNow(ev), hb=card("uqhh"+(hx?" on":"")); hb.appendChild(mk("b",null,hx?("⏰ "+L("Happy Hour abhi! Tohfe "+hx+"x","Happy Hour now! Gifts "+hx+"x")):("⏰ Happy Hour · "+ev.hh.a+"–"+ev.hh.b)));
+    var hs_=mk("span"); hs_.textContent=hx?L("Khatam hone me ","Ends in "):L("Roz is time tohfa, dhundo aur ad bonus "+(ev.hh.x||2)+"x","Daily at this time: gift, hunt and ad bonus "+(ev.hh.x||2)+"x"); hb.appendChild(hs_);
+    if(hx){ var hcd=mk("i"); hcd.dataset.utcd=now()+hhLeft(ev); hs_.appendChild(hcd); } }
+  /* v0: ✅ aaj ke kaam (sab poore = aaj ka stamp) */
+  var tk=me.tasks||{}; if(prev||!me.tasks){ tk={}; if(rw.daily>0) tk.gift=!!me.today; if(rw.hunt>0) tk.hunt=!!(me.hunt&&me.hunt.done); if(rw.adb>0||rw.x2) tk.ad=!!(me.ab||me.x2); }
+  var tks=Object.keys(tk);
+  if(tks.length>1||rw.adb>0){ var kc=card("uqtk"), dn=tks.filter(function(k){ return tk[k]; }).length;
+    kc.appendChild(mk("h3",null,"✅ "+L("Aaj ke kaam","Today's tasks")+" · "+dn+"/"+tks.length));
+    if(rw.stamp>0) kc.appendChild(mk("p","uqmt",L("Saare poore = aaj ka 🎫 stamp","Finish all = today's 🎫 stamp")));
+    var pb=mk("div","uqpb"), pbi=mk("i"); pbi.style.width=(tks.length?dn/tks.length*100:0)+"%"; pb.appendChild(pbi); kc.appendChild(pb);
+    var TN={gift:["🎁",L("Aaj ka tohfa lo","Take today's gift")],hunt:["🔍",L("5 "+itemN(ev)+" dhundo","Find 5 "+itemN(ev)+"s")],ad:["📺",L("Ad dekho"+(rw.adb>0?" → +"+rw.adb+" pts":""),"Watch an ad"+(rw.adb>0?" → +"+rw.adb+" pts":""))]};
+    tks.forEach(function(k){ var r_=mk("div","uqtr"+(tk[k]?" ok":"")); r_.appendChild(mk("span","ic",tk[k]?"✓":TN[k][0])); r_.appendChild(mk("span","tt",TN[k][1]));
+      if(!tk[k]){ var go_=btn(k==="ad"?L("Dekho","Watch"):L("Karo","Do it"),k==="ad"?"gold sm":"sm",function(b){ if(prev){ pv(); return; }
+          if(k==="ad") adBonus(b); else if(k==="hunt"){ SCR&&SCR.w._close(); setTimeout(function(){ B.go("home"); },120); } else { var g_=bd.querySelector(".uc.uqhot"); if(g_) g_.scrollIntoView({behavior:"smooth",block:"center"}); } });
+        r_.appendChild(go_); }
+      kc.appendChild(r_); }); }
+  /* v0: 🎫 stamp card */
+  if(rw.stamp>0){ var sn=rw.stamp_n||5, got=(me.sd||[]).length, scd=card("uqstc"); scd.appendChild(mk("h3",null,"🎫 "+L("Stamp card","Stamp card")+" · "+Math.min(got,sn)+"/"+sn));
+    scd.appendChild(mk("p","uqmt",L(sn+" din ke saare kaam poore karo → bada inaam +"+N(rw.stamp)+" pts","Finish all tasks on "+sn+" days → big prize +"+N(rw.stamp)+" pts")));
+    var sg=mk("div","uqsg"); for(var q=0;q<sn;q++){ var sl=mk("div",q<got?"on":""); if(q<got){ var si=new Image(); si.src=item(ev); si.alt=""; sl.appendChild(si); } else sl.appendChild(mk("span",null,String(q+1))); sg.appendChild(sl); } scd.appendChild(sg);
+    if(me.stamp) scd.appendChild(mk("p","uqmt","✅ "+L("Bada inaam mil gaya!","Big prize received!")));
+    else if(got>=sn){ var sr=mk("div","row"); sr.appendChild(btn("🎁 "+L("Bada inaam lo","Claim the big prize")+" · +"+N(rw.stamp),"gold",function(b){ if(prev){ pv(); return; } b.disabled=true; claim("stamp",false,"").then(function(){ b.disabled=false; }); })); scd.appendChild(sr); } }
   /* 🎁 roz ka tohfa */
   if(rw.daily>0){ var dc=card("uqhot"); dc.appendChild(mk("h3",null,"🎁 "+L("Roz ka tohfa","Daily gift")+" · +"+rw.daily+" pts"));
     dc.appendChild(mk("p","uqmt",L("Har din ek tohfa — din mat chhodo!","One gift every day — don't miss a day!")));
     var cal=mk("div","cal"), days=[], t=ev.start, td=day(); while(t<ev.end+1&&days.length<45){ var dk=day(t); if(days.indexOf(dk)<0) days.push(dk); t+=86400000; }
     var tdNode=null; days.forEach(function(dk,i){ var got=(me.days||[]).indexOf(dk)>=0, isT=dk===td, past=dk<td;
       var cell=mk("div",got?"uqok":(isT?"uqtd":(past?"uqms":""))); cell.appendChild(mk("span",null,L("Din ","Day ")+(i+1))); cell.appendChild(mk("i",null,got?"✅":(isT?"🎁":(past?"✖":"🔒")))); cal.appendChild(cell); if(isT) tdNode=cell; });
-    dc.appendChild(cal); if(tdNode) setTimeout(function(){ try{ tdNode.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} },60);
+    dc.appendChild(cal); if(tdNode) setTimeout(function(){ try{ cal.scrollLeft=Math.max(0,tdNode.offsetLeft-cal.clientWidth/2+tdNode.clientWidth/2); }catch(e){} },60);   /* v0: sirf andar khiskao — poora page neeche na jaye */
     if(me.today){ dc.appendChild(mk("p","uqmt","✅ "+L("Aaj ka tohfa mil gaya"+(me.x2?" (2x)":"")+" — kal phir aao","Today's gift is taken"+(me.x2?" (2x)":"")+" — come back tomorrow"))); }
     else { dc.appendChild(scratch(ev,function(done){ if(prev){ pv(); done(false); return; } claim("daily",false,"").then(function(r){ done(r&&r.status==="ok"); }); }));
       if(rw.x2&&B.inTG&&!prev){ var x2=btn("📺 "+L("Ad dekho → 2x tohfa","Watch an ad → 2x gift"),"",function(b){ b.disabled=true;
@@ -420,6 +478,10 @@ function build(bd,ev,me,prev){
   rc.appendChild(mk("p",null,"• "+L("Ek insaan, ek account. Naqli account = inaam nahi.","One person, one account. Fake accounts get nothing.")));
   bd.appendChild(mk("p","fine","© ASB Rewards · "+L("18+ · Points sirf loyalty inaam hain","18+ · Points are a loyalty reward only")));
 }
+function adBonus(b){ var ev=M.ev; if(!ev) return; b.disabled=true;
+  uapi("adstart",{}).then(function(a){ if(!a||a.status!=="ok"){ b.disabled=false; toast(L("Abhi ad bonus band hai","Ad bonus is off right now")); return; }
+    B.ad({title:L("📺 Ad bonus","📺 Ad bonus"),text:L("Poora ad dekho — +"+(ev.rw.adb||0)+" pts event kamai me","Watch the full ad — +"+(ev.rw.adb||0)+" pts to your event earnings")},function(ok){
+      if(!ok){ b.disabled=false; return; } claim("adb",false,a.nonce).then(function(){ b.disabled=false; }); }); }).catch(function(){ b.disabled=false; toast(L("📶 Net check karo","📶 Check your internet")); }); }
 function scratch(ev,onDone){
   var w=mk("div","scr"), face=mk("div","face"), im=new Image(); im.src="/brand/ev_gift.webp?v=1"; im.alt=""; face.appendChild(im);
   var tb=mk("div"); tb.appendChild(mk("b",null,"+"+ev.rw.daily)); tb.appendChild(mk("small",null,L("points · event kamai me","points · to event earnings"))); face.appendChild(tb); w.appendChild(face);
