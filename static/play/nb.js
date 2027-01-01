@@ -148,7 +148,7 @@ function start(api,lv){
     off:function(){ window.removeEventListener("pointerup",pu); window.removeEventListener("keydown",key); }};
 }
 var GAME=null;
-A.games.nb={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"nb",key:"asb_nb",n:"Neon Toofan",cls:"nbw",e:"🛸",color:"#22d3ee",logo:"/brand/nb_logo.webp",bg:"/brand/nb_bg.webp",start:start,
+A.games.nb={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"nb",key:"asb_nb",n:"Neon Toofan",cls:"nbw",e:"🛸",color:"#22d3ee",logo:"/brand/nb_logo_v2.webp",bg:"/brand/nb_bg_v2.webp",start:start,
     news:function(lv){ return lv===4?K.L("Ab dabbe idhar-udhar lehrate hain!","Blocks now sway side to side!"):lv===8?K.L("Boss ab 3 goli ek saath chalata hai!","Boss now fires 3 shots at once!"):""; },
     tag:"🛸 "+K.L("Ungli se jahaz chalao · goli apne aap","Drag to move · auto fire"),
     how:[K.L("Ungli screen par rakh ke idhar-udhar karo — jahaz apne aap goli chalata hai.","Drag anywhere to move — your ship fires by itself."),

@@ -113,7 +113,7 @@ function start(api,lv){
     off:function(){ window.removeEventListener("pointerup",pu); window.removeEventListener("pointercancel",pu); window.removeEventListener("keydown",key); }};
 }
 var GAME=null;
-A.games.pz={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"pz",key:"asb_pz",n:"Rang Zameen",cls:"pzw",e:"🟦",color:"#3b82f6",logo:"/brand/pz_logo.webp",bg:"/brand/pz_bg.webp",start:start,
+A.games.pz={open:function(){ kit().then(function(){ var K=window.AGK; GAME=GAME||K.make({k:"pz",key:"asb_pz",n:"Rang Zameen",cls:"pzw",e:"🟦",color:"#3b82f6",logo:"/brand/pz_logo_v2.webp",bg:"/brand/pz_bg_v2.webp",start:start,
     news:function(lv){ return lv===5?K.L("Ab computer tumhari lakeer ka peecha karta hai!","Bots now chase your trail!"):""; },
     tag:"🟦 "+K.L("Lakeer khincho, ghero, zameen lo","Draw, loop back, own the land"),
     how:[K.L("Ungli screen par rakh ke jis taraf kheencho, wahi taraf chaloge.","Drag in any direction to steer."),

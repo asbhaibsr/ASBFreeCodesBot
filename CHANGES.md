@@ -1,3 +1,7 @@
+## v120 — 🎨 Rang Zameen + Neon Toofan ki nayi art (1 Jan 2027, Asad ki 8 tasveerein)
+- Dono games ka logo, background, banner aur icon ab Asad ki ChatGPT wali tasveerein (pehle code se bane saade dabbe / text). Games home ke card, game ka home / loading screen aur ASB Games app ka icon — sab jagah.
+- Purani tasveerein delete nahi hui — nayi `_v2` naam se (pz_*_v2, nb_*_v2).
+
 ## v119 — 🎆 2027 (1 Jan 2027, Asad: "jahan 2026 ho wahan 2027")
 - Website ke pages (About, Earn money online, Free redeem code) ka footer © 2027 — ab saal apne aap lagta hai.
 - Terms, Privacy, Rules, ASB Games Privacy: "Last updated: 1 January 2027". LICENSE: 2025-2027.
