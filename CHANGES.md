@@ -1,3 +1,8 @@
+## v119 — 🎆 2027 (1 Jan 2027, Asad: "jahan 2026 ho wahan 2027")
+- Website ke pages (About, Earn money online, Free redeem code) ka footer © 2027 — ab saal apne aap lagta hai.
+- Terms, Privacy, Rules, ASB Games Privacy: "Last updated: 1 January 2027". LICENSE: 2025-2027.
+- Purani tareekhein (changelog, streak ki ginti, reel ka Day 1) waise hi — wo itihaas / hisaab hai.
+
 ## v118 — Free Recharge ka dost wala link: purani ASB Links API se bhi (1 Jan 2027, alert: "up.asbrewards.online: 404 not_found | seedha: 404 not_found")
 - Dono pate (domain + seedha) par "404 not_found" = ASB Links ke server par Free Recharge wala naya raasta (/api/public/fr) abhi chal hi nahi raha (uska naya code wahan live nahi hua).
 - Ab dost wala link pehle key wali API (/api/v1/shorten — ASB Links ke har version me) se banta hai: main site ka /sl/frs_<code>_<check> pata, jo seedha /freerecharge-<code> par le jaata hai. Na bane to purana raasta, phir alert me har raaste ki wajah (key na ho to "key: nahi").

@@ -6302,7 +6302,9 @@ def create_app(ctx: dict) -> web.Application:
     for _slug in ("earn-money-online", "free-redeem-code", "about"):
         _f = static_dir / ("seo-" + _slug + ".html")
         if _f.exists():
-            _b = _f.read_bytes()
+            # v119: footer ka saal apne aap (naya saal aate hi agle deploy par badal jaata hai)
+            _b = re.sub(r"© 20\d\d ASB Rewards", "© " + str(datetime.now(timezone(timedelta(hours=5, minutes=30))).year) + " ASB Rewards",
+                        _f.read_text(encoding="utf-8")).encode("utf-8")
             _seo_pages["/" + _slug] = (_b, gzip.compress(_b, 9))
 
     def _seo_page(path):
