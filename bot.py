@@ -494,7 +494,7 @@ live_state = {"v": 0, "drop": None}
 # Wheel ke 7 slice — image me upar se clockwise: yellow, green, blue, purple, magenta, cyan, orange
 SPIN_SLICES = [
     {"p": 5, "label": "₹0.05"},
-    {"p": 500, "label": "₹5"},
+    {"p": 2, "label": "₹0.02"},        # v0 (2 Jan, Asad): ₹5 wala khana ab 2 pts (naye user ka welcome inaam)
     {"p": 0, "label": "Agli baar"},
     {"p": 10, "label": "₹0.10"},
     {"p": 4000, "label": "₹40"},
@@ -511,7 +511,7 @@ SPIN_PER_REDEEM = int(os.getenv("SPIN_PER_REDEEM", "1"))          # reward card 
 SPIN_PER_WIN = int(os.getenv("SPIN_PER_WIN", "1"))                # giveaway winner ko
 SPIN_STREAK_DAYS = {7: 1, 14: 1, 30: 2}                           # daily streak milestone par bonus spin
 # random spin ke weights (paise -> weight). 4000 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
-SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "500": 1.5, "1000": 0.5}
+SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "1000": 0.5}
 # 🔁 v6.3: har user ka spin ek tay loop me chalta hai (welcome spin ke baad). 0 = "Agli baar"
 SPIN_LOOP = [int(x) for x in os.getenv("SPIN_LOOP", "5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0").split(",") if x.strip().lstrip("-").isdigit()]
 SPIN_LOOP = [p for p in SPIN_LOOP if p in SPIN_IDX] or [5, 0, 10]
@@ -541,9 +541,9 @@ def _parse_welcome_seq(raw: str) -> list:
 
 SPIN_WELCOME_SEQ = _parse_welcome_seq(os.getenv("SPIN_WELCOME_SEQ", ""))  # khaali = welcome spin bhi loop se
 # 🎁 Pehla ₹10 nikalne (Paid) ke baad ek SPECIAL spin = ₹40 (sirf ek baar, jinhe pehle 42 wala nahi mila)
-BIG_SPIN_P = int(round(float(os.getenv("BIG_SPIN_RS2", "0.5")) * 100))   # v0 (2 Jan, Asad: "5 ke baad 45 mil jaata hai, bina kuch kiye withdraw"): ₹40 → 50 pts
+BIG_SPIN_P = int(round(float(os.getenv("BIG_SPIN_RS3", "0.1")) * 100))   # v0 (2 Jan, Asad: "45 ki jagah 10 karo"): special spin ab 10 pts
 # 🎉 Naye user ki pehli 3 spin me se KISI EK par (user ke hisaab se alag — 1st, 2nd ya 3rd) ₹5 = 500 pts
-WELCOME_BONUS_P = int(round(float(os.getenv("WELCOME_BONUS_RS2", "0.5")) * 100))   # v0 (2 Jan): ₹5 → 50 pts
+WELCOME_BONUS_P = int(round(float(os.getenv("WELCOME_BONUS_RS3", "0.02")) * 100))   # v0 (2 Jan, Asad: "jo 5 milta hai wahan 2"): welcome ab 2 pts
 WELCOME_BONUS_IN = max(1, int(os.getenv("WELCOME_BONUS_IN", "3")))
 
 
@@ -12653,7 +12653,8 @@ ad_wrong: dict = {}      # (uid, adid) -> [galat_ginti, cooldown_tak]
 
 
 def spin_label(p: int) -> str:
-    return SPIN_SLICES[SPIN_IDX[p]]["label"]
+    i = SPIN_IDX.get(int(p))
+    return SPIN_SLICES[i]["label"] if i is not None else f"₹{int(p) / 100:g}"
 
 
 async def spin_cfg_save() -> None:
@@ -12762,7 +12763,7 @@ async def spin_core(uid: int) -> dict:
         if big:                  # 🎁 pehle ₹10 ke baad wali special spin
             prize = BIG_SPIN_P
         elif n < WELCOME_BONUS_IN and WELCOME_BONUS_P in SPIN_IDX and n == welcome_bonus_at(uid):
-            prize = WELCOME_BONUS_P          # 🎉 naye user ki pehli 3 me se ek spin par ₹5
+            prize = WELCOME_BONUS_P          # 🎉 naye user ki pehli 3 me se ek spin par 2 pts
         elif scripted:
             prize = SPIN_WELCOME_SEQ[n]
         else:
@@ -14764,7 +14765,7 @@ async def spin_admin_card() -> tuple:
     base_keys = [k for k in ("5", "0", "10", "50") if float(w.get(k, 0)) > 0]
     tot = sum(float(w.get(k, 0)) for k in base_keys) or 1
     lines = [f"• {spin_label(int(k))}: <b>{float(w.get(k, 0)):g}</b> ({float(w.get(k, 0)) / tot * 100:.0f}%)" for k in base_keys]
-    for k in ("500", "1000"):
+    for k in [x for x in ("500", "1000") if int(x) in SPIN_IDX]:
         lines.append(f"• {spin_label(int(k))}: <b>{float(w.get(k, 0)):g}</b> (sirf {SPIN_HIGH_CHANCE}+ entries par)")
     cap = SPIN_CFG["cap_p"]
     text = (
@@ -14785,8 +14786,8 @@ async def spin_admin_card() -> tuple:
 
 SPIN_ODDS_HELP = (
     "🎚 <b>Odds badlo</b>\n\nHar line me <code>inaam=weight</code> bhejein (weight jitna bada, chance utna zyada). Jo line nahi bhejoge wo 0 ho jayegi.\n\n"
-    "<code>0.05=55\nnext=35\n0.10=10\n0.50=0\n5=1.5\n10=0.5</code>\n\n"
-    f"ℹ️ 500 aur 1,000 pts sirf {SPIN_HIGH_CHANCE}+ entries wale users ko aate hain. 4,200 pts sirf pehli baar ke welcome spin me hota hai, yahan nahi.\n"
+    "<code>0.05=55\nnext=35\n0.10=10\n0.50=0\n0.02=0\n10=0.5</code>\n\n"
+    f"ℹ️ 1,000 pts sirf {SPIN_HIGH_CHANCE}+ entries wale users ko aate hain. 4,000 pts random me nahi aata.\n"
     "📋 Jo odds yahan set karoge wahi app me <b>Rules &amp; Odds</b> me users ko dikhte hain."
 )
 
@@ -14813,7 +14814,7 @@ def parse_spin_odds(text: str) -> Optional[dict]:
         out[str(p)] = wgt
     if not out or sum(out.values()) <= 0:
         return None
-    for p in (5, 0, 10, 50, 500, 1000):
+    for p in [x for x in (5, 0, 10, 50, 500, 1000) if x in SPIN_IDX]:
         out.setdefault(str(p), 0.0)
     return out
 

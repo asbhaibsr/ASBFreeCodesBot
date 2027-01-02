@@ -2947,7 +2947,7 @@ function confetti(){
 /* ------------------------------------------------ v5: 🎡 bonus wheel + 📢 sponsor ads */
 var SP_V="6", SP_N=7, SP_STEP=360/SP_N;
 var SP_BULBS=[];   /* casino jaisi jalti lights hata di (v20) */
-var SP_LABELS=(cfg.spin_slices&&cfg.spin_slices.length===SP_N)?cfg.spin_slices:["₹0.05","₹5","Agli baar","₹0.10","₹40","₹0.50","₹10"];
+var SP_LABELS=(cfg.spin_slices&&cfg.spin_slices.length===SP_N)?cfg.spin_slices:["₹0.05","₹0.02","Agli baar","₹0.10","₹40","₹0.50","₹10"];
 SP_LABELS=SP_LABELS.map(function(x){ var m=/₹\s*([\d.]+)/.exec(x); return m?String(Math.round(parseFloat(m[1])*100)):x; });
 S.sp={busy:false,open:false,snd:true,ang:0}; S.adOpen={}; S.adCode={}; S.mwStart=Date.now();
 try{ if(localStorage.getItem("asb_snd")==="0") S.sp.snd=false; }catch(e){}

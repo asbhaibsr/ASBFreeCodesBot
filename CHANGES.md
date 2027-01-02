@@ -1,6 +1,10 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — spin ke inaam aur chhote (2 Jan 2027)
+- Asad ke kehne par: special spin (pehle withdraw ke baad) ab 10 pts, naye user ka welcome inaam 2 pts.
+- Wheel ka ₹5 wala khana ab 2 pts ka. Purane ₹5 label se koi crash nahi.
+
 ## v0 — 💸 Withdraw ke niyam kade + spin ke bade inaam kam (2 Jan 2027, dopahar)
 - **📺 Video ad roz 10** (pehle 30), har ad 5 pts, 10ve par +10. Apne aap khulne wale ad kisi ginti me nahi.
 - **Pehla withdraw ₹10** (30 ad / kaam ke baad, bina dost). Khadaan ka hafte ka 1,000 Sona wala rule waisa hi.
