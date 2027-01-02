@@ -759,6 +759,8 @@ drop_tasks: dict = {}
 router = Router()
 vrouter = Router()   # video + /link jaise handlers (main router se pehle chalte hain)
 router.message.filter(F.chat.type == "private")
+grouter = Router()   # v0: Free Recharge — group (baat + /frgroup) aur backup channel (/frbackup)
+grouter.message.filter(F.chat.type.in_({"group", "supergroup"}))
 
 broadcast_lock = asyncio.Lock()
 _tasks: set = set()
@@ -3937,7 +3939,12 @@ async def fr_start(m: Message, code: str) -> None:
                "⛏ <b>Khadaan</b> me khudai = +3 chance\n"
                "🎯 Mini App ke kaam = aur chance\n"
                "🏆 Top par raho = recharge")
-        mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url, style="success")], [btn("🎁 Recharge page par wapas", url=page)])
+        await freerecharge.tg_cfg()
+        tgl = freerecharge.tg_links()
+        jr = [btn(t, url=tgl[k]) for k, t in (("ch", "📢 Channel"), ("grp", "👥 Group"), ("bk", "🛟 Backup")) if tgl.get(k)]
+        if jr:
+            txt += "\n📢 Channel / group join + group me 1-2 baar baat = aur chance"
+        mk = kb(*([jr] if jr else []), [btn("⛏ Khadaan kholo", web_app=kh_url, style="success")], [btn("🎁 Recharge page par wapas", url=page)])
     elif res == "other":
         txt = "ℹ️ Aapka Telegram pehle se doosri Free Recharge entry se juda hai. Ek Telegram = ek entry."
         mk = kb([btn("⛏ Khadaan kholo", web_app=kh_url)])
@@ -3951,6 +3958,66 @@ async def fr_start(m: Message, code: str) -> None:
         txt = "❓ Ye entry nahi mili. Pehle Free Recharge page par register karo."
         mk = kb([btn("🎁 Free Recharge page", url=page)])
     await m.answer(txt, reply_markup=mk)
+
+
+async def fr_chat_link(chat, fallback: str = "") -> str:
+    """Chat ka join link: @username → t.me/username, warna invite link (bot admin ho to bana leta hai)."""
+    if getattr(chat, "username", None):
+        return f"https://t.me/{chat.username}"
+    try:
+        full = await bot.get_chat(chat.id)
+        if full.invite_link:
+            return full.invite_link
+    except TelegramAPIError:
+        pass
+    try:
+        return await bot.export_chat_invite_link(chat.id)
+    except TelegramAPIError:
+        return fallback
+
+
+async def fr_member(cid: int, uid: int) -> Optional[bool]:
+    return await is_member(cid, uid)
+
+
+@grouter.message(Command("frgroup"))
+async def fr_group_set(m: Message):
+    """v0 (Asad, 2 Jan): Free Recharge ka group — isi group me /frgroup likho (sirf admin)."""
+    if m.from_user is None or not is_admin(m.from_user.id):
+        return
+    link = await fr_chat_link(m.chat, GROUP_LINK)
+    await freerecharge.save_tg("grp", m.chat.id, link)
+    try:
+        await m.delete()
+    except TelegramAPIError:
+        pass
+    await deliver(m.from_user.id, lambda cid: bot.send_message(
+        cid, f"✅ Free Recharge group jud gaya: <b>{esc(m.chat.title or '')}</b>\nAb page par 'Group join karo' + 'Group me baat karo' dikhega."
+             + ("" if link else "\n⚠️ Join link nahi mila — bot ko group me admin banao (invite permission).")))
+
+
+@grouter.message()
+async def fr_group_msg(m: Message):
+    if m.from_user is None or m.from_user.is_bot:
+        return
+    if len((m.text or m.caption or "").strip()) >= 2 or m.sticker or m.photo or m.voice:
+        try:
+            await freerecharge.grp_msg(m.from_user.id, m.chat.id)
+        except Exception:
+            logger.exception("fr grp_msg")
+
+
+@grouter.channel_post(F.text.regexp(r"^/frbackup(@\w+)?\s*$"))
+async def fr_backup_set(m: Message):
+    """v0 (Asad, 2 Jan): backup channel me /frbackup post karo — bot wahan admin ho to jud jaata hai."""
+    link = await fr_chat_link(m.chat)
+    await freerecharge.save_tg("bk", m.chat.id, link)
+    try:
+        await m.delete()
+    except TelegramAPIError:
+        pass
+    await alert_admin("fr_bk", f"✅ Free Recharge backup channel jud gaya: <b>{esc(m.chat.title or '')}</b>"
+                               + ("" if link else "\n⚠️ Join link nahi mila — bot ko channel me admin banao."), cooldown=0)
 
 
 @router.message(Command("fr"))
@@ -3970,13 +4037,30 @@ async def cmd_fr(m: Message, command: CommandObject):
             return
         elif len(a) == 2 and a[0].lower() == "winners" and a[1].isdigit() and 1 <= int(a[1]) <= 100:
             await freerecharge.save_cfg(winners=int(a[1]))
+        elif a and a[0].lower() in ("group", "backup") and len(a) in (2, 3):      # v0: /fr group -100… https://t.me/… · /fr backup off
+            key = "grp" if a[0].lower() == "group" else "bk"
+            if a[1].lower() == "off":
+                await freerecharge.save_tg(key, 0, "")
+            else:
+                try:
+                    cid = int(a[1])
+                except ValueError:
+                    await m.answer("Aise: /fr group -1001234567890 https://t.me/+… (ya us group me /frgroup likho)")
+                    return
+                try:
+                    chat = await bot.get_chat(cid)
+                except TelegramAPIError:
+                    await m.answer("⚠️ Bot us chat me nahi hai — pehle bot ko wahan <b>admin</b> banao.")
+                    return
+                await freerecharge.save_tg(key, cid, a[2] if len(a) == 3 and a[2].startswith("https://t.me/") else await fr_chat_link(chat))
         elif len(a) == 2 and a[0].lower() == "links" and a[1].isdigit() and 0 <= int(a[1]) <= 50:
             await freerecharge.save_cfg(sl_day=int(a[1]))
         elif len(a) == 2 and a[0].lower() in ("end", "result") and re.fullmatch(r"20\d\d-\d\d-\d\d", a[1]):
             datetime.strptime(a[1], "%Y-%m-%d")
             await freerecharge.save_cfg(**{a[0].lower(): a[1]})
         elif a:
-            await m.answer("Aise likho: /fr max 299 · /fr links 5 · /fr on · /fr off · /fr del CODE · recharge kiya: /win CODE")
+            await m.answer("Aise likho: /fr max 299 · /fr links 5 · /fr on · /fr off · /fr del CODE · recharge kiya: /win CODE\n"
+                           "Group: us group me /frgroup · Backup channel: wahan /frbackup post karo (ya /fr group ID LINK · /fr backup off)")
             return
         await m.answer(await frx_home_text(), reply_markup=frx_home_kb())
     except ValueError:
@@ -4054,7 +4138,9 @@ async def frx_card(code: str) -> tuple:
              f"🎯 Chance: <b>{int(d.get('sc') or 0)}</b> · {'✅ entry poori' if freerecharge.entry_done(d) else '⏳ entry adhoori'}"
              + (" · 🏆 <b>recharge mil gaya</b>" if d.get("won") else ""),
              f"👥 Dost aaye {int(d.get('vis') or 0)} · register {int(d.get('regs') or 0)} · 🎯 link {int(d.get('slc') or 0)}"
-             + (f" · ⛏ Khadaan ✓" if d.get("kh") else ""),
+             + (f" · ⛏ Khadaan ✓" if d.get("kh") else "")
+             + "".join(f" · {ic} ✓" for f, ic in (("tch", "📢"), ("tgrp", "👥"), ("tbk", "🛟")) if d.get(f))
+             + (f" · 💬 {int(d['gm'])}" if d.get("gm") else ""),
              "📱 SIM: " + esc(freerecharge.SIMS.get(d.get("sim") or "", "—")) + (f" · Telegram <code>{int(d['tg'])}</code>" if d.get("tg") else ""),
              f"🕒 {_fr_when(d.get('t'))}" + (f" · 🏆 {_fr_when(d.get('won_at'))}" if d.get("won") else "")]
     if any(app.values()):
@@ -18118,6 +18204,7 @@ async def main() -> None:
     dp = Dispatcher()
     dp.include_router(vrouter)      # video program (pehle, taaki catch-all se pehle chale)
     dp.include_router(router)
+    dp.include_router(grouter)      # v0: Free Recharge group / backup channel
     bot.session.middleware(NoSpinWords())     # v15: "spin" -> "Bonus" (gambling jaisa na lage)
     bot.session.middleware(AppUserInbox())    # app-only users ke DM -> inbox
     bot.session.middleware(SilentBot())       # v11: Mini App-only — user ko bot se message nahi
@@ -18140,7 +18227,9 @@ async def main() -> None:
     try:      # v110: 🎁 Free Recharge giveaway — form sirf log channel me, DB me chhota record (45 din baad apne aap saaf)
         freerecharge.init(_RDB(mongo[DB_NAME])["fr_reg"], config, _RDB(mongo[DB_NAME])["khadaan"], fr_log, BOT_TOKEN,
                           {"on": fr_sl_on, "make": fr_sl_make, "views": fr_sl_views, "share": fr_share_make}, ledger=ledger, entries=entries)
-        freerecharge.set_hooks(win_dm=fr_win_dm, msg_log=fr_msg_log)      # v0: /win par winner ko DM, message par hatao button
+        freerecharge.set_hooks(win_dm=fr_win_dm, msg_log=fr_msg_log, member=fr_member)
+        freerecharge.tg_defaults(ch=TASK_CHANNEL_ID, ch_l=TASK_CHANNEL_LINK, grp=int(os.getenv("FR_GROUP_ID", "0") or 0), grp_l=GROUP_LINK,
+                                 bk=int(os.getenv("FR_BACKUP_ID", "0") or 0), bk_l=os.getenv("FR_BACKUP_LINK", "").strip())      # v0: /win par winner ko DM, message par hatao button
         spawn(freerecharge.ensure_indexes())
     except Exception:
         logger.exception("freerecharge init")

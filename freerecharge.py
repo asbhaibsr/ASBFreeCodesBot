@@ -48,7 +48,14 @@ CFG = {
 SIMS = {"jio": "Jio", "airtel": "Airtel", "vi": "Vi", "bsnl": "BSNL", "mtnl": "MTNL"}
 SHARE = ("s1", "s2", "s3")      # 2 dost · 3 dost · 1 group
 SHARE_GAP = 8                   # do round ke beech kam se kam (page 10 sec dikhata hai)
-PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 1, "gw": 2, "vis": 1}   # v111 (Asad, 1 Jan): website dekho wapas (+1), dost link se aaye (+1 har dost)
+PTS = {"done": 1, "reg": 2, "sl": 1, "kh": 3, "up": 1, "site": 1, "gw": 2, "vis": 1, "tch": 2, "tgrp": 2, "tbk": 2, "gm": 1}   # v111 (Asad, 1 Jan): website dekho wapas (+1), dost link se aaye (+1 har dost)
+# v0 (Asad, 2 Jan 2027): Telegram kaam — channel / group / backup channel join (bot asli member check karta hai), group me 1-2 baar baat
+TGF = {"ch": "tch", "grp": "tgrp", "bk": "tbk"}      # chat key → entry ka field
+TG: dict = {"ch": 0, "ch_l": "", "grp": 0, "grp_l": "", "bk": 0, "bk_l": "", "t": 0.0}
+GM_CAP = 2            # group me itni baar baat tak chance (+1 har baar)
+GM_GAP = 30           # do message ke beech kam se kam (spam nahi ginta)
+_mem: dict = {}       # (chat, uid) → (samay, haan/na) — bot API par bojh kam
+_gm: dict = {"last": {}, "full": set()}
 VIS_CAP = 60          # dost jo link khol kar aaye — itne tak hi chance (nakli ginti se bachav)
 # v110.4 (Asad): ASB ke saare kaam se chance — Telegram judne ke baad wallet ki entries (ledger) se asli ginti, registration ke baad wali
 APP = {   # naam: (ledger types, har baar chance, zyada se zyada kitni baar)
@@ -187,10 +194,93 @@ async def sl_on() -> bool:
         return False
 
 
+def tg_defaults(**kw) -> None:
+    """Bot se: main channel (id + link), group link, env wale group / backup."""
+    for k, v in kw.items():
+        if k in TG and v and not TG.get(k):
+            TG[k] = v
+    S["tg_def"] = dict(kw)
+
+
+async def tg_cfg() -> dict:
+    """Admin ne /frgroup · /frbackup se jo joda (config 'fr_tg'), wo defaults ke upar. 60 sec cache."""
+    if S["config"] is not None and time.time() - TG["t"] > 60:
+        TG["t"] = time.time()
+        try:
+            d = await S["config"].find_one({"_id": "fr_tg"}) or {}
+            base = S.get("tg_def") or {}
+            for k in ("ch", "ch_l", "grp", "grp_l", "bk", "bk_l"):
+                v = d.get(k, base.get(k))
+                TG[k] = v if v else (0 if k in TGF else "")
+        except Exception:
+            log.warning("fr_tg load nahi hua")
+    return TG
+
+
+async def save_tg(key: str, chat_id: int, link: str) -> None:
+    """key = ch / grp / bk. chat_id 0 = hata do."""
+    if key not in TGF:
+        return
+    upd = {key: int(chat_id or 0), key + "_l": (link or "") if chat_id else ""}
+    if S["config"] is not None:
+        await S["config"].update_one({"_id": "fr_tg"}, {"$set": upd}, upsert=True)
+    TG.update(upd)
+    TG["t"] = time.time()
+    _mem.clear()
+    _gm["full"].clear()
+    _top["t"] = 0.0
+
+
+def tg_links() -> dict:
+    return {k: TG[k + "_l"] for k in TGF if TG.get(k) and TG.get(k + "_l")}
+
+
+async def _member(cid: int, uid: int) -> Optional[bool]:
+    hk = S["hooks"].get("member")
+    if not hk or not cid or not uid:
+        return None
+    key = (int(cid), int(uid))
+    hit = _mem.get(key)
+    if hit and time.time() - hit[0] < (600 if hit[1] else 20):      # join mila = 10 min, nahi = 20 sec baad phir dekho
+        return hit[1]
+    try:
+        ok = await hk(int(cid), int(uid))
+    except Exception:
+        ok = None
+    if ok is not None:
+        if len(_mem) > 20000:
+            _mem.clear()
+        _mem[key] = (time.time(), bool(ok))
+    return ok
+
+
+async def grp_msg(uid: int, chat_id: int) -> bool:
+    """Bot ko group me message dikha: Free Recharge se juda Telegram ho to +1 (GM_CAP tak, GM_GAP sec ke farak se)."""
+    if not TG.get("grp") or int(chat_id) != int(TG["grp"]) or S["col"] is None:
+        return False
+    uid = int(uid)
+    now = time.time()
+    if uid in _gm["full"] or now - _gm["last"].get(uid, 0) < GM_GAP:
+        return False
+    if len(_gm["last"]) > 50000:
+        _gm["last"].clear()
+    _gm["last"][uid] = now
+    r = await S["col"].update_one({"tg": uid, "n": {"$exists": True}, "gm": {"$not": {"$gte": GM_CAP}}}, {"$inc": {"gm": 1}})
+    if not getattr(r, "modified_count", 0):
+        d = await S["col"].find_one({"tg": uid}, {"gm": 1})
+        if d and int(d.get("gm") or 0) >= GM_CAP:
+            _gm["full"].add(uid)
+        return False
+    _top["t"] = 0.0
+    return True
+
+
 async def public_cfg() -> dict:
     c = await cfg()
+    await tg_cfg()
     return {"open": is_open(c), "end_ts": 0, "max_rs": int(c.get("max_rs") or 0), "winners": int(c.get("winners") or 3), "sl": await sl_on(),
-            "sl_day": int(c.get("sl_day") or 5), "pts": PTS, "app": {k: [v[1], v[2]] for k, v in APP.items()}}
+            "sl_day": int(c.get("sl_day") or 5), "pts": PTS, "app": {k: [v[1], v[2]] for k, v in APP.items()},
+            "tgl": tg_links(), "gm_cap": GM_CAP}
 
 
 # ---------------------------------------------------------------- chhote helpers
@@ -266,9 +356,27 @@ def share_done(d: dict) -> bool:
     return all(d.get(k) for k in SHARE)
 
 
+def alt_parts(d: dict) -> list:
+    """v0 (Asad, 2 Jan): share nahi karna? Neeche ke SAARE kaam (jo user khud kar sake) = entry poori. Har ek (naam, hua?)."""
+    app = d.get("app") or {}
+    out = [("kh", bool(d.get("kh"))), ("up", bool(d.get("up"))), ("site", bool(d.get("site")))]
+    for k, f in TGF.items():
+        if TG.get(k) and TG.get(k + "_l"):
+            out.append((f, bool(d.get(f))))
+    if TG.get("grp") and TG.get("grp_l"):
+        out.append(("gm", int(d.get("gm") or 0) >= GM_CAP))
+    out += [(k, int(app.get(k) or 0) >= 1) for k in APP] + [("gw", bool(app.get("gw")))]
+    return out
+
+
+def alt_done(d: dict) -> bool:
+    return bool(d.get("tg")) and all(ok for _k, ok in alt_parts(d))
+
+
 def entry_done(d: dict) -> bool:
-    """v112 (Asad, 1 Jan): entry poori = sirf form + share ke 3 round (2 dost + 3 dost + 1 group). Khadaan / baaki sab optional (naam upar)."""
-    return bool(d.get("n")) and share_done(d)
+    """v112 (Asad, 1 Jan): entry poori = form + share ke 3 round (2 dost + 3 dost + 1 group).
+    v0 (Asad, 2 Jan): YA share ke bina — neeche ke saare kaam poore (alt_parts)."""
+    return bool(d.get("n")) and (bool(d.get("done")) or share_done(d) or alt_done(d))      # ek baar poori = poori (baad me naya kaam jude to bhi)
 
 
 def app_score(app: dict) -> int:
@@ -280,7 +388,8 @@ def score(d: dict) -> int:
     return (PTS["done"] * entry_done(d) + PTS["reg"] * int(d.get("regs") or 0) + PTS["sl"] * int(d.get("slc") or 0)
             + PTS["vis"] * min(int(d.get("vis") or 0), VIS_CAP)
             + PTS["kh"] * bool(d.get("kh")) + PTS["up"] * bool(d.get("up")) + PTS["site"] * bool(d.get("site"))
-            + PTS["gw"] * bool((d.get("app") or {}).get("gw")) + app_score(d.get("app")))
+            + PTS["gw"] * bool((d.get("app") or {}).get("gw")) + app_score(d.get("app"))
+            + sum(PTS[f] * bool(d.get(f)) for f in TGF.values()) + PTS["gm"] * min(int(d.get("gm") or 0), GM_CAP))
 
 
 async def _app_counts(tg: int, since) -> Optional[dict]:
@@ -544,7 +653,18 @@ async def _round_tick(d: dict) -> dict:
 async def _refresh(d: dict) -> dict:
     """Khadaan check + chance + 'entry poori' ek baar log channel me."""
     col = S["col"]
+    await tg_cfg()
     await _round_tick(d)
+    if d.get("tg"):                          # v0: channel / group / backup — asli member? (chhodo to chance wapas ghat jaata)
+        upd = {}
+        for k, f in TGF.items():
+            if TG.get(k) and TG.get(k + "_l"):
+                ok = await _member(TG[k], int(d["tg"]))
+                if ok is not None and bool(d.get(f)) != ok:
+                    upd[f] = ok
+        if upd:
+            await col.update_one({"_id": d["_id"]}, {"$set": upd})
+            d.update(upd)
     if d.get("tg") and not d.get("kh") and await _kh_done(int(d["tg"])):
         await col.update_one({"_id": d["_id"]}, {"$set": {"kh": True}})
         d["kh"] = True
@@ -572,7 +692,10 @@ def _view(d: dict) -> dict:
             "reg": bool(d.get("n")), "short": "",
             "up": bool(d.get("up")), "site": bool(d.get("site")), "regs": int(d.get("regs") or 0), "vis": int(d.get("vis") or 0),
             "slc": int(d.get("slc") or 0), "sl_today": int(sld.get(_day()) or 0), "sc": int(d.get("sc") or 0),
-            "app": {k: int((d.get("app") or {}).get(k) or 0) for k in list(APP) + ["gw"]}}
+            "app": {k: int((d.get("app") or {}).get(k) or 0) for k in list(APP) + ["gw"]},
+            "tch": bool(d.get("tch")), "tgrp": bool(d.get("tgrp")), "tbk": bool(d.get("tbk")), "gm": min(int(d.get("gm") or 0), GM_CAP),
+            "alt": [sum(1 for _k, ok in alt_parts(d) if ok) + (1 if d.get("tg") else 0), len(alt_parts(d)) + 1],
+            "alt_left": [k for k, ok in alt_parts(d) if not ok][:20]}
 
 
 async def me(code, key) -> dict:
@@ -1066,6 +1189,7 @@ async def admin_del(code) -> bool:
 
 async def admin_text() -> str:
     c = await cfg()
+    await tg_cfg()
     col = S["col"]
     total = await col.count_documents({"n": {"$exists": True}})
     done = await col.count_documents({"done": True})
@@ -1075,6 +1199,9 @@ async def admin_text() -> str:
              f"Entry: <b>{total}</b> · poori: <b>{done}</b> · adhoore (form nahi): {pre_n} · 🏆 recharge mil gaya: <b>{won_n}</b>",
              f"Max: {('₹' + str(c['max_rs'])) if c.get('max_rs') else 'abhi nahi bataya'}",
              f"Shortlink: {'🟢' if await sl_on() else '🔴'} · din me {c['sl_day']} · share link: ASB Links par apne aap",
+             "📢 Channel: " + ("✅" if TG.get("ch") and TG.get("ch_l") else "❌")
+             + " · 👥 Group: " + ("✅" if TG.get("grp") and TG.get("grp_l") else "❌ (group me /frgroup likho)")
+             + " · 🛟 Backup: " + ("✅" if TG.get("bk") and TG.get("bk_l") else "❌ (backup channel me /frbackup post karo)"),
              "", "🏆 <b>Top 10</b> (code · naam · chance · poori?)"]
     i = 0
     async for d in col.find({"n": {"$exists": True}, "done": True, "won": {"$ne": True}},

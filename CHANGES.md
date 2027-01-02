@@ -7,6 +7,12 @@
 - Task na mile to card 30 ki jagah 5 min baad phir try (galti par 10 min). Card tabhi banta hai jab AdsGram ka task element sach me taiyaar ho.
 - 👑 Admin ko card ki jagah wajah dikhti hai (task nahi mila / galti / session lamba) + **🧪 Test task** (AdsGram ka test kaam, points nahi). Bot `/adsgram` me ab: dikha · inaam · task nahi · galti · session lamba.
 
+## v0 — Free Recharge: Telegram kaam + bina share entry (2 Jan 2027)
+- Chance list me naye kaam (bot asli member check karta hai, chhodo to chance ghat jaata): 📢 ASB channel join +2 (subtitle me ❤️ reaction ki baat — channel reaction Telegram anonymous rakhta hai, isliye ginti nahi), 👥 group join +2, 💬 group me 1-2 baar baat (+1 har baar, 30 sec farak), 🛟 backup channel join +2.
+- Group / backup repo me nahi the: group me admin `/frgroup` likhe, backup channel me `/frbackup` post kare (ya `/fr group ID LINK`, `/fr backup off`; env FR_GROUP_ID / FR_BACKUP_ID / FR_BACKUP_LINK). Tab tak wo kaam page par chhupe.
+- Entry poori ka doosra rasta: share nahi karna to neeche ke saare khud-karne wale kaam (Telegram judo, Khadaan, site, ASB Links, channel/group/backup, group baat, Mini App ke kaam, giveaway entry) = entry poori. Page par ginti dikhti hai (X/Y). Ek baar poori = poori.
+- Entry poori hote hi / share karke lautne par page apne aap "chance badhao" list par scroll + line "naam upar aayega, recharge jaldi hoga · jitne dost aayenge utna chance".
+
 ## v0 — Free Recharge winner ka proof (2 Jan 2027)
 - `/win CODE` ya card par "✅ Recharge kar diya" ke baad bot recharge ka screenshot maangta hai; photo aate hi Payment Proof channel (PAYPROOF_CHANNEL_ID) par post: pehla naam, SIM, time (number kabhi nahi) + button "🎁 Free Recharge — register karo" (asbrewards.online/freerecharge) aur "📊 All payment stats".
 - "⏭ Bina screenshot post karo" / "🚫 Channel par mat dalo"; winner card par "📸 Proof channel par" (naya screenshot = purana post hat kar naya). Dobara post nahi hota (fr_reg me pp_msg).
