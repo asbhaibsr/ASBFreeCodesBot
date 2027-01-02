@@ -201,13 +201,15 @@ BOT_TX_DM = os.getenv("BOT_TX_DM", "1").strip().lower() not in ("0", "no", "off"
 PAYOUT_NOTE = os.getenv("PAYOUT_NOTE", "⏳ Payout abhi slow chal raha hai — request daal sakte ho, admin ek-ek karke bhejta hai.").strip()
 
 # ---- v3: wallet / invite / weekly leaderboard
-REF_REWARD_PAISE = int(round(float(os.getenv("REF_REWARD_RS", "2")) * 100))         # har pakke refer par (200 pts)
+REF_REWARD_PAISE = int(os.getenv("REF_REWARD_PTS2", "100"))                           # v0 (2 Jan, Asad): dost 20 ad / kaam kare tab 100 pts (pehle 200 turant)
 REF_FRIEND_BONUS_P = int(os.getenv("REF_FRIEND_BONUS_PTS", "100"))                     # naye dost ko bhi (pts)
-REF_COMMISSION_PCT = int(os.getenv("REF_COMMISSION_PCT", "10"))                        # dost ki kamai ka % hamesha (sirf 1 level)
-REF_COMM_TYPES = ("spin", "ad", "ad_watch", "video", "level", "card", "offer")                  # in kamaiyon par commission
+REF_COMMISSION_PCT = int(os.getenv("REF_COMM_PCT2", "15"))                             # dost ki ad wali kamai ka % hamesha (sirf 1 level) · v0: 10 → 15
+REF_STAGE2_ACTS = int(os.getenv("REF_STAGE2_ACTS", "100"))                             # v0: dost ke 100 ad / kaam poore → bulane wale ko aur
+REF_STAGE2_P = int(os.getenv("REF_STAGE2_PTS", "200"))
+REF_COMM_TYPES = ("spin", "ad", "ad_watch", "adsgram", "khadaan", "video", "level", "card", "offer")   # v0: sponsor kaam + Khadaan bhi                  # in kamaiyon par commission
 REF_FRIEND_TASKS = max(1, int(os.getenv("REF_FRIEND_TASKS", "2")))   # dost ke pehle itne task poore hon tab refer pakka
 REF_GAME_SEC = 0   # v14: games ab Mini App me nahi (alag ASB Games app) — "dost 5 min game khele" wali shart band, warna refer hamesha atak jaate  # dost itne min game khele (0 = band). Games live na ho to shart nahi lagti
-REF_RULE_TEXT = "verify + koi bhi 3 kaam (giveaway entry, task ya alag-alag din Daily Check-in)"   # v14.3: sirf giveaway entry par atakta tha
+REF_RULE_TEXT = "verify + 20 ad / kaam (video ad, sponsor kaam, task, Khadaan ad)"   # v0 (2 Jan): ad ke hisaab se
 CHECKIN_CFG = {"on": True, "pts": [5, 5, 10, 10, 15, 15, 30]}   # v14.3: 🔥 roz ka check-in — 7 din ka chakkar (din 1..7 par itne pts). /checkin se badlo
 
 
@@ -251,7 +253,7 @@ def gamer_tier(sec: int) -> int:
     return sum(1 for t in GAMER_TIERS if int(sec or 0) >= t[0])
 
 
-MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WITHDRAW_RS", "50")) * 100))     # kam se kam withdraw
+MIN_WITHDRAW_PAISE = int(round(float(os.getenv("MIN_WD_RS2", "20")) * 100))          # kam se kam withdraw · v0 (2 Jan): ₹50 → ₹20
 LB_PRIZES_RS = [int(x) for x in os.getenv("LB_PRIZES_RS", "15,10,5").split(",") if x.strip()]  # weekly top 3
 LB_MIN_REFS = int(os.getenv("LB_MIN_REFS", "10"))                                    # prize ke liye us hafte ke min refers
 GROUP_LINK = os.getenv("GROUP_LINK", "https://t.me/+DeGNFAXMuIg0MTk9")
@@ -377,7 +379,7 @@ INVITE_MAX_AGE_HOURS = float(os.getenv("INVITE_MAX_AGE_HOURS", "48"))           
 INVITE_MAX_WRONG = int(os.getenv("INVITE_MAX_WRONG", "5"))                           # ek din me max galat invite code
 INVITE_BLOCK_HOURS = float(os.getenv("INVITE_BLOCK_HOURS", "24"))                    # limit ke baad block
 REF_MATURE_DAYS = float(os.getenv("REF_MATURE_DAYS", "0"))                           # dost itne din channel me rahe tab refer pakka
-REF_TASKS_NEEDED = int(os.getenv("REF_TASKS_NEEDED", "3"))                           # dost itne kaam (entry/task) kare tab refer qualify (0 = off)
+REF_TASKS_NEEDED = int(os.getenv("REF_ACTS", "20"))                                  # v0: dost itne ad / kaam kare tab refer pakka (0 = off)
 REF_BURST_COUNT = int(os.getenv("REF_BURST_COUNT", "8"))                             # itne refers ...
 REF_BURST_WINDOW_MIN = int(os.getenv("REF_BURST_WINDOW_MIN", "10"))                  # ... itne minute me = fraud flag
 REF_NUDGE_HOURS = float(os.getenv("REF_NUDGE_HOURS", "24"))                          # adhoora dost ko yaad dilana
@@ -389,7 +391,7 @@ PROOF_MAIN_ON = os.getenv("PROOF_MAIN", "on").strip().lower() not in ("0", "off"
 UPI_MAX_ACCTS = int(os.getenv("UPI_MAX_ACCTS", "2") or 2)      # v86: ek UPI max 2 account
 DROP_GAP_DAYS = int(os.getenv("DROP_GAP_DAYS", "1") or 0)   # v105 (Asad, 31 Dec): drop jeeta to agle 1 din koi drop nahi — dusron ko mauka
 DROP_GAP = 0 if DROP_GAP_DAYS > 0 else int(os.getenv("DROP_GAP", "3") or 0)      # v86: purana niyam (drop ginti se) — sirf jab din wala band ho
-WD_ETA_TEXT = os.getenv("WD_ETA_TEXT", "24-48 ghante")
+WD_ETA_TEXT = os.getenv("WD_ETA_TEXT2", "24 ghante")   # v0 (2 Jan): payout 24 ghante me
 REPORT_PER_HOUR = int(os.getenv("REPORT_PER_HOUR", "3"))                             # problem report limit
 AUTOPOST_HOURS = float(os.getenv("AUTOPOST_HOURS", "12"))                            # channel par auto post har itne ghante
 AUTOPOST_DEFAULT_ON = os.getenv("AUTOPOST", "true").strip().lower() not in ("0", "false", "off", "no")
@@ -557,14 +559,15 @@ WD_NEXT_REFS = int(os.getenv("WD_NEXT_REFS", "1"))                  # refer wali
 WD_REF_EVERY = max(1, int(os.getenv("WD_REF_EVERY", "3")))
 # v38 (Asad): har withdraw (₹10 ho ya ₹50) se pehle — 1 naya pakka dost YA (3 task + 3 din Daily Bonus + 10 spin), pichle withdraw ke baad
 WD_ALT_ON = os.getenv("WD_ALT_ON", "1") == "1"
-WD_ALT_TASKS = int(os.getenv("WD_ALT_TASKS", "3"))
-WD_ALT_DAYS = int(os.getenv("WD_ALT_DAYS", "3"))
-WD_ALT_SPINS = int(os.getenv("WD_ALT_SPINS", "10"))
+WD_ALT_TASKS = int(os.getenv("WD_ALT_ACTS", "30"))      # v0 (2 Jan, Asad): pehla withdraw = sirf 30 ad / kaam (bina dost)
+WD_ALT_DAYS = int(os.getenv("WD_ALT_DAYS2", "0"))
+WD_ALT_SPINS = int(os.getenv("WD_ALT_SPINS2", "0"))
 # v43: pehle ₹10 ke BAAD wale withdraw (₹50+): 1 naya dost YA 5 task + 5 din Daily Bonus + 2 giveaway entry · sirf Ravivaar (IST) ko
-WD2_TASKS = int(os.getenv("WD2_TASKS", "5"))
-WD2_DAYS = int(os.getenv("WD2_DAYS", "5"))
-WD2_ENTRIES = int(os.getenv("WD2_ENTRIES", "2"))
-WD_SUNDAY_ONLY = os.getenv("WD_SUNDAY_ONLY", "1") == "1"
+WD2_TASKS = int(os.getenv("WD2_ACTS", "50"))            # v0: aage har withdraw = 1 naya dost YA 50 ad / kaam (pichle withdraw ke baad)
+WD2_DAYS = int(os.getenv("WD2_DAYS2", "0"))
+WD2_ENTRIES = int(os.getenv("WD2_ENTRIES2", "0"))
+WD_SUNDAY_ONLY = os.getenv("WD_SUNDAY_ONLY2", "0") == "1"   # v0: har din withdraw (pehle sirf Ravivaar)
+STARTER_WD_RS2 = float(os.getenv("STARTER_WD_RS2", "5"))   # v0 (2 Jan): pehla withdraw ₹10 → ₹5
 
 
 def wd_day_ok() -> bool:
@@ -579,9 +582,8 @@ WD_RULE_TEXT = (f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, phir {WD_R
                 f"phir {WD_NEXT_REFS} naya dost — aise hi chalta rahega") if WD_REF_EVERY > 1 else \
                f"pehle withdraw par {WD_MIN_ACTIVE_REFS} pakka dost, uske baad har withdraw par {WD_NEXT_REFS} naya dost"
 if WD_ALT_ON:
-    WD_RULE_TEXT = (f"pehla ₹10: 1 pakka dost YA {WD_ALT_TASKS} task + {WD_ALT_DAYS} din Daily Bonus + {WD_ALT_SPINS} spin · "
-                    f"uske baad ₹50+: 1 naya dost YA {WD2_TASKS} task + {WD2_DAYS} din Daily Bonus + {WD2_ENTRIES} giveaway entry "
-                    "(pichle withdraw ke baad) · ₹50+ withdraw sirf Ravivaar (Sunday) ko")
+    WD_RULE_TEXT = (f"pehla ₹{STARTER_WD_RS2:g}: {WD_ALT_TASKS} ad / kaam (bina dost) · "
+                    f"uske baad ₹{MIN_WITHDRAW_PAISE // 100}+: 1 naya dost YA {WD2_TASKS} ad / kaam (pichle withdraw ke baad) · kisi bhi din")
 
 
 def _parse_fee_bp(raw: str) -> tuple:
@@ -597,12 +599,12 @@ def _parse_fee_bp(raw: str) -> tuple:
 
 
 # 🎁 Pehla withdraw (sirf ek baar): chhota amount, bina dost, bina charge — naye user ko jaldi pehla paisa
-STARTER_WD_P = int(round(float(os.getenv("STARTER_WD_RS", "10")) * 100))     # 0 = band
+STARTER_WD_P = int(round(STARTER_WD_RS2 * 100))     # 0 = band · v0 (2 Jan): ₹10 → ₹5
 STARTER_DAYS = int(os.getenv("STARTER_DAYS", "5"))       # itne din Daily Bonus
 STARTER_TASKS = int(os.getenv("STARTER_TASKS", "3"))     # itne task
 
 # 🧾 Withdraw bill (% me): Platform charge, App kharch, Server kharch. "Tax" nahi likhna.
-WD_FEE_BP = _parse_fee_bp(os.getenv("WD_FEES", "5,2,3"))
+WD_FEE_BP = _parse_fee_bp(os.getenv("WD_FEES2", "2,1,2"))   # v0 (2 Jan): kul 10% → 5%
 # Level ke saath App kharch kam: "level_index:app%" (Gold=2, Sapphire=4, Diamond=6)
 WD_APP_FEE_BY_LEVEL = []
 for _p in os.getenv("WD_APP_FEE_LEVELS", "2:1.5,4:1,6:0.5").split(","):
@@ -721,6 +723,7 @@ site_ctx = {
         "game_contest_pts": int(os.getenv("GAME_CONTEST_PTS", "1000")), "game_contest_min": int(os.getenv("GAME_CONTEST_MIN_MIN", "30")),
         "starter": {"amount_p": STARTER_WD_P, "days": WD_ALT_DAYS if WD_ALT_ON else STARTER_DAYS, "tasks": WD_ALT_TASKS if WD_ALT_ON else STARTER_TASKS,
                     "spins": WD_ALT_SPINS if WD_ALT_ON else 0, "alt": WD_ALT_ON},
+        "wd_sunday": WD_SUNDAY_ONLY,
         "big_spin_p": BIG_SPIN_P, "welcome_bonus_p": WELCOME_BONUS_P, "welcome_bonus_in": WELCOME_BONUS_IN,
         "wd_fees": [WD_FEE_BP[0] / 100, WD_FEE_BP[1] / 100, WD_FEE_BP[2] / 100],
         "app_url": WEBSITE_URL,
@@ -2733,6 +2736,7 @@ LEDGER_LABEL = {
     "spin2x": "Bonus Wheel x2",
     "ad": "Sponsor Ad",
     "adsgram": "Sponsor kaam (AdsGram)",
+    "ad_watch": "Video ad",
     "gamer": "Gamer badge",
     "chgoal": "Channel goal bonus",
     "gw_win": "Giveaway jeeta", "drop_win": "Drop jeeta",
@@ -3360,10 +3364,10 @@ async def maybe_credit_referral(uid: int) -> str:
         invalidate_user(uid)
         return "none"
     if REF_TASKS_NEEDED > 0:      # v14.3: dost koi bhi REF_TASKS_NEEDED kaam kare — giveaway entry, task, ya alag-alag din ka Daily Check-in
-        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1, "game_s": 1, "dbn": 1}) or {}
+        du = await users.find_one({"_id": uid}, {"entry_n": 1, "task_n": 1, "game_s": 1, "dbn": 1, "adk": 1}) or {}
         done_t = max(int(du.get("task_n") or 0),
                      await ad_done.count_documents({"uid": uid}, limit=REF_TASKS_NEEDED))
-        acts = min(int(du.get("entry_n") or 0), REF_TASKS_NEEDED) + done_t + int(du.get("dbn") or 0)
+        acts = done_t + int(du.get("adk") or 0)      # v0 (2 Jan, Asad): dost ke ad / kaam (video ad, sponsor kaam, task, Khadaan ad)
         if acts < REF_TASKS_NEEDED:      # (pehle giveaway entry zaroori thi — giveaway band ho to refer hamesha atak jaata tha)
             return "need_tasks"
         if REF_GAME_SEC and int(site_ctx.get("games_n") or 0) > 0 and int(du.get("game_s") or 0) < REF_GAME_SEC:
@@ -3380,6 +3384,64 @@ async def maybe_credit_referral(uid: int) -> str:
     invalidate_user(uid)
     spawn(utsav.on_ref(int(fresh["ref_by"]), uid))      # v0: event chal raha ho to referrer ki event kamai me bonus
     return "credited"
+
+
+async def wd_late_loop() -> None:
+    """v0 (2 Jan, Asad ka plan "24 ghante me payout"): har 2 ghante dekho — 18 ghante se purani pending withdraw ho to admin ko ek message."""
+    while True:
+        await asyncio.sleep(2 * 3600)
+        try:
+            old = now_utc() - timedelta(hours=18)
+            n = await withdrawals.count_documents({"status": "pending", "created_at": {"$lte": old}}, limit=200)
+            if n:
+                await alert_admin("wdlate", f"⏰ <b>{n} withdraw 18 ghante se pending</b> — users ko 24 ghante me payout bataya gaya hai.\n"
+                                            "Admin Panel → Withdraw me bhej do.", cooldown=6 * 3600)
+        except Exception:
+            logger.exception("wd late")
+
+
+async def ref_stage2(uid: int) -> None:
+    """v0 (2 Jan, Asad): dost ke REF_STAGE2_ACTS ad / kaam poore → bulane wale ko REF_STAGE2_P aur (ek hi baar)."""
+    if REF_STAGE2_P <= 0 or REF_STAGE2_ACTS <= 0:
+        return
+    try:
+        u = await users.find_one({"_id": uid}, {"ref_by": 1, "ref_credited": 1, "task_n": 1, "adk": 1, "ref2": 1, "name": 1}) or {}
+        if not u.get("ref_by") or not u.get("ref_credited") or u.get("ref2"):
+            return
+        if int(u.get("task_n") or 0) + int(u.get("adk") or 0) < REF_STAGE2_ACTS:
+            return
+        r = await users.update_one({"_id": uid, "ref2": {"$ne": True}}, {"$set": {"ref2": True}})
+        if r.modified_count != 1:
+            return
+        ref = int(u["ref_by"])
+        res = await wallet_apply(ref, REF_STAGE2_P, "refer", ref=f"f2{uid}", note=disp_name(u.get("name"), 20) + " · 100 ad / kaam",
+                                 earned_delta=REF_STAGE2_P)
+        if res.get("ok"):
+            site_invalidate(ref)
+            spawn(deliver(ref, lambda cid: bot.send_message(
+                cid, f"🎉 Aapke dost <b>{esc(disp_name(u.get('name'), 20))}</b> ne {REF_STAGE2_ACTS} ad / kaam poore kiye — "
+                     f"<b>+{REF_STAGE2_P} pts</b> aapke wallet me!")))
+    except Exception:
+        logger.exception("ref stage2")
+
+
+async def act_bump(uid: int, n: int = 1) -> None:
+    """v0: ek video ad / Khadaan ad = 1 "ad / kaam" (task_n alag ginta hai). Dost ka refer aur withdraw isi se khulta hai."""
+    try:
+        await users.update_one({"_id": uid}, {"$inc": {"adk": int(n)}})
+        invalidate_user(uid)
+        site_invalidate(uid)
+        await act_check(uid)
+    except Exception:
+        logger.exception("act bump")
+
+
+async def act_check(uid: int) -> None:
+    u = await users.find_one({"_id": uid}, {"ref_by": 1, "ref_credited": 1}) or {}
+    if u.get("ref_by") and not u.get("ref_credited"):
+        spawn(maybe_credit_referral(uid))
+    elif u.get("ref_by"):
+        spawn(ref_stage2(uid))
 
 
 @router.chat_member(F.chat.id == TASK_CHANNEL_ID)
@@ -3411,7 +3473,7 @@ async def referral_watch_once() -> dict:
             out["settled"] += 1
     # v14: jo dost pehle "game khelo" par atke the (ya koi aur shart baad me poori hui) — unhe dobara check karo
     stuck = users.find({"ref_by": {"$ne": None}, "ref_credited": {"$ne": True}, "verified": True,
-                        "$and": [{"$or": [{"entry_n": {"$gte": 1}}, {"task_n": {"$gte": 1}}, {"dbn": {"$gte": 1}}]}],
+                        "$and": [{"$or": [{"entry_n": {"$gte": 1}}, {"task_n": {"$gte": 1}}, {"dbn": {"$gte": 1}}, {"adk": {"$gte": 1}}]}],
                         "banned": {"$ne": True}, "$or": [{"ref_chk": {"$exists": False}}, {"ref_chk": {"$lte": now - timedelta(hours=6)}}]},
                        {"_id": 1}).limit(25)
     for d in [x async for x in stuck]:
@@ -8360,7 +8422,7 @@ async def post_earn_ways():
     text = (
         "🎁 <b>Ways to earn points</b>\n"
         f"👥 Friends: {pts(REF_REWARD_PAISE)} · 🎡 Wheel · 📋 Tasks · ⛏ Khadaan · 🔥 Streak · 🎮 Games\n"
-        + (f"💸 First ₹10 redeem: 1 friend OR {WD_ALT_TASKS} tasks + {WD_ALT_DAYS} days Daily Bonus — UPI / Google Play code\n" if WD_ALT_ON
+        + (f"💸 First ₹{STARTER_WD_RS2:g} redeem after {WD_ALT_TASKS} ads / tasks — UPI / Google Play code\n" if WD_ALT_ON
            else f"💸 Redeem {pts(MIN_WITHDRAW_PAISE)} + {WD_MIN_ACTIVE_REFS} real friend — UPI / Google Play code\n") +
         "<i>Points only for real activity · no guarantee</i>"
     )
@@ -13025,7 +13087,7 @@ async def cmd_asblinks(m: Message, command: CommandObject):
 
 # ---------------------------------------------------------------- v90: 📺 AdsGram (Asad: kamai ab AdsGram se)
 # Mini App: Reward 68305 · Interstitial int-68306 · Task task-68307 (Monetag sirf backup). Bot: in-chat ad (block + token /adsgram se).
-AG_TASK_P = int(os.getenv("AG_TASK_P", "10") or 10)        # Mini App ka AdsGram task = itne points (100 = ₹1) · v90.4: 5 → 10 (paisa khazane se hi bahar jaata hai)
+AG_TASK_P = int(os.getenv("AG_TASK_P2", "25") or 25)       # Mini App ka AdsGram task = itne points (100 = ₹1) · v0 (2 Jan): 10 → 25
 AG_TASK_DAY = int(os.getenv("AG_TASK_DAY", "10") or 10)    # roz max itne task ka inaam (v90.4: 5 → 10)
 AG_BOT_P = int(os.getenv("AG_BOT_P", "5") or 5)            # bot wale AdsGram kaam ka inaam
 AG_BOT_GAP_H = float(os.getenv("AG_BOT_GAP_H", "4") or 4)  # ek user ko bot me ad kam se kam itne ghante baad
@@ -13070,7 +13132,7 @@ async def _ag_give(uid: int, pts: int, ref: str, note: str) -> Optional[int]:
         return None
     await users.update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # withdraw / level ke "task" me ginta hai
     spawn(mis_mark(uid, "task"))
-    spawn(maybe_credit_referral(uid))
+    spawn(act_check(uid))             # v0: refer (20) + dost ke 100 ad / kaam wala bonus
     site_invalidate(uid)
     return int(res["balance_p"])
 
@@ -13783,9 +13845,9 @@ async def wd_alt(uid: int, u: Optional[dict] = None) -> dict:
     """v38: pichle withdraw ke baad — naya pakka dost ya (task + Daily Bonus din + spin). Pehle withdraw par account ki shuruaat se."""
     u = u or await users.find_one({"_id": uid}) or {}
     sn = u.get("wd_snap") or {}
-    t = max(0, int(u.get("task_n") or 0) - int(sn.get("t") or 0))
+    t = max(0, int(u.get("task_n") or 0) + int(u.get("adk") or 0) - int(sn.get("t") or 0) - int(sn.get("k") or 0))   # v0: ad + kaam
     if not sn and t < WD_ALT_TASKS and ad_done is not None:
-        t = max(t, await ad_done.count_documents({"uid": uid}, limit=WD_ALT_TASKS))
+        t = max(t, int(u.get("adk") or 0) + await ad_done.count_documents({"uid": uid}, limit=WD_ALT_TASKS))
     d = max(0, int(u.get("dbn") or 0) - int(sn.get("d") or 0))
     sp = max(0, int(u.get("spin_n") or 0) - int(sn.get("s") or 0))
     e = max(0, int(u.get("entry_n") or 0) - int(sn.get("e") or 0))
@@ -13797,11 +13859,11 @@ async def wd_alt(uid: int, u: Optional[dict] = None) -> dict:
     pend = await referrals.count_documents({"ref": uid, "status": {"$in": ["pending", "settling"]}}, limit=50)
     if at:      # v43: doosra withdraw aur aage — 5 task + 5 din + 2 entry
         act = t >= WD2_TASKS and d >= WD2_DAYS and e >= WD2_ENTRIES
-        return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": True,
+        return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": True, "acts": True,
                 "tasks": min(t, WD2_TASKS), "need_tasks": WD2_TASKS, "days": min(d, WD2_DAYS), "need_days": WD2_DAYS,
                 "entries": min(e, WD2_ENTRIES), "need_entries": WD2_ENTRIES, "spins": 0, "need_spins": 0}
     act = t >= WD_ALT_TASKS and d >= WD_ALT_DAYS and sp >= WD_ALT_SPINS
-    return {"ok": refs >= 1 or act, "refs": refs, "pending": pend, "next": False,
+    return {"ok": act, "refs": refs, "pending": pend, "next": False, "acts": True,      # v0: pehla withdraw sirf ad / kaam se (bina dost)
             "tasks": min(t, WD_ALT_TASKS), "need_tasks": WD_ALT_TASKS, "days": min(d, WD_ALT_DAYS), "need_days": WD_ALT_DAYS,
             "spins": min(sp, WD_ALT_SPINS), "need_spins": WD_ALT_SPINS, "entries": 0, "need_entries": 0}
 
@@ -13809,8 +13871,8 @@ async def wd_alt(uid: int, u: Optional[dict] = None) -> dict:
 async def wd_snap_set(uid: int) -> None:
     """Withdraw request bante hi gintiyan yaad rakho — agla withdraw inke BAAD wale kaam se khulega."""
     try:
-        u = await users.find_one({"_id": uid}, {"task_n": 1, "dbn": 1, "spin_n": 1, "entry_n": 1}) or {}
-        await users.update_one({"_id": uid}, {"$set": {"wd_snap": {"t": int(u.get("task_n") or 0), "d": int(u.get("dbn") or 0),
+        u = await users.find_one({"_id": uid}, {"task_n": 1, "dbn": 1, "spin_n": 1, "entry_n": 1, "adk": 1}) or {}
+        await users.update_one({"_id": uid}, {"$set": {"wd_snap": {"t": int(u.get("task_n") or 0), "k": int(u.get("adk") or 0), "d": int(u.get("dbn") or 0),
                                                                     "s": int(u.get("spin_n") or 0), "e": int(u.get("entry_n") or 0),
                                                                     "at": now_utc()}}})
     except Exception:
@@ -14031,7 +14093,7 @@ async def cmd_wdunlock(m: Message, command: CommandObject):
 # Asad: "paise dunga lekin had me — ek saath 10 log aa gaye to kahan se dunga". Har hafte (Som–Ravi, IST) ka khazana =
 # pichle hafton ki ad kamai ka WD_POOL_SHARE (50%) + admin ka apna daala paisa − jitna withdraw ho chuka. Khazana kam ho to
 # user line me (#N) — bharte hi bot message. Har level ki hafte ki had alag. /payout se dekho / asli kamai daalo.
-WD_POOL_SHARE = min(1.0, max(0.0, float(os.getenv("WD_POOL_SHARE", "0.5") or 0.5)))
+WD_POOL_SHARE = min(1.0, max(0.0, float(os.getenv("WD_POOL_SHARE2", "0.6") or 0.6)))   # v0: ad kamai ka 60% (pehle 50%)
 USD_INR = float(os.getenv("USD_INR", "85") or 85)
 AG_EST_RW_CPM = float(os.getenv("AG_EST_RW_CPM", "0.5") or 0.5)      # andaza: $ har 1000 inaam wale ad par (asli /payout se)
 AG_EST_TASK_USD = float(os.getenv("AG_EST_TASK_USD", "0.01") or 0.01)
@@ -18164,6 +18226,14 @@ async def main() -> None:
         kh_state=khadaan.state_cached, kh_start=khadaan.start, kh_feed=khadaan.feed, kh_ad=khadaan.ad_start, kh_collect=khadaan.collect, kh_mode=khadaan.mode, kh_hand=khadaan.hand,
         kh_move=khadaan.move, kh_gstart=khadaan.game_start, kh_gend=khadaan.game_end, kh_top=khadaan.top)
     site_ctx["hooks"]["kh_mini"] = khadaan.mini
+    site_ctx["hooks"]["act_bump"] = act_bump           # v0: video ad = 1 ad / kaam
+
+    async def _kh_feed_v0(uid, kind, nonce=""):      # v0: Khadaan ka ad (khana / taakat) bhi "ad / kaam" me gine
+        r = await khadaan.feed(uid, kind, nonce)
+        if kind in ("ad", "tk") and isinstance(r, dict) and r.get("status") == "ok":
+            spawn(act_bump(uid))
+        return r
+    site_ctx["actions"]["kh_feed"] = _kh_feed_v0
     site_ctx["actions"].update(      # v0: 🎉 Utsav
         ut_me=utsav.u_me, ut_claim=utsav.u_claim, ut_adstart=utsav.u_adstart, ut_hunt=utsav.u_hunt, ut_code=utsav.u_code, ut_top=utsav.u_top)
     site_ctx["hooks"].update(utsav_pub=utsav.pub_for, utsav_page=utsav.page_info_db, utsav_pstat=utsav.pstat)
@@ -18236,6 +18306,7 @@ async def main() -> None:
     try:      # v106: ⛏ Khadaan
         await khadaan.init(_RDB(mongo[DB_NAME]), users, referrals, entries, config, wallet_apply, site_invalidate, kh_notify, APP_UID_BASE)
         spawn(khadaan.remind_loop())
+        spawn(wd_late_loop())          # v0: 24 ghante ka vaada — 18 ghante purani withdraw request par admin ko yaad
     except Exception:
         logger.exception("khadaan init")
     try:      # v0: 🎉 Utsav (tyohaar event) + 📰 posters

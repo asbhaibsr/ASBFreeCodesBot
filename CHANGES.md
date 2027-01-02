@@ -1,6 +1,15 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — 💰 Naya kamai plan + ⛏ Khadaan v3 (2 Jan 2027)
+Asad: "user ko kamane do, meri kamai ho" — user ki kamai badhi, har point ke peeche ad.
+- **📺 Video ad:** har video = pakke **5 pts** (pehle +1 spin), roz **30** (pehle 10), 10ve / 20ve / 30ve video par +10 / +20 / +30. Card par agla bonus dikhta hai. (`AD_VIDEO_PTS`, `AD_VIDEO_DAY`)
+- **🎯 Sponsor kaam (AdsGram task):** 10 → **25 pts** (`AG_TASK_P2`).
+- **👥 Dost:** dost verify + **20 ad / kaam** (video ad, sponsor kaam, task, Khadaan ad) → refer pakka: bulane wale ko **100 pts**, dost ko 100 pts. Dost ke **100 ad / kaam** par bulane wale ko **+200** (ek baar). Commission 10% → **15%**, ab sponsor kaam + Khadaan par bhi. Naya user field `adk` (video / Khadaan ad ki ginti).
+- **💸 Withdraw:** pehla **₹5** sirf **30 ad / kaam** ke baad (bina dost, bina charge). Phir **₹20** se, **kisi bhi din** (Sunday wala rule hata): 1 naya dost YA 50 ad / kaam (pichle withdraw ke baad). Fee kul 10% → **5%**. Khazana ad kamai ka 50% → **60%**. Payout "24 ghante"; 18 ghante purani request par admin ko yaad (har 6 ghante).
+- **⛏ Khadaan:** free khana 8 → **3 ghante**, ad = **3 ghante** (din me 8). Sona → points rate 50 → **25** (kamai dugni; admin ne khud badla ho to wahi). **Har khadaan ka apna niyam** — Mitti 10 Sona/patthar … Lava 24 (sone wala 30 → 120). Agli khadaan aur kulhadi ab **~1–2 mahine** me (Patthar 25,000 m, Koyla 55,000 m …), badge bhi mushkil (30 din streak, 10 dost, 2 lakh Sona). Admin Panel me "free khana" aur "ek ad = ghante" bhi.
+- **⛏ Gudda ab 7 alag jagah khodta hai** (deewaron ke paas), har 20–40 sec chal kar nayi jagah, baayin deewar par ulta mudkar. Khadaan file `khadaan.v107-2.js`.
+
 ## v0 — 🎯 Sponsor kaam (AdsGram Task) theek (2 Jan 2027)
 - **Kaam karke wapas aane par card dobara ban jaata tha:** user bot / channel se lautta → app data dobara laata → Tasks poora dobara banta → AdsGram ka card nikal kar phir lagta, kaam ka "Inaam lo" kho jaata (AdsGram ko bhi kaam poora nahi dikhta). Ab jab tak card par kaam chalu hai, peeche ka reload us tab ko nahi chhedta (har 2 min wala reload bhi).
 - **"Session lamba" par har second naya request band** — pehle card har second dobara banta tha. Ab us baar ke liye ruk jaata hai.

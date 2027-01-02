@@ -103,7 +103,7 @@
     ".ag90ad{margin:6px 0;padding:10px;border-radius:12px;background:rgba(255,92,92,.12);font-size:.8rem}.ag90ad p{margin:0 0 8px}"+
     ".ag90wp{width:min(100%,420px);text-align:left}.ag90wp h2{text-align:center;margin:0 0 6px}.ag90wp>p{text-align:center;opacity:.8;margin:0 0 6px;font-size:.85rem}";
   document.head.appendChild(css);
-  var TP=10, TD=10, MIN=15, AWAY=15;                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
+  var TP=25, TD=10, MIN=15, AWAY=15;                    /* v0 (2 Jan): sponsor kaam 10 → 25 pts */                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
   var RUN={go:0,away:0,hidAt:0,hid:0,link:null};
   /* v90.9: AdsGram jo bot / channel kholta hai uska link yaad rakho — jaldi wapas aaye user ko wahi kaam dobara khol sakein (ad na badle) */
   try{ (function(){ var W1=window.Telegram&&Telegram.WebApp; if(!W1) return;
@@ -148,7 +148,7 @@
         setTimeout(function(){ cl.setAttribute("data-st","ready"); cl.textContent=t("Inaam lo"); cl.classList.add("ag90c"); try{ haptic("success"); }catch(_){} },5000);
         return; }
       if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say(""); if(el_.__dbg) return;
-        api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY;
+        api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY; if(x.p) TP=+x.p||TP;
           if(x.status==="blocked"){ say(why(x)); doneAll(box,true); } else if(x.status==="cap"){ tSet(0); doneAll(box); }
           else if(x.status==="unverified") say("⚠️ "+t("Pehle account verify karo")); }).catch(function(){}); }
     },true);
@@ -229,9 +229,9 @@
     var me=(S&&S.data&&S.data.me)||{}, ad=me.ad||{}, wab=bg.querySelector(".wadbtn");
     if(wab){ if(typeof ad.n==="number"){ if(AW.n<0&&ad.wait>0) AW.until=(S.lastLoad||Date.now())+ad.wait*1000; else if(AW.n>=0&&ad.n>AW.n) AW.until=Date.now()+((+ad.wait||90)*1000); AW.n=ad.n; }
       var left=ad.max?Math.max(0,ad.max-(ad.n||0)):null, w=Math.ceil((AW.until-Date.now())/1000), html;
-      if(left===0){ html="🌙 "+t("Aaj ke video spin poore")+"<small>"+t("kal phir milenge")+"</small>"; }
-      else if(w>0){ html="⏳ "+t("Agla video spin")+" "+Math.floor(w/60)+":"+("0"+(w%60)).slice(-2)+"<small>"+t("tab tak sponsor kaam karo")+"</small>"; }
-      else { html="🎬 "+t("Video dekho → +1 Spin")+(left!=null?"<small>"+t("Aaj")+" "+(ad.n||0)+"/"+ad.max+"</small>":""); }
+      if(left===0){ html="🌙 "+t("Aaj ke video ad poore")+"<small>"+t("kal phir milenge")+"</small>"; }
+      else if(w>0){ html="⏳ "+t("Agla video")+" "+Math.floor(w/60)+":"+("0"+(w%60)).slice(-2)+"<small>"+t("tab tak sponsor kaam karo")+"</small>"; }
+      else { html="🎬 "+t("Video dekho")+" → +"+(ad.pts||5)+" pts"+(left!=null?"<small>"+t("Aaj")+" "+(ad.n||0)+"/"+ad.max+"</small>":""); }
       if(wab.__h!==html){ wab.__h=html; wab.innerHTML=html; } }
     if(ready()&&!bg.querySelector(".ag90wb")&&!isOff(AG.T)&&!blockedToday()&&tLeft()!==0){ var b=document.createElement("button"); b.type="button"; b.className="ag90wb";
       b.innerHTML='<img src="/icons/l_tasks.webp?v=6" alt=""><span></span>'; b.querySelector("span").textContent=t("Sponsor kaam")+" · +"+TP+" pts";
@@ -282,7 +282,7 @@
   function vClaim(r,t0,me,after){
     var need=Math.max(+r.min||VMIN,VMIN)*1000, ov=document.createElement("div"); ov.className="ag90cs"; ov.setAttribute("data-noemo","");
     ov.innerHTML='<div class="ag90csb"><button type="button" class="ag90x" aria-label="close">✕</button><b></b><p></p><button type="button" class="ag90b" data-st="hide"></button></div>';
-    ov.querySelector("b").textContent="🎁 "+t("+1 Bonus aapka intezaar kar raha hai"); ov.querySelector("p").textContent=t("Bas neeche “Claim karo” dabao");
+    ov.querySelector("b").textContent="🎁 "+t("Aapke points aapka intezaar kar rahe hain"); ov.querySelector("p").textContent=t("Bas neeche “Claim karo” dabao");
     var b=ov.querySelector(".ag90b"); b.textContent=t("Claim karo");
     ov.querySelector(".ag90x").addEventListener("click",function(){ ov.remove(); });
     b.addEventListener("click",function(){ var st=b.getAttribute("data-st");
@@ -291,7 +291,8 @@
       if(st==="ready"){ b.setAttribute("data-st","busy"); b.innerHTML='<span class="ag90sp"></span>';
         api("/api/adr/claim",{nonce:r.nonce}).then(function(c){ ov.remove();
           if(c&&c.status==="ok"){
-            me.spins=c.spins; me.ad={n:c.n,max:c.max,spins:c.got,wait:c.gap}; try{ notify("success"); }catch(e){} toast("🎡 "+t("+1 Bonus Spin mil gayi!"));
+            me.spins=c.spins; me.ad={n:c.n,max:c.max,spins:c.got,wait:c.gap,pts:c.pts||5,ladder:(me.ad&&me.ad.ladder)||null}; if(c.balance_p!=null) me.balance_p=c.balance_p; try{ notify("success"); }catch(e){}
+            toast(c.p?("✅ +"+c.p+" pts"+(c.bonus?(" · 🎉 "+c.n+t("va video bonus")+" +"+c.bonus):"")):("🎡 "+t("+1 Bonus Spin mil gayi!")));
             if(S.sp&&S.sp.open){ try{ setSpinUI(); S.sp.note.textContent=""; var rp=S.sp.bg.querySelector(".wres"); if(rp&&!S.sp.busy) rp.remove(); }catch(e){} }
             S.dirty.home=1; S.dirty.tasks=1; try{ renderTab(S.tab); }catch(e){}
             if(after) after(c);
@@ -312,8 +313,9 @@
       if(btn) btn.disabled=false;
       if(!r||r.status!=="ok"||!r.nonce){ adSpinMsg(r); return; }
       var t0=Date.now();
-      rewardedAd({title:t("Video dekho → +1 Bonus"),
-        body:t("Ad chalega — use kam se kam 25 second tak dekho, phir wapas aakar “Claim karo” dabao. Tabhi +1 Bonus milega. Dekhna aapki marzi hai."),
+      var nx=(r.n|0)+1, lad=(me.ad&&me.ad.ladder)||{}, bn=+lad[nx]||0;
+      rewardedAd({title:t("Video dekho")+" → +"+((r.pts||5)+bn)+" pts",
+        body:t("Ad chalega — use kam se kam 25 second tak dekho, phir wapas aakar “Claim karo” dabao. Dekhna aapki marzi hai.")+(bn?(" 🎉 "+nx+t("va video = bonus")+" +"+bn):""),
         btn:t("Ad chalao ▶")},function(ok){ if(ok) vClaim(r,t0,me,after); });
     }).catch(function(){ if(btn) btn.disabled=false; toast(t("Network error")); });
   }; }catch(e){}
@@ -327,7 +329,9 @@
     "Kaam poora nahi hua — “Karo” dabao, bot ho to Start, channel ho to Join karo, phir wapas aao.":"Task not done — tap “Do it”, Start the bot or Join the channel, then come back.",
     "Aaj ke sponsor kaam band ho gaye — kal phir aana":"Sponsor tasks are off for today — come back tomorrow","Bas bot Start / channel Join karo":"Just Start a bot / Join a channel",
     "+1 Bonus aapka intezaar kar raha hai":"Your +1 bonus is waiting","Bas neeche “Claim karo” dabao":"Just tap “Claim” below","Claim karo":"Claim","Bonus lo":"Get bonus",
-    "Video dekho → +1 Bonus":"Watch a video → +1 bonus","Ad chalao ▶":"Play ad ▶",
+    "Video dekho → +1 Bonus":"Watch a video → +1 bonus","Ad chalao ▶":"Play ad ▶","Video dekho":"Watch a video","Aaj ke video ad poore":"Today's video ads are done","Agla video":"Next video in",
+    "Aapke points aapka intezaar kar rahe hain":"Your points are waiting","va video bonus":"th video bonus","va video = bonus":"th video = bonus",
+    "Ad chalega — use kam se kam 25 second tak dekho, phir wapas aakar “Claim karo” dabao. Dekhna aapki marzi hai.":"An ad will play — watch it for at least 25 seconds, then come back and tap “Claim”. Watching is your choice.",
     "Ad chalega — use kam se kam 25 second tak dekho, phir wapas aakar “Claim karo” dabao. Tabhi +1 Bonus milega. Dekhna aapki marzi hai.":"An ad will play — watch it for at least 25 seconds, then come back and tap “Claim”. Only then you get +1 bonus. Watching is your choice.",
     "Naya sponsor kaam — +":"New sponsor task — +","Bas bot Start karo ya channel Join karo — bahut aasan":"Just Start a bot or Join a channel — very easy"}); }catch(e){}
   AG.place=place; AG.run=RUN; AG.wheel=function(){ try{ openWheel(); }catch(e){} };

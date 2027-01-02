@@ -32,12 +32,12 @@ CFG = {
     "gold_every": 20,      # har ~20 me 1 "sone wala" patthar
     "gold_sona": 30,
     "life_h": 8,           # patthar itne ghante baad gayab
-    "free_h": 8,           # roz ka free khana
-    "ad_h": 2, "ad_max": 6, "ad_min_s": 20, "ad_gap_s": 40,
+    "free_h": 3,           # roz ka free khana — v0 (2 Jan, Asad): 8 → 3 ghante, baaki ad / kaam / dost se
+    "ad_h": 3, "ad_max": 8, "ad_min_s": 20, "ad_gap_s": 40,   # v0: ad = 3 ghante (pehle 2), din me 8 (pehle 6)
     "task_h": 4, "task_max": 3,
     "friend_h": 8, "friend_pct": 10, "friend_max": 10, "friend_active_d": 3,
     "energy_cap_h": 24,
-    "rate": 50,            # itne Sona = 1 Wallet point (100 pts = ₹1)
+    "rate": 25,            # itne Sona = 1 Wallet point (100 pts = ₹1) — v0 (2 Jan): 50 → 25, kamai dugni
     "move_min": 5000,      # kam se kam itna Sona ek saath badlo
     "move_db_days": 3,     # us hafte itne din Daily Bonus
     "move_ads": 5,         # us hafte Khadaan me itne ad
@@ -61,14 +61,19 @@ CFG = {
     "wd_need": 1000,
 }
 # admin Mini App se kaun-si setting badal sakta hai: key → (kam se kam, zyada se zyada) / bool
-EDIT = {"on": bool, "wd_rule": bool, "rate": (1, 100000), "rocks_8h": (10, 2000), "move_min": (0, 10 ** 7), "move_db_days": (0, 7),
+EDIT = {"on": bool, "wd_rule": bool, "rate": (1, 100000), "free_h": (0, 24), "ad_h": (0, 12), "rocks_8h": (10, 2000), "move_min": (0, 10 ** 7), "move_db_days": (0, 7),
         "move_ads": (0, 50), "ad_max": (0, 20), "hand_day": (0, 100000), "hand_rps": (0.1, 3.0), "tk_max": (0, 500),
         "tk_regen_s": (5, 3600), "tk_ad_max": (0, 10), "wd_need": (0, 10 ** 6)}
-PICKS = [(0, "lakdi", "Lakdi", 0), (2000, "loha", "Loha", 10), (10000, "sona", "Sona", 20), (40000, "heera", "Heera", 35)]
-ZONES = [(0, "mitti", "Mitti"), (1000, "patthar", "Patthar"), (3000, "koyla", "Koyla"), (7000, "chandi", "Chandi"),
-         (15000, "sona", "Sona"), (30000, "heera", "Heera"), (60000, "lava", "Lava Gufa")]
-BADGES = [("bronze", "1,000 m gehrai"), ("silver", "3,000 m gehrai"), ("gold", "10,000 Sona jama"),
-          ("diamond", "30,000 m gehrai"), ("flame", "7 din lagatar collect"), ("team", "Is mahine 3 dost")]
+# v0 (2 Jan, Asad: "badge aur agli khadaan bahut aasaan — 1 se 2 mahine lagne chahiye, har khadaan ka apna kamai rule"):
+# gehrai 1 m / minute (1x) — roz ~10 ghante khudai = ~600 m → har agli khadaan ~1–2 mahine.
+PICKS = [(0, "lakdi", "Lakdi", 0), (30000, "loha", "Loha", 10), (90000, "sona", "Sona", 20), (180000, "heera", "Heera", 35)]
+ZONES = [(0, "mitti", "Mitti"), (25000, "patthar", "Patthar"), (55000, "koyla", "Koyla"), (90000, "chandi", "Chandi"),
+         (130000, "sona", "Sona"), (175000, "heera", "Heera"), (225000, "lava", "Lava Gufa")]
+# har khadaan ka apna niyam: (ek patthar = Sona, har kitne me 1 sone wala, sone wala = Sona)
+ZRULE = {"mitti": (10, 20, 30), "patthar": (12, 18, 40), "koyla": (14, 16, 50), "chandi": (16, 14, 60),
+         "sona": (18, 12, 75), "heera": (20, 10, 90), "lava": (24, 8, 120)}
+BADGES = [("bronze", "Patthar khadaan tak (25,000 m)"), ("silver", "Koyla khadaan tak (55,000 m)"), ("gold", "2,00,000 Sona jama"),
+          ("diamond", "Sona khadaan tak (1,30,000 m)"), ("flame", "30 din lagatar collect"), ("team", "Is mahine 10 dost")]
 
 S: dict = {}          # init() bharta hai: db collections + bot ke hooks
 _top_cache: dict = {"t": 0.0, "wk": "", "rows": []}
@@ -132,10 +137,17 @@ def game_schedule(seed: int) -> list:
     return out
 
 
-def rock_value(uid: int, rid: int) -> int:
-    """Har patthar ki keemat id se tay (phone par bhi yahi formula: sone wala dikhe)."""
+def zrule(depth: float) -> tuple:
+    """Is gehrai wali khadaan ka niyam: (patthar Sona, har N me 1 sone wala, sone wala Sona)."""
+    z, _ = zone_of(depth)
+    return ZRULE.get(z[1], (CFG["sona_rock"], CFG["gold_every"], CFG["gold_sona"]))
+
+
+def rock_value(uid: int, rid: int, depth: float = 0.0) -> int:
+    """Har patthar ki keemat id + jis khadaan me nikla us ke niyam se tay (server hi ginta hai)."""
+    rs, every, gs = zrule(depth)
     h = (uid * 2654435761 + rid * 40503) & 0xFFFFFFFF
-    return CFG["gold_sona"] if h % CFG["gold_every"] == 0 else CFG["sona_rock"]
+    return gs if h % max(2, int(every)) == 0 else rs
 
 
 def zone_of(depth: float) -> tuple:
@@ -175,6 +187,12 @@ async def init(db, users, referrals, entries, config, wallet_apply, invalidate=N
 async def load_cfg() -> None:
     try:
         d = await S["config"].find_one({"_id": "khadaan_cfg"}) or {}
+        if not d.get("v0b"):        # v0 (2 Jan): purana rate 50 pada ho to naya 25 (admin ne khud badla ho to wahi rehta hai)
+            upd = {"v0b": True}
+            if int(d.get("rate") or 50) == 50:
+                upd["rate"] = 25
+                d["rate"] = 25
+            await S["config"].update_one({"_id": "khadaan_cfg"}, {"$set": upd}, upsert=True)
         for k in EDIT:
             if k in d:
                 CFG[k] = d[k]
@@ -381,20 +399,25 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
     best = max(int(d.get("best") or 0), int(d.get("streak") or 0))
     badges = []
     for key, label in BADGES:
-        ok = {"bronze": depth >= 1000, "silver": depth >= 3000, "gold": int(d.get("tot") or 0) >= 10000,
-              "diamond": depth >= 30000, "flame": best >= 7, "team": tot_fr >= 3}[key]
+        ok = {"bronze": depth >= ZONES[1][0], "silver": depth >= ZONES[2][0], "gold": int(d.get("tot") or 0) >= 200000,
+              "diamond": depth >= ZONES[4][0], "flame": best >= 30, "team": tot_fr >= 10}[key]
         badges.append({"k": key, "t": label, "ok": ok})
-    rocks = [[r[0], r[1], r[2], 1 if rock_value(d["_id"], r[0]) > CFG["sona_rock"] else 0] for r in (d.get("rk") or [])]
+    rocks = []
+    for r in (d.get("rk") or []):
+        rd = (r[2] if len(r) > 2 else 0) / 10
+        v = rock_value(d["_id"], r[0], rd)
+        rocks.append([r[0], r[1], r[2], 1 if v > zrule(rd)[0] else 0, v])
+    zr = zrule(depth)
     dk = day_key(now)
     hc = int(d.get("hc") or 0)
     hand_on = bool(d.get("hand")) and float(d.get("hu") or 0) > now
     return {
         "status": "ok", "now": now, "on": bool(d.get("on")), "working": bool(d.get("on")) and en > 0, "en": int(en),
-        "en_cap": CFG["energy_cap_h"] * 3600, "depth": round(depth, 1), "zone": {"k": z[1], "t": z[2], "at": z[0]},
+        "en_cap": CFG["energy_cap_h"] * 3600, "depth": round(depth, 1), "zone": {"k": z[1], "t": z[2], "at": z[0], "rule": {"rock": zr[0], "every": zr[1], "gold": zr[2]}},
         "next_zone": {"k": zn[1], "t": zn[2], "at": zn[0]} if zn else None,
         "pick": {"k": p[1], "t": p[2], "pct": p[3]}, "next_pick": {"k": pn[1], "t": pn[2], "at": pn[0], "pct": pn[3]} if pn else None,
         "speed": round(speed, 2), "per_h": round(CFG["rocks_8h"] / 8 * speed, 1),
-        "rocks": rocks, "life_s": CFG["life_h"] * 3600, "rock_sona": CFG["sona_rock"], "gold_sona": CFG["gold_sona"],
+        "rocks": rocks, "life_s": CFG["life_h"] * 3600, "rock_sona": zr[0], "gold_sona": zr[2],
         "sona": sona, "tot": int(d.get("tot") or 0), "lost": int(d.get("lost") or 0),
         "rate": CFG["rate"], "pts_preview": sona // max(1, int(CFG["rate"])),
         "move": {"ok": all(r["ok"] for r in rules), "rules": rules, "min": CFG["move_min"]},
@@ -408,13 +431,19 @@ def _view(d: dict, u: dict, now: float, speed: float, fr: tuple, chances: int) -
         "chances": chances, "game_s": CFG["game_s"], "game_max": CFG["game_max"], "moved": int(d.get("moved") or 0),
         "hand": hand_on, "hand_pref": bool(d.get("hand")), "hc": hc, "hand_day": CFG["hand_day"],
         "hand_used": int(d.get("hdsona") or 0) if d.get("hday") == dk else 0, "hand_hpr": _hpr(depth),
-        "hand_sona": CFG["hand_sona"], "hand_gold_v": CFG["hand_gold"], "hand_tps": CFG["hand_tps"],
-        "hand_gold": [i for i in range(60) if _hand_gold(d["_id"], hc + i)], "hand_bot": d.get("hbot") == dk,
+        "hand_sona": _hand_v(depth)[0], "hand_gold_v": _hand_v(depth)[1], "hand_tps": CFG["hand_tps"],
+        "hand_gold": [i for i in range(60) if _hand_gold(d["_id"], hc + i, zr[1])], "hand_bot": d.get("hbot") == dk,
         "tk_on": tk_on(), "tk": round(tk_now(d, now), 2), "tk_max": int(CFG.get("tk_max") or 0), "tk_regen_s": int(CFG.get("tk_regen_s") or 90),
         "tk_ads_left": max(0, int(CFG.get("tk_ad_max") or 0) - (int(d.get("tka") or 0) if d.get("day") == dk else 0)),
         "wd": {"on": bool(CFG.get("wd_rule")) and int(CFG.get("wd_need") or 0) > 0, "need": int(CFG.get("wd_need") or 0),
                "have": int(d.get("wsona") or 0) if d.get("wk") == week_key(now) else 0},
     }
+
+
+def _hand_v(depth: float) -> tuple:
+    """✋ Haath se toda patthar: is khadaan ke niyam se (Mitti me pehle jaisa 10 / 30)."""
+    rs, _e, gs = zrule(depth)
+    return int(round(CFG["hand_sona"] * rs / 10)), int(round(CFG["hand_gold"] * gs / 30))
 
 
 def _hpr(depth: float) -> int:
@@ -424,10 +453,10 @@ def _hpr(depth: float) -> int:
     return int(arr[min(i, len(arr) - 1)])
 
 
-def _hand_gold(uid: int, idx: int) -> bool:
+def _hand_gold(uid: int, idx: int, every: int = 0) -> bool:
     """Haath se toda k-va patthar sone wala hai ya nahi — server aur phone dono ek hi formula (pehle se tay)."""
     h = (int(uid) * 2654435761 + (int(idx) + 5_000_000) * 40503) & 0xFFFFFFFF
-    return h % max(2, int(CFG["gold_every"])) == 0
+    return h % max(2, int(every or CFG["gold_every"])) == 0
 
 
 _MEMO: dict = {}
@@ -569,9 +598,11 @@ async def hand(uid: int, n: int, hits: int, ms: int, miss: int, sd: float) -> di
             n_ok = min(n_ok, int(tk))
         left = max(0, CFG["hand_day"] - int(d.get("hdsona") or 0))
         idx, got, gold, k = int(d.get("hc") or 0), 0, 0, 0
+        dep0 = float(d.get("depth") or 0)
+        hv, every = _hand_v(dep0), zrule(dep0)[1]
         for _ in range(n_ok):
-            g = _hand_gold(uid, idx)
-            v = CFG["hand_gold"] if g else CFG["hand_sona"]
+            g = _hand_gold(uid, idx, every)
+            v = hv[1] if g else hv[0]
             if got + v > left:
                 break
             got += v
@@ -719,7 +750,7 @@ async def collect(uid: int, ids: list) -> dict:
         for rid in want:
             if rid in have and rid not in got_ids and len(got_ids) < allow:
                 got_ids.append(rid)
-                sona += rock_value(uid, rid)
+                sona += rock_value(uid, rid, (have[rid][2] if len(have[rid]) > 2 else 0) / 10)
         if not got_ids:
             return {"status": "none"}
         gs = set(got_ids)

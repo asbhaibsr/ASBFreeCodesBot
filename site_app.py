@@ -1367,7 +1367,9 @@ async def build_me(db: dict, ctx: dict, uid: int, tg_user: dict, current_no) -> 
                       if u.get("dup_of") else None),
         "ref_done": bool(u.get("ref_credited")),
         "starter": {"done": bool(u.get("starter_done")), "days": max(_int(u.get("dbn"), 0), _int(u.get("best_streak"), 0))},
-        "wdalt": {"t": max(0, _int(u.get("task_n"), 0) - _int((u.get("wd_snap") or {}).get("t"), 0)),      # v38: withdraw ki shart ka progress
+        "wdalt": {"t": max(0, _int(u.get("task_n"), 0) + _int(u.get("adk"), 0) - _int((u.get("wd_snap") or {}).get("t"), 0)
+                           - _int((u.get("wd_snap") or {}).get("k"), 0)),      # v38: withdraw ki shart ka progress · v0: ad + kaam
+                  "k": _int(u.get("adk"), 0) + _int(u.get("task_n"), 0),
                   "d": max(0, _int(u.get("dbn"), 0) - _int((u.get("wd_snap") or {}).get("d"), 0)),
                   "s": max(0, _int(u.get("spin_n"), 0) - _int((u.get("wd_snap") or {}).get("s"), 0)),
                   "e": max(0, _int(u.get("entry_n"), 0) - _int((u.get("wd_snap") or {}).get("e"), 0)),
@@ -2132,7 +2134,7 @@ def create_app(ctx: dict) -> web.Application:
             await inbox_merge(uid, payload, ex.get("items") or [])
             if "ad_n" in ex:
                 last = ex.get("ad_last") or 0
-                me["ad"] = {"n": ex["ad_n"], "max": AD_DAILY, "spins": AD_SPINS,
+                me["ad"] = {"n": ex["ad_n"], "max": AD_DAILY, "spins": 0, "pts": AD_PTS, "ladder": AD_LADDER,
                             "wait": max(0, int(AD_GAP - (time.time() - last))) if last else 0}
             if ex.get("wdg"):
                 me["wdg"] = ex["wdg"]
@@ -2974,11 +2976,11 @@ def create_app(ctx: dict) -> web.Application:
             me["google_need"] = not g_ok
         need = int(ctx["public"].get("ref_tasks") or 0)
         if need and me.get("has_referrer") and db.get("ad_done") is not None:
-            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1, "task_n": 1, "dbn": 1}) or {}
-            if not uu.get("ref_credited"):     # v14.3: koi bhi `need` kaam — giveaway entry, task, ya alag-alag din check-in
+            uu = await db["users"].find_one({"_id": uid}, {"entry_n": 1, "ref_credited": 1, "task_n": 1, "dbn": 1, "adk": 1}) or {}
+            if not uu.get("ref_credited"):     # v0 (2 Jan, Asad): dost ke `need` ad / kaam (video ad, sponsor kaam, task, Khadaan ad)
                 e_n = min(int(uu.get("entry_n") or 0), need)
                 t_n = max(int(uu.get("task_n") or 0), int(await db["ad_done"].count_documents({"uid": uid}, limit=need)))
-                acts = min(need, e_n + t_n + int(uu.get("dbn") or 0))
+                acts = min(need, t_n + int(uu.get("adk") or 0))
                 me["ref_task"] = {"entry": e_n >= 1, "task": t_n >= 1, "google": g_ok, "gneed": gon, "acts": acts, "acts_need": need,
                                   "done": acts + (int(g_ok) if gon else 0), "need": need + (1 if gon else 0)}
 
@@ -5105,7 +5107,9 @@ def create_app(ctx: dict) -> web.Application:
     # Ad dekhna kabhi zaroori nahi. Gap + roz ki limit + ek-baar-wala nonce + kam se kam dekhne ka time: sab server par.
     AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
     AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
-    AD_DAILY = max(1, int(os.getenv("AD_DAILY_MAX", "10")))
+    AD_DAILY = max(1, int(os.getenv("AD_VIDEO_DAY", "30")))           # v0 (2 Jan, Asad): roz 30 video (pehle 10 spin)
+    AD_PTS = max(1, int(os.getenv("AD_VIDEO_PTS", "5")))              # v0: har video = pakke 5 pts (spin ki jagah)
+    AD_LADDER = {10: 10, 20: 20, 30: 30}                              # v0: 10ve / 20ve / 30ve video par extra bonus
     AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "25")))   # v90.8 (Asad): video bonus 25 sec se pehle nahi    # v90: AdsGram ad poora dekhne par hi "done" deta hai — chhote ad (6-10 sec) bhi gine
     ad_nonce: dict = {}
 
@@ -5307,7 +5311,7 @@ def create_app(ctx: dict) -> web.Application:
             await ar.insert_one({"_id": "n:" + nonce, "uid": uid, "t": now, "at": datetime.now(timezone.utc)})
         except Exception:
             logger.exception("ad nonce save")
-        return _adr("ok", nonce=nonce, n=n, max=AD_DAILY, spins=AD_SPINS, min=AD_MIN_WATCH)
+        return _adr("ok", nonce=nonce, n=n, max=AD_DAILY, spins=0, pts=AD_PTS, min=AD_MIN_WATCH)
 
     async def api_adr_claim(request):
         uid, _u, body, err = await authed(request, app["claim_limiter"])
@@ -5352,7 +5356,26 @@ def create_app(ctx: dict) -> web.Application:
             n = int(doc.get("n") or 0)
             return _adr("limit" if n >= AD_DAILY else "wait", n=n, max=AD_DAILY,
                         wait=max(0, int(AD_GAP - (now - float(doc.get("last") or 0)))))
-        await users.update_one({"_id": uid}, {"$inc": {"spins": AD_SPINS}})
+        doc = await ar.find_one({"_id": key}) or {}
+        n_now = int(doc.get("n") or 1)
+        bonus = AD_LADDER.get(n_now, 0)
+        got_p = AD_PTS + bonus
+        cr = (ctx.get("hooks") or {}).get("credit")        # v0: har video = pakke points (pehle +1 spin)
+        paid = False
+        if cr:
+            try:
+                paid = await cr(uid, got_p, "ad_watch", f"adv:{uid}:{ist_day()}:{n_now}",
+                                f"📺 Video ad #{n_now}" + (f" (+{bonus} bonus)" if bonus else ""))
+            except Exception:
+                logger.exception("video ad pts")
+        if not paid:
+            await users.update_one({"_id": uid}, {"$inc": {"spins": AD_SPINS}})
+        ab = (ctx.get("hooks") or {}).get("act_bump")       # v0: dost / withdraw ki "ad ya kaam" ginti
+        if ab:
+            try:
+                await asyncio.wait_for(ab(uid), 3)
+            except Exception:
+                pass
         gb = (ctx.get("hooks") or {}).get("goal_bump")      # v34: ad dekhna = 1 kaam (drop claim ke liye)
         if gb:
             try:
@@ -5360,9 +5383,9 @@ def create_app(ctx: dict) -> web.Application:
             except Exception:
                 pass
         _invalidate(uid)
-        doc = await ar.find_one({"_id": key}) or {}
-        u = await users.find_one({"_id": uid}, {"spins": 1}) or {}
-        return _adr("ok", spins=int(u.get("spins") or 0), got=AD_SPINS, n=int(doc.get("n") or 1), max=AD_DAILY, gap=AD_GAP)
+        u = await users.find_one({"_id": uid}, {"spins": 1, "balance_p": 1}) or {}
+        return _adr("ok", spins=int(u.get("spins") or 0), got=0 if paid else AD_SPINS, p=got_p if paid else 0, bonus=bonus if paid else 0,
+                    balance_p=int(u.get("balance_p") or 0), n=n_now, max=AD_DAILY, gap=AD_GAP, pts=AD_PTS)
 
     # ------------------------------------------------ 🔓 ?view=<id> unlock — Upload Site API ka address (sirf URL, koi secret nahi)
     VIEW_API_URL0 = os.getenv("VIEW_API_URL", "").strip().rstrip("/")

@@ -448,13 +448,14 @@ function badgeSheet(){
     sh.appendChild(el("h3",null,"🏅 "+L("Khadaan ke badge","Mine badges")));
     sh.appendChild(el("p","mut","🔥 "+L("Streak: ","Streak: ")+s.streak+L(" din · sabse lambi "," days · best ")+s.best));
     var g=el("div","khbdg"); sh.appendChild(g);
-    var names={bronze:L("1,000 m gehrai","1,000 m deep"),silver:L("3,000 m gehrai","3,000 m deep"),gold:L("10,000 Sona jama","10,000 Gold collected"),
-      diamond:L("30,000 m gehrai","30,000 m deep"),flame:L("7 din lagatar","7-day streak"),team:L("Is mahine 3 dost","3 friends this month")};
+    var names={bronze:L("Patthar khadaan (25,000 m)","Stone mine (25,000 m)"),silver:L("Koyla khadaan (55,000 m)","Coal mine (55,000 m)"),gold:L("2,00,000 Sona jama","2,00,000 Gold collected"),
+      diamond:L("Sona khadaan (1,30,000 m)","Gold mine (1,30,000 m)"),flame:L("30 din lagatar","30-day streak"),team:L("Is mahine 10 dost","10 friends this month")};
     s.badges.forEach(function(b){ var d=el("div",b.ok?"":"lock"); var i=new Image(); i.src=img("kd_b_"+b.k); i.alt=""; d.appendChild(i); d.appendChild(el("small",null,(b.ok?"✅ ":"🔒 ")+(names[b.k]||b.t))); g.appendChild(d); });
     var pk=el("div","khfd"); pk.style.cssText="margin-top:10px;grid-template-columns:42px minmax(0,1fr)"; var pi=new Image(); pi.src=img("kd_pk_"+s.pick.k); pi.alt=""; pk.appendChild(pi); var pd=el("div");
     pd.appendChild(el("b",null,"⛏ "+t(s.pick.t)+" "+L("ki kulhadi","pickaxe")+" · +"+s.pick.pct+"%"));
     pd.appendChild(el("small",null,s.next_pick?(L("Agli: ","Next: ")+t(s.next_pick.t)+" @ "+fmt(s.next_pick.at)+" m (+"+s.next_pick.pct+"%)"):L("Sabse acchi kulhadi!","Best pickaxe!"))); pk.appendChild(pd); sh.appendChild(pk);
-    var zn=el("p","mut",s.next_zone?(L("Agla zone: ","Next zone: ")+t(s.next_zone.t)+" @ "+fmt(s.next_zone.at)+" m"):L("Sabse gehra zone!","Deepest zone!")); zn.style.marginTop="8px"; sh.appendChild(zn);
+    var zr=(s.zone&&s.zone.rule)||null; if(zr){ var zp=el("p",null,"🪨 "+t(s.zone.t)+L(" khadaan: patthar = "," mine: rock = ")+zr.rock+L(" Sona · har "," Gold · every ")+zr.every+L(" me 1 sone wala = "," has a golden one = ")+zr.gold); zp.style.cssText="margin-top:8px;font-size:.82rem;font-weight:700"; sh.appendChild(zp); }
+    var zn=el("p","mut",s.next_zone?(L("Agla zone: ","Next zone: ")+t(s.next_zone.t)+" @ "+fmt(s.next_zone.at)+" m · "+L("wahan zyada Sona","more Gold there")):L("Sabse gehra zone!","Deepest zone!")); zn.style.marginTop="6px"; sh.appendChild(zn);
     sh.appendChild(closeBtn(close));
   });
 }
@@ -494,10 +495,10 @@ function helpSheet(){
 }
 
 /* ------------------------------------------------------------ patthar tap → collect (batch, server ginta hai) */
-function onRockTap(id,sx,sy,gold){
+function onRockTap(id,sx,sy,gold,val){
   if(Q.indexOf(id)>=0) return;
   Q.push(id); GOT[id]=Date.now(); hap("light"); SFX.crack(); setTimeout(SFX.coin,90);
-  var v=gold?(ST.gold_sona||30):(ST.rock_sona||10); ST.sona+=v; ST.rocks=(ST.rocks||[]).filter(function(x){ return x[0]!==id; });
+  var v=val||(gold?(ST.gold_sona||30):(ST.rock_sona||10)); ST.sona+=v; ST.rocks=(ST.rocks||[]).filter(function(x){ return x[0]!==id; });
   flyCoin(sx,sy,v); if(W&&W._sonaChip){ W._sonaChip.querySelector("b").textContent=fmt(ST.sona); W._sonaChip.classList.remove("pop"); void W._sonaChip.offsetWidth; W._sonaChip.classList.add("pop"); }
   clearTimeout(QT); QT=setTimeout(flush,Q.length>=50?200:FLUSH_MS); hudTick();
   if(gold&&SC) SC.joy();
@@ -575,8 +576,13 @@ function makeStage(cv,I){
   setTimeout(size,600);
   // ---- gudda ki haalat
   function want(){ if(!ST) return "camp"; if(ST.on&&enLeft()>0) return handLive()?"hand":"dig"; return ST.on?"hun":"camp"; }
+  /* v0 (2 Jan, Asad: "gudda ek hi jagah khodta rehta hai — alag alag jagah, deewaron ke paas jaakar khode"):
+     kai jagah (deewar ke paas), har 20–40 sec baad gudda chal kar nayi jagah jaata hai. Baayin deewar par ulta mudkar khodta hai. */
+  var DIGS=[[1330,842,0],[1505,872,0],[1590,905,0],[1190,902,0],[905,905,1],[560,902,1],[420,872,1]], DG=DIGS[0], DF=false, spotT=0, spotNext=22+Math.random()*16;
+  function newSpot(){ var c=DIGS.filter(function(p){ return p!==DG&&Math.abs(p[0]-DG[0])>120; }); DG=c[Math.floor(Math.random()*c.length)]||DIGS[0]; DF=!!DG[2]; spotT=0; spotNext=20+Math.random()*20;
+    follow=!down&&Math.abs(camX-kx)<vw*0.75; }
   var w0=want(), kx, ky, kmode="idle", kflip=false, swingT=0, hits=0, eatT=0, joyT=0, lastJoy=0, campStage="bed", campT=0, lastW=w0, walkT=0, wakeA=0;
-  if(w0==="camp"){ kx=SP.bed[0]; ky=SP.bed[1]; kmode="sleep"; camX=clampX(SP.bed[0]+200); } else { kx=SP.dig[0]; ky=SP.dig[1]; camX=clampX(SP.dig[0]-40); }
+  if(w0==="camp"){ kx=SP.bed[0]; ky=SP.bed[1]; kmode="sleep"; camX=clampX(SP.bed[0]+200); } else { kx=DG[0]; ky=DG[1]; camX=clampX(DG[0]-40); }
   // ---- patthar
   var rocks={}, seen=null, dying=[];
   // ---- v108: ✋ Haath mode — todne wale patthar (har zone ka apna, 4 hisse: poora → daraar → gehri daraar → toota)
@@ -606,12 +612,12 @@ function makeStage(cv,I){
     ctx.restore(); ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
     if(r.br>=0&&r.gold){ ctx.globalCompositeOperation="lighter"; glow(G.gold,r.x,r.y-rh*0.45,rw*1.0,0.65*a); ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1; } }
   function rockPos(id){ var y=708+hsh(id,3)*215, f=(y-708)/215, x0=330-300*f, x1=1390+250*f, x=x0+(x1-x0)*hsh(id,1);
-    if(x<560&&y<808) y+=95; if(x>680&&x<990&&y<740) y+=55; if(Math.abs(x-SP.dig[0])<120&&Math.abs(y-SP.dig[1])<48) x-=170;
+    if(x<560&&y<808) y+=95; if(x>680&&x<990&&y<740) y+=55; for(var di=0;di<DIGS.length;di++){ var dp=DIGS[di]; if(Math.abs(x-dp[0])<120&&Math.abs(y-dp[1])<48){ x+=dp[2]?170:-170; break; } }
     return {x:x,y:y,sc:rS(y),rot:(hsh(id,4)-0.5)*0.5,fl:hsh(id,5)<0.5}; }
-  function tipXY(){ var f=MF.dig.f[2]; return [SP.dig[0]+(f[7]-f[3])*KS, SP.dig[1]-(f[4]-f[8])*KS]; }
+  function tipXY(){ var f=MF.dig.f[2], bx=(kmode==="dig")?kx:DG[0], by=(kmode==="dig")?ky:DG[1]; return [bx+(f[7]-f[3])*KS*(DF?-1:1), by-(f[4]-f[8])*KS]; }
   function sync(st,prev){
     var have={}, first=!seen; seen=seen||{};
-    (st.rocks||[]).forEach(function(r){ var id=r[0]; have[id]=1; if(rocks[id]||Q.indexOf(id)>=0||GOT[id]) return; var p=rockPos(id); p.id=id; p.gold=!!r[3]; p.born=r[1];
+    (st.rocks||[]).forEach(function(r){ var id=r[0]; have[id]=1; if(rocks[id]||Q.indexOf(id)>=0||GOT[id]) return; var p=rockPos(id); p.id=id; p.gold=!!r[3]; p.v=+r[4]||0; p.born=r[1];
       if(!first&&!seen[id]&&!rv()){ var tp=tipXY(); p.fly=0; p.fx=tp[0]; p.fy=tp[1]; p.delay=Math.random()*0.9; } rocks[id]=p; seen[id]=1; });
     for(var k in rocks){ if(!have[k]){ var r=rocks[k]; if(!GOT[k]&&r.fly==null) dying.push({x:r.x,y:r.y,sc:r.sc,gold:r.gold,t:0,rot:r.rot,fl:r.fl}); delete rocks[k]; } }
     var nh=Math.min(5,st.helpers||0); while(HD.length<nh){ HD.push(recolor(I.dig,HUE[HD.length])); HE.push(recolor(I.eat,HUE[HE.length])); }
@@ -643,9 +649,9 @@ function makeStage(cv,I){
     if(handOn()){ var bh=null, hb_=1e9; HR.forEach(function(r){ if(r.br>=0) return; var rw=205*r.sc, dx_=Math.abs(x-r.x); if(dx_<rw*0.62&&y>r.y-rw*1.08&&y<r.y+24){ var dd=dx_+Math.abs(y-(r.y-rw*0.5)); if(dd<hb_){ hb_=dd; bh=r; } } });
       if(bh){ if(tkLeft()<1){ bh.shk=1; tired(); return; } if(htgt!==bh){ htgt=bh; hq=1; } else hq=Math.min(3,hq+1); bh.shk=Math.max(bh.shk,0.25); handTap(); follow=true; return; } }
     for(var k in rocks){ var r=rocks[k]; if(r.fly!=null) continue; var rr=31*r.sc, dd=Math.hypot(x-r.x,(y-(r.y-rr*0.7))*1.1); if(dd<rr*1.4+14/s&&dd<bd){ bd=dd; best=r; } }
-    if(!best){ if(handOn()){ handMiss(); fxAt(0,x,Math.max(735,y),46,0.4); } return; } var id=best.id, gold=best.gold; delete rocks[id];
+    if(!best){ if(handOn()){ handMiss(); fxAt(0,x,Math.max(735,y),46,0.4); } return; } var id=best.id, gold=best.gold, val=best.v; delete rocks[id];
     chips(best.x,best.y-26*best.sc,10,gold); fxAt(gold?1:0,best.x,best.y-26*best.sc,gold?150:110,gold?0.6:0.5); if(gold) sparks(best.x,best.y-30,12,"255,220,90");
-    onRockTap(id,cx,cy,gold); }
+    onRockTap(id,cx,cy,gold,val); }
   // ---- sprite banana
   function spr(sheet,anim,i,x,y,sc,flip,alpha,lift){ var f=MF[anim].f[i], k=KS*sc, dx=wx2s(x), dy=wy2s(y-(lift||0));
     ctx.save(); ctx.globalAlpha=alpha==null?1:alpha; ctx.translate(dx,dy); if(flip) ctx.scale(-1,1);
@@ -655,7 +661,7 @@ function makeStage(cv,I){
   function spd(){ return Math.min(1.6,Math.sqrt(Math.max(0.5,ST&&ST.speed||1))); }
   var tt=0, nextFireS=0, nextDrip=5, nextSnore=1.5, lastZ=0;
   function target(w){ if(w==="hand"){ if(htgt&&htgt.br<0){ var so=standOf(htgt); return [so.x,so.y]; } return [kx,ky]; }
-    if(w==="dig"||w==="hun") return SP.dig; return campStage==="eat"?SP.eat:SP.bed; }
+    if(w==="dig"||w==="hun") return DG; return campStage==="eat"?SP.eat:SP.bed; }
   function step(dt){
     tt+=dt; var w=want();
     if(w!==lastW){ if(w==="camp"){ campStage="eat"; campT=6; } follow=!down&&Math.abs(camX-kx)<vw*0.6; lastW=w; }
@@ -678,6 +684,7 @@ function makeStage(cv,I){
     for(var hi=HR.length-1;hi>=0;hi--){ var hr=HR[hi]; hr.shk*=Math.pow(0.0015,dt); if(hr.pop<1) hr.pop+=dt*2.6; if(w!=="hand"&&hr.br<0) hr.br=0.2;
       if(hr.br>=0){ hr.br+=dt; if(hr.br>0.7) HR.splice(hi,1); } }
     keepT-=dt; if(w==="hand"&&keepT<=0){ keepT=0.5; var al_=HR.filter(function(r){ return r.br<0; }).length; if(al_<4) spawnRock(); }
+    if(kmode==="dig"){ spotT+=dt; if(spotT>spotNext&&eatT<=0&&joyT<=0){ newSpot(); } }
     if(kmode==="dig"){ var cyc=1.0/spd(), ph=(swingT%cyc)/cyc; swingT+=dt; var ph2=(swingT%cyc)/cyc;
       if((ph<0.46&&ph2>=0.46)||(ph2<ph&&ph<0.46)){
         var tp=tipXY(), pk=ST&&ST.pick&&ST.pick.k; hits++;
@@ -717,10 +724,10 @@ function makeStage(cv,I){
     else if(kmode==="joy"){ var jt=1.4-joyT, fj=jt<0.35?0:jt<0.9?1:2, lift=fj===1?Math.sin((jt-0.35)/0.55*Math.PI)*70:0; spr(I.joy,"joy",fj,kx,ky,sc,false,1,lift); }
     else if(kmode==="hidle"||kmode==="hstr"){ var fh=kmode==="hstr"?digFrame(Math.min(0.99,hsw/0.26)):(Math.sin(tt*2.2)>0.92?3:0); spr(I.dig,"dig",fh,kx,ky,sc,kflip,1);
       if(fh===1){ ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.strokeStyle="rgba(255,240,210,0.38)"; ctx.lineWidth=10*s; ctx.lineCap="round"; ctx.beginPath(); var axx=kflip?kx-60:kx+60; ctx.arc(wx2s(axx),wy2s(ky-200),170*s,kflip?Math.PI-0.25:-1.7,kflip?Math.PI+1.7:0.25); ctx.stroke(); ctx.restore(); } }
-    else { var cyc=1.0/spd(), ph=(swingT%cyc)/cyc, fi=digFrame(ph); spr(I.dig,"dig",fi,kx,ky,sc,false,1);
-      if(fi===1){ ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.strokeStyle="rgba(255,240,210,0.32)"; ctx.lineWidth=9*s; ctx.lineCap="round"; ctx.beginPath(); ctx.arc(wx2s(kx+60),wy2s(ky-200),170*s,-1.7,0.25); ctx.stroke(); ctx.restore(); } }
+    else { var cyc=1.0/spd(), ph=(swingT%cyc)/cyc, fi=digFrame(ph), dfl=(kmode==="dig")&&DF; spr(I.dig,"dig",fi,kx,ky,sc,dfl,1);
+      if(fi===1){ ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.strokeStyle="rgba(255,240,210,0.32)"; ctx.lineWidth=9*s; ctx.lineCap="round"; ctx.beginPath(); ctx.arc(wx2s(dfl?kx-60:kx+60),wy2s(ky-200),170*s,dfl?Math.PI-0.25:-1.7,dfl?Math.PI+1.7:0.25); ctx.stroke(); ctx.restore(); } }
   }
-  function lampXY(){ var anim,fi,flip=false; if(kmode==="walk"){ anim="walk"; fi=Math.floor(walkT*7)%4; flip=kflip; } else if(kmode==="dig"){ anim="dig"; var cyc=1.0/spd(); fi=digFrame((swingT%cyc)/cyc); } else if(kmode==="hidle"||kmode==="hstr"){ anim="dig"; fi=kmode==="hstr"?digFrame(Math.min(0.99,hsw/0.26)):0; flip=kflip; } else if(kmode==="hungry"){ anim="hungry"; fi=0; } else if(kmode==="eat"){ anim="eat"; fi=0; } else return null;
+  function lampXY(){ var anim,fi,flip=false; if(kmode==="walk"){ anim="walk"; fi=Math.floor(walkT*7)%4; flip=kflip; } else if(kmode==="dig"){ anim="dig"; var cyc=1.0/spd(); fi=digFrame((swingT%cyc)/cyc); flip=DF; } else if(kmode==="hidle"||kmode==="hstr"){ anim="dig"; fi=kmode==="hstr"?digFrame(Math.min(0.99,hsw/0.26)):0; flip=kflip; } else if(kmode==="hungry"){ anim="hungry"; fi=0; } else if(kmode==="eat"){ anim="eat"; fi=0; } else return null;
     var f=MF[anim].f[fi]; if(f[5]<0) return null; var k=KS*kS(ky); return [kx+(f[5]-f[3])*k*(flip?-1:1), ky-(f[4]-f[6])*k, flip?-1:1, anim==="dig"&&fi===2]; }
   function draw(){
     var sx=(Math.random()-0.5)*shake, sy=(Math.random()-0.5)*shake;
@@ -1077,7 +1084,7 @@ function slides(done){
   var D=[{bg:"kd2_banner",h:L("Ye hai Chhotu ⛏","Meet Chhotu ⛏"),p:L("Chhotu aapke liye gufa me Sona khodta hai. Aap bas use kaam par bhejo — baaki wo karega.","Chhotu digs gold for you in the mine. Just send him to work — he does the rest."),a:"wave"},
     {bg:"kd2_z0",h:L("▶ Khudai shuru karo","▶ Start digging"),p:L("Start dabao — Chhotu khud khodta rahega, app band ho tab bhi. Khudai se patthar nikalte hain.","Tap Start — Chhotu keeps digging, even with the app closed. Digging brings up rocks."),a:"dig"},
     {bg:"kd2_z2",h:L("👆 Patthar tap = Sona","👆 Tap a rock = Gold"),p:L("Har patthar = "+rs+" Sona, sone wala = "+gs+". 8 ghante me patthar gayab — time par aakar tap karo.","Each rock = "+rs+" Gold, a golden one = "+gs+". Rocks vanish in 8 hours — come back and tap them."),a:"rocks"},
-    {bg:"kd2_z3",h:L("🍌 Khana = kaam ka time","🍌 Food = digging time"),p:L("Roz 8 ghante ka khana free. 📺 Ad = +2 ghante, ✅ task = +4, 👥 dost = +8 ghante.","8 hours of food free every day. 📺 Ad = +2 h, ✅ task = +4 h, 👥 friend = +8 h."),a:"eat"},
+    {bg:"kd2_z3",h:L("🍌 Khana = kaam ka time","🍌 Food = digging time"),p:L("Roz "+((ST&&ST.food&&ST.food.free_h)||3)+" ghante ka khana free. 📺 Ad = +"+((ST&&ST.food&&ST.food.ad_h)||3)+" ghante, ✅ task = +"+((ST&&ST.food&&ST.food.task_h)||4)+", 👥 dost = +"+((ST&&ST.food&&ST.food.friend_h)||8)+" ghante.",((ST&&ST.food&&ST.food.free_h)||3)+" hours of food free every day. 📺 Ad = +"+((ST&&ST.food&&ST.food.ad_h)||3)+" h, ✅ task = +"+((ST&&ST.food&&ST.food.task_h)||4)+" h, 👥 friend = +"+((ST&&ST.food&&ST.food.friend_h)||8)+" h."),a:"eat"},
     {bg:"kd2_z4",h:L("🪙 Sona → Wallet → ₹","🪙 Gold → Wallet → ₹"),p:L(fmt(mm)+" Sona = "+fmt(Math.floor(mm/rate))+" points. 100 points = ₹1 — Wallet se UPI ya Google Play code.",fmt(mm)+" Gold = "+fmt(Math.floor(mm/rate))+" points. 100 points = ₹1 — redeem to UPI or a Google Play code."),a:"chest"}];
   var box=el("div","khsl"), bgs=[el("div","ksbg"),el("div","ksbg")]; bgs.forEach(function(b){ box.appendChild(b); }); box.appendChild(el("div","ksvg"));
   var sk=el("button","kssk",L("Skip ›","Skip ›")); sk.type="button"; box.appendChild(sk);
