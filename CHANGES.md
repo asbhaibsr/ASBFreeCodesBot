@@ -1,6 +1,11 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — Free Recharge winner ka proof (2 Jan 2027)
+- `/win CODE` ya card par "✅ Recharge kar diya" ke baad bot recharge ka screenshot maangta hai; photo aate hi Payment Proof channel (PAYPROOF_CHANNEL_ID) par post: pehla naam, SIM, time (number kabhi nahi) + button "🎁 Free Recharge — register karo" (asbrewards.online/freerecharge) aur "📊 All payment stats".
+- "⏭ Bina screenshot post karo" / "🚫 Channel par mat dalo"; winner card par "📸 Proof channel par" (naya screenshot = purana post hat kar naya). Dobara post nahi hota (fr_reg me pp_msg).
+
+
 ## Version 0 · 1 Jan 2027 (raat 4) — 🎁 Free Recharge: dost ka link seedha site + 🌐 website par ads + 🎬 App kaise chalaye video
 - **🎁 Dost ka link ab SEEDHA site kholta hai (Asad: "captcha wala link pehle hi aa raha hai, aise koi karega nahi"):** WhatsApp / Telegram par bheja link ab `asbrewards.online/freerecharge-<code>` — pehle captcha / ad wala page nahi. Dost ke aate hi round ginta hai (pehle jaisa, ek browser ek baar).
 - **🔗 Link hamesha asbrewards.online ka:** Koyeb / mistral.run wala pata ab link me nahi aata. Sirf tab doosra pata jab main site band ho aur bot ne apne aap fallback lagaya ho.

@@ -998,6 +998,13 @@ async def admin_rows(n: int = 15, won: bool = False) -> list:
     return rows
 
 
+async def set_proof(code, upd: dict) -> None:
+    """Winner ka Payment Proof post (msg id) yaad rakho — dobara post na ho."""
+    code = valid_code(code)
+    if code and S["col"] is not None:
+        await S["col"].update_one({"_id": code}, {"$set": {k: upd[k] for k in ("pp_msg", "pp_ch") if k in upd}})
+
+
 async def admin_one(code) -> Optional[dict]:
     code = valid_code(code)
     return await S["col"].find_one({"_id": code}) if code and S["col"] is not None else None

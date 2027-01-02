@@ -4064,21 +4064,103 @@ async def frx_card(code: str) -> tuple:
     rows = []
     if d.get("lm"):
         rows.append([btn("📱 Number dekho", f"frx:num:{c}")])
+    if d.get("won"):
+        rows.append([btn("📸 Proof channel par" + (" (dobara)" if d.get("pp_msg") else ""), f"frx:ppa:{c}")])
     rows.append([btn("↩️ Wapas top list me", f"frx:unwin:{c}")] if d.get("won") else [btn("✅ Recharge kar diya", f"frx:win:{c}")])
     rows += [[btn("🗑 Nakli — hatao", f"frx:delq:{c}")], [btn("‹ Top list", "frx:top"), btn("🏠 Free Recharge", "frx:home")]]
     return "\n".join(lines), kb(*rows)
 
 
-async def frx_do_win(code: str) -> str:
+async def frx_do_win(code: str, admin_id: int = 0) -> str:
+    """Recharge ho gaya mark karo; naya winner ho to admin se recharge ka screenshot maango (Payment Proof channel ke liye)."""
     r = await freerecharge.win(code)
     if not r.get("ok"):
         return f"❓ Code <code>{esc(code)}</code> nahi mila (ya form nahi bhara)."
     d = r["d"]
     if r.get("already"):
         return f"ℹ️ {esc(d.get('n'))} (<code>{d['_id']}</code>) ko pehle hi recharge mil chuka hai."
+    if admin_id:
+        spawn(frp_ask(admin_id, d, delay=1.0))
     return (f"✅ <b>{esc(d.get('n'))}</b> (<code>{d['_id']}</code>) — recharge ho gaya!\n"
             "🏆 Page par naam upar <b>Recharge mil gaya</b> me, top list se hata."
             + ("\n📩 Use Telegram par bata diya — wo reply karke message bhej sakta hai." if d.get("tg") else ""))
+
+
+FRP_TIPS = ("📸 <b>Recharge ka screenshot bhejo</b> — Payment Proof channel me jayega.\n"
+            "🙈 Poora mobile number kaala/blur karo. Photo ki tarah bhejo.")
+
+
+async def frp_ask(admin_id: int, d: dict, delay: float = 0.0) -> None:
+    """v0 (Asad, 2 Jan 2027): /win ke baad screenshot maango → Payment Proof channel me winner ki detail + button."""
+    if delay:
+        await asyncio.sleep(delay)        # pehle 'recharge ho gaya' wala jawab dikhe, phir ye
+    c = d["_id"]
+    try:
+        await set_state(admin_id, "frp_shot", {"code": c}, ttl_min=180)
+        redo = "\n<i>(Pehle se channel par hai — naya screenshot bhejoge to purana hat kar naya lagega.)</i>" if d.get("pp_msg") else ""
+        await bot.send_message(admin_id, FRP_TIPS + redo + f"\n\n👤 {esc(d.get('n'))} · <code>{c}</code>",
+                               reply_markup=kb([btn("⏭ Bina screenshot post karo", f"frx:pps:{c}")],
+                                               [btn("🚫 Channel par mat dalo", f"frx:ppn:{c}")]))
+    except Exception:
+        logger.exception("frp_ask")
+
+
+async def post_fr_proof(d: dict, file_id: Optional[str], is_doc: bool = False) -> bool:
+    """Free Recharge winner ka proof Payment Proof channel par: pehla naam + SIM + time (number kabhi nahi) + register ka button."""
+    page = (WEBSITE_URL or "https://asbrewards.online").rstrip("/") + "/freerecharge"
+    sim = freerecharge.SIMS.get(d.get("sim") or "", "")
+    cap = ("✅ <b>FREE RECHARGE PROOF</b>\n" + POST_LINE + "\n"
+           f"👤 <b>{esc(disp_name(d.get('n'))[:40])}</b> got a <b>FREE mobile recharge</b> from <b>ASB Rewards</b> 🎉\n"
+           + (f"📶 {esc(sim)}\n" if sim else "")
+           + f"🕒 {fmt_ist(d.get('won_at') or now_utc())}\n" + POST_LINE + "\n"
+           "🎁 Aap bhi FREE register karo 👇")
+    rows = kb([btn("🎁 Free Recharge — register karo", url=page)], [btn("📊 All payment stats", url=proof_stats_url())])
+    ch = PAYPROOF_CH or PROOF_CHANNEL_ID
+    old = int(d.get("pp_msg") or 0) if int(d.get("pp_ch") or 0) == ch else 0
+    if old and not file_id:
+        return True                        # pehle se channel par hai — dobara nahi
+    msg = None
+    try:
+        if file_id and is_doc:
+            msg = await bot.send_document(ch, file_id, caption=cap, reply_markup=rows)
+        elif file_id:
+            msg = await bot.send_photo(ch, file_id, caption=cap, reply_markup=rows)
+        else:
+            msg = await bot.send_message(ch, cap, reply_markup=rows)
+    except Exception as e:
+        logger.warning("fr proof post: %s", e)
+        spawn(alert_admin("proof_fail", "⚠️ Payment Proof channel me post nahi hua. Bot ko us channel me <b>admin</b> banao "
+                                        f"(post karne ki permission).\n<code>{esc(str(e)[:160])}</code>", cooldown=3600))
+        return False
+    if old:                                # naya screenshot aaya — purana post hatao
+        try:
+            await bot.delete_message(ch, old)
+        except Exception:
+            pass
+    await freerecharge.set_proof(d["_id"], {"pp_msg": msg.message_id, "pp_ch": ch})
+    return True
+
+
+async def handle_frp_shot(m: Message, st: dict) -> None:
+    c = str((st.get("data") or {}).get("code") or "")
+    d = await freerecharge.admin_one(c) if c else None
+    if not d or not d.get("won"):
+        await clear_state(m.from_user.id)
+        await m.answer("ℹ️ Ye winner nahi mila — screenshot nahi daala.")
+        return
+    fid = None
+    if m.photo:
+        fid = m.photo[-1].file_id
+    elif m.document and (m.document.mime_type or "").startswith("image/"):
+        fid = m.document.file_id
+    if not fid:
+        await m.answer("📸 Screenshot <b>photo</b> ki tarah bhejo — ya ⏭ dabao.", reply_markup=kb([btn("⏭ Bina screenshot post karo", f"frx:pps:{c}")]))
+        return
+    await clear_state(m.from_user.id)
+    ok = await post_fr_proof(d, fid, is_doc=not m.photo)
+    await m.answer("✅ Payment Proof channel par chala gaya!" if ok else
+                   "⚠️ Post nahi hua — bot ko Payment Proof channel me <b>admin</b> banao (post karne ki permission ke saath).",
+                   reply_markup=kb([btn("📢 Channel dekho", url=PAYPROOF_LINK)] if ok and PAYPROOF_LINK else [btn("🏆 Top list", "frx:top")]))
 
 
 async def fr_win_dm(d: dict) -> None:
@@ -4123,7 +4205,7 @@ async def cmd_win(m: Message, command: CommandObject):
             await m.answer("🏆 <b>Top list</b> — naam dabao, code + number dikhega:" if rows else "Abhi koi poori entry nahi.",
                            reply_markup=frx_list_kb(rows))
             return
-        await m.answer(await frx_do_win(code[0]), reply_markup=kb([btn("🏆 Top list", "frx:top")]))
+        await m.answer(await frx_do_win(code[0], m.from_user.id), reply_markup=kb([btn("🏆 Top list", "frx:top")]))
     except Exception:
         logger.exception("cmd_win")
         await m.answer("⏳ Database busy — thodi der baad /win CODE")
@@ -4164,6 +4246,26 @@ async def cb_frx(cb: CallbackQuery):
             except Exception:
                 await cb.message.answer(f"⚠️ Message nahi aaya — log channel me <code>{esc(arg)}</code> search karo.")
             return
+        if act in ("ppa", "pps", "ppn"):      # v0: winner ka recharge proof → Payment Proof channel
+            d = await freerecharge.admin_one(arg)
+            if not d or not d.get("won"):
+                await cb.answer("Ye winner nahi mila", show_alert=True)
+                return
+            if act == "ppa":
+                await cb.answer()
+                await frp_ask(cb.from_user.id, d)
+                return
+            await clear_state(cb.from_user.id)
+            try:
+                await cb.message.edit_reply_markup(reply_markup=None)
+            except Exception:
+                pass
+            if act == "ppn":
+                await cb.answer("Theek hai, channel par nahi daala")
+                return
+            ok = await post_fr_proof(d, None)
+            await cb.answer("✅ Post ho gaya" if ok else "⚠️ Post nahi hua — bot ko channel admin banao", show_alert=not ok)
+            return
         await cb.answer()
         if act == "home":
             await safe_edit(cb, await frx_home_text(), frx_home_kb())
@@ -4187,7 +4289,7 @@ async def cb_frx(cb: CallbackQuery):
             t, mk = await frx_card(arg)
             await safe_edit(cb, t, mk)
         elif act == "win":
-            note = await frx_do_win(arg)
+            note = await frx_do_win(arg, cb.from_user.id)
             t, mk = await frx_card(arg)
             await safe_edit(cb, note + "\n\n" + t, mk)
         elif act == "unwin":
@@ -8929,6 +9031,9 @@ async def on_message(m: Message):
             return
         if st["name"] == "await_code":
             await handle_code(m)
+            return
+        if st["name"] == "frp_shot" and is_admin(uid):    # v0: Free Recharge winner ka recharge screenshot
+            await handle_frp_shot(m, st)
             return
         if st["name"] == "fr_msg":           # v0: Free Recharge winner ka ek line ka message
             await handle_fr_msg(m, st)
