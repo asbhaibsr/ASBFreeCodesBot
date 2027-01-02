@@ -497,7 +497,7 @@ SPIN_SLICES = [
     {"p": 2, "label": "₹0.02"},        # v0 (2 Jan, Asad): ₹5 wala khana ab 2 pts (naye user ka welcome inaam)
     {"p": 0, "label": "Agli baar"},
     {"p": 10, "label": "₹0.10"},
-    {"p": 4000, "label": "₹40"},
+    {"p": 1500, "label": "₹15"},      # v0 (2 Jan, Asad): 4000 wala khana ab 1500 pts
     {"p": 50, "label": "₹0.50"},
     {"p": 1000, "label": "₹10"},
 ]
@@ -510,14 +510,14 @@ SPIN_PER_REFER = int(os.getenv("SPIN_PER_REFER", "1"))            # har pakke (a
 SPIN_PER_REDEEM = int(os.getenv("SPIN_PER_REDEEM", "1"))          # reward card redeem par
 SPIN_PER_WIN = int(os.getenv("SPIN_PER_WIN", "1"))                # giveaway winner ko
 SPIN_STREAK_DAYS = {7: 1, 14: 1, 30: 2}                           # daily streak milestone par bonus spin
-# random spin ke weights (paise -> weight). 4000 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
+# random spin ke weights (paise -> weight). 1500 kabhi random me nahi aata, 500/1000 sirf chance >= SPIN_HIGH_CHANCE par.
 SPIN_W_DEFAULT = {"5": 55, "0": 35, "10": 10, "50": 0, "1000": 0.5}
 # 🔁 v6.3: har user ka spin ek tay loop me chalta hai (welcome spin ke baad). 0 = "Agli baar"
 SPIN_LOOP = [int(x) for x in os.getenv("SPIN_LOOP", "5,0,5,10,5,0,10,5,10,50,5,10,0,50,5,0").split(",") if x.strip().lstrip("-").isdigit()]
 SPIN_LOOP = [p for p in SPIN_LOOP if p in SPIN_IDX] or [5, 0, 10]
 # Kabhi kabhi bada inaam (har spin par % chance): (inaam, chance %, min streak, min pakke dost)
 SPIN_BONUS = [
-    (4000, float(os.getenv("SPIN_B4200_PCT", "1")), int(os.getenv("SPIN_B4200_STREAK", "200")), int(os.getenv("SPIN_B4200_REFS", "100"))),
+    (1500, float(os.getenv("SPIN_B4200_PCT", "1")), int(os.getenv("SPIN_B4200_STREAK", "200")), int(os.getenv("SPIN_B4200_REFS", "100"))),
     (1000, float(os.getenv("SPIN_B1000_PCT", "1")), 0, int(os.getenv("SPIN_B1000_REFS", "20"))),
     (500, float(os.getenv("SPIN_B500_PCT", "2")), int(os.getenv("SPIN_B500_STREAK", "20")), 0),
 ]
@@ -10794,7 +10794,7 @@ async def big_spin_unlock(uid: int) -> None:
     try:
         if BIG_SPIN_P <= 0 or BIG_SPIN_P not in SPIN_IDX:
             return
-        if spin_log is not None and await spin_log.find_one({"uid": uid, "p": {"$gte": 4000}}, {"_id": 1}):
+        if spin_log is not None and await spin_log.find_one({"uid": uid, "p": {"$gte": 1500}}, {"_id": 1}):
             return                         # purane user: welcome me 42 mil chuka
         r = await users.update_one({"_id": uid, "big_spin": {"$exists": False}}, {"$set": {"big_spin": "ready"}})
         if r.modified_count == 0:
@@ -14787,7 +14787,7 @@ async def spin_admin_card() -> tuple:
 SPIN_ODDS_HELP = (
     "🎚 <b>Odds badlo</b>\n\nHar line me <code>inaam=weight</code> bhejein (weight jitna bada, chance utna zyada). Jo line nahi bhejoge wo 0 ho jayegi.\n\n"
     "<code>0.05=55\nnext=35\n0.10=10\n0.50=0\n0.02=0\n10=0.5</code>\n\n"
-    f"ℹ️ 1,000 pts sirf {SPIN_HIGH_CHANCE}+ entries wale users ko aate hain. 4,000 pts random me nahi aata.\n"
+    f"ℹ️ 1,000 pts sirf {SPIN_HIGH_CHANCE}+ entries wale users ko aate hain. 1,500 pts random me nahi aata.\n"
     "📋 Jo odds yahan set karoge wahi app me <b>Rules &amp; Odds</b> me users ko dikhte hain."
 )
 
@@ -14809,7 +14809,7 @@ def parse_spin_odds(text: str) -> Optional[dict]:
                 p = int(round(float(k) * 100))
             except ValueError:
                 return None
-        if p not in SPIN_IDX or p == 4000:
+        if p not in SPIN_IDX or p == 1500:
             return None
         out[str(p)] = wgt
     if not out or sum(out.values()) <= 0:

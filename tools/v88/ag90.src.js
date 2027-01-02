@@ -126,9 +126,9 @@
     if(x.status==="blocked") return "🚫 "+t("Aaj ke sponsor kaam band ho gaye — kal phir aana");
     if(x.status==="short"||x.status==="nostart") return "⚠️ "+t("Kaam poora nahi hua — “Karo” dabao, bot ho to Start, channel ho to Join karo, phir wapas aao.");
     return ""; }
-  function taskEl(box,dbg){ var old=box.querySelector("adsgram-task"); if(old) old.remove(); box.__mt=Date.now();   /* v109: kab maanga — 3 min baad wapas aane par naya kaam */
+  function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove(); box.__mt=Date.now();   /* v109: kab maanga — 3 min baad wapas aane par naya kaam */
     var ad0=box.querySelector(".ag90ad"); if(ad0) ad0.remove(); box.style.display="";
-    var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k"; if(dbg){ el_.setAttribute("data-debug","true"); el_.__dbg=1; }
+    var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k";   /* v0 (2 Jan, Asad): test task hataya — sirf asli AdsGram kaam */
     el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b" data-st="hide">'+t("Karo")+'</div><div slot="done" class="ag90d"></div>';
     var bt=el_.querySelector('[slot="button"]'), cl=el_.querySelector('[slot="claim"]');
     /* capture: AdsGram ke apne handler se PEHLE. v90.9 (Asad): wapas aane par card bilkul waisa — wahi ad, "Karo" button, koi tick / chetavni nahi.
@@ -147,13 +147,12 @@
         cl.setAttribute("data-st","check"); cl.innerHTML='<span class="ag90sp"></span>'; say("");
         setTimeout(function(){ cl.setAttribute("data-st","ready"); cl.textContent=t("Inaam lo"); cl.classList.add("ag90c"); try{ haptic("success"); }catch(_){} },5000);
         return; }
-      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say(""); if(el_.__dbg) return;
+      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say("");
         api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY; if(x.p) TP=+x.p||TP;
           if(x.status==="blocked"){ say(why(x)); doneAll(box,true); } else if(x.status==="cap"){ tSet(0); doneAll(box); }
           else if(x.status==="unverified") say("⚠️ "+t("Pehle account verify karo")); }).catch(function(){}); }
     },true);
-    el_.addEventListener("reward",function(){ if(el_.__dbg){ RUN.go=0; say("✅ Test task theek chala — AdsGram juda hua hai (sirf admin, points nahi)",true); return; }
-      stat("tk_done"); var a=awayMs(), h=RUN.hid; RUN.go=0;
+    el_.addEventListener("reward",function(){ stat("tk_done"); var a=awayMs(), h=RUN.hid; RUN.go=0;
       api("/api/adsgram/task",{s:"claim",away:a,hid:h}).then(function(d){ d=d||{};
         if(d.status==="ok"){ say("✅ +"+d.p+" points "+t("mil gaye"),true); toast("✅ +"+d.p+" points"); try{ haptic("success"); }catch(e){} try{ S.lastLoad=0; S.data.me.balance_p=d.balance_p; }catch(e){} tSet(d.left); cnt(box);
           if(d.left>0) setTimeout(function(){ say(""); taskEl(box); },2500); else setTimeout(function(){ doneAll(box); },2500); }
@@ -164,14 +163,14 @@
         else if(d.status==="unverified") say("⚠️ "+t("Pehle account verify karo"));
       }).catch(function(){}); });
     /* v0: pehle har galti par card 30 min chhup jaata tha, aur "session lamba" par har second naya card (AdsGram ko lagataar request) banta tha.
-       Ab: task nahi mila → 5 min baad dobara · galti → 10 min · session lamba → is baar Mini App band hone tak nahi. Admin ko card me wajah + 🧪 Test task. */
-    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ if(el_.__dbg){ say("⚠️ Test task bhi nahi aaya: "+ev,false); return; }
+       Ab: task nahi mila → 5 min baad dobara · galti → 10 min · session lamba → is baar Mini App band hone tak nahi. Admin ko card me sirf wajah (test task nahi). */
+    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ 
       if(ev==="onTooLongSession"){ setOff(AG.T,6*3600000); stat("tk_long"); } else if(ev==="onError"){ setOff(AG.T,600000); stat("tk_err"); } else { setOff(AG.T,300000); stat("tk_none"); }
       if(isAdm()) admNote(box,ev); else box.style.display="none"; }); });
     box.appendChild(el_);
     var dn=el_.querySelector('[slot="done"]');
     var iv=setInterval(function(){ if(!el_.isConnected){ clearInterval(iv); return; }
-      if(!el_.__seen&&!el_.__dbg&&shown(bt)){ el_.__seen=1; stat("tk_show"); }
+      if(!el_.__seen&&shown(bt)){ el_.__seen=1; stat("tk_show"); }
       if(shown(dn)&&!el_.__rw&&!busy()){ clearInterval(iv); var n=Date.now(); if(n-DN.t>60000){ DN.t=n; DN.n=0; }
         if(++DN.n<=3) setTimeout(function(){ if(el_.isConnected) taskEl(box); },1500); } },2000);
     el_.addEventListener("reward",function(){ el_.__rw=1; },true); }
@@ -180,7 +179,7 @@
     n=document.createElement("div"); n.className="ag90ad";
     var w=ev==="onBannerNotFound"?"AdsGram ke paas abhi aapke liye koi task nahi (5 min baad phir try)":ev==="onError"?"AdsGram task load karte waqt galti (10 min baad phir)":"Session lamba ho gaya — Mini App band karke dobara kholo";
     n.appendChild(el("p",null,"👑 Sirf aapko dikhta hai: "+w+". Users ko ye card abhi nahi dikh raha."));
-    n.appendChild(B("🧪 Test task dikhao","sm",function(){ setOff(AG.T,1); taskEl(box,true); })); box.insertBefore(n,box.querySelector(".ag90m")); box.style.display=""; }
+    box.insertBefore(n,box.querySelector(".ag90m")); box.style.display=""; }
   function cnt(box){ var c=box.querySelector(".ag90n"), l=tLeft(); if(c) c.textContent=l==null?"":(t("Aaj")+": "+(TD-l)+"/"+TD); }
   function doneAll(box,no){ var el_=box.querySelector("adsgram-task"); if(el_) el_.remove(); var d=box.querySelector(".ag90z"); if(!d){ d=document.createElement("div"); d.className="ag90z"; box.appendChild(d); }
     if(no){ d.className="ag90z no"; d.textContent="🚫 "+t("Aaj ke sponsor kaam band — kal phir milenge"); try{ sessionStorage.setItem("asb_ag_blk",new Date().toDateString()); }catch(e){} }

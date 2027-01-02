@@ -1,6 +1,10 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — wheel 1500 aur test task hataya (2 Jan 2027)
+- Asad ke kehne par wheel ka 4000 pts khana ab 1500 pts (chance aur shartein wahi). 1000 pts wala waisa hi.
+- Sponsor kaam ka admin "Test task" button hataya, sirf asli AdsGram kaam dikhte hain.
+
 ## v0 — spin ke inaam aur chhote (2 Jan 2027)
 - Asad ke kehne par: special spin (pehle withdraw ke baad) ab 10 pts, naye user ka welcome inaam 2 pts.
 - Wheel ka ₹5 wala khana ab 2 pts ka. Purane ₹5 label se koi crash nahi.

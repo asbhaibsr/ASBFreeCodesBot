@@ -4446,7 +4446,7 @@ def create_app(ctx: dict) -> web.Application:
             "{{ODDS}}": "\n".join(rows) or '<tr><td colspan="3">—</td></tr>',
             "{{HIGH}}": str(int(pub.get("spin_high_chance") or 20)),
             "{{LOOP}}": htmllib.escape(" → ".join(name(int(x)) for x in (pub.get("spin_loop") or []))) or "—",
-            "{{BIG}}": f"{int(pub.get('big_spin_p') or 4000):,} points",
+            "{{BIG}}": f"{int(pub.get('big_spin_p') or 10):,} points",
             "{{WB}}": f"{int(pub.get('welcome_bonus_p') or 500):,} points",
             "{{WIN}}": str(int(pub.get('welcome_bonus_in') or 3)),
             "{{GAMER}}": htmllib.escape(", ".join(f"{x[1]} — {int(x[0]) / 3600:g} hours in the month → {int(x[2]):,} points"
