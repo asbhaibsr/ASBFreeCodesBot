@@ -28,8 +28,10 @@
   /* block abhi chalu nahi (moderation) → 30 min us block ko chhedo mat */
   var OFFK="asb_ag_off";
   function offGet(){ try{ return JSON.parse(sessionStorage.getItem(OFFK)||"{}")||{}; }catch(e){ return {}; } }
-  function isOff(id){ var o=offGet(); return o[id]&&Date.now()-o[id]<1800000; }
-  function setOff(id){ var o=offGet(); o[id]=Date.now(); try{ sessionStorage.setItem(OFFK,JSON.stringify(o)); }catch(e){} }
+  function isOff(id){ var o=offGet(), v=o[id]; if(!v) return false; if(typeof v==="number") return Date.now()-v<1800000; return Date.now()<v.u; }
+  function setOff(id,ms){ var o=offGet(); o[id]=ms?{u:Date.now()+ms}:Date.now(); try{ sessionStorage.setItem(OFFK,JSON.stringify(o)); }catch(e){} }
+  /* v0 (2 Jan, Asad: "task wale ads nahi aa rahe"): <adsgram-task> tabhi banao jab AdsGram ka task element sach me taiyaar ho */
+  function tReady(){ try{ return ready()&&!!(window.customElements&&customElements.get("adsgram-task")); }catch(e){ return false; } }
   function load(ms){ return new Promise(function(res){
       if(ready()) return res(true);
       if(!AG.sdk){ AG.sdk=1; var s=document.createElement("script"); s.src="https://sad.adsgram.ai/js/sad.min.js"; s.async=true; s.onerror=function(){ AG.sdk=2; }; (document.head||document.documentElement).appendChild(s); }
@@ -98,6 +100,7 @@
     ".ag90cs{position:fixed;inset:0;z-index:2147480000;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,3,20,.55);padding:16px}"+
     ".ag90csb{position:relative;width:min(100%,420px);padding:20px 18px 18px;border-radius:22px;background:linear-gradient(160deg,#2a1f6b,#17123d);border:1px solid rgba(255,255,255,.14);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}"+
     ".ag90csb b{display:block;font-size:1.15rem}.ag90csb p{opacity:.85;margin:6px 0 14px}.ag90csb .ag90b{width:100%;min-height:48px;font-size:1.05rem;border:0}.ag90csb .ag90x{position:absolute;right:10px;top:8px;background:none;border:0;color:#fff;opacity:.6;font-size:20px}"+
+    ".ag90ad{margin:6px 0;padding:10px;border-radius:12px;background:rgba(255,92,92,.12);font-size:.8rem}.ag90ad p{margin:0 0 8px}"+
     ".ag90wp{width:min(100%,420px);text-align:left}.ag90wp h2{text-align:center;margin:0 0 6px}.ag90wp>p{text-align:center;opacity:.8;margin:0 0 6px;font-size:.85rem}";
   document.head.appendChild(css);
   var TP=10, TD=10, MIN=15, AWAY=15;                    /* server: AG_TASK_P / AG_TASK_DAY / AG_TASK_MIN_S / AG_TASK_AWAY_S */
@@ -123,8 +126,9 @@
     if(x.status==="blocked") return "🚫 "+t("Aaj ke sponsor kaam band ho gaye — kal phir aana");
     if(x.status==="short"||x.status==="nostart") return "⚠️ "+t("Kaam poora nahi hua — “Karo” dabao, bot ho to Start, channel ho to Join karo, phir wapas aao.");
     return ""; }
-  function taskEl(box){ var old=box.querySelector("adsgram-task"); if(old) old.remove(); box.__mt=Date.now();   /* v109: kab maanga — 3 min baad wapas aane par naya kaam */
-    var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k";
+  function taskEl(box,dbg){ var old=box.querySelector("adsgram-task"); if(old) old.remove(); box.__mt=Date.now();   /* v109: kab maanga — 3 min baad wapas aane par naya kaam */
+    var ad0=box.querySelector(".ag90ad"); if(ad0) ad0.remove(); box.style.display="";
+    var el_=document.createElement("adsgram-task"); el_.setAttribute("data-block-id",AG.T); el_.className="ag90k"; if(dbg){ el_.setAttribute("data-debug","true"); el_.__dbg=1; }
     el_.innerHTML='<span slot="reward" class="ag90r">+'+TP+' pts</span><div slot="button" class="ag90b">'+t("Karo")+'</div><div slot="claim" class="ag90b" data-st="hide">'+t("Karo")+'</div><div slot="done" class="ag90d"></div>';
     var bt=el_.querySelector('[slot="button"]'), cl=el_.querySelector('[slot="claim"]');
     /* capture: AdsGram ke apne handler se PEHLE. v90.9 (Asad): wapas aane par card bilkul waisa — wahi ad, "Karo" button, koi tick / chetavni nahi.
@@ -143,12 +147,13 @@
         cl.setAttribute("data-st","check"); cl.innerHTML='<span class="ag90sp"></span>'; say("");
         setTimeout(function(){ cl.setAttribute("data-st","ready"); cl.textContent=t("Inaam lo"); cl.classList.add("ag90c"); try{ haptic("success"); }catch(_){} },5000);
         return; }
-      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say("");
+      if(shown(bt)){ RUN={go:now,away:0,hidAt:0,hid:0,link:null}; say(""); if(el_.__dbg) return;
         api("/api/adsgram/task",{s:"go"}).then(function(x){ x=x||{}; if(x.min) MIN=+x.min||MIN; if(x.away) AWAY=+x.away||AWAY;
           if(x.status==="blocked"){ say(why(x)); doneAll(box,true); } else if(x.status==="cap"){ tSet(0); doneAll(box); }
           else if(x.status==="unverified") say("⚠️ "+t("Pehle account verify karo")); }).catch(function(){}); }
     },true);
-    el_.addEventListener("reward",function(){ stat("tk_done"); var a=awayMs(), h=RUN.hid; RUN.go=0;
+    el_.addEventListener("reward",function(){ if(el_.__dbg){ RUN.go=0; say("✅ Test task theek chala — AdsGram juda hua hai (sirf admin, points nahi)",true); return; }
+      stat("tk_done"); var a=awayMs(), h=RUN.hid; RUN.go=0;
       api("/api/adsgram/task",{s:"claim",away:a,hid:h}).then(function(d){ d=d||{};
         if(d.status==="ok"){ say("✅ +"+d.p+" points "+t("mil gaye"),true); toast("✅ +"+d.p+" points"); try{ haptic("success"); }catch(e){} try{ S.lastLoad=0; S.data.me.balance_p=d.balance_p; }catch(e){} tSet(d.left); cnt(box);
           if(d.left>0) setTimeout(function(){ say(""); taskEl(box); },2500); else setTimeout(function(){ doneAll(box); },2500); }
@@ -158,13 +163,24 @@
         else if(d.status==="wait") setTimeout(function(){ taskEl(box); },2500);
         else if(d.status==="unverified") say("⚠️ "+t("Pehle account verify karo"));
       }).catch(function(){}); });
-    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ box.style.display="none"; if(ev!=="onTooLongSession") setOff(AG.T); if(ev==="onBannerNotFound") stat("tk_none"); }); });
+    /* v0: pehle har galti par card 30 min chhup jaata tha, aur "session lamba" par har second naya card (AdsGram ko lagataar request) banta tha.
+       Ab: task nahi mila → 5 min baad dobara · galti → 10 min · session lamba → is baar Mini App band hone tak nahi. Admin ko card me wajah + 🧪 Test task. */
+    ["onBannerNotFound","onError","onTooLongSession"].forEach(function(ev){ el_.addEventListener(ev,function(){ if(el_.__dbg){ say("⚠️ Test task bhi nahi aaya: "+ev,false); return; }
+      if(ev==="onTooLongSession"){ setOff(AG.T,6*3600000); stat("tk_long"); } else if(ev==="onError"){ setOff(AG.T,600000); stat("tk_err"); } else { setOff(AG.T,300000); stat("tk_none"); }
+      if(isAdm()) admNote(box,ev); else box.style.display="none"; }); });
     box.appendChild(el_);
     var dn=el_.querySelector('[slot="done"]');
     var iv=setInterval(function(){ if(!el_.isConnected){ clearInterval(iv); return; }
+      if(!el_.__seen&&!el_.__dbg&&shown(bt)){ el_.__seen=1; stat("tk_show"); }
       if(shown(dn)&&!el_.__rw&&!busy()){ clearInterval(iv); var n=Date.now(); if(n-DN.t>60000){ DN.t=n; DN.n=0; }
         if(++DN.n<=3) setTimeout(function(){ if(el_.isConnected) taskEl(box); },1500); } },2000);
     el_.addEventListener("reward",function(){ el_.__rw=1; },true); }
+  function isAdm(){ try{ return !!(S&&S.data&&S.data.me&&S.data.me.is_admin); }catch(e){ return false; } }
+  function admNote(box,ev){ var el_=box.querySelector("adsgram-task"); if(el_) el_.remove(); var n=box.querySelector(".ag90ad"); if(n) n.remove();
+    n=document.createElement("div"); n.className="ag90ad";
+    var w=ev==="onBannerNotFound"?"AdsGram ke paas abhi aapke liye koi task nahi (5 min baad phir try)":ev==="onError"?"AdsGram task load karte waqt galti (10 min baad phir)":"Session lamba ho gaya — Mini App band karke dobara kholo";
+    n.appendChild(el("p",null,"👑 Sirf aapko dikhta hai: "+w+". Users ko ye card abhi nahi dikh raha."));
+    n.appendChild(B("🧪 Test task dikhao","sm",function(){ setOff(AG.T,1); taskEl(box,true); })); box.insertBefore(n,box.querySelector(".ag90m")); box.style.display=""; }
   function cnt(box){ var c=box.querySelector(".ag90n"), l=tLeft(); if(c) c.textContent=l==null?"":(t("Aaj")+": "+(TD-l)+"/"+TD); }
   function doneAll(box,no){ var el_=box.querySelector("adsgram-task"); if(el_) el_.remove(); var d=box.querySelector(".ag90z"); if(!d){ d=document.createElement("div"); d.className="ag90z"; box.appendChild(d); }
     if(no){ d.className="ag90z no"; d.textContent="🚫 "+t("Aaj ke sponsor kaam band — kal phir milenge"); try{ sessionStorage.setItem("asb_ag_blk",new Date().toDateString()); }catch(e){} }
@@ -188,8 +204,8 @@
     var er=document.getElementById("t-earn");
     if(er&&er.offsetParent){ var top=er.querySelector(":scope > .e84top"); return {host:er,after:top||null,k:"earn",first:!top}; }
     return null; }
-  function place(){ if(isOff(AG.T)) return;
-    if(BOX&&BOX.style.display==="none"&&!busy()){ BOX.remove(); BOX=null; }          /* 30 min baad AdsGram ko phir mauka */
+  function place(){ if(isOff(AG.T)||!tReady()) return;
+    if(BOX&&(BOX.style.display==="none"||BOX.querySelector(".ag90ad"))&&!busy()){ BOX.remove(); BOX=null; }          /* chhupne ka time poora → AdsGram ko phir mauka */
     /* v109 (Asad): wahi ek kaam atka na rahe — card 3 min purana, user beech me nahi, aur abhi screen par nahi dikh raha → AdsGram se naya kaam maango */
     try{ if(BOX&&BOX.querySelector("adsgram-task")){ var rr=BOX.getBoundingClientRect(), vis=BOX.isConnected&&!document.hidden&&!!BOX.offsetParent&&rr.bottom>0&&rr.top<innerHeight;
         if(!vis) BOX.__away=1; else if(BOX.__away){ BOX.__away=0; if(!busy()&&BOX.__mt&&Date.now()-BOX.__mt>180000) taskEl(BOX); } } }catch(e){}
@@ -238,8 +254,8 @@
     a.querySelector("b").textContent=t("Naye sponsor kaam"); a.querySelector("small").textContent=t("Bas bot Start / channel Join karo")+" · +"+TP+" pts";
     a.addEventListener("click",function(){ try{ S.tcat="all"; go("tasks"); }catch(e){} setTimeout(function(){ place(); var c=BOX; if(c&&c.isConnected) c.scrollIntoView({behavior:"smooth",block:"center"}); },700); });
     var k=h.querySelector(".kz,.khz,.aaj,.e84top"); if(k&&k.parentNode===h&&k.nextSibling) h.insertBefore(a,k.nextSibling); else if(h.children[2]) h.insertBefore(a,h.children[2]); else h.appendChild(a); }
-  setInterval(function(){ try{ wheelUi(); if(isOff(AG.T)) return;
-      if(!ready()){ load(6000); return; } place();
+  setInterval(function(){ try{ wheelUi(); if(isOff(AG.T)){ if(BOX&&BOX.querySelector(".ag90ad")){ var gt=target(); if(gt&&BOX.parentNode!==gt.host){ var w2=gt.after?gt.after.nextSibling:(gt.first?gt.host.firstChild:null); if(w2) gt.host.insertBefore(BOX,w2); else gt.host.appendChild(BOX); } } return; }
+      if(!ready()){ load(6000); return; } if(!isOff(AG.T)||(BOX&&BOX.querySelector(".ag90ad"))) place();
       var hm=document.getElementById("t-home"); if(hm&&hm.offsetParent&&!hm.querySelector(".ag90hm")) homeTip(); }catch(e){} },1000);
   try{ Object.assign(EN,{"Har kaam +":"Each task +","Sponsor kaam":"Sponsor tasks","wallet me seedhe":"straight to your wallet","Wapas wheel par":"Back to the wheel",
     "Niyam: “Karo” dabao → kaam poora karo (channel join / app kholo) → wahan kam se kam":"Rule: tap “Do it” → finish the task (join the channel / open the app) → stay there at least",
@@ -251,8 +267,14 @@
     "Aaj ke video spin poore":"Today's video spins are done","kal phir milenge":"more tomorrow","Agla video spin":"Next video spin in","tab tak sponsor kaam karo":"do sponsor tasks meanwhile",
     "Video dekho → +1 Spin":"Watch a video → +1 spin"}); }catch(e){}
   /* tab dobara bane (wapas aane par refresh) to card turant wahin — kaam ka "Inaam lo" na kho jaye */
-  try{ var _rt6=renderTasks; renderTasks=function(){ var r=_rt6.apply(this,arguments); try{ if(ready()) place(); }catch(e){} return r; }; }catch(e){}
-  try{ var _re6=renderEarn; renderEarn=function(){ var r=_re6.apply(this,arguments); try{ if(ready()) setTimeout(place,0); }catch(e){} return r; }; }catch(e){}
+  /* v0 (2 Jan): user kaam karke wapas aata hai → app data dobara laata hai → Tasks / Kamao poora dobara banta tha → AdsGram ka card DOM se
+     nikal kar phir lagta tha (AdsGram kaam ka haal bhool jaata / naya request). Ab jab tak card par kaam chalu hai, peeche ka reload us tab ko nahi chhedta. */
+  var BG=0; try{ var _rn0=render; render=function(){ BG=1; try{ return _rn0.apply(this,arguments); } finally { BG=0; } }; }catch(e){}
+  function keep(tab){ try{ if(!BG||!BOX||!BOX.isConnected) return false; var h=document.getElementById("t-"+tab); if(!h||!h.contains(BOX)) return false;
+      var k=BOX.querySelector("adsgram-task"); if(!k) return false; var bt=k.querySelector('[slot="button"]'), cl=k.querySelector('[slot="claim"]');
+      if(!(busy()||shown(bt)||shown(cl))) return false; S.dirty[tab]=1; return true; }catch(e){ return false; } }
+  try{ var _rt6=renderTasks; renderTasks=function(){ if(keep("tasks")) return; var r=_rt6.apply(this,arguments); try{ if(tReady()) place(); }catch(e){} return r; }; }catch(e){}
+  try{ var _re6=renderEarn; renderEarn=function(){ if(keep("earn")) return; var r=_re6.apply(this,arguments); try{ if(tReady()) setTimeout(place,0); }catch(e){} return r; }; }catch(e){}
 
   /* v90.8 (Asad): video bonus — pehle saaf nirdesh (25 sec dekho, phir Claim), ad ke baad "Claim karo" (andar chhupa timer),
      pehli baar dabane par 3 sec check → tab asli "Bonus lo". Server bhi 25 sec se pehle nahi deta. Ad dekhna marzi ka. */

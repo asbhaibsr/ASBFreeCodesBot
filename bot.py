@@ -13171,7 +13171,7 @@ async def cmd_adsgram(m: Message, command: CommandObject):
         "📺 <b>AdsGram — aaj ka haal</b>\n\n"
         f"🎁 Inaam wala video: AdsGram {g('rw_ag')} · nahi mila {g('rw_nofill') + g('rw_nosdk') + g('rw_error')} · skip {g('rw_skip')}\n"
         f"🖼 Beech wala ad: AdsGram {g('in_ag')} · nahi mila {g('in_nofill') + g('in_nosdk') + g('in_error')}\n"
-        f"📋 Task: inaam diya {g('tk_paid')} · task hi nahi tha {g('tk_none')}\n"
+        f"📋 Task: dikha {g('tk_show')} · inaam diya {g('tk_paid')} · task hi nahi tha {g('tk_none')} · galti {g('tk_err')} · session lamba {g('tk_long')}\n"
         f"🤖 Bot ad: bheja {g('bot_sent')} · inaam {g('bot_paid')} · ad nahi mila {g('bot_none')}\n"
         "(AdsGram me ad na mile to Monetag apne aap chalta hai)\n\n"
         f"Bot ad: {'✅ chalu' if c['on'] else '⏸ band'} · token {'✅' if c['token'] else '❌ nahi'} · block {c['bot'] or '❌ nahi'}\n"

@@ -1,6 +1,12 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — 🎯 Sponsor kaam (AdsGram Task) theek (2 Jan 2027)
+- **Kaam karke wapas aane par card dobara ban jaata tha:** user bot / channel se lautta → app data dobara laata → Tasks poora dobara banta → AdsGram ka card nikal kar phir lagta, kaam ka "Inaam lo" kho jaata (AdsGram ko bhi kaam poora nahi dikhta). Ab jab tak card par kaam chalu hai, peeche ka reload us tab ko nahi chhedta (har 2 min wala reload bhi).
+- **"Session lamba" par har second naya request band** — pehle card har second dobara banta tha. Ab us baar ke liye ruk jaata hai.
+- Task na mile to card 30 ki jagah 5 min baad phir try (galti par 10 min). Card tabhi banta hai jab AdsGram ka task element sach me taiyaar ho.
+- 👑 Admin ko card ki jagah wajah dikhti hai (task nahi mila / galti / session lamba) + **🧪 Test task** (AdsGram ka test kaam, points nahi). Bot `/adsgram` me ab: dikha · inaam · task nahi · galti · session lamba.
+
 ## v0 — Free Recharge winner ka proof (2 Jan 2027)
 - `/win CODE` ya card par "✅ Recharge kar diya" ke baad bot recharge ka screenshot maangta hai; photo aate hi Payment Proof channel (PAYPROOF_CHANNEL_ID) par post: pehla naam, SIM, time (number kabhi nahi) + button "🎁 Free Recharge — register karo" (asbrewards.online/freerecharge) aur "📊 All payment stats".
 - "⏭ Bina screenshot post karo" / "🚫 Channel par mat dalo"; winner card par "📸 Proof channel par" (naya screenshot = purana post hat kar naya). Dobara post nahi hota (fr_reg me pp_msg).
