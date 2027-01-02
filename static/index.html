@@ -1865,7 +1865,7 @@ var EN4={"🚪 Logout karna hai?":"🚪 Log out?",
 "Games ke liye net chahiye?":"Do games need the net?",
 "Nahi — TRUST NOTHING bina net ke chalta hai. Net ho to ASB account jod kar Weekly Contest me hissa lo.":"No — TRUST NOTHING works without net. With net, link your ASB account and join the Weekly Contest.",
 "Aaj ke bonus spin pure 🌙":"Today's bonus spins are used up 🌙",
-"Chhota video dekho → turant +1 spin 🎡":"Watch a short video → instant +1 spin 🎡","Aaj ke video poore 🌙":"Today's videos are done 🌙","Ad / kaam":"Ads / tasks","Video ad, sponsor kaam, task ya Khadaan ad":"Video ad, sponsor task, task or Mine ad","bas itna poora karo:":"just finish this:","YA":"OR","Video dekho":"Watch a video","va video = bonus":"th video = bonus","Aaj":"Today",
+"Chhota video dekho → turant +1 spin 🎡":"Watch a short video → instant +1 spin 🎡","Aaj ke video poore 🌙":"Today's videos are done 🌙","Ad / kaam":"Ads / tasks","Video ad, sponsor kaam, task ya Khadaan ad":"Video ad, sponsor task, task or Mine ad","bas itna poora karo:":"just finish this:","Is hafte":"This week","Aur is hafte Khadaan me 5,000 Sona bhi jodo":"Also collect 5,000 Gold in the Mine this week","YA":"OR","Video dekho":"Watch a video","va video = bonus":"th video = bonus","Aaj":"Today",
 "Kal phir milenge — tab tak tasks karo":"See you tomorrow — do tasks till then",
 "Mera Wallet":"My Wallet",
 "Redeem khul gaya! Abhi nikalo":"Redeem unlocked! Withdraw now",
@@ -3993,13 +3993,14 @@ function showNeedRefs(x){
   if(x&&x.alt){ var a=x.alt; return sheet(function(sh,close){            /* v38: 1 dost YA 3 task + 3 din + 10 spin */
     sh.appendChild(el("div",null,"🔒")).style.fontSize="3rem";
     sh.appendChild(el("h3",null,t("Withdraw abhi nahi ho sakta")));
-    sh.appendChild(el("p","mut",(a.next?t("Pichle withdraw ke baad")+" ":"")+t(a.acts&&!a.next?"bas itna poora karo:":"inme se koi EK poora karo:")));
+    sh.appendChild(el("p","mut",(a.week?t("Is hafte")+" ":(a.next?t("Pichle withdraw ke baad")+" ":""))+t(onlyAct?"bas itna poora karo:":"inme se koi EK poora karo:")));
     var w=el("div"); w.style.textAlign="left";
     function row(ok,txt,sub){ var r=el("div","chkrow "+(ok?"ok":"no")); r.appendChild(el("i",null,ok?"✓":"•")); var d=el("div"); d.appendChild(document.createTextNode(txt)); if(sub) d.appendChild(el("small",null,sub)); r.appendChild(d); w.appendChild(r); }
-    var onlyAct=a.acts&&!a.next;      /* v0: pehla withdraw sirf ad / kaam se */
+    var onlyAct=a.acts&&(!a.next||a.nodost);      /* v0: sirf ad / kaam se (₹20+: is hafte ke) */
     if(!onlyAct){ w.appendChild(el("b",null,"1) 👥 "+t("1 naya dost bulao"))); row(a.refs>=1,t("Pakke dost")+": "+a.refs+"/1",a.pending?("⏳ "+a.pending+" "+t("pending")):(t("Dost tab pakka jab wo")+" "+(cfg.ref_rule||"")));
       var b2=el("b",null,"2) "+t(a.acts?"YA":"YA ye teeno kaam")); b2.style.cssText="display:block;margin-top:12px"; w.appendChild(b2); }
     row(a.tasks>=a.need_tasks,(a.acts?"📺 "+t("Ad / kaam"):"📋 "+t("Task"))+": "+a.tasks+"/"+a.need_tasks,a.acts?t("Video ad, sponsor kaam, task ya Khadaan ad"):null);
+    if(a.week){ var kn=el("p","mut small","⛏ "+t("Aur is hafte Khadaan me 5,000 Sona bhi jodo")); kn.style.marginTop="8px"; w.appendChild(kn); }
     if(a.need_days) row(a.days>=a.need_days,"📅 "+t("Daily Bonus")+": "+a.days+"/"+a.need_days+" "+t("din"));
     if(a.need_spins) row(a.spins>=a.need_spins,"🎡 "+t("Spin")+": "+a.spins+"/"+a.need_spins);
     if(a.need_entries) row((a.entries|0)>=a.need_entries,"🎟 "+t("Giveaway entry")+": "+(a.entries|0)+"/"+a.need_entries);

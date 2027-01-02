@@ -59,11 +59,12 @@ CFG = {
     # v0: 💸 withdraw ka naya rule — is hafte Khadaan me itna Sona jodna zaroori (0 = band)
     "wd_rule": True,
     "wd_need": 1000,
+    "wd_need2": 5000,      # v0 (2 Jan, Asad): pehle withdraw ke baad (₹20+) — is hafte Khadaan me 5000 Sona
 }
 # admin Mini App se kaun-si setting badal sakta hai: key → (kam se kam, zyada se zyada) / bool
 EDIT = {"on": bool, "wd_rule": bool, "rate": (1, 100000), "free_h": (0, 24), "ad_h": (0, 12), "rocks_8h": (10, 2000), "move_min": (0, 10 ** 7), "move_db_days": (0, 7),
         "move_ads": (0, 50), "ad_max": (0, 20), "hand_day": (0, 100000), "hand_rps": (0.1, 3.0), "tk_max": (0, 500),
-        "tk_regen_s": (5, 3600), "tk_ad_max": (0, 10), "wd_need": (0, 10 ** 6)}
+        "tk_regen_s": (5, 3600), "tk_ad_max": (0, 10), "wd_need": (0, 10 ** 6), "wd_need2": (0, 10 ** 6)}
 # v0 (2 Jan, Asad: "badge aur agli khadaan bahut aasaan — 1 se 2 mahine lagne chahiye, har khadaan ka apna kamai rule"):
 # gehrai 1 m / minute (1x) — roz ~10 ghante khudai = ~600 m → har agli khadaan ~1–2 mahine.
 PICKS = [(0, "lakdi", "Lakdi", 0), (30000, "loha", "Loha", 10), (90000, "sona", "Sona", 20), (180000, "heera", "Heera", 35)]
@@ -1026,9 +1027,9 @@ async def admin_set(b: dict) -> dict:
     return {"ok": True, "msg": "✅ Khadaan setting save", "cfg": admin_cfg()}
 
 
-async def wd_check(uid: int) -> Optional[dict]:
-    """v0: withdraw se pehle — is hafte Khadaan me wd_need Sona jode ya nahi. Rule band = None."""
-    need = int(CFG.get("wd_need") or 0)
+async def wd_check(uid: int, later: bool = False) -> Optional[dict]:
+    """v0: withdraw se pehle — is hafte Khadaan me wd_need Sona jode ya nahi (pehle withdraw ke baad: wd_need2). Rule band = None."""
+    need = int(CFG.get("wd_need2" if later else "wd_need") or 0)
     if not CFG.get("on") or not CFG.get("wd_rule") or need <= 0 or "col" not in S:
         return None
     d = await S["col"].find_one({"_id": uid}, {"wsona": 1, "wk": 1}) or {}

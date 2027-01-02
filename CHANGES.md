@@ -1,6 +1,13 @@
 # Version 0 (1 Jan 2027 se)
 > Asad: "version sab ka 0 kardo — bahut bada update (sab kuch badle) tab hi version badlega." Ab se har chhota badlav **Version 0** me hi judta hai (tareekh ke saath); GitHub release `v0`. Neeche ki v1–v120 purani history hai.
 
+## v0 — 💸 Withdraw ke niyam kade + spin ke bade inaam kam (2 Jan 2027, dopahar)
+- **📺 Video ad roz 10** (pehle 30), har ad 5 pts, 10ve par +10. Apne aap khulne wale ad kisi ginti me nahi.
+- **Pehla withdraw ₹10** (30 ad / kaam ke baad, bina dost). Khadaan ka hafte ka 1,000 Sona wala rule waisa hi.
+- **₹20+ withdraw:** is hafte **20 ad / kaam** (user ke khud chalaye: video ad, Khadaan ad, sponsor kaam, task — bot chat me apne aap aane wala ad nahi) **+ is hafte Khadaan me 5,000 Sona**. Har hafte nayi ginti (user field `adw`). Dost wala rasta hata. Admin → Khadaan me `wd_need2`.
+- **Fee wapas 10%** (5 + 2 + 3).
+- **🎡 Spin:** naye user ka ₹5 welcome inaam → **50 pts**, pehle withdraw ke baad wali ₹40 special spin → **50 pts** (bina kaam ke withdraw na ho).
+
 ## v0 — 💰 Naya kamai plan + ⛏ Khadaan v3 (2 Jan 2027)
 Asad: "user ko kamane do, meri kamai ho" — user ki kamai badhi, har point ke peeche ad.
 - **📺 Video ad:** har video = pakke **5 pts** (pehle +1 spin), roz **30** (pehle 10), 10ve / 20ve / 30ve video par +10 / +20 / +30. Card par agla bonus dikhta hai. (`AD_VIDEO_PTS`, `AD_VIDEO_DAY`)

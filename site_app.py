@@ -3649,6 +3649,12 @@ def create_app(ctx: dict) -> web.Application:
             return web.json_response({"ok": True, "status": "retry"})
         try:
             await ctx["db"]["users"].update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # 1 task gina jayega (withdraw / goal)
+            aw = (ctx.get("hooks") or {}).get("act_week")      # v0: is hafte ke ad / kaam (₹20 withdraw)
+            if aw:
+                try:
+                    await aw(uid)
+                except Exception:
+                    pass
             gb = (ctx.get("hooks") or {}).get("goal_bump")
             if gb:
                 await asyncio.wait_for(gb(uid), 3)
@@ -3783,6 +3789,12 @@ def create_app(ctx: dict) -> web.Application:
             return web.json_response({"ok": True, "status": "retry"})
         try:
             await ctx["db"]["users"].update_one({"_id": uid}, {"$inc": {"task_n": 1}})     # withdraw / goal wala 1 task
+            aw = (ctx.get("hooks") or {}).get("act_week")      # v0: is hafte ke ad / kaam (₹20 withdraw)
+            if aw:
+                try:
+                    await aw(uid)
+                except Exception:
+                    pass
             gb = (ctx.get("hooks") or {}).get("goal_bump")
             if gb:
                 await asyncio.wait_for(gb(uid), 3)
@@ -5107,9 +5119,9 @@ def create_app(ctx: dict) -> web.Application:
     # Ad dekhna kabhi zaroori nahi. Gap + roz ki limit + ek-baar-wala nonce + kam se kam dekhne ka time: sab server par.
     AD_SPINS = max(1, int(os.getenv("AD_REWARD_SPINS", "1")))
     AD_GAP = max(0, int(os.getenv("AD_GAP_SEC", "90")))
-    AD_DAILY = max(1, int(os.getenv("AD_VIDEO_DAY", "30")))           # v0 (2 Jan, Asad): roz 30 video (pehle 10 spin)
+    AD_DAILY = max(1, int(os.getenv("AD_VIDEO_DAY2", "10")))          # v0 (2 Jan, Asad): roz 10 video (apne aap wale ad is ginti me nahi)
     AD_PTS = max(1, int(os.getenv("AD_VIDEO_PTS", "5")))              # v0: har video = pakke 5 pts (spin ki jagah)
-    AD_LADDER = {10: 10, 20: 20, 30: 30}                              # v0: 10ve / 20ve / 30ve video par extra bonus
+    AD_LADDER = {10: 10}                                              # v0: 10ve video par extra bonus
     AD_MIN_WATCH = max(3, int(os.getenv("AD_MIN_WATCH_SEC", "25")))   # v90.8 (Asad): video bonus 25 sec se pehle nahi    # v90: AdsGram ad poora dekhne par hi "done" deta hai — chhote ad (6-10 sec) bhi gine
     ad_nonce: dict = {}
 
